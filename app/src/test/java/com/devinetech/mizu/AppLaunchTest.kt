@@ -110,7 +110,8 @@ class AppLaunchTest {
             // "Mizu Pro" is also the label of the test switch, so find the banner by its description.
             rule.onNodeWithText("All 60 buddies, Tree and Body themes, and more").performClick()
             waitForText("Restore purchases")
-            rule.onNodeWithText("Not now").performClick()
+            // Not "Not now": it's below the fold here, so a simulated tap wouldn't reach it.
+            rule.onNodeWithContentDescription("Close").performClick()
             waitFor("the paywall to close") {
                 rule.onAllNodesWithText("Restore purchases").fetchSemanticsNodes().isEmpty()
             }
