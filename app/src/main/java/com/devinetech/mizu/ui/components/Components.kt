@@ -13,7 +13,9 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.OutlinedTextField
@@ -29,12 +31,17 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.devinetech.mizu.ui.theme.MizuColors
+import com.devinetech.mizu.ui.theme.MizuShapes
+import com.devinetech.mizu.ui.theme.Space
 
 @Composable
 fun MizuCard(
@@ -43,13 +50,12 @@ fun MizuCard(
     border: Color? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(20.dp),
-        color = color,
-        border = border?.let { BorderStroke(1.dp, it) }
-    ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp), content = content)
+    GlassSurface(modifier, color = color, border = border?.let { BorderStroke(1.5.dp, it) }) {
+        Column(
+            Modifier.fillMaxWidth().padding(Space.l),
+            verticalArrangement = Arrangement.spacedBy(Space.m),
+            content = content
+        )
     }
 }
 
@@ -68,21 +74,27 @@ fun SectionLabel(text: String, modifier: Modifier = Modifier) {
 /** Pill-style segmented control. */
 @Composable
 fun SegmentedTabs(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
+    val haptics = rememberHaptics()
     Row(
         modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(MizuShapes.Control)
             .background(MizuColors.Card)
-            .padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
+            .padding(Space.xs)
+            .selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(Space.xs)
     ) {
         options.forEachIndexed { i, label ->
             val bg by animateColorAsState(if (i == selected) MizuColors.Aqua else Color.Transparent, label = "segBg")
             val fg by animateColorAsState(if (i == selected) MizuColors.Bg else MizuColors.Muted, label = "segFg")
             Surface(
-                onClick = { onSelect(i) },
-                modifier = Modifier.weight(1f).height(44.dp),
-                shape = RoundedCornerShape(10.dp),
+                selected = i == selected,
+                onClick = {
+                    if (i != selected) haptics.tick()
+                    onSelect(i)
+                },
+                modifier = Modifier.weight(1f).heightIn(min = 44.dp).semantics { role = Role.Tab },
+                shape = RoundedCornerShape(12.dp),
                 color = bg
             ) {
                 Box(contentAlignment = Alignment.Center) {
@@ -96,13 +108,18 @@ fun SegmentedTabs(options: List<String>, selected: Int, onSelect: (Int) -> Unit,
 /** Grid of equal choice buttons. */
 @Composable
 fun <T> ChoiceRow(options: List<T>, selected: T, label: (T) -> String, onSelect: (T) -> Unit) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    val haptics = rememberHaptics()
+    Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(Space.s)) {
         options.forEach { opt ->
             val on = opt == selected
             Surface(
-                onClick = { onSelect(opt) },
-                modifier = Modifier.weight(1f).height(48.dp),
-                shape = RoundedCornerShape(14.dp),
+                selected = on,
+                onClick = {
+                    if (!on) haptics.tick()
+                    onSelect(opt)
+                },
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp).semantics { role = Role.RadioButton },
+                shape = MizuShapes.Control,
                 color = if (on) MizuColors.Aqua else MizuColors.Card,
                 border = BorderStroke(1.dp, if (on) MizuColors.Aqua else MizuColors.Line)
             ) {
@@ -135,7 +152,7 @@ fun MizuField(
         label = { Text(label) },
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = keyboard),
-        shape = RoundedCornerShape(14.dp),
+        shape = MizuShapes.Control,
         colors = OutlinedTextFieldDefaults.colors(
             focusedBorderColor = MizuColors.Aqua,
             unfocusedBorderColor = MizuColors.Line,
@@ -161,14 +178,14 @@ fun ProgressBar(
         modifier
             .fillMaxWidth()
             .height(height.dp)
-            .clip(RoundedCornerShape(50))
+            .clip(MizuShapes.Pill)
             .background(track)
     ) {
         Box(
             Modifier
                 .fillMaxWidth(p)
                 .height(height.dp)
-                .clip(RoundedCornerShape(50))
+                .clip(MizuShapes.Pill)
                 .background(color)
         )
     }

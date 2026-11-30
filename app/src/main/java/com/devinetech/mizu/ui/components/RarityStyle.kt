@@ -2,7 +2,6 @@ package com.devinetech.mizu.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -15,6 +14,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.devinetech.mizu.data.Rarity
 import com.devinetech.mizu.ui.theme.MizuColors
+import com.devinetech.mizu.ui.theme.MizuShapes
 
 /** How a rarity looks everywhere: its glow colour, card frame, background and text colour. */
 class RarityStyle(val glow: Color, private val frameColors: List<Color>) {
@@ -53,7 +53,7 @@ fun RarityTag(rarity: Rarity, modifier: Modifier = Modifier, dim: Boolean = fals
     Text(
         rarity.label.uppercase(),
         modifier = modifier
-            .clip(RoundedCornerShape(50))
+            .clip(MizuShapes.Pill)
             .background(style.glow.copy(alpha = if (dim) 0.08f else 0.18f))
             .padding(horizontal = 8.dp, vertical = 2.dp),
         color = if (dim) MizuColors.Muted else style.glow,

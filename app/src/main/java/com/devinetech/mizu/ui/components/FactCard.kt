@@ -1,6 +1,5 @@
 package com.devinetech.mizu.ui.components
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,8 +10,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
@@ -26,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.devinetech.mizu.data.Facts
 import com.devinetech.mizu.ui.theme.MizuColors
+import com.devinetech.mizu.ui.theme.Space
 
 private const val LOOPS = 200
 
@@ -38,12 +36,7 @@ fun FactCard(epochDay: Long, modifier: Modifier = Modifier) {
         val pager = rememberPagerState(initialPage = count * (LOOPS / 2) + Facts.indexForDay(epochDay)) {
             count * LOOPS
         }
-        Surface(
-            modifier = modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(22.dp),
-            color = MizuColors.Card,
-            border = BorderStroke(1.dp, MizuColors.Line)
-        ) {
+        GlassSurface(modifier) {
             Box(
                 Modifier.background(
                     Brush.linearGradient(listOf(Color(0x334FD6E8), Color.Transparent, Color(0x22B79CFF)))
@@ -56,7 +49,7 @@ fun FactCard(epochDay: Long, modifier: Modifier = Modifier) {
                             .heightIn(min = 96.dp)
                             .semantics(mergeDescendants = true) {}
                             .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                        verticalArrangement = Arrangement.spacedBy(Space.s)
                     ) {
                         Row {
                             Text(

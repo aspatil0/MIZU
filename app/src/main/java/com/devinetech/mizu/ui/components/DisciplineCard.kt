@@ -42,8 +42,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.devinetech.mizu.data.Buddies
 import com.devinetech.mizu.data.Discipline
+import com.devinetech.mizu.ui.characters.CharacterCanvas
+import com.devinetech.mizu.ui.theme.HeadingFont
 import com.devinetech.mizu.ui.theme.MizuColors
+import com.devinetech.mizu.ui.theme.Space
 import java.time.format.TextStyle
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -64,18 +68,25 @@ fun DisciplineCard(trend: List<Discipline>, lastWeek: Int?, modifier: Modifier =
         SectionLabel("Discipline score")
         val today = trend.lastOrNull()
         if (today == null) {
-            Text(
-                "Log your first drink or meal to start your score. It grows as you show up, log meals on time and keep your streak.",
-                color = MizuColors.Muted, fontSize = 15.sp
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Space.m)
+            ) {
+                CharacterCanvas(Buddies.byId("kenji"), 1f, Modifier.height(92.dp))
+                Text(
+                    "Log your first drink or meal to start your score. It grows as you show up, " +
+                        "log meals on time and keep your streak.",
+                    color = MizuColors.Muted, fontSize = 15.sp, modifier = Modifier.weight(1f)
+                )
+            }
             return@MizuCard
         }
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(18.dp)
+            horizontalArrangement = Arrangement.spacedBy(Space.l)
         ) {
             ScoreRing(today.score, Modifier.size(124.dp))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.m)) {
                 Part("Logging", today.consistency)
                 Part("Meals on time", today.mealsOnTime)
                 Part("Streak", today.streak)
@@ -129,7 +140,7 @@ private fun ScoreRing(score: Int, modifier: Modifier) {
             }
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("$number", color = MizuColors.Text, fontSize = 38.sp, fontWeight = FontWeight.Bold, lineHeight = 40.sp)
+            Text("$number", color = MizuColors.Text, fontSize = 38.sp, fontFamily = HeadingFont, fontWeight = FontWeight.Bold, lineHeight = 40.sp)
             Text("of 100", color = MizuColors.Muted, fontSize = 12.sp)
         }
     }
@@ -141,7 +152,7 @@ private fun Part(label: String, value: Float?) {
     val percent = value?.let { "${(it * 100).roundToInt()} %" }
     Column(
         Modifier.clearAndSetSemantics { contentDescription = "$label, ${percent ?: "nothing due yet"}" },
-        verticalArrangement = Arrangement.spacedBy(4.dp)
+        verticalArrangement = Arrangement.spacedBy(Space.xs)
     ) {
         Row {
             Text(label, color = MizuColors.Text, fontSize = 14.sp, modifier = Modifier.weight(1f))
@@ -166,14 +177,14 @@ private fun TrendLine(trend: List<Discipline>, modifier: Modifier) {
 
     Column(
         modifier.clearAndSetSemantics { contentDescription = "Score over the last ${trend.size} days: $spoken" },
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+        verticalArrangement = Arrangement.spacedBy(Space.s)
     ) {
         Row(Modifier.fillMaxWidth()) {
-            Text("Last 7 days", color = MizuColors.Muted, fontSize = 13.sp, modifier = Modifier.weight(1f))
+            Text("Last ${trend.size} days", color = MizuColors.Muted, fontSize = 13.sp, modifier = Modifier.weight(1f))
             val day = if (picked == last) "Today" else shown.date.dayOfWeek.getDisplayName(TextStyle.FULL, locale)
             Text("$day: ${shown.score}", color = MizuColors.Text, fontSize = 13.sp, fontWeight = FontWeight.Bold)
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
             Column(
                 Modifier.height(CHART_HEIGHT.dp),
                 verticalArrangement = Arrangement.SpaceBetween,

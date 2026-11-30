@@ -5,9 +5,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
@@ -30,15 +33,21 @@ import com.devinetech.mizu.data.withToday
 import com.devinetech.mizu.ui.MizuViewModel
 import com.devinetech.mizu.ui.characters.CharacterCanvas
 import com.devinetech.mizu.ui.characters.Mood
+import com.devinetech.mizu.ui.components.BottomBar
+import com.devinetech.mizu.ui.components.BottomTab
+import com.devinetech.mizu.ui.components.TodaySkeleton
+import com.devinetech.mizu.ui.components.mizuBackdrop
 import com.devinetech.mizu.ui.screens.CardReveal
 import com.devinetech.mizu.ui.screens.CrewScreen
 import com.devinetech.mizu.ui.screens.HistoryScreen
+import com.devinetech.mizu.ui.screens.LeaderboardScreen
 import com.devinetech.mizu.ui.screens.LegendaryReveal
 import com.devinetech.mizu.ui.screens.OnboardingScreen
 import com.devinetech.mizu.ui.screens.RanksScreen
 import com.devinetech.mizu.ui.screens.ReminderIntroContent
 import com.devinetech.mizu.ui.screens.RemindersScreen
 import com.devinetech.mizu.ui.screens.SettingsScreen
+import com.devinetech.mizu.ui.screens.SplashOverlay
 import com.devinetech.mizu.ui.screens.TodayScreen
 import com.devinetech.mizu.ui.theme.MizuColors
 import com.devinetech.mizu.ui.theme.MizuTheme
@@ -47,6 +56,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 /**
@@ -66,15 +76,20 @@ class ScreenshotTest {
     private fun shot(name: String, millis: Long = 2500, content: @Composable () -> Unit) {
         rule.mainClock.autoAdvance = false // some screens animate forever
         rule.setContent {
-            MizuTheme { Surface(Modifier.fillMaxSize(), color = MizuColors.Bg, content = content) }
+            MizuTheme {
+                Surface(
+                    Modifier.fillMaxSize().mizuBackdrop(),
+                    color = Color.Transparent, contentColor = MizuColors.Text, content = content
+                )
+            }
         }
         rule.mainClock.advanceTimeBy(millis)
         rule.onRoot().captureRoboImage("build/screens/$name.png")
     }
 
-    private fun today(level: Float) {
+    private fun today(level: Float, name: String = "today_${(level * 100).toInt()}") {
         val d = sampleData(level)
-        shot("today_${(level * 100).toInt()}") { TodayScreen(d, d.todayLog()!!, vm, onSettings = {}) }
+        shot(name) { TodayScreen(d, d.todayLog()!!, vm, onSettings = {}) }
     }
 
     @Test fun todayEmpty() = today(0f)
@@ -99,6 +114,30 @@ class ScreenshotTest {
             ReminderSettings(enabled = true, intervalMin = 45, quietDays = listOf(7), endMin = 18 * 60),
             Buddies.byId("rexi"), onChange = {}, onTest = {}, onBack = {}
         )
+    }
+
+    @Test fun splash() = shot("splash", 1500) { SplashOverlay {} }
+    @Test fun loading() = shot("loading", 700) { TodaySkeleton() }
+    @Test fun bottomBar() = shot("bottom_bar") {
+        BottomBar(
+            listOf("Today", "Crew", "Ranks", "Dojo", "History").map { BottomTab(it, Icons.Filled.Star) },
+            selected = 2, onSelect = {}
+        )
+    }
+    @Test fun historyEmpty() = shot("history_empty") { HistoryScreen(AppData(profile = sampleProfile).withToday()) }
+    @Test fun dojo() = shot("dojo") { LeaderboardScreen(sampleData(1f)) }
+
+    // Large text on a small phone: nothing may be cut off.
+    @Test @Config(qualifiers = "w360dp-h640dp-xhdpi")
+    fun smallPhoneLargeText() {
+        RuntimeEnvironment.setFontScale(1.3f)
+        today(0.7f, "small_large_text")
+    }
+
+    @Test @Config(qualifiers = "w360dp-h640dp-xhdpi")
+    fun smallPhoneLargeTextRanks() {
+        RuntimeEnvironment.setFontScale(1.3f)
+        shot("small_large_text_ranks") { RanksScreen(sampleData(1f)) }
     }
 
     @Test fun crew() = shot("crew") { CrewScreen(sampleData(0.4f)) }

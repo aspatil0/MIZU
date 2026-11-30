@@ -1,7 +1,9 @@
 package com.devinetech.mizu.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,11 +13,12 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -55,10 +58,15 @@ import com.devinetech.mizu.data.isKid
 import com.devinetech.mizu.data.today
 import com.devinetech.mizu.data.todayBuddy
 import com.devinetech.mizu.ui.MizuViewModel
+import com.devinetech.mizu.ui.components.GlassSurface
 import com.devinetech.mizu.ui.components.MizuCard
 import com.devinetech.mizu.ui.components.SectionLabel
+import com.devinetech.mizu.ui.components.slidePage
 import com.devinetech.mizu.ui.fill.ThemedFill
+import com.devinetech.mizu.ui.theme.HeadingFont
 import com.devinetech.mizu.ui.theme.MizuColors
+import com.devinetech.mizu.ui.theme.MizuShapes
+import com.devinetech.mizu.ui.theme.Space
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -66,7 +74,7 @@ import java.util.Locale
 private fun FillThemePicker(selected: FillTheme, buddy: Buddy, onSelect: (FillTheme) -> Unit) {
     Row(
         Modifier.selectableGroup().height(IntrinsicSize.Max),
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
+        horizontalArrangement = Arrangement.spacedBy(Space.m)
     ) {
         FillTheme.entries.forEach { theme ->
             val on = theme == selected
@@ -74,14 +82,14 @@ private fun FillThemePicker(selected: FillTheme, buddy: Buddy, onSelect: (FillTh
                 selected = on,
                 onClick = { onSelect(theme) },
                 modifier = Modifier.weight(1f).fillMaxHeight().semantics { role = Role.RadioButton },
-                shape = RoundedCornerShape(20.dp),
+                shape = MizuShapes.Card,
                 color = if (on) MizuColors.CardHi else MizuColors.Bg,
                 border = BorderStroke(if (on) 2.dp else 1.dp, if (on) MizuColors.Aqua else MizuColors.Line)
             ) {
                 Column(
                     Modifier.padding(horizontal = 6.dp, vertical = 12.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                    verticalArrangement = Arrangement.spacedBy(Space.xs)
                 ) {
                     Box(Modifier.height(92.dp).clearAndSetSemantics {}) {
                         ThemedFill(theme, buddy, progress = 0.72f, bumpKey = 0)
@@ -97,53 +105,76 @@ private fun FillThemePicker(selected: FillTheme, buddy: Buddy, onSelect: (FillTh
     }
 }
 
+private enum class SettingsPage { MAIN, PROFILE, REMINDERS }
+
 @Composable
 fun SettingsScreen(data: AppData, vm: MizuViewModel, onBack: () -> Unit) {
-    var editing by rememberSaveable { mutableStateOf(false) }
-    var reminders by rememberSaveable { mutableStateOf(false) }
+    var page by rememberSaveable { mutableStateOf(SettingsPage.MAIN) }
+    val scroll = rememberScrollState() // kept here, so going back returns to the same place
+    val toMain = { page = SettingsPage.MAIN }
+    BackHandler(enabled = page != SettingsPage.MAIN, onBack = toMain)
+
+    AnimatedContent(
+        targetState = page,
+        transitionSpec = { slidePage(forward = targetState != SettingsPage.MAIN) },
+        label = "settingsPage"
+    ) { shown ->
+        val profile = data.profile
+        when {
+            shown == SettingsPage.PROFILE && profile != null -> OnboardingScreen(
+                initial = profile,
+                onSave = { vm.saveProfile(it); toMain() },
+                onCancel = toMain
+            )
+            shown == SettingsPage.REMINDERS -> RemindersScreen(
+                settings = data.reminders,
+                buddy = data.todayBuddy(),
+                onChange = vm::setReminders,
+                onTest = vm::sendTestReminder,
+                onBack = toMain
+            )
+            else -> SettingsMain(
+                data, vm, scroll,
+                onBack = onBack,
+                onEdit = { page = SettingsPage.PROFILE },
+                onReminders = { page = SettingsPage.REMINDERS }
+            )
+        }
+    }
+}
+
+@Composable
+private fun SettingsMain(
+    data: AppData,
+    vm: MizuViewModel,
+    scroll: ScrollState,
+    onBack: () -> Unit,
+    onEdit: () -> Unit,
+    onReminders: () -> Unit
+) {
     var confirmReset by remember { mutableStateOf(false) }
     val profile = data.profile
-
-    if (editing && profile != null) {
-        OnboardingScreen(
-            initial = profile,
-            onSave = { vm.saveProfile(it); editing = false },
-            onCancel = { editing = false }
-        )
-        return
-    }
-
-    if (reminders) {
-        BackHandler { reminders = false }
-        RemindersScreen(
-            settings = data.reminders,
-            buddy = data.todayBuddy(),
-            onChange = vm::setReminders,
-            onTest = vm::sendTestReminder,
-            onBack = { reminders = false }
-        )
-        return
-    }
 
     Column(
         Modifier
             .fillMaxSize()
             .statusBarsPadding()
-            .verticalScroll(rememberScrollState())
-            .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+            .verticalScroll(scroll)
+            .padding(Space.screen)
+            .navigationBarsPadding(),
+        verticalArrangement = Arrangement.spacedBy(Space.l)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = MizuColors.Text)
             }
-            Text("Settings", color = MizuColors.Text, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            Text("Settings", color = MizuColors.Text, fontSize = 24.sp, fontFamily = HeadingFont, fontWeight = FontWeight.Bold)
         }
 
         if (profile != null) {
             MizuCard {
                 SectionLabel("Profile")
-                Text(profile.name, color = MizuColors.Text, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Text(profile.name, color = MizuColors.Text, fontSize = 20.sp, fontFamily = HeadingFont, fontWeight = FontWeight.Bold)
                 Text(
                     "${profile.age} yrs · ${profile.heightCm} cm · ${profile.weightKg} kg · ${profile.activity.label}",
                     color = MizuColors.Muted
@@ -157,9 +188,9 @@ fun SettingsScreen(data: AppData, vm: MizuViewModel, onBack: () -> Unit) {
                     color = MizuColors.Aqua, fontWeight = FontWeight.Bold
                 )
                 Button(
-                    onClick = { editing = true },
-                    modifier = Modifier.fillMaxWidth().height(48.dp),
-                    shape = RoundedCornerShape(14.dp),
+                    onClick = onEdit,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    shape = MizuShapes.Control,
                     colors = ButtonDefaults.buttonColors(containerColor = MizuColors.Aqua, contentColor = MizuColors.Bg)
                 ) { Text("Edit goals", fontWeight = FontWeight.Bold) }
             }
@@ -178,15 +209,11 @@ fun SettingsScreen(data: AppData, vm: MizuViewModel, onBack: () -> Unit) {
             )
         }
 
-        Surface(
-            onClick = { reminders = true },
-            shape = RoundedCornerShape(20.dp),
-            color = MizuColors.Card
-        ) {
+        GlassSurface(onClick = onReminders) {
             Row(
                 Modifier.fillMaxWidth().padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(Space.m)
             ) {
                 Icon(Icons.Filled.Notifications, contentDescription = null, tint = MizuColors.Aqua)
                 Column(Modifier.weight(1f)) {

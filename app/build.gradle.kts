@@ -73,6 +73,8 @@ dependencies {
     implementation("androidx.datastore:datastore-preferences:1.1.2")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.8.0")
 
+    implementation("androidx.core:core-splashscreen:1.2.0")
+
     // Reminders
     implementation("androidx.work:work-runtime-ktx:2.10.5")
 

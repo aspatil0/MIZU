@@ -1,7 +1,6 @@
 package com.devinetech.mizu.ui.theme
 
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
@@ -45,5 +44,5 @@ private val scheme = darkColorScheme(
 
 @Composable
 fun MizuTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = scheme, typography = Typography(), content = content)
+    MaterialTheme(colorScheme = scheme, typography = MizuTypography, content = content)
 }

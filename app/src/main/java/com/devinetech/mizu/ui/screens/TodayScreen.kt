@@ -4,7 +4,6 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -34,7 +33,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
@@ -64,6 +63,11 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -93,10 +97,15 @@ import com.devinetech.mizu.ui.components.CupIcon
 import com.devinetech.mizu.ui.components.FactCard
 import com.devinetech.mizu.ui.components.MizuField
 import com.devinetech.mizu.ui.components.ProgressBar
+import com.devinetech.mizu.ui.components.RollingNumber
 import com.devinetech.mizu.ui.components.SectionLabel
 import com.devinetech.mizu.ui.components.SegmentedTabs
+import com.devinetech.mizu.ui.components.rememberHaptics
 import com.devinetech.mizu.ui.fill.ThemedFill
+import com.devinetech.mizu.ui.theme.HeadingFont
 import com.devinetech.mizu.ui.theme.MizuColors
+import com.devinetech.mizu.ui.theme.MizuShapes
+import com.devinetech.mizu.ui.theme.Space
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -117,12 +126,12 @@ fun TodayScreen(
     LaunchedEffect(mealToOpen) { if (mealToOpen != null) tab = 1 }
     val dateText = data.today().format(DateTimeFormatter.ofPattern("EEEE, d MMM", Locale.getDefault()))
 
-    Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
+    Column(Modifier.fillMaxSize().padding(horizontal = Space.screen)) {
         Spacer(Modifier.height(12.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(dateText, color = MizuColors.Muted, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                Text("Hi, ${profile.name}", color = MizuColors.Text, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                Text("Hi, ${profile.name}", color = MizuColors.Text, fontSize = 24.sp, fontFamily = HeadingFont, fontWeight = FontWeight.Bold)
             }
             StreakChip(data.currentStreak())
             IconButton(onClick = onSettings) {
@@ -146,15 +155,16 @@ fun TodayScreen(
 private fun StreakChip(streak: Int) {
     Row(
         Modifier
-            .clip(RoundedCornerShape(50))
+            .clip(MizuShapes.Pill)
             .background(Color(0xFF2A1F12))
-            .border(1.dp, Color(0xFF5A3E17), RoundedCornerShape(50))
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .border(1.dp, Color(0xFF5A3E17), MizuShapes.Pill)
+            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .clearAndSetSemantics { contentDescription = "$streak-day streak" },
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text("🔥", fontSize = 14.sp) // flame emoji renders natively on Android
         Spacer(Modifier.width(4.dp))
-        Text("$streak", color = MizuColors.Amber, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
+        RollingNumber(streak, MizuColors.Amber, 16.sp)
     }
 }
 
@@ -174,8 +184,8 @@ private fun WaterPanel(
 ) {
     var drinkIdx by rememberSaveable { mutableIntStateOf(0) }
     val drink = DRINKS[drinkIdx]
-    val ml by animateIntAsState(log.hydrationMl, tween(700), label = "ml")
     val progress = log.waterProgress
+    val haptics = rememberHaptics()
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         // The buddy takes whatever the controls leave, less a peek of the fact card. On short
@@ -187,7 +197,7 @@ private fun WaterPanel(
         ) {
             Spacer(Modifier.height(16.dp))
             Row(verticalAlignment = Alignment.Bottom) {
-                Text(fmtInt(ml), color = MizuColors.Aqua, fontSize = 44.sp, fontWeight = FontWeight.Bold)
+                RollingNumber(log.hydrationMl, MizuColors.Aqua, 46.sp)
                 Text(" / ${fmtInt(log.waterGoalMl)} ml", color = MizuColors.Muted, fontSize = 17.sp,
                     modifier = Modifier.padding(bottom = 8.dp))
             }
@@ -214,7 +224,7 @@ private fun WaterPanel(
                 // Other themes still collect the day's buddy, so keep it in sight.
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(Space.s)
                 ) {
                     CharacterCanvas(character, progress, Modifier.height(34.dp))
                     Text(
@@ -227,14 +237,20 @@ private fun WaterPanel(
             Spacer(Modifier.height(12.dp))
 
             LazyRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.selectableGroup(),
+                horizontalArrangement = Arrangement.spacedBy(Space.s),
                 contentPadding = PaddingValues(horizontal = 2.dp)
             ) {
                 itemsIndexed(DRINKS) { i, d ->
                     val on = i == drinkIdx
                     Surface(
-                        onClick = { drinkIdx = i },
-                        shape = RoundedCornerShape(14.dp),
+                        selected = on,
+                        onClick = {
+                            if (!on) haptics.tick()
+                            drinkIdx = i
+                        },
+                        modifier = Modifier.semantics { role = Role.RadioButton },
+                        shape = MizuShapes.Control,
                         color = if (on) MizuColors.CardHi else MizuColors.Card,
                         border = BorderStroke(if (on) 2.dp else 1.dp, if (on) MizuColors.Aqua else MizuColors.Line)
                     ) {
@@ -249,12 +265,17 @@ private fun WaterPanel(
                 }
             }
             Spacer(Modifier.height(10.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.m)) {
                 listOf(150 to "Glass", 250 to "Cup", 500 to "Bottle").forEach { (amount, label) ->
                     Surface(
                         onClick = { vm.addWater(drink, amount) },
-                        modifier = Modifier.weight(1f).height(62.dp),
-                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 62.dp)
+                            .semantics(mergeDescendants = true) {
+                                contentDescription = "Add $amount millilitres of ${drink.name.lowercase()}"
+                            },
+                        shape = MizuShapes.Control,
                         color = MizuColors.Card,
                         border = BorderStroke(1.dp, MizuColors.Line)
                     ) {
@@ -268,7 +289,13 @@ private fun WaterPanel(
                     }
                 }
             }
-            TextButton(onClick = { vm.undoWater() }, enabled = log.water.isNotEmpty()) {
+            TextButton(
+                onClick = {
+                    haptics.tick()
+                    vm.undoWater()
+                },
+                enabled = log.water.isNotEmpty()
+            ) {
                 Text("Undo last drink", color = MizuColors.Muted, fontWeight = FontWeight.Bold)
             }
             FactCard(epochDay)
@@ -311,7 +338,7 @@ private fun FloatingGain(key: Int, text: String?) {
         text,
         color = MizuColors.Aqua,
         fontWeight = FontWeight.ExtraBold,
-        fontSize = 24.sp,
+        fontSize = 24.sp, fontFamily = HeadingFont,
         modifier = Modifier.graphicsLayer {
             translationY = -160f * a.value
             alpha = 1f - a.value
@@ -331,6 +358,7 @@ private fun MealsPanel(
     mealToOpen: MealType?,
     onMealOpened: () -> Unit
 ) {
+    val haptics = rememberHaptics()
     var openType by remember { mutableStateOf<MealType?>(null) }
     LaunchedEffect(mealToOpen) {
         if (mealToOpen != null) {
@@ -339,17 +367,16 @@ private fun MealsPanel(
         }
     }
     val kid = profile.isKid
-    val kcal by animateIntAsState(log.kcal, tween(700), label = "kcal")
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        verticalArrangement = Arrangement.spacedBy(Space.l)
     ) {
         Spacer(Modifier.height(4.dp))
         if (!kid) {
             Row(verticalAlignment = Alignment.Bottom) {
-                Text(fmtInt(kcal), color = MizuColors.Amber, fontSize = 44.sp, fontWeight = FontWeight.Bold)
+                RollingNumber(log.kcal, MizuColors.Amber, 46.sp)
                 Text(" / ${fmtInt(log.kcalGoal)} kcal", color = MizuColors.Muted, fontSize = 17.sp,
                     modifier = Modifier.padding(bottom = 8.dp))
             }
@@ -358,7 +385,7 @@ private fun MealsPanel(
                 if (left >= 0) "${fmtInt(left)} kcal left today" else "${fmtInt(-left)} kcal over today",
                 color = MizuColors.Muted, fontSize = 14.sp, fontWeight = FontWeight.Bold
             )
-            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.s)) {
                 val proteinGoal = Targets.proteinG(profile)
                 Row {
                     Text("Protein", color = MizuColors.Text, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
@@ -367,7 +394,7 @@ private fun MealsPanel(
                 ProgressBar(log.proteinG / proteinGoal.toFloat().coerceAtLeast(1f), Color(0xFFFF8FA3))
             }
         } else {
-            Text("${log.meals.size}", color = MizuColors.Amber, fontSize = 44.sp, fontWeight = FontWeight.Bold)
+            RollingNumber(log.meals.size, MizuColors.Amber, 46.sp)
             Text("healthy meals logged today", color = MizuColors.Muted, fontWeight = FontWeight.Bold)
         }
 
@@ -378,14 +405,14 @@ private fun MealsPanel(
         Column(
             Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(24.dp))
+                .clip(MizuShapes.Card)
                 .background(MizuColors.Wood)
-                .border(6.dp, MizuColors.WoodEdge, RoundedCornerShape(24.dp))
+                .border(6.dp, MizuColors.WoodEdge, MizuShapes.Card)
                 .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(Space.m)
         ) {
             MealType.entries.chunked(2).forEach { pair ->
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(Space.m)) {
                     pair.forEach { type ->
                         BentoBox(
                             type = type,
@@ -410,7 +437,10 @@ private fun MealsPanel(
             type = type,
             entries = log.meals.filter { it.type == type },
             kid = kid,
-            onAdd = { n, k, p -> vm.addMeal(type, n, k, p) },
+            onAdd = { n, k, p ->
+                haptics.confirm()
+                vm.addMeal(type, n, k, p)
+            },
             onRemove = { vm.removeMeal(it) },
             onDismiss = { openType = null }
         )
@@ -435,7 +465,7 @@ private fun BentoBox(
     Surface(
         onClick = onClick,
         modifier = modifier.heightIn(min = 120.dp).scale(pop),
-        shape = RoundedCornerShape(14.dp),
+        shape = MizuShapes.Control,
         color = bg,
         border = if (filled) null else BorderStroke(2.dp, MizuColors.WoodEdge)
     ) {
@@ -488,12 +518,12 @@ private fun AddMealSheet(
             Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
+                .padding(horizontal = Space.screen)
                 .padding(bottom = 24.dp)
                 .navigationBarsPadding(),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(Space.m)
         ) {
-            Text(type.label, color = MizuColors.Text, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            Text(type.label, color = MizuColors.Text, fontSize = 24.sp, fontFamily = HeadingFont, fontWeight = FontWeight.Bold)
 
             if (entries.isNotEmpty()) {
                 SectionLabel("Logged")
@@ -510,13 +540,13 @@ private fun AddMealSheet(
 
             SectionLabel("Quick add")
             FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(Space.s),
+                verticalArrangement = Arrangement.spacedBy(Space.s)
             ) {
                 FOODS.forEach { f ->
                     Surface(
                         onClick = { onAdd(f.name, f.kcal, f.proteinG) },
-                        shape = RoundedCornerShape(50),
+                        shape = MizuShapes.Pill,
                         color = MizuColors.CardHi,
                         border = BorderStroke(1.dp, MizuColors.Line)
                     ) {
@@ -532,7 +562,7 @@ private fun AddMealSheet(
             }
 
             SectionLabel("Something else")
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.m), verticalAlignment = Alignment.CenterVertically) {
                 MizuField("Food", customName, { customName = it.take(30) }, Modifier.weight(1.6f), KeyboardType.Text)
                 if (!kid) {
                     MizuField("kcal", customKcal, { customKcal = it.filter(Char::isDigit).take(4) }, Modifier.weight(1f))
@@ -545,8 +575,8 @@ private fun AddMealSheet(
                     customKcal = ""
                 },
                 enabled = customName.isNotBlank() && (kid || customKcal.isNotBlank()),
-                modifier = Modifier.fillMaxWidth().height(50.dp),
-                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
+                shape = MizuShapes.Control,
                 colors = ButtonDefaults.buttonColors(containerColor = MizuColors.Amber, contentColor = MizuColors.AmberInk)
             ) {
                 Text("Add to ${type.label}", fontWeight = FontWeight.Bold)

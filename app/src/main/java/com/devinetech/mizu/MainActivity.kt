@@ -6,6 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.devinetech.mizu.data.MealType
 import com.devinetech.mizu.ui.MizuApp
 import com.devinetech.mizu.ui.MizuViewModel
@@ -16,6 +17,8 @@ class MainActivity : ComponentActivity() {
     private val vm: MizuViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Android's splash shows Mizu's silhouette. SplashOverlay takes over from it.
+        installSplashScreen().setOnExitAnimationListener { it.remove() }
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         if (savedInstanceState == null) {
@@ -23,7 +26,9 @@ class MainActivity : ComponentActivity() {
             vm.syncReminders()
         }
         setContent {
-            MizuTheme { MizuApp(vm) }
+            // Skip the animation when a notification asked for a meal: go straight there.
+            val coldStart = savedInstanceState == null && !intent.hasExtra(EXTRA_MEAL)
+            MizuTheme { MizuApp(vm, showSplash = coldStart) }
         }
     }
 

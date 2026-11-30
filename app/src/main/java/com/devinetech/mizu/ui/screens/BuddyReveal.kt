@@ -62,7 +62,10 @@ import com.devinetech.mizu.ui.components.Confetti
 import com.devinetech.mizu.ui.components.LightRays
 import com.devinetech.mizu.ui.components.RarityTag
 import com.devinetech.mizu.ui.components.style
+import com.devinetech.mizu.ui.theme.HeadingFont
 import com.devinetech.mizu.ui.theme.MizuColors
+import com.devinetech.mizu.ui.theme.MizuShapes
+import com.devinetech.mizu.ui.theme.Space
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.PI
@@ -139,7 +142,7 @@ internal fun CardReveal(buddy: Buddy, collected: List<String>, onDismiss: () -> 
                     .padding(24.dp)
                     .fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(Space.m)
             ) {
                 Text(
                     "GOAL COMPLETE!",
@@ -236,7 +239,7 @@ internal fun LegendaryReveal(buddy: Buddy, onDismiss: () -> Unit) {
                 .verticalScroll(rememberScrollState())
                 .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)
+            verticalArrangement = Arrangement.spacedBy(Space.m, Alignment.CenterVertically)
         ) {
             Text(
                 "LEGENDARY BUDDY",
@@ -265,7 +268,7 @@ internal fun LegendaryReveal(buddy: Buddy, onDismiss: () -> Unit) {
                     translationY = (1f - words.value) * 40.dp.toPx()
                 },
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(Space.m)
             ) {
                 RevealText(buddy)
                 Text(
@@ -288,10 +291,10 @@ private fun RevealText(buddy: Buddy) {
     Column(
         Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        verticalArrangement = Arrangement.spacedBy(Space.s)
     ) {
         Text(
-            buddy.name, color = MizuColors.Text, fontSize = 30.sp,
+            buddy.name, color = MizuColors.Text, fontSize = 30.sp, fontFamily = HeadingFont,
             fontWeight = FontWeight.Bold, textAlign = TextAlign.Center
         )
         RarityTag(buddy.rarity, fontSize = 12.sp)
@@ -304,7 +307,7 @@ private fun RevealButton(text: String, color: Color, onClick: () -> Unit) {
     Button(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth().widthIn(max = 420.dp).heightIn(min = 54.dp),
-        shape = RoundedCornerShape(18.dp),
+        shape = MizuShapes.Control,
         colors = ButtonDefaults.buttonColors(containerColor = color, contentColor = MizuColors.Bg)
     ) { Text(text, fontWeight = FontWeight.Bold, fontSize = 17.sp) }
 }

@@ -82,7 +82,10 @@ import com.devinetech.mizu.ui.components.LightRays
 import com.devinetech.mizu.ui.components.ProgressBar
 import com.devinetech.mizu.ui.components.RarityTag
 import com.devinetech.mizu.ui.components.style
+import com.devinetech.mizu.ui.theme.HeadingFont
 import com.devinetech.mizu.ui.theme.MizuColors
+import com.devinetech.mizu.ui.theme.MizuShapes
+import com.devinetech.mizu.ui.theme.Space
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -112,11 +115,11 @@ fun CrewScreen(data: AppData, initialDetailId: String? = null) {
 
     SharedTransitionLayout(Modifier.fillMaxSize()) {
         LazyVerticalGrid(
-            columns = GridCells.Adaptive(minSize = 104.dp),
+            columns = GridCells.Adaptive(minSize = 96.dp),
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(20.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            contentPadding = PaddingValues(Space.screen),
+            horizontalArrangement = Arrangement.spacedBy(Space.m),
+            verticalArrangement = Arrangement.spacedBy(Space.m)
         ) {
             item(span = { GridItemSpan(maxLineSpan) }) { CrewHeader(entries.count { it.owned }, entries.size) }
             item(span = { GridItemSpan(maxLineSpan) }) { RarityFilters(entries, filter) { filter = it } }
@@ -156,11 +159,11 @@ fun CrewScreen(data: AppData, initialDetailId: String? = null) {
 private fun CrewHeader(owned: Int, total: Int) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(Space.l),
         modifier = Modifier.padding(bottom = 4.dp)
     ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Your crew", color = MizuColors.Text, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.s)) {
+            Text("Your crew", color = MizuColors.Text, fontSize = 28.sp, fontFamily = HeadingFont, fontWeight = FontWeight.Bold)
             Text(
                 "Reach your water goal to collect today's buddy. Streaks unlock the Legendary ones.",
                 color = MizuColors.Muted, fontSize = 14.sp
@@ -196,7 +199,7 @@ private fun CollectionRing(owned: Int, total: Int, modifier: Modifier) {
 @Composable
 private fun RarityFilters(entries: List<CrewEntry>, selected: Rarity?, onSelect: (Rarity?) -> Unit) {
     LazyRow(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(Space.s),
         contentPadding = PaddingValues(vertical = 4.dp)
     ) {
         items(listOf<Rarity?>(null) + Rarity.entries) { r ->
@@ -209,7 +212,7 @@ private fun RarityFilters(entries: List<CrewEntry>, selected: Rarity?, onSelect:
                     this.selected = on
                     role = Role.Tab
                 },
-                shape = RoundedCornerShape(50),
+                shape = MizuShapes.Pill,
                 color = if (on) color else MizuColors.Card,
                 border = BorderStroke(1.dp, if (on) color else MizuColors.Line)
             ) {
@@ -242,7 +245,7 @@ private fun BuddyCard(entry: CrewEntry, onOpen: () -> Unit, artModifier: Modifie
             role = Role.Button
             onClick(label = "See details") { onOpen(); true }
         },
-        shape = RoundedCornerShape(20.dp),
+        shape = MizuShapes.Card,
         color = MizuColors.Card,
         border = when {
             entry.filling -> BorderStroke(2.dp, MizuColors.Aqua)
@@ -256,7 +259,7 @@ private fun BuddyCard(entry: CrewEntry, onOpen: () -> Unit, artModifier: Modifie
                 .padding(horizontal = 6.dp, vertical = 10.dp)
                 .fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+            verticalArrangement = Arrangement.spacedBy(Space.xs)
         ) {
             CharacterCanvas(buddy, entry.level, artModifier.height(92.dp))
             Text(
@@ -321,7 +324,7 @@ private fun DetailSheet(
                     .verticalScroll(rememberScrollState())
                     .padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(Space.m)
             ) {
                 Box(Modifier.size(width = 250.dp, height = 220.dp), contentAlignment = Alignment.Center) {
                     if (entry.owned) LightRays(style.glow, Modifier.fillMaxSize())
@@ -336,11 +339,11 @@ private fun DetailSheet(
                 }
                 Text(
                     if (entry.known) buddy.name else "???",
-                    color = MizuColors.Text, fontSize = 28.sp, fontWeight = FontWeight.Bold,
+                    color = MizuColors.Text, fontSize = 28.sp, fontFamily = HeadingFont, fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center
                 )
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(Space.s),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     RarityTag(buddy.rarity, fontSize = 12.sp)
@@ -353,7 +356,7 @@ private fun DetailSheet(
                 Button(
                     onClick = onClose,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-                    shape = RoundedCornerShape(18.dp),
+                    shape = MizuShapes.Control,
                     colors = ButtonDefaults.buttonColors(containerColor = style.glow, contentColor = MizuColors.Bg)
                 ) { Text("Close", fontWeight = FontWeight.Bold, fontSize = 16.sp) }
             }

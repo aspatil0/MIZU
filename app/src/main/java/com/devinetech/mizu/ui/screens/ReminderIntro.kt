@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -52,7 +51,10 @@ import com.devinetech.mizu.notifications.Notifier
 import com.devinetech.mizu.ui.characters.CharacterCanvas
 import com.devinetech.mizu.ui.characters.Mood
 import com.devinetech.mizu.ui.components.LightRays
+import com.devinetech.mizu.ui.theme.HeadingFont
 import com.devinetech.mizu.ui.theme.MizuColors
+import com.devinetech.mizu.ui.theme.MizuShapes
+import com.devinetech.mizu.ui.theme.Space
 
 /**
  * @property granted whether Mizu can show notifications right now.
@@ -122,7 +124,7 @@ internal fun ReminderIntroContent(buddy: Buddy, onAccept: () -> Unit, onDecline:
             .verticalScroll(rememberScrollState())
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)
+        verticalArrangement = Arrangement.spacedBy(Space.l, Alignment.CenterVertically)
     ) {
         Box(Modifier.size(width = 260.dp, height = 230.dp), contentAlignment = Alignment.Center) {
             LightRays(accent, Modifier.fillMaxSize())
@@ -130,19 +132,19 @@ internal fun ReminderIntroContent(buddy: Buddy, onAccept: () -> Unit, onDecline:
         }
         Text(
             "Can ${buddy.name} send you little reminders?",
-            color = MizuColors.Text, fontSize = 26.sp, lineHeight = 32.sp,
+            color = MizuColors.Text, fontSize = 26.sp, fontFamily = HeadingFont, lineHeight = 32.sp,
             fontWeight = FontWeight.Bold, textAlign = TextAlign.Center
         )
 
         // What a reminder looks like
         Surface(
-            shape = RoundedCornerShape(22.dp),
+            shape = MizuShapes.Card,
             color = MizuColors.CardHi,
             border = BorderStroke(1.dp, MizuColors.Line)
         ) {
             Row(
                 Modifier.padding(16.dp).fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(Space.m),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
@@ -157,7 +159,7 @@ internal fun ReminderIntroContent(buddy: Buddy, onAccept: () -> Unit, onDecline:
             }
         }
 
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.m)) {
             Point("💧", "Log a drink right from the notification")
             Point("🌙", "Only during the hours you choose")
             Point("🤫", "Never just after a drink, or once your water goal is done")
@@ -166,7 +168,7 @@ internal fun ReminderIntroContent(buddy: Buddy, onAccept: () -> Unit, onDecline:
         Button(
             onClick = onAccept,
             modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-            shape = RoundedCornerShape(18.dp),
+            shape = MizuShapes.Control,
             colors = ButtonDefaults.buttonColors(containerColor = MizuColors.Aqua, contentColor = MizuColors.Bg)
         ) { Text("Yes, remind me", fontWeight = FontWeight.Bold, fontSize = 17.sp) }
         TextButton(onClick = onDecline, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
@@ -177,7 +179,7 @@ internal fun ReminderIntroContent(buddy: Buddy, onAccept: () -> Unit, onDecline:
 
 @Composable
 private fun Point(emoji: String, text: String) {
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Space.m), verticalAlignment = Alignment.CenterVertically) {
         Text(emoji, fontSize = 20.sp)
         Text(text, color = MizuColors.Text, fontSize = 15.sp)
     }

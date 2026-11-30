@@ -4,4 +4,11 @@
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
+
+    <!-- The launch theme. MainActivity switches to Theme.Mizu straight away. -->
+    <style name="Theme.Mizu.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/mizu_bg</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_mizu</item>
+        <item name="postSplashScreenTheme">@style/Theme.Mizu</item>
+    </style>
 </resources>

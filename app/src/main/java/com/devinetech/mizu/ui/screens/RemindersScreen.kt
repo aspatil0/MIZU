@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -46,6 +45,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -64,7 +64,10 @@ import com.devinetech.mizu.data.isActiveMinute
 import com.devinetech.mizu.ui.components.MizuCard
 import com.devinetech.mizu.ui.components.MizuField
 import com.devinetech.mizu.ui.components.SectionLabel
+import com.devinetech.mizu.ui.theme.HeadingFont
 import com.devinetech.mizu.ui.theme.MizuColors
+import com.devinetech.mizu.ui.theme.MizuShapes
+import com.devinetech.mizu.ui.theme.Space
 import java.time.DayOfWeek
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -90,15 +93,15 @@ fun RemindersScreen(
             .fillMaxSize()
             .statusBarsPadding()
             .verticalScroll(rememberScrollState())
-            .padding(20.dp)
+            .padding(Space.screen)
             .navigationBarsPadding(),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        verticalArrangement = Arrangement.spacedBy(Space.l)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = MizuColors.Text)
             }
-            Text("Reminders", color = MizuColors.Text, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            Text("Reminders", color = MizuColors.Text, fontSize = 24.sp, fontFamily = HeadingFont, fontWeight = FontWeight.Bold)
         }
 
         MizuCard {
@@ -121,7 +124,7 @@ fun RemindersScreen(
         }
 
         AnimatedVisibility(visible = settings.enabled) {
-            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(Space.l)) {
                 IntervalCard(settings, onChange)
                 HoursCard(settings, onChange)
                 MealsCard(settings, onChange)
@@ -166,8 +169,8 @@ private fun IntervalCard(settings: ReminderSettings, onChange: (ReminderSettings
     MizuCard {
         SectionLabel("Remind me every")
         FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(Space.s),
+            verticalArrangement = Arrangement.spacedBy(Space.s)
         ) {
             REMINDER_INTERVALS.forEach { minutes ->
                 Chip(formatInterval(minutes), settings.intervalMin == minutes) {
@@ -189,7 +192,7 @@ private fun IntervalCard(settings: ReminderSettings, onChange: (ReminderSettings
             containerColor = MizuColors.Card,
             title = { Text("Custom interval") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(Space.s)) {
                     MizuField("Minutes", text, { text = it.filter(Char::isDigit).take(3) }, Modifier.fillMaxWidth())
                     Text(
                         "From $MIN_REMINDER_INTERVAL to $MAX_REMINDER_INTERVAL minutes",
@@ -228,24 +231,30 @@ private fun HoursCard(settings: ReminderSettings, onChange: (ReminderSettings) -
             DayOfWeek.entries.forEach { day ->
                 val quiet = day.value in settings.quietDays
                 val name = day.getDisplayName(TextStyle.FULL, Locale.getDefault())
-                Surface(
-                    modifier = Modifier
-                        .size(40.dp)
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
                         .toggleable(value = quiet, role = Role.Checkbox) { on ->
                             val days = if (on) settings.quietDays + day.value else settings.quietDays - day.value
                             onChange(settings.copy(quietDays = days.sorted()))
                         }
                         .semantics(mergeDescendants = true) { contentDescription = "$name, quiet day" },
-                    shape = CircleShape,
-                    color = if (quiet) MizuColors.Amber else MizuColors.Bg,
-                    border = BorderStroke(1.dp, if (quiet) MizuColors.Amber else MizuColors.Line)
+                    contentAlignment = Alignment.Center
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Text(
-                            day.getDisplayName(TextStyle.NARROW, Locale.getDefault()),
-                            color = if (quiet) MizuColors.AmberInk else MizuColors.Text,
-                            fontWeight = FontWeight.Bold, fontSize = 14.sp
-                        )
+                    Surface(
+                        modifier = Modifier.size(40.dp).clearAndSetSemantics {},
+                        shape = CircleShape,
+                        color = if (quiet) MizuColors.Amber else MizuColors.Bg,
+                        border = BorderStroke(1.dp, if (quiet) MizuColors.Amber else MizuColors.Line)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text(
+                                day.getDisplayName(TextStyle.NARROW, Locale.getDefault()),
+                                color = if (quiet) MizuColors.AmberInk else MizuColors.Text,
+                                fontWeight = FontWeight.Bold, fontSize = 14.sp
+                            )
+                        }
                     }
                 }
             }
@@ -265,7 +274,7 @@ private fun MealsCard(settings: ReminderSettings, onChange: (ReminderSettings) -
             onChange(settings.copy(mealsEnabled = it))
         }
         AnimatedVisibility(visible = settings.mealsEnabled) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(Space.s)) {
                 TimeRow("Breakfast", settings.breakfastMin) { onChange(settings.copy(breakfastMin = it)) }
                 OutsideHoursNote(settings, settings.breakfastMin)
                 TimeRow("Lunch", settings.lunchMin) { onChange(settings.copy(lunchMin = it)) }
@@ -294,7 +303,7 @@ private fun Chip(text: String, selected: Boolean, onClick: () -> Unit) {
         selected = selected,
         onClick = onClick,
         modifier = Modifier.heightIn(min = 44.dp).semantics { role = Role.RadioButton },
-        shape = RoundedCornerShape(50),
+        shape = MizuShapes.Pill,
         color = if (selected) MizuColors.Aqua else MizuColors.Bg,
         border = BorderStroke(1.dp, if (selected) MizuColors.Aqua else MizuColors.Line)
     ) {
@@ -316,7 +325,7 @@ fun SwitchRow(title: String, sub: String, checked: Boolean, onChange: (Boolean) 
             .heightIn(min = 52.dp)
             .toggleable(value = checked, role = Role.Switch, onValueChange = onChange),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
+        horizontalArrangement = Arrangement.spacedBy(Space.m)
     ) {
         Column(Modifier.weight(1f)) {
             Text(title, color = MizuColors.Text, fontSize = 17.sp, fontWeight = FontWeight.Bold)
@@ -343,7 +352,7 @@ private fun TimeRow(label: String, minute: Int, onPick: (Int) -> Unit) {
     Surface(
         onClick = { picking = true },
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
+        shape = MizuShapes.Control,
         color = MizuColors.Bg
     ) {
         Row(

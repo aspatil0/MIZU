@@ -476,6 +476,32 @@ class Art:
                 self._xml(n['children'], out, depth + 1)
                 out.append(pad + '</group>')
 
+    def flat(self, color):
+        """A one-colour copy: just the silhouette. Used for the splash and themed icons."""
+        out = Art()
+
+        def walk(nodes):
+            for n in nodes:
+                if n['t'] == 'clip' or n.get('hidden'):
+                    continue  # markings and alternate faces are inside the outline anyway
+                if n['t'] == 'group':
+                    walk(n['children'])
+                elif n.get('fa', 1) == 1 and n.get('sa', 1) == 1:
+                    out._add({**n, **({'fill': color} if 'fill' in n else {'stroke': color})})
+        walk(self.root)
+        return out
+
+    def placed_xml(self, box, scale, x, y):
+        """Like xml(), but scaled and placed on a square canvas of `box` units (and dp)."""
+        out = ['<?xml version="1.0" encoding="utf-8"?>',
+               '<vector xmlns:android="http://schemas.android.com/apk/res/android"',
+               '    android:width="%ddp" android:height="%ddp"' % (box, box),
+               '    android:viewportWidth="%d" android:viewportHeight="%d">' % (box, box),
+               '    <group android:scaleX="%.4f" android:scaleY="%.4f" android:translateX="%.2f" '
+               'android:translateY="%.2f">' % (scale, scale, x, y)]
+        self._xml(self.root, out, 2)
+        return '\n'.join(out + ['    </group>', '</vector>']) + '\n'
+
     def svg(self, uid, happy=False, silhouette=None):
         """Inner SVG markup for previews."""
         out, defs = [], []

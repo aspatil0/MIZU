@@ -4,6 +4,7 @@
     python tools/art/build.py check                   finds buddies that don't fit the 100 x 120 box
     python tools/art/build.py export id [id ...]      writes res/drawable/char_<id>.xml
                                                       (or theme_body.xml for theme_body)
+    python tools/art/build.py icons                   writes the launcher icon and splash from Mizu
     python tools/art/build.py export --all            overwrites EVERY buddy
 
 The XML files are what ship. A designer can edit or replace one directly, so `export` only
@@ -74,9 +75,24 @@ def overflow(art):
     return worst
 
 
+def icons():
+    mizu = draw('mizu')
+    # The splash icon area is 288 dp. Mizu must be 120 x 144 dp there, like in SplashOverlay.kt.
+    # Launcher icons are 108 dp, and only the middle 66 dp is never cropped.
+    files = {
+        'splash_mizu': mizu.flat('#2A3B52').placed_xml(288, 1.2, 84, 72),
+        'ic_launcher_foreground': mizu.placed_xml(108, 0.56, 26, 19.5),
+        'ic_launcher_monochrome': mizu.flat('#FFFFFF').placed_xml(108, 0.56, 26, 19.5),
+    }
+    for name, xml in files.items():
+        with open(os.path.join(RES, name + '.xml'), 'w', encoding='utf-8', newline='\n') as f:
+            f.write(xml)
+    print('exported', ', '.join(files))
+
+
 def main():
     args = sys.argv[1:]
-    if not args or args[0] not in ('preview', 'check', 'export'):
+    if not args or args[0] not in ('preview', 'check', 'icons', 'export'):
         sys.exit(__doc__)
     flags = {a for a in args if a.startswith('--')}
     names = [a for a in args[1:] if not a.startswith('--')]
@@ -93,6 +109,9 @@ def main():
                 print('%-16s had to shrink to %d %%: move its parts back inside the box' % (i, fit[0] * 100))
         print('%d buddies, %d far outside the box' % (len(buddies.ALL), bad))
         sys.exit(1 if bad else 0)
+    if args[0] == 'icons':
+        icons()
+        return
     ids = list(buddies.ALL) if '--all' in flags else names
     if not ids:
         sys.exit(__doc__)
