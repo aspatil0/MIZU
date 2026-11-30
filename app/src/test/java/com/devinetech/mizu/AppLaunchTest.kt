@@ -107,7 +107,8 @@ class AppLaunchTest {
 
             rule.onNodeWithContentDescription("Settings").performClick()
             waitForText("FILL THEME")
-            rule.onNodeWithText("Mizu Pro").performClick()
+            // "Mizu Pro" is also the label of the test switch, so find the banner by its description.
+            rule.onNodeWithText("All 60 buddies, Tree and Body themes, and more").performClick()
             waitForText("Restore purchases")
             rule.onNodeWithText("Not now").performClick()
             waitFor("the paywall to close") {
