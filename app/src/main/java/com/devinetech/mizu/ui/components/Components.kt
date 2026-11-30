@@ -1,8 +1,6 @@
 package com.devinetech.mizu.ui.components
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
@@ -23,9 +21,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -33,14 +29,12 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.devinetech.mizu.ui.theme.MizuColors
-import kotlin.random.Random
 
 @Composable
 fun MizuCard(
@@ -191,46 +185,5 @@ fun CupIcon(color: Color, modifier: Modifier = Modifier) {
         drawPath(cup, Color.White.copy(alpha = 0.18f))
         drawPath(liquid, color)
         drawRect(Color.White.copy(alpha = 0.35f), Offset(w * 0.30f, h * 0.44f), Size(w * 0.06f, h * 0.36f))
-    }
-}
-
-private data class Piece(val x: Float, val delay: Float, val rot: Float, val speed: Float, val drift: Float, val color: Color)
-
-private val confettiColors = listOf(
-    MizuColors.Aqua, MizuColors.Amber, MizuColors.Red, Color(0xFFB79CFF), Color(0xFF7FD99A), Color.White
-)
-
-/** One-shot confetti rain. */
-@Composable
-fun Confetti(modifier: Modifier = Modifier) {
-    val progress = remember { Animatable(0f) }
-    LaunchedEffect(Unit) { progress.animateTo(1f, tween(2600, easing = LinearEasing)) }
-    val pieces = remember {
-        List(80) { i ->
-            val r = Random(i * 31 + 7)
-            Piece(
-                x = r.nextFloat(),
-                delay = r.nextFloat() * 0.5f,
-                rot = r.nextFloat() * 360f,
-                speed = 0.8f + r.nextFloat() * 0.7f,
-                drift = (r.nextFloat() - 0.5f) * 0.25f,
-                color = confettiColors[i % confettiColors.size]
-            )
-        }
-    }
-    Canvas(modifier) {
-        val t = progress.value
-        pieces.forEach { pc ->
-            val y = (t * 1.5f * pc.speed - pc.delay - 0.05f) * size.height
-            if (y < -20f || y > size.height + 20f) return@forEach
-            val x = (pc.x + pc.drift * t) * size.width
-            rotate(pc.rot + t * 720f * pc.speed, Offset(x, y)) {
-                drawRect(
-                    pc.color.copy(alpha = (1f - t * 0.5f).coerceIn(0f, 1f)),
-                    Offset(x - 5f, y - 9f),
-                    Size(10f, 18f)
-                )
-            }
-        }
     }
 }

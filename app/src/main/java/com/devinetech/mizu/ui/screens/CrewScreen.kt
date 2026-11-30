@@ -42,6 +42,7 @@ import com.devinetech.mizu.ui.characters.CharacterCanvas
 import com.devinetech.mizu.ui.characters.Characters
 import com.devinetech.mizu.ui.characters.MizuCharacter
 import com.devinetech.mizu.ui.components.Confetti
+import com.devinetech.mizu.ui.components.LightRays
 import com.devinetech.mizu.ui.components.ProgressBar
 import com.devinetech.mizu.ui.theme.MizuColors
 import java.time.LocalDate
@@ -144,24 +145,35 @@ fun CharacterDialog(
 ) {
     Dialog(onDismissRequest = onDismiss) {
         Box {
-            Surface(shape = RoundedCornerShape(28.dp), color = MizuColors.Card) {
+            Surface(
+                shape = RoundedCornerShape(28.dp),
+                color = MizuColors.Card,
+                border = if (celebrate) BorderStroke(1.5.dp, MizuColors.Amber) else null
+            ) {
                 Column(
                     Modifier.padding(24.dp).fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     if (title != null) {
-                        Text(title, color = MizuColors.Amber, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
+                        Text(
+                            title, color = MizuColors.Amber, fontWeight = FontWeight.ExtraBold,
+                            fontSize = 17.sp, letterSpacing = 1.5.sp, textAlign = TextAlign.Center
+                        )
                     }
-                    val pop = remember { Animatable(if (celebrate) 0.3f else 1f) }
-                    LaunchedEffect(Unit) { pop.animateTo(1f, spring(dampingRatio = 0.4f, stiffness = 180f)) }
-                    CharacterCanvas(
-                        character, level,
-                        Modifier.size(width = 170.dp, height = 204.dp).graphicsLayer {
-                            scaleX = pop.value
-                            scaleY = pop.value
-                        }
-                    )
+                    val pop = remember { Animatable(if (celebrate) 0.2f else 1f) }
+                    LaunchedEffect(Unit) { pop.animateTo(1f, spring(dampingRatio = 0.42f, stiffness = 160f)) }
+                    Box(Modifier.size(width = 240.dp, height = 224.dp), contentAlignment = Alignment.Center) {
+                        if (celebrate) LightRays(MizuColors.Amber, Modifier.fillMaxSize())
+                        CharacterCanvas(
+                            character, level,
+                            Modifier.size(width = 170.dp, height = 204.dp).graphicsLayer {
+                                scaleX = pop.value
+                                scaleY = pop.value
+                                rotationZ = (1f - pop.value) * -24f
+                            }
+                        )
+                    }
                     Text(character.name, color = MizuColors.Text, fontSize = 28.sp, fontWeight = FontWeight.Bold)
                     Text(character.vibe.uppercase(), color = MizuColors.Aqua, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
                     Text(character.bio, color = MizuColors.Text, textAlign = TextAlign.Center)

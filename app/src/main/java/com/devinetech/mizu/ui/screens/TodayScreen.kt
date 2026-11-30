@@ -170,7 +170,8 @@ private fun WaterPanel(log: DayLog, character: MizuCharacter, vm: MizuViewModel)
                 character = character,
                 progress = progress,
                 bumpKey = log.water.size,
-                modifier = Modifier.fillMaxHeight(0.9f)
+                splashStrength = (log.water.lastOrNull()?.ml ?: 250) / 250f,
+                modifier = Modifier.fillMaxHeight(0.86f)
             )
             FloatingGain(key = log.water.size, text = log.water.lastOrNull()?.let { "+${it.hydrationMl} ml" })
         }

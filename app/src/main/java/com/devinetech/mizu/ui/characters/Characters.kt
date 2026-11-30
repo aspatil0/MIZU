@@ -25,6 +25,9 @@ typealias Pal = (Color) -> Color
 
 val NormalPal: Pal = { it }
 
+/** Same colours as [NormalPal], but [eye] draws closed, smiling eyes. */
+val HappyPal: Pal = { c -> c }
+
 class MizuCharacter(
     val id: String,
     val name: String,
@@ -103,6 +106,7 @@ private fun DrawScope.star(c: Color, cx: Float, cy: Float, r: Float) = shape(c) 
 
 /** Shiny cartoon eye. */
 private fun DrawScope.eye(p: Pal, x: Float, y: Float, r: Float) {
+    if (p === HappyPal) return happyEye(p, x, y + r * 0.4f, r)
     circle(p(Ink), x, y, r)
     circle(p(White), x - r * 0.35f, y - r * 0.35f, r * 0.4f)
 }
