@@ -1,0 +1,147 @@
+package com.devinetech.mizu.ui.screens
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.devinetech.mizu.data.AppData
+import com.devinetech.mizu.data.Targets
+import com.devinetech.mizu.data.isKid
+import com.devinetech.mizu.data.today
+import com.devinetech.mizu.ui.MizuViewModel
+import com.devinetech.mizu.ui.components.MizuCard
+import com.devinetech.mizu.ui.components.SectionLabel
+import com.devinetech.mizu.ui.theme.MizuColors
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+@Composable
+fun SettingsScreen(data: AppData, vm: MizuViewModel, onBack: () -> Unit) {
+    var editing by rememberSaveable { mutableStateOf(false) }
+    var confirmReset by remember { mutableStateOf(false) }
+    val profile = data.profile
+
+    if (editing && profile != null) {
+        OnboardingScreen(
+            initial = profile,
+            onSave = { vm.saveProfile(it); editing = false },
+            onCancel = { editing = false }
+        )
+        return
+    }
+
+    Column(
+        Modifier
+            .fillMaxSize()
+            .statusBarsPadding()
+            .verticalScroll(rememberScrollState())
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = MizuColors.Text)
+            }
+            Text("Settings", color = MizuColors.Text, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        }
+
+        if (profile != null) {
+            MizuCard {
+                SectionLabel("Profile")
+                Text(profile.name, color = MizuColors.Text, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    "${profile.age} yrs · ${profile.heightCm} cm · ${profile.weightKg} kg · ${profile.activity.label}",
+                    color = MizuColors.Muted
+                )
+                Text(
+                    buildString {
+                        append(String.format(Locale.US, "Water %.1f L", Targets.waterMl(profile) / 1000f))
+                        if (!profile.isKid) append(" · ${Targets.kcal(profile)} kcal · ${profile.goal.label}")
+                        else append(" · Kid mode")
+                    },
+                    color = MizuColors.Aqua, fontWeight = FontWeight.Bold
+                )
+                Button(
+                    onClick = { editing = true },
+                    modifier = Modifier.fillMaxWidth().height(48.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = MizuColors.Aqua, contentColor = MizuColors.Bg)
+                ) { Text("Edit goals", fontWeight = FontWeight.Bold) }
+            }
+        }
+
+        MizuCard {
+            SectionLabel("Testing")
+            val appDate = data.today().format(DateTimeFormatter.ofPattern("d MMM yyyy", Locale.getDefault()))
+            val shift = if (data.dayOffset > 0) " (+${data.dayOffset} days)" else ""
+            Text(
+                "Try streaks, ranks and new buddies without waiting a day. App date: $appDate$shift",
+                color = MizuColors.Muted, fontSize = 14.sp
+            )
+            OutlinedButton(onClick = { vm.nextDay() }, modifier = Modifier.fillMaxWidth()) {
+                Text("Jump to next day", color = MizuColors.Aqua)
+            }
+            if (data.dayOffset > 0) {
+                TextButton(onClick = { vm.backToRealDate() }, modifier = Modifier.fillMaxWidth()) {
+                    Text("Back to the real date", color = MizuColors.Muted)
+                }
+            }
+        }
+
+        MizuCard {
+            SectionLabel("Your data")
+            Text(
+                "Everything is stored only on this phone. No account, no server.",
+                color = MizuColors.Muted, fontSize = 14.sp
+            )
+            OutlinedButton(onClick = { confirmReset = true }, modifier = Modifier.fillMaxWidth()) {
+                Text("Reset all data", color = MizuColors.Red)
+            }
+        }
+    }
+
+    if (confirmReset) {
+        AlertDialog(
+            onDismissRequest = { confirmReset = false },
+            title = { Text("Reset everything?") },
+            text = { Text("This deletes your goals, history, streaks and collected buddies. It can't be undone.") },
+            confirmButton = {
+                TextButton(onClick = { confirmReset = false; vm.resetAll() }) {
+                    Text("Reset", color = MizuColors.Red)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmReset = false }) { Text("Cancel") }
+            },
+            containerColor = MizuColors.Card
+        )
+    }
+}

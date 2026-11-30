@@ -1,0 +1,119 @@
+package com.devinetech.mizu.data
+
+import kotlinx.serialization.Serializable
+
+@Serializable
+enum class Sex(val label: String) { MALE("Male"), FEMALE("Female") }
+
+@Serializable
+enum class Goal(val label: String) { LOSE("Lose fat"), MAINTAIN("Stay fit"), BUILD("Build muscle") }
+
+@Serializable
+enum class Activity(val label: String, val sub: String, val factor: Double, val extraWaterMl: Int) {
+    LIGHT("Light", "Desk job, little exercise", 1.375, 0),
+    MODERATE("Moderate", "Workout 3–4× a week", 1.55, 400),
+    INTENSE("Intense", "Daily training or manual work", 1.725, 750)
+}
+
+@Serializable
+enum class Climate(val label: String, val extraWaterMl: Int) { MILD("Mild", 0), HOT("Hot / humid", 500) }
+
+@Serializable
+data class Profile(
+    val name: String,
+    val age: Int,
+    val sex: Sex,
+    val heightCm: Int,
+    val weightKg: Float,
+    val targetWeightKg: Float,
+    val goal: Goal,
+    val activity: Activity,
+    val climate: Climate
+)
+
+@Serializable
+data class WaterEntry(
+    val id: Long,
+    val time: Long,
+    val drinkId: String,
+    val ml: Int,
+    val hydrationMl: Int
+)
+
+@Serializable
+enum class MealType(val label: String) {
+    BREAKFAST("Breakfast"), LUNCH("Lunch"), SNACKS("Snacks"), DINNER("Dinner")
+}
+
+@Serializable
+data class MealEntry(
+    val id: Long,
+    val time: Long,
+    val type: MealType,
+    val name: String,
+    val kcal: Int,
+    val proteinG: Int
+)
+
+/** One calendar day. [characterId] is the buddy being filled that day. */
+@Serializable
+data class DayLog(
+    val date: String,                 // ISO yyyy-MM-dd
+    val characterId: String,
+    val waterGoalMl: Int,
+    val kcalGoal: Int,
+    val water: List<WaterEntry> = emptyList(),
+    val meals: List<MealEntry> = emptyList(),
+    val goalReachedAt: Long? = null
+)
+
+/** Everything the app stores, saved as one JSON blob on the device. */
+@Serializable
+data class AppData(
+    val profile: Profile? = null,
+    val days: Map<String, DayLog> = emptyMap(),
+    val collected: List<String> = emptyList(),
+    /** Testing only: shifts "today" forward so streaks and unlocks can be tried quickly. */
+    val dayOffset: Int = 0
+)
+
+data class Drink(val id: String, val name: String, val factor: Double, val color: Long)
+
+val DRINKS = listOf(
+    Drink("water", "Water", 1.0, 0xFF4FD6E8),
+    Drink("coconut", "Coconut", 1.0, 0xFFB8E986),
+    Drink("tea", "Tea", 0.9, 0xFFC98A4B),
+    Drink("milk", "Milk", 0.9, 0xFFF2EEE6),
+    Drink("juice", "Juice", 0.9, 0xFFFFA94D),
+    Drink("coffee", "Coffee", 0.8, 0xFF8A5A3C)
+)
+
+fun drinkById(id: String) = DRINKS.firstOrNull { it.id == id } ?: DRINKS.first()
+
+data class Food(val name: String, val kcal: Int, val proteinG: Int)
+
+/** Approximate values per usual serving. */
+val FOODS = listOf(
+    Food("Poha (1 plate)", 270, 5),
+    Food("Upma (1 bowl)", 250, 6),
+    Food("Idli ×2 + chutney", 160, 5),
+    Food("Masala dosa", 350, 7),
+    Food("Aloo paratha", 290, 6),
+    Food("Roti ×1", 120, 3),
+    Food("Rice (1 cup)", 240, 4),
+    Food("Dal (1 bowl)", 180, 9),
+    Food("Paneer sabzi", 300, 14),
+    Food("Chicken curry", 320, 26),
+    Food("Veg biryani", 450, 9),
+    Food("Egg (boiled)", 78, 6),
+    Food("Omelette (2 eggs)", 180, 12),
+    Food("Curd (1 bowl)", 100, 5),
+    Food("Sprouts salad", 150, 9),
+    Food("Banana", 105, 1),
+    Food("Apple", 95, 0),
+    Food("Peanuts (handful)", 170, 7),
+    Food("Oats (1 bowl)", 160, 6),
+    Food("Samosa", 260, 4),
+    Food("Vada pav", 290, 6),
+    Food("Protein shake", 150, 24)
+)
