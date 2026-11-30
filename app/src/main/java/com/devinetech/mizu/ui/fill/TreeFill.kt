@@ -142,7 +142,7 @@ private class TreePainter {
     fun DrawScope.draw(sim: LiquidSim) {
         val level = sim.level.coerceIn(0f, 1.04f)
         val t = sim.time
-        val swell = 1f + sim.pulse * 0.5f
+        val swell = SIZE * (1f + sim.pulse * 0.5f)
 
         drawOval(Color.Black, Offset(14f, 112f), Size(72f, 6.5f), alpha = 0.22f)
         drawPath(ground, groundFill)
@@ -315,6 +315,9 @@ private class TreePainter {
 
     private companion object {
         const val LEAVES = 4
+
+        /** Scales the whole tree so it fills the space when fully grown. */
+        const val SIZE = 1.26f
         const val RAD = (PI / 180).toFloat()
 
         /** 0 before [at], then pops past full size and settles at 1. */

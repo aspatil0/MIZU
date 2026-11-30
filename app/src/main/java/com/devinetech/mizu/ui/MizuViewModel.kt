@@ -9,6 +9,7 @@ import com.devinetech.mizu.data.FillTheme
 import com.devinetech.mizu.data.MealType
 import com.devinetech.mizu.data.MizuRepository
 import com.devinetech.mizu.data.Profile
+import com.devinetech.mizu.data.ReminderSettings
 import com.devinetech.mizu.data.Targets
 import com.devinetech.mizu.data.logMeal
 import com.devinetech.mizu.data.logWater
@@ -17,6 +18,9 @@ import com.devinetech.mizu.data.todayKey
 import com.devinetech.mizu.data.undoWater
 import com.devinetech.mizu.data.withToday
 import com.devinetech.mizu.data.withUnlocks
+import com.devinetech.mizu.notifications.Notifier
+import com.devinetech.mizu.notifications.ReminderScheduler
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
@@ -45,7 +49,12 @@ class MizuViewModel(app: Application) : AndroidViewModel(app) {
         refreshed.withToday().withUnlocks()
     }
 
-    fun addWater(drink: Drink, ml: Int) = update { it.logWater(drink, ml) }
+    fun addWater(drink: Drink, ml: Int) {
+        viewModelScope.launch {
+            val data = repo.update { it.logWater(drink, ml) }
+            ReminderScheduler.restartWaterTimer(getApplication(), data)
+        }
+    }
 
     fun undoWater() = update { it.undoWater() }
 
@@ -56,6 +65,40 @@ class MizuViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setFillTheme(theme: FillTheme) = update { it.copy(fillTheme = theme) }
 
+    // ---- Reminders ----
+
+    fun setReminders(settings: ReminderSettings) {
+        viewModelScope.launch {
+            val before = data.value?.reminders
+            val after = repo.update { it.copy(reminders = settings) }
+            val restart = before?.enabled != settings.enabled || before.intervalMin != settings.intervalMin
+            ReminderScheduler.sync(getApplication(), after, restartWater = restart)
+        }
+    }
+
+    /** Makes sure the scheduled jobs match the settings. Call when the app opens. */
+    fun syncReminders() {
+        viewModelScope.launch {
+            ReminderScheduler.sync(getApplication(), repo.update { it.withToday() }, restartWater = false)
+        }
+    }
+
+    fun sendTestReminder() {
+        viewModelScope.launch {
+            Notifier(getApplication(), repo).showWater(repo.update { it.withToday() })
+        }
+    }
+
+    fun reminderIntroShown() = update { it.copy(reminderIntroSeen = true) }
+
+    private val _mealToOpen = MutableStateFlow<MealType?>(null)
+
+    /** Set when a notification's "+ Meal" button opened the app. */
+    val mealToOpen: StateFlow<MealType?> = _mealToOpen
+
+    fun requestMeal(type: MealType) { _mealToOpen.value = type }
+    fun mealOpened() { _mealToOpen.value = null }
+
     /** The oldest waiting celebration has been shown. */
     fun revealShown() = update { it.copy(pendingReveals = it.pendingReveals.drop(1)) }
 
@@ -64,7 +107,12 @@ class MizuViewModel(app: Application) : AndroidViewModel(app) {
 
     fun backToRealDate() = update { it.copy(dayOffset = 0).withToday() }
 
-    fun resetAll() = update { AppData() }
+    fun resetAll() {
+        viewModelScope.launch {
+            ReminderScheduler.sync(getApplication(), repo.update { AppData() }, restartWater = false)
+            Notifier(getApplication(), repo).cancelAll()
+        }
+    }
 
     private fun update(transform: (AppData) -> AppData) {
         viewModelScope.launch { repo.update(transform) }

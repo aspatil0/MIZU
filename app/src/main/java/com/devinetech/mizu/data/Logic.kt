@@ -71,6 +71,9 @@ fun AppData.nextCharacterId(): String {
     return crew[days.size % crew.size].id
 }
 
+/** The buddy being filled today. */
+fun AppData.todayBuddy(): Buddy = Buddies.byId(todayLog()?.characterId ?: nextCharacterId())
+
 /** Creates today's log (with a new buddy if the last one was collected). */
 fun AppData.withToday(): AppData {
     val p = profile ?: return this

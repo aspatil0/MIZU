@@ -100,10 +100,18 @@ import java.util.Locale
 private fun fmtInt(n: Int) = String.format(Locale.US, "%,d", n)
 
 @Composable
-fun TodayScreen(data: AppData, log: DayLog, vm: MizuViewModel, onSettings: () -> Unit) {
+fun TodayScreen(
+    data: AppData,
+    log: DayLog,
+    vm: MizuViewModel,
+    onSettings: () -> Unit,
+    mealToOpen: MealType? = null,
+    onMealOpened: () -> Unit = {}
+) {
     val profile = data.profile ?: return
     var tab by rememberSaveable { mutableIntStateOf(0) }
     val character = Buddies.byId(log.characterId)
+    LaunchedEffect(mealToOpen) { if (mealToOpen != null) tab = 1 }
     val dateText = data.today().format(DateTimeFormatter.ofPattern("EEEE, d MMM", Locale.getDefault()))
 
     Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
@@ -126,7 +134,7 @@ fun TodayScreen(data: AppData, log: DayLog, vm: MizuViewModel, onSettings: () ->
             modifier = Modifier.weight(1f),
             label = "todayTab"
         ) { t ->
-            if (t == 0) WaterPanel(log, character, data.fillTheme, vm) else MealsPanel(profile, log, vm)
+            if (t == 0) WaterPanel(log, character, data.fillTheme, vm) else MealsPanel(profile, log, vm, mealToOpen, onMealOpened)
         }
     }
 }
@@ -295,8 +303,20 @@ private fun FloatingGain(key: Int, text: String?) {
 // ---------------------------------------------------------------------------
 
 @Composable
-private fun MealsPanel(profile: Profile, log: DayLog, vm: MizuViewModel) {
+private fun MealsPanel(
+    profile: Profile,
+    log: DayLog,
+    vm: MizuViewModel,
+    mealToOpen: MealType?,
+    onMealOpened: () -> Unit
+) {
     var openType by remember { mutableStateOf<MealType?>(null) }
+    LaunchedEffect(mealToOpen) {
+        if (mealToOpen != null) {
+            openType = mealToOpen
+            onMealOpened()
+        }
+    }
     val kid = profile.isKid
     val kcal by animateIntAsState(log.kcal, tween(700), label = "kcal")
 

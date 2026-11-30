@@ -21,6 +21,7 @@ import com.devinetech.mizu.data.Goal
 import com.devinetech.mizu.data.MealEntry
 import com.devinetech.mizu.data.MealType
 import com.devinetech.mizu.data.Profile
+import com.devinetech.mizu.data.ReminderSettings
 import com.devinetech.mizu.data.Sex
 import com.devinetech.mizu.data.WaterEntry
 import com.devinetech.mizu.data.todayKey
@@ -35,6 +36,8 @@ import com.devinetech.mizu.ui.screens.HistoryScreen
 import com.devinetech.mizu.ui.screens.LegendaryReveal
 import com.devinetech.mizu.ui.screens.OnboardingScreen
 import com.devinetech.mizu.ui.screens.RanksScreen
+import com.devinetech.mizu.ui.screens.ReminderIntroContent
+import com.devinetech.mizu.ui.screens.RemindersScreen
 import com.devinetech.mizu.ui.screens.SettingsScreen
 import com.devinetech.mizu.ui.screens.TodayScreen
 import com.devinetech.mizu.ui.theme.MizuColors
@@ -87,6 +90,15 @@ class ScreenshotTest {
     private fun themed(name: String, theme: FillTheme, level: Float) {
         val d = sampleData(level).copy(fillTheme = theme)
         shot(name, 4000) { TodayScreen(d, d.todayLog()!!, vm, onSettings = {}) }
+    }
+
+    @Test fun reminderIntro() =
+        shot("reminder_intro") { ReminderIntroContent(Buddies.byId("rexi"), {}, {}) }
+    @Test fun reminders() = shot("reminders") {
+        RemindersScreen(
+            ReminderSettings(enabled = true, intervalMin = 45, quietDays = listOf(7), endMin = 18 * 60),
+            Buddies.byId("rexi"), onChange = {}, onTest = {}, onBack = {}
+        )
     }
 
     @Test fun crew() = shot("crew") { CrewScreen(sampleData(0.4f)) }

@@ -75,6 +75,21 @@ enum class FillTheme(val label: String, val sub: String) {
     BODY("Body", "Fill like a glass")
 }
 
+/** Times are minutes after midnight. [quietDays] uses 1 = Monday to 7 = Sunday. */
+@Serializable
+data class ReminderSettings(
+    val enabled: Boolean = false,
+    val intervalMin: Int = 60,
+    val startMin: Int = 8 * 60,
+    val endMin: Int = 22 * 60,
+    val quietDays: List<Int> = emptyList(),
+    val mealsEnabled: Boolean = true,
+    val breakfastMin: Int = 8 * 60 + 30,
+    val lunchMin: Int = 13 * 60,
+    val dinnerMin: Int = 19 * 60 + 30,
+    val streakSaver: Boolean = true
+)
+
 /** Everything the app stores, saved as one JSON blob on the device. */
 @Serializable
 data class AppData(
@@ -85,7 +100,12 @@ data class AppData(
     val dayOffset: Int = 0,
     /** Buddies collected but not yet celebrated on screen, oldest first. */
     val pendingReveals: List<String> = emptyList(),
-    val fillTheme: FillTheme = FillTheme.BUDDY
+    val fillTheme: FillTheme = FillTheme.BUDDY,
+    val reminders: ReminderSettings = ReminderSettings(),
+    /** Whether the "Can your buddy remind you?" screen has been shown. */
+    val reminderIntroSeen: Boolean = false,
+    /** The last line used for each kind of reminder, so none repeats twice in a row. */
+    val lastReminderLines: Map<String, String> = emptyMap()
 )
 
 data class Drink(val id: String, val name: String, val factor: Double, val color: Long)

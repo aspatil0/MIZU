@@ -73,6 +73,9 @@ dependencies {
     implementation("androidx.datastore:datastore-preferences:1.1.2")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.8.0")
 
+    // Reminders
+    implementation("androidx.work:work-runtime-ktx:2.10.5")
+
     debugImplementation("androidx.compose.ui:ui-tooling")
 
     // JVM tests: rules, saved-data safety and rendered screens
@@ -81,6 +84,7 @@ dependencies {
     testImplementation("org.robolectric:robolectric:4.15.1")
     testImplementation("androidx.test:core-ktx:1.6.1")
     testImplementation("androidx.test.ext:junit-ktx:1.2.1")
+    testImplementation("androidx.work:work-testing:2.10.5")
     testImplementation("androidx.compose.ui:ui-test-junit4")
     testImplementation("io.github.takahirom.roborazzi:roborazzi:1.46.1")
     testImplementation("io.github.takahirom.roborazzi:roborazzi-compose:1.46.1")

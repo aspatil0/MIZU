@@ -1,10 +1,13 @@
 package com.devinetech.mizu.ui.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -16,6 +19,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -42,13 +47,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.devinetech.mizu.data.AppData
-import com.devinetech.mizu.data.Buddies
 import com.devinetech.mizu.data.Buddy
 import com.devinetech.mizu.data.FillTheme
 import com.devinetech.mizu.data.Targets
+import com.devinetech.mizu.data.formatInterval
 import com.devinetech.mizu.data.isKid
 import com.devinetech.mizu.data.today
-import com.devinetech.mizu.data.todayLog
+import com.devinetech.mizu.data.todayBuddy
 import com.devinetech.mizu.ui.MizuViewModel
 import com.devinetech.mizu.ui.components.MizuCard
 import com.devinetech.mizu.ui.components.SectionLabel
@@ -59,13 +64,16 @@ import java.util.Locale
 
 @Composable
 private fun FillThemePicker(selected: FillTheme, buddy: Buddy, onSelect: (FillTheme) -> Unit) {
-    Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Row(
+        Modifier.selectableGroup().height(IntrinsicSize.Max),
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
         FillTheme.entries.forEach { theme ->
             val on = theme == selected
             Surface(
                 selected = on,
                 onClick = { onSelect(theme) },
-                modifier = Modifier.weight(1f).semantics { role = Role.RadioButton },
+                modifier = Modifier.weight(1f).fillMaxHeight().semantics { role = Role.RadioButton },
                 shape = RoundedCornerShape(20.dp),
                 color = if (on) MizuColors.CardHi else MizuColors.Bg,
                 border = BorderStroke(if (on) 2.dp else 1.dp, if (on) MizuColors.Aqua else MizuColors.Line)
@@ -92,6 +100,7 @@ private fun FillThemePicker(selected: FillTheme, buddy: Buddy, onSelect: (FillTh
 @Composable
 fun SettingsScreen(data: AppData, vm: MizuViewModel, onBack: () -> Unit) {
     var editing by rememberSaveable { mutableStateOf(false) }
+    var reminders by rememberSaveable { mutableStateOf(false) }
     var confirmReset by remember { mutableStateOf(false) }
     val profile = data.profile
 
@@ -100,6 +109,18 @@ fun SettingsScreen(data: AppData, vm: MizuViewModel, onBack: () -> Unit) {
             initial = profile,
             onSave = { vm.saveProfile(it); editing = false },
             onCancel = { editing = false }
+        )
+        return
+    }
+
+    if (reminders) {
+        BackHandler { reminders = false }
+        RemindersScreen(
+            settings = data.reminders,
+            buddy = data.todayBuddy(),
+            onChange = vm::setReminders,
+            onTest = vm::sendTestReminder,
+            onBack = { reminders = false }
         )
         return
     }
@@ -152,9 +173,34 @@ fun SettingsScreen(data: AppData, vm: MizuViewModel, onBack: () -> Unit) {
             )
             FillThemePicker(
                 selected = data.fillTheme,
-                buddy = Buddies.byId(data.todayLog()?.characterId ?: "mizu"),
+                buddy = data.todayBuddy(),
                 onSelect = vm::setFillTheme
             )
+        }
+
+        Surface(
+            onClick = { reminders = true },
+            shape = RoundedCornerShape(20.dp),
+            color = MizuColors.Card
+        ) {
+            Row(
+                Modifier.fillMaxWidth().padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Icon(Icons.Filled.Notifications, contentDescription = null, tint = MizuColors.Aqua)
+                Column(Modifier.weight(1f)) {
+                    Text("Reminders", color = MizuColors.Text, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                    Text(
+                        if (data.reminders.enabled) "On, every ${formatInterval(data.reminders.intervalMin)}" else "Off",
+                        color = MizuColors.Muted, fontSize = 14.sp
+                    )
+                }
+                Icon(
+                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = null, tint = MizuColors.Muted
+                )
+            }
         }
 
         MizuCard {

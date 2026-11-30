@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.devinetech.mizu.data.AppData
 import com.devinetech.mizu.data.Buddies
+import com.devinetech.mizu.data.todayBuddy
 import com.devinetech.mizu.data.todayLog
 import com.devinetech.mizu.ui.screens.BuddyReveal
 import com.devinetech.mizu.ui.screens.CrewScreen
@@ -46,8 +47,10 @@ import com.devinetech.mizu.ui.screens.HistoryScreen
 import com.devinetech.mizu.ui.screens.LeaderboardScreen
 import com.devinetech.mizu.ui.screens.OnboardingScreen
 import com.devinetech.mizu.ui.screens.RanksScreen
+import com.devinetech.mizu.ui.screens.ReminderIntro
 import com.devinetech.mizu.ui.screens.SettingsScreen
 import com.devinetech.mizu.ui.screens.TodayScreen
+import com.devinetech.mizu.ui.screens.rememberNotificationAccess
 import com.devinetech.mizu.ui.theme.MizuColors
 
 @Composable
@@ -68,6 +71,24 @@ fun MizuApp(vm: MizuViewModel) {
     }
 
     val d = state
+    if (d?.profile != null && !d.reminderIntroSeen && d.pendingReveals.isEmpty()) {
+        if (d.reminders.enabled) {
+            LaunchedEffect(Unit) { vm.reminderIntroShown() }
+        } else {
+            val access = rememberNotificationAccess()
+            ReminderIntro(
+                buddy = d.todayBuddy(),
+                onAccept = {
+                    access.request { granted ->
+                        if (granted) vm.setReminders(d.reminders.copy(enabled = true))
+                        vm.reminderIntroShown()
+                    }
+                },
+                onDecline = vm::reminderIntroShown
+            )
+        }
+    }
+
     d?.pendingReveals?.firstOrNull()?.let { id ->
         // The key restarts the animation when several buddies are waiting.
         key(id, d.pendingReveals.size) {
@@ -91,6 +112,14 @@ private fun MainShell(d: AppData, vm: MizuViewModel) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var settings by rememberSaveable { mutableStateOf(false) }
     val log = d.todayLog()
+
+    val mealToOpen by vm.mealToOpen.collectAsStateWithLifecycle()
+    LaunchedEffect(mealToOpen) {
+        if (mealToOpen != null) {
+            settings = false
+            tab = 0
+        }
+    }
 
     LaunchedEffect(log == null) { if (log == null) vm.ensureToday() }
 
@@ -135,7 +164,12 @@ private fun MainShell(d: AppData, vm: MizuViewModel) {
                         CircularProgressIndicator(Modifier.size(32.dp), color = MizuColors.Aqua)
                     }
                 } else {
-                    TodayScreen(d, log, vm, onSettings = { settings = true })
+                    TodayScreen(
+                        d, log, vm,
+                        onSettings = { settings = true },
+                        mealToOpen = mealToOpen,
+                        onMealOpened = vm::mealOpened
+                    )
                 }
                 1 -> CrewScreen(d)
                 2 -> RanksScreen(d)
