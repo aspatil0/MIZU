@@ -33,6 +33,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import java.util.concurrent.TimeUnit
+import kotlin.random.Random
 
 @RunWith(RobolectricTestRunner::class)
 class NotificationTest {
@@ -97,6 +98,16 @@ class NotificationTest {
             assertFalse("repeated: $text", text == last)
             last = text
         }
+    }
+
+    @Test
+    fun `some reminders include a fact, and some don't`() = runBlocking {
+        val withFact = (0 until 20).count { seed ->
+            Notifier(app, repo, Random(seed)).showWater(saved())
+            "Did you know?" in shown(Notifier.ID_WATER)!!.extras
+                .getCharSequence(Notification.EXTRA_BIG_TEXT).toString()
+        }
+        assertTrue("$withFact of 20", withFact in 1..19)
     }
 
     @Test

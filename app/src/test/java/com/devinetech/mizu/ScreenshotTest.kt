@@ -131,6 +131,7 @@ class ScreenshotTest {
         }
     }
     @Test fun ranks() = shot("ranks") { RanksScreen(sampleData(1f)) }
+    @Test fun ranksNewUser() = shot("ranks_new_user") { RanksScreen(AppData(profile = sampleProfile)) }
     @Test fun history() = shot("history") { HistoryScreen(sampleData(0.4f)) }
     @Test fun settings() = shot("settings") { SettingsScreen(sampleData(0.4f), vm, onBack = {}) }
     @Test fun onboarding() = shot("onboarding") { OnboardingScreen(initial = null, onSave = {}) }

@@ -15,6 +15,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -62,6 +63,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -88,6 +90,7 @@ import com.devinetech.mizu.data.waterProgress
 import com.devinetech.mizu.ui.MizuViewModel
 import com.devinetech.mizu.ui.characters.CharacterCanvas
 import com.devinetech.mizu.ui.components.CupIcon
+import com.devinetech.mizu.ui.components.FactCard
 import com.devinetech.mizu.ui.components.MizuField
 import com.devinetech.mizu.ui.components.ProgressBar
 import com.devinetech.mizu.ui.components.SectionLabel
@@ -134,7 +137,7 @@ fun TodayScreen(
             modifier = Modifier.weight(1f),
             label = "todayTab"
         ) { t ->
-            if (t == 0) WaterPanel(log, character, data.fillTheme, vm) else MealsPanel(profile, log, vm, mealToOpen, onMealOpened)
+            if (t == 0) WaterPanel(log, character, data.fillTheme, data.today().toEpochDay(), vm) else MealsPanel(profile, log, vm, mealToOpen, onMealOpened)
         }
     }
 }
@@ -159,99 +162,117 @@ private fun StreakChip(streak: Int) {
 // Water
 // ---------------------------------------------------------------------------
 
+private val CONTROLS_HEIGHT = 366.dp
+
 @Composable
-private fun WaterPanel(log: DayLog, character: Buddy, theme: FillTheme, vm: MizuViewModel) {
+private fun WaterPanel(
+    log: DayLog,
+    character: Buddy,
+    theme: FillTheme,
+    epochDay: Long,
+    vm: MizuViewModel
+) {
     var drinkIdx by rememberSaveable { mutableIntStateOf(0) }
     val drink = DRINKS[drinkIdx]
     val ml by animateIntAsState(log.hydrationMl, tween(700), label = "ml")
     val progress = log.waterProgress
 
-    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Spacer(Modifier.height(16.dp))
-        Row(verticalAlignment = Alignment.Bottom) {
-            Text(fmtInt(ml), color = MizuColors.Aqua, fontSize = 44.sp, fontWeight = FontWeight.Bold)
-            Text(" / ${fmtInt(log.waterGoalMl)} ml", color = MizuColors.Muted, fontSize = 17.sp,
-                modifier = Modifier.padding(bottom = 8.dp))
-        }
-        Text(moodLine(theme, progress, character.name), color = MizuColors.Muted, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        // The buddy takes whatever the controls leave, less a peek of the fact card. On short
+        // screens or with large text it keeps a minimum size and the panel scrolls.
+        val heroHeight = (maxHeight - CONTROLS_HEIGHT * LocalDensity.current.fontScale).coerceIn(220.dp, 520.dp)
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Spacer(Modifier.height(16.dp))
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text(fmtInt(ml), color = MizuColors.Aqua, fontSize = 44.sp, fontWeight = FontWeight.Bold)
+                Text(" / ${fmtInt(log.waterGoalMl)} ml", color = MizuColors.Muted, fontSize = 17.sp,
+                    modifier = Modifier.padding(bottom = 8.dp))
+            }
+            Text(moodLine(theme, progress, character.name), color = MizuColors.Muted, fontSize = 14.sp, fontWeight = FontWeight.Bold)
 
-        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-            ThemedFill(
-                theme = theme,
-                buddy = character,
-                progress = progress,
-                bumpKey = log.water.size,
-                splashStrength = (log.water.lastOrNull()?.ml ?: 250) / 250f,
-                modifier = Modifier.fillMaxHeight(0.86f)
-            )
-            FloatingGain(key = log.water.size, text = log.water.lastOrNull()?.let { "+${it.hydrationMl} ml" })
-        }
-        val percent = "${(progress * 100).toInt()}%"
-        if (theme == FillTheme.BUDDY) {
-            Text(
-                "${character.name} · ${character.vibe} · $percent",
-                color = MizuColors.Text, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp
-            )
-        } else {
-            // Other themes still collect the day's buddy, so keep it in sight.
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                CharacterCanvas(character, progress, Modifier.height(34.dp))
+            Box(Modifier.height(heroHeight).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                ThemedFill(
+                    theme = theme,
+                    buddy = character,
+                    progress = progress,
+                    bumpKey = log.water.size,
+                    splashStrength = (log.water.lastOrNull()?.ml ?: 250) / 250f,
+                    modifier = Modifier.fillMaxHeight(0.86f)
+                )
+                FloatingGain(key = log.water.size, text = log.water.lastOrNull()?.let { "+${it.hydrationMl} ml" })
+            }
+            val percent = "${(progress * 100).toInt()}%"
+            if (theme == FillTheme.BUDDY) {
                 Text(
-                    (if (theme == FillTheme.BODY) "Hydration level $percent" else "Tree $percent grown") +
-                        " · collecting ${character.name}",
+                    "${character.name} · ${character.vibe} · $percent",
                     color = MizuColors.Text, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp
                 )
+            } else {
+                // Other themes still collect the day's buddy, so keep it in sight.
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    CharacterCanvas(character, progress, Modifier.height(34.dp))
+                    Text(
+                        (if (theme == FillTheme.BODY) "Hydration level $percent" else "Tree $percent grown") +
+                            " · collecting ${character.name}",
+                        color = MizuColors.Text, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp
+                    )
+                }
             }
-        }
-        Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(12.dp))
 
-        LazyRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            contentPadding = PaddingValues(horizontal = 2.dp)
-        ) {
-            itemsIndexed(DRINKS) { i, d ->
-                val on = i == drinkIdx
-                Surface(
-                    onClick = { drinkIdx = i },
-                    shape = RoundedCornerShape(14.dp),
-                    color = if (on) MizuColors.CardHi else MizuColors.Card,
-                    border = BorderStroke(if (on) 2.dp else 1.dp, if (on) MizuColors.Aqua else MizuColors.Line)
-                ) {
-                    Column(
-                        Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = PaddingValues(horizontal = 2.dp)
+            ) {
+                itemsIndexed(DRINKS) { i, d ->
+                    val on = i == drinkIdx
+                    Surface(
+                        onClick = { drinkIdx = i },
+                        shape = RoundedCornerShape(14.dp),
+                        color = if (on) MizuColors.CardHi else MizuColors.Card,
+                        border = BorderStroke(if (on) 2.dp else 1.dp, if (on) MizuColors.Aqua else MizuColors.Line)
                     ) {
-                        CupIcon(Color(d.color), Modifier.size(26.dp))
-                        Text(d.name, color = MizuColors.Text, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Column(
+                            Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            CupIcon(Color(d.color), Modifier.size(26.dp))
+                            Text(d.name, color = MizuColors.Text, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        }
                     }
                 }
             }
-        }
-        Spacer(Modifier.height(10.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            listOf(150 to "Glass", 250 to "Cup", 500 to "Bottle").forEach { (amount, label) ->
-                Surface(
-                    onClick = { vm.addWater(drink, amount) },
-                    modifier = Modifier.weight(1f).height(62.dp),
-                    shape = RoundedCornerShape(16.dp),
-                    color = MizuColors.Card,
-                    border = BorderStroke(1.dp, MizuColors.Line)
-                ) {
-                    Column(
-                        verticalArrangement = Arrangement.Center,
-                        horizontalAlignment = Alignment.CenterHorizontally
+            Spacer(Modifier.height(10.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                listOf(150 to "Glass", 250 to "Cup", 500 to "Bottle").forEach { (amount, label) ->
+                    Surface(
+                        onClick = { vm.addWater(drink, amount) },
+                        modifier = Modifier.weight(1f).height(62.dp),
+                        shape = RoundedCornerShape(16.dp),
+                        color = MizuColors.Card,
+                        border = BorderStroke(1.dp, MizuColors.Line)
                     ) {
-                        Text("+$amount", color = Color(drink.color), fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                        Text(label, color = MizuColors.Muted, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Column(
+                            verticalArrangement = Arrangement.Center,
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text("+$amount", color = Color(drink.color), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                            Text(label, color = MizuColors.Muted, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        }
                     }
                 }
             }
-        }
-        TextButton(onClick = { vm.undoWater() }, enabled = log.water.isNotEmpty()) {
-            Text("Undo last drink", color = MizuColors.Muted, fontWeight = FontWeight.Bold)
+            TextButton(onClick = { vm.undoWater() }, enabled = log.water.isNotEmpty()) {
+                Text("Undo last drink", color = MizuColors.Muted, fontWeight = FontWeight.Bold)
+            }
+            FactCard(epochDay)
+            Spacer(Modifier.height(20.dp))
         }
     }
 }

@@ -20,6 +20,7 @@ import com.devinetech.mizu.MainActivity
 import com.devinetech.mizu.R
 import com.devinetech.mizu.data.AppData
 import com.devinetech.mizu.data.Buddy
+import com.devinetech.mizu.data.Facts
 import com.devinetech.mizu.data.FixedReminder
 import com.devinetech.mizu.data.MealType
 import com.devinetech.mizu.data.MizuRepository
@@ -31,9 +32,14 @@ import com.devinetech.mizu.data.reminderTone
 import com.devinetech.mizu.data.todayBuddy
 import com.devinetech.mizu.data.todayLog
 import java.time.LocalDateTime
+import kotlin.random.Random
 
 /** Builds and shows every notification. The rules for when to show one live in data/Reminders.kt. */
-class Notifier(context: Context, private val repo: MizuRepository) {
+class Notifier(
+    context: Context,
+    private val repo: MizuRepository,
+    private val random: Random = Random.Default
+) {
 
     private val app = context.applicationContext
     private val manager = NotificationManagerCompat.from(app)
@@ -45,7 +51,11 @@ class Notifier(context: Context, private val repo: MizuRepository) {
             Tone.DRAMATIC -> R.array.titles_dramatic to R.array.lines_dramatic
         }
         val text = data.pick("water", lines)
+        // About one reminder in three also brings a fact, shown when it's expanded.
+        val fact = if (random.nextInt(3) == 0) Facts.water.random(random) else null
+        val expanded = if (fact == null) text else text + "\n\n" + app.getString(R.string.did_you_know, fact)
         post(ID_WATER, base(data, CHANNEL_WATER, data.pick("water_title", titles), text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(expanded))
             .withWaterProgress(data)
             .addAction(addWaterAction())
             .build())
@@ -116,7 +126,7 @@ class Notifier(context: Context, private val repo: MizuRepository) {
     /** Picks and fills in a line, and remembers it so the next one is different. */
     private suspend fun AppData.pick(key: String, @ArrayRes lines: Int): String {
         val values = lineValues()
-        val line = pickLine(app.resources.getStringArray(lines).toList(), lastReminderLines[key], values.streak)
+        val line = pickLine(app.resources.getStringArray(lines).toList(), lastReminderLines[key], values.streak, random)
         repo.update { it.copy(lastReminderLines = it.lastReminderLines + (key to line)) }
         return values.fill(line)
     }

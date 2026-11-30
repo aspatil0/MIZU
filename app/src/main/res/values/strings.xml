@@ -14,6 +14,7 @@
     <string name="action_add_meal">+ Meal</string>
     <string name="logged_title">+250 ml for {buddy} 💧</string>
     <string name="logged_text">{left} ml to go today. Nice sip, {name}!</string>
+    <string name="did_you_know">💡 Did you know? %1$s</string>
     <string name="goal_title">Goal complete! 🎉</string>
     <string name="goal_text">{buddy} is full and happy. Tap to celebrate together!</string>
 

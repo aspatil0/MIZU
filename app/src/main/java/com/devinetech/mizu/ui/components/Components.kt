@@ -149,14 +149,20 @@ fun MizuField(
 }
 
 @Composable
-fun ProgressBar(progress: Float, color: Color, modifier: Modifier = Modifier, height: Int = 8) {
+fun ProgressBar(
+    progress: Float,
+    color: Color,
+    modifier: Modifier = Modifier,
+    height: Int = 8,
+    track: Color = MizuColors.Line
+) {
     val p by animateFloatAsState(progress.coerceIn(0f, 1f), tween(700), label = "bar")
     Box(
         modifier
             .fillMaxWidth()
             .height(height.dp)
             .clip(RoundedCornerShape(50))
-            .background(MizuColors.Line)
+            .background(track)
     ) {
         Box(
             Modifier

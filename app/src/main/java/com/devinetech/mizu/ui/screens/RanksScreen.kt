@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -39,10 +40,13 @@ import com.devinetech.mizu.data.RANKS
 import com.devinetech.mizu.data.badges
 import com.devinetech.mizu.data.bestStreak
 import com.devinetech.mizu.data.currentStreak
+import com.devinetech.mizu.data.disciplineOn
+import com.devinetech.mizu.data.disciplineTrend
 import com.devinetech.mizu.data.isComplete
 import com.devinetech.mizu.data.nextRank
 import com.devinetech.mizu.data.rankFor
 import com.devinetech.mizu.data.today
+import com.devinetech.mizu.ui.components.DisciplineCard
 import com.devinetech.mizu.ui.components.MizuCard
 import com.devinetech.mizu.ui.components.ProgressBar
 import com.devinetech.mizu.ui.components.SectionLabel
@@ -69,6 +73,8 @@ fun RanksScreen(data: AppData) {
     val next = nextRank(best)
     val today = data.today()
     val badges = data.badges()
+    val trend = remember(data) { data.disciplineTrend() }
+    val lastWeek = remember(data) { data.disciplineOn(today.minusDays(7))?.score }
 
     LazyColumn(
         Modifier.fillMaxSize(),
@@ -117,6 +123,8 @@ fun RanksScreen(data: AppData) {
                 )
             }
         }
+
+        item { DisciplineCard(trend, lastWeek) }
 
         item {
             MizuCard(color = MizuColors.CardHi, border = rankColor(rank.name)) {
