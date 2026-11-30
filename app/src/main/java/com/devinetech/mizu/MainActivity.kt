@@ -23,7 +23,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         if (savedInstanceState == null) {
             openRequestedMeal(intent)
-            vm.syncReminders()
+            vm.onAppOpened()
         }
         setContent {
             // Skip the animation when a notification asked for a meal: go straight there.

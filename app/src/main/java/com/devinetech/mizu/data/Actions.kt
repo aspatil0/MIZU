@@ -50,8 +50,8 @@ private fun AppData.updateToday(now: Long, transform: (DayLog) -> DayLog): AppDa
 }
 
 /**
- * Collects today's buddy once the water goal is reached, plus any Legendary buddy the best
- * streak has earned. New buddies also join [AppData.pendingReveals], so the celebration plays
+ * Collects today's buddy once the water goal is reached, plus (with Pro) any Legendary buddy
+ * the best streak has earned. New buddies also join [AppData.pendingReveals], so the celebration plays
  * the next time the app is open, even if the goal was finished from a notification.
  *
  * It only ever adds: undoing a drink or breaking a streak never takes a buddy away.
@@ -69,7 +69,7 @@ fun AppData.withUnlocks(now: Long = System.currentTimeMillis()): AppData {
     }
     val best = d.bestStreak()
     val earned = Buddies.legendary
-        .filter { best >= (it.streakDays ?: Int.MAX_VALUE) && it.id !in d.collected }
+        .filter { best >= (it.streakDays ?: Int.MAX_VALUE) && it.id !in d.collected && d.canCollect(it) }
         .map { it.id }
     return if (earned.isEmpty()) d
     else d.copy(collected = d.collected + earned, pendingReveals = d.pendingReveals + earned)

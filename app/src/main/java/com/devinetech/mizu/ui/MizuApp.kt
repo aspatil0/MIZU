@@ -43,6 +43,7 @@ import com.devinetech.mizu.ui.screens.CrewScreen
 import com.devinetech.mizu.ui.screens.HistoryScreen
 import com.devinetech.mizu.ui.screens.LeaderboardScreen
 import com.devinetech.mizu.ui.screens.OnboardingScreen
+import com.devinetech.mizu.ui.screens.Paywall
 import com.devinetech.mizu.ui.screens.RanksScreen
 import com.devinetech.mizu.ui.screens.ReminderIntro
 import com.devinetech.mizu.ui.screens.SettingsScreen
@@ -54,6 +55,7 @@ import com.devinetech.mizu.ui.theme.MizuColors
 @Composable
 fun MizuApp(vm: MizuViewModel, showSplash: Boolean = false) {
     var splash by rememberSaveable { mutableStateOf(showSplash) }
+    var paywall by rememberSaveable { mutableStateOf(false) }
     val state by vm.data.collectAsStateWithLifecycle()
 
     Surface(Modifier.fillMaxSize().mizuBackdrop(), color = Color.Transparent, contentColor = MizuColors.Text) {
@@ -61,7 +63,7 @@ fun MizuApp(vm: MizuViewModel, showSplash: Boolean = false) {
         when {
             d == null -> TodaySkeleton(Modifier.systemBarsPadding())
             d.profile == null -> OnboardingScreen(initial = null, onSave = { vm.saveProfile(it) })
-            else -> MainShell(d, vm)
+            else -> MainShell(d, vm, onPro = { paywall = true })
         }
         AnimatedVisibility(
             visible = splash,
@@ -90,10 +92,12 @@ fun MizuApp(vm: MizuViewModel, showSplash: Boolean = false) {
         }
     }
 
+    if (paywall && d?.profile != null) Paywall(d, vm, onClose = { paywall = false })
+
     d?.pendingReveals?.firstOrNull()?.let { id ->
         // The key restarts the animation when several buddies are waiting.
         key(id, d.pendingReveals.size) {
-            BuddyReveal(Buddies.byId(id), collected = d.collected, onDismiss = vm::revealShown)
+            BuddyReveal(Buddies.byId(id), d, onDismiss = vm::revealShown)
         }
     }
 }
@@ -107,7 +111,7 @@ private val TABS = listOf(
 )
 
 @Composable
-private fun MainShell(d: AppData, vm: MizuViewModel) {
+private fun MainShell(d: AppData, vm: MizuViewModel, onPro: () -> Unit) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var settings by rememberSaveable { mutableStateOf(false) }
     val log = d.todayLog()
@@ -131,7 +135,7 @@ private fun MainShell(d: AppData, vm: MizuViewModel) {
         label = "settings"
     ) { inSettings ->
         if (inSettings) {
-            SettingsScreen(d, vm, onBack = { settings = false })
+            SettingsScreen(d, vm, onBack = { settings = false }, onPro = onPro)
             return@AnimatedContent
         }
         Scaffold(
@@ -152,8 +156,8 @@ private fun MainShell(d: AppData, vm: MizuViewModel) {
                         mealToOpen = mealToOpen,
                         onMealOpened = vm::mealOpened
                     )
-                    1 -> CrewScreen(d)
-                    2 -> RanksScreen(d)
+                    1 -> CrewScreen(d, onPro)
+                    2 -> RanksScreen(d, onPro)
                     3 -> LeaderboardScreen(d)
                     else -> HistoryScreen(d)
                 }

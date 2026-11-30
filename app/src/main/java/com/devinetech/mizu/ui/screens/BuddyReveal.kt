@@ -53,9 +53,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.devinetech.mizu.data.AppData
 import com.devinetech.mizu.data.Buddies
 import com.devinetech.mizu.data.Buddy
 import com.devinetech.mizu.data.Rarity
+import com.devinetech.mizu.data.hasNewDailyBuddy
 import com.devinetech.mizu.ui.characters.CharacterCanvas
 import com.devinetech.mizu.ui.characters.Mood
 import com.devinetech.mizu.ui.components.Confetti
@@ -78,7 +80,7 @@ import kotlin.math.sin
  * takes over the whole screen.
  */
 @Composable
-fun BuddyReveal(buddy: Buddy, collected: List<String>, onDismiss: () -> Unit) {
+fun BuddyReveal(buddy: Buddy, data: AppData, onDismiss: () -> Unit) {
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(
@@ -88,12 +90,12 @@ fun BuddyReveal(buddy: Buddy, collected: List<String>, onDismiss: () -> Unit) {
         )
     ) {
         if (buddy.rarity == Rarity.LEGENDARY) LegendaryReveal(buddy, onDismiss)
-        else CardReveal(buddy, collected, onDismiss)
+        else CardReveal(buddy, data, onDismiss)
     }
 }
 
 @Composable
-internal fun CardReveal(buddy: Buddy, collected: List<String>, onDismiss: () -> Unit) {
+internal fun CardReveal(buddy: Buddy, data: AppData, onDismiss: () -> Unit) {
     val style = buddy.rarity.style
     val enter = remember { Animatable(0f) }
     val shock = remember { Animatable(0f) }
@@ -165,8 +167,8 @@ internal fun CardReveal(buddy: Buddy, collected: List<String>, onDismiss: () -> 
                 RevealText(buddy)
                 Text(
                     when {
-                        collected.size >= Buddies.all.size -> "You've collected the whole crew. Legend!"
-                        Buddies.daily.any { it.id !in collected } ->
+                        data.collected.size >= Buddies.all.size -> "You've collected the whole crew. Legend!"
+                        data.hasNewDailyBuddy() ->
                             "${buddy.name} is part of your crew. Come back tomorrow to meet your next buddy!"
                         else -> "${buddy.name} is part of your crew. Keep your streak going!"
                     },

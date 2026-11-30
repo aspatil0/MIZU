@@ -19,14 +19,15 @@ private val headingWeights = listOf(FontWeight.Normal, FontWeight.Medium, FontWe
 private val bodyWeights = headingWeights + FontWeight.ExtraBold
 
 @OptIn(ExperimentalTextApi::class)
-private fun family(file: Int, weights: List<FontWeight>) = FontFamily(
+private fun family(file: Int, weights: List<FontWeight>, heaviest: Int = 1000) = FontFamily(
     weights.map { w ->
-        Font(file, weight = w, variationSettings = FontVariation.Settings(FontVariation.weight(w.weight)))
+        val drawn = w.weight.coerceAtMost(heaviest)
+        Font(file, weight = w, variationSettings = FontVariation.Settings(FontVariation.weight(drawn)))
     }
 )
 
-/** Fredoka: headings, big numbers and buttons. */
-val HeadingFont: FontFamily = family(R.font.fredoka, headingWeights)
+/** Fredoka: headings, big numbers and buttons. Its bold is too heavy, so it stops at semi-bold. */
+val HeadingFont: FontFamily = family(R.font.fredoka, headingWeights, heaviest = 600)
 
 /** Nunito: everything else. */
 val BodyFont: FontFamily = family(R.font.nunito, bodyWeights)

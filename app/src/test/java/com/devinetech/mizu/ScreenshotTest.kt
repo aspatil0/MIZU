@@ -15,6 +15,8 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
+import com.devinetech.mizu.billing.ProOffer
+import com.devinetech.mizu.billing.ProPlan
 import com.devinetech.mizu.data.Activity
 import com.devinetech.mizu.data.AppData
 import com.devinetech.mizu.data.Buddies
@@ -43,6 +45,7 @@ import com.devinetech.mizu.ui.screens.HistoryScreen
 import com.devinetech.mizu.ui.screens.LeaderboardScreen
 import com.devinetech.mizu.ui.screens.LegendaryReveal
 import com.devinetech.mizu.ui.screens.OnboardingScreen
+import com.devinetech.mizu.ui.screens.PaywallContent
 import com.devinetech.mizu.ui.screens.RanksScreen
 import com.devinetech.mizu.ui.screens.ReminderIntroContent
 import com.devinetech.mizu.ui.screens.RemindersScreen
@@ -112,7 +115,7 @@ class ScreenshotTest {
     @Test fun reminders() = shot("reminders") {
         RemindersScreen(
             ReminderSettings(enabled = true, intervalMin = 45, quietDays = listOf(7), endMin = 18 * 60),
-            Buddies.byId("rexi"), onChange = {}, onTest = {}, onBack = {}
+            Buddies.byId("rexi"), isPro = true, onPro = {}, onChange = {}, onTest = {}, onBack = {}
         )
     }
 
@@ -137,12 +140,29 @@ class ScreenshotTest {
     @Test @Config(qualifiers = "w360dp-h640dp-xhdpi")
     fun smallPhoneLargeTextRanks() {
         RuntimeEnvironment.setFontScale(1.3f)
-        shot("small_large_text_ranks") { RanksScreen(sampleData(1f)) }
+        shot("small_large_text_ranks") { RanksScreen(sampleData(1f), {}) }
     }
 
-    @Test fun crew() = shot("crew") { CrewScreen(sampleData(0.4f)) }
-    @Test fun crewOwned() = shot("crew_detail_owned") { CrewScreen(sampleData(0.4f), initialDetailId = "kenji") }
-    @Test fun crewLocked() = shot("crew_detail_locked") { CrewScreen(sampleData(0.4f), initialDetailId = "blaze") }
+    private val freeUser get() = sampleData(0.4f).copy(proUnlocked = false)
+
+    @Test fun paywall() = shot("paywall") { Offers(isKid = false) }
+    @Test fun ranksFree() = shot("ranks_free") { RanksScreen(freeUser, {}) }
+    @Test fun settingsFree() = shot("settings_free") { SettingsScreen(freeUser, vm, onBack = {}, onPro = {}) }
+    @Test fun crewFree() = shot("crew_free_detail") { CrewScreen(freeUser, {}, initialDetailId = "blaze") }
+
+    @Test @Config(qualifiers = "w411dp-h1500dp-xhdpi")
+    fun paywallWholePage() = shot("paywall_whole_page") { Offers(isKid = true) }
+
+    @Composable
+    private fun Offers(isKid: Boolean) = PaywallContent(
+        offers = ProPlan.entries.map { ProOffer(it, null) },
+        isKid = isKid, testMode = true, busy = false, message = null,
+        onBuy = {}, onRestore = {}, onClose = {}
+    )
+
+    @Test fun crew() = shot("crew") { CrewScreen(sampleData(0.4f), {}) }
+    @Test fun crewOwned() = shot("crew_detail_owned") { CrewScreen(sampleData(0.4f), {}, initialDetailId = "kenji") }
+    @Test fun crewLocked() = shot("crew_detail_locked") { CrewScreen(sampleData(0.4f), {}, initialDetailId = "blaze") }
 
     @Test fun revealCommon() = reveal("mochi")
     @Test fun revealEpic() = reveal("snowpuff")
@@ -152,7 +172,7 @@ class ScreenshotTest {
         shot("reveal_legendary_charging", 1500) { LegendaryReveal(Buddies.byId("mizu_legend")) {} }
 
     private fun reveal(id: String) =
-        shot("reveal_$id", 1300) { CardReveal(Buddies.byId(id), listOf(id)) {} }
+        shot("reveal_$id", 1300) { CardReveal(Buddies.byId(id), sampleData(1f)) {} }
 
     /** Loads all 60 drawings exactly the way the app does. */
     @Test fun allBuddies() = sheet("buddies", 1f, Mood.NORMAL)
@@ -169,10 +189,10 @@ class ScreenshotTest {
             }
         }
     }
-    @Test fun ranks() = shot("ranks") { RanksScreen(sampleData(1f)) }
-    @Test fun ranksNewUser() = shot("ranks_new_user") { RanksScreen(AppData(profile = sampleProfile)) }
+    @Test fun ranks() = shot("ranks") { RanksScreen(sampleData(1f), {}) }
+    @Test fun ranksNewUser() = shot("ranks_new_user") { RanksScreen(AppData(profile = sampleProfile, proUnlocked = true), {}) }
     @Test fun history() = shot("history") { HistoryScreen(sampleData(0.4f)) }
-    @Test fun settings() = shot("settings") { SettingsScreen(sampleData(0.4f), vm, onBack = {}) }
+    @Test fun settings() = shot("settings") { SettingsScreen(sampleData(0.4f), vm, onBack = {}, onPro = {}) }
     @Test fun onboarding() = shot("onboarding") { OnboardingScreen(initial = null, onSave = {}) }
 }
 
@@ -183,7 +203,7 @@ val sampleProfile = Profile(
 
 /** A user with three finished days, part-way through today. */
 fun sampleData(level: Float): AppData {
-    var d = AppData(profile = sampleProfile, collected = listOf("mizu", "botto", "pipko", "kenji", "hootini", "snowpuff"))
+    var d = AppData(profile = sampleProfile, proUnlocked = true, collected = listOf("mizu", "botto", "pipko", "kenji", "hootini", "snowpuff"))
     val ids = listOf("mizu", "botto", "pipko")
     d = d.withToday()
     val today = d.todayLog()!!

@@ -60,6 +60,7 @@ import com.devinetech.mizu.data.REMINDER_INTERVALS
 import com.devinetech.mizu.data.ReminderSettings
 import com.devinetech.mizu.data.STREAK_SAVER_MINUTE
 import com.devinetech.mizu.data.formatInterval
+import com.devinetech.mizu.data.intervalFor
 import com.devinetech.mizu.data.isActiveMinute
 import com.devinetech.mizu.ui.components.MizuCard
 import com.devinetech.mizu.ui.components.MizuField
@@ -78,6 +79,8 @@ import java.util.Locale
 fun RemindersScreen(
     settings: ReminderSettings,
     buddy: Buddy,
+    isPro: Boolean,
+    onPro: () -> Unit,
     onChange: (ReminderSettings) -> Unit,
     onTest: () -> Unit,
     onBack: () -> Unit
@@ -125,7 +128,7 @@ fun RemindersScreen(
 
         AnimatedVisibility(visible = settings.enabled) {
             Column(verticalArrangement = Arrangement.spacedBy(Space.l)) {
-                IntervalCard(settings, onChange)
+                IntervalCard(settings, isPro, onPro, onChange)
                 HoursCard(settings, onChange)
                 MealsCard(settings, onChange)
                 MizuCard {
@@ -163,9 +166,15 @@ fun RemindersScreen(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun IntervalCard(settings: ReminderSettings, onChange: (ReminderSettings) -> Unit) {
+private fun IntervalCard(
+    settings: ReminderSettings,
+    isPro: Boolean,
+    onPro: () -> Unit,
+    onChange: (ReminderSettings) -> Unit
+) {
     var editing by rememberSaveable { mutableStateOf(false) }
-    val custom = settings.intervalMin !in REMINDER_INTERVALS
+    val interval = settings.intervalFor(isPro)
+    val custom = interval !in REMINDER_INTERVALS
     MizuCard {
         SectionLabel("Remind me every")
         FlowRow(
@@ -173,13 +182,18 @@ private fun IntervalCard(settings: ReminderSettings, onChange: (ReminderSettings
             verticalArrangement = Arrangement.spacedBy(Space.s)
         ) {
             REMINDER_INTERVALS.forEach { minutes ->
-                Chip(formatInterval(minutes), settings.intervalMin == minutes) {
+                Chip(formatInterval(minutes), interval == minutes) {
                     onChange(settings.copy(intervalMin = minutes))
                 }
             }
-            Chip(if (custom) "Custom: ${formatInterval(settings.intervalMin)}" else "Custom", custom) {
-                editing = true
-            }
+            Chip(
+                when {
+                    !isPro -> "Custom (Pro)"
+                    custom -> "Custom: ${formatInterval(interval)}"
+                    else -> "Custom"
+                },
+                custom
+            ) { if (isPro) editing = true else onPro() }
         }
         Text("The timer starts again after every drink.", color = MizuColors.Muted, fontSize = 14.sp)
     }

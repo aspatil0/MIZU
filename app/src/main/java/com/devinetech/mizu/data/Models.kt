@@ -105,7 +105,9 @@ data class AppData(
     /** Whether the "Can your buddy remind you?" screen has been shown. */
     val reminderIntroSeen: Boolean = false,
     /** The last line used for each kind of reminder, so none repeats twice in a row. */
-    val lastReminderLines: Map<String, String> = emptyMap()
+    val lastReminderLines: Map<String, String> = emptyMap(),
+    /** The last known Mizu Pro status. Only an EntitlementRepository changes it. */
+    val proUnlocked: Boolean = false
 )
 
 data class Drink(val id: String, val name: String, val factor: Double, val color: Long)

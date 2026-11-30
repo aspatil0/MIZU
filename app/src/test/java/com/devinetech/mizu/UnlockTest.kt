@@ -22,7 +22,7 @@ import org.junit.Test
 class UnlockTest {
 
     private val water = DRINKS.first()
-    private val fresh = AppData(profile = sampleProfile).withToday()
+    private val fresh = AppData(profile = sampleProfile, proUnlocked = true).withToday()
 
     private fun AppData.drinkGoal() = logWater(water, todayLog()!!.waterGoalMl)
     private fun AppData.twoMeals() =

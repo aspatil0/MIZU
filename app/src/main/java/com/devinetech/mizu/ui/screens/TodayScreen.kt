@@ -84,6 +84,7 @@ import com.devinetech.mizu.data.MealEntry
 import com.devinetech.mizu.data.MealType
 import com.devinetech.mizu.data.Profile
 import com.devinetech.mizu.data.Targets
+import com.devinetech.mizu.data.activeTheme
 import com.devinetech.mizu.data.currentStreak
 import com.devinetech.mizu.data.hydrationMl
 import com.devinetech.mizu.data.isKid
@@ -146,7 +147,7 @@ fun TodayScreen(
             modifier = Modifier.weight(1f),
             label = "todayTab"
         ) { t ->
-            if (t == 0) WaterPanel(log, character, data.fillTheme, data.today().toEpochDay(), vm) else MealsPanel(profile, log, vm, mealToOpen, onMealOpened)
+            if (t == 0) WaterPanel(log, character, data.activeTheme, data.today().toEpochDay(), vm) else MealsPanel(profile, log, vm, mealToOpen, onMealOpened)
         }
     }
 }

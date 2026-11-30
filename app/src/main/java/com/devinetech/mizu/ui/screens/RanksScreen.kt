@@ -52,6 +52,7 @@ import com.devinetech.mizu.data.nextRank
 import com.devinetech.mizu.data.rankFor
 import com.devinetech.mizu.data.today
 import com.devinetech.mizu.ui.components.DisciplineCard
+import com.devinetech.mizu.ui.components.DisciplineLocked
 import com.devinetech.mizu.ui.components.GlassSurface
 import com.devinetech.mizu.ui.components.MizuCard
 import com.devinetech.mizu.ui.components.ProgressBar
@@ -75,7 +76,7 @@ val RANK_COLORS = listOf(
 fun rankColor(name: String): Color = RANK_COLORS[RANKS.indexOfFirst { it.name == name }.coerceAtLeast(0)]
 
 @Composable
-fun RanksScreen(data: AppData) {
+fun RanksScreen(data: AppData, onPro: () -> Unit) {
     val current = data.currentStreak()
     val best = data.bestStreak()
     val rank = rankFor(best)
@@ -139,7 +140,7 @@ fun RanksScreen(data: AppData) {
             }
         }
 
-        item { DisciplineCard(trend, lastWeek) }
+        item { if (data.proUnlocked) DisciplineCard(trend, lastWeek) else DisciplineLocked(onPro) }
 
         item {
             MizuCard(color = MizuColors.CardHi, border = rankColor(rank.name)) {

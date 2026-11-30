@@ -62,11 +62,11 @@ fun AppData.todayKey(): String = today().toString()
 fun AppData.todayLog(): DayLog? = days[todayKey()]
 
 /**
- * The next daily buddy that hasn't been collected. Once they all have, the crew takes turns.
+ * The next daily buddy this user can collect. Once there are none left, the crew takes turns.
  * Legendary buddies are never handed out here: only a streak unlocks them.
  */
 fun AppData.nextCharacterId(): String {
-    Buddies.daily.firstOrNull { it.id !in collected }?.let { return it.id }
+    Buddies.daily.firstOrNull { it.id !in collected && canCollect(it) }?.let { return it.id }
     val crew = Buddies.all.filter { it.id in collected }
     return crew[days.size % crew.size].id
 }

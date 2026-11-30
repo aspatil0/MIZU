@@ -110,7 +110,10 @@ fun HistoryScreen(data: AppData) {
 @Composable
 private fun Stat(value: String, label: String, color: Color, modifier: Modifier) {
     GlassSurface(modifier = modifier, shape = MizuShapes.Card, color = MizuColors.Card) {
-        Column(Modifier.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(
+            Modifier.fillMaxWidth().padding(10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
             Text(value, color = color, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1)
             Text(label, color = MizuColors.Muted, fontSize = 11.sp, maxLines = 1)
         }

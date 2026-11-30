@@ -6,6 +6,7 @@ import com.devinetech.mizu.data.MizuJson
 import com.devinetech.mizu.data.hydrationMl
 import com.devinetech.mizu.data.isComplete
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -35,6 +36,10 @@ class SavedDataTest {
         assertEquals(2000, day.hydrationMl)
         assertEquals(2, day.meals.size)
         assertTrue(day.isComplete)
+        // Fields added since then start at their defaults.
+        assertFalse(d.proUnlocked)
+        assertFalse(d.reminders.enabled)
+        assertTrue(d.pendingReveals.isEmpty())
     }
 
     @Test

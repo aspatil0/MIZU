@@ -75,10 +75,13 @@ import com.devinetech.mizu.data.Buddies
 import com.devinetech.mizu.data.Buddy
 import com.devinetech.mizu.data.Rarity
 import com.devinetech.mizu.data.bestStreak
+import com.devinetech.mizu.data.canCollect
 import com.devinetech.mizu.data.todayLog
 import com.devinetech.mizu.data.waterProgress
 import com.devinetech.mizu.ui.characters.CharacterCanvas
 import com.devinetech.mizu.ui.components.LightRays
+import com.devinetech.mizu.ui.components.ProBadge
+import com.devinetech.mizu.ui.components.ProButton
 import com.devinetech.mizu.ui.components.ProgressBar
 import com.devinetech.mizu.ui.components.RarityTag
 import com.devinetech.mizu.ui.components.style
@@ -91,7 +94,13 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 /** What the user may see of one buddy. */
-private class CrewEntry(val buddy: Buddy, val owned: Boolean, val filling: Boolean, val level: Float) {
+private class CrewEntry(
+    val buddy: Buddy,
+    val owned: Boolean,
+    val filling: Boolean,
+    val level: Float,
+    val needsPro: Boolean
+) {
     val known get() = owned || filling
 }
 
@@ -101,13 +110,19 @@ private class CrewEntry(val buddy: Buddy, val owned: Boolean, val filling: Boole
  */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-fun CrewScreen(data: AppData, initialDetailId: String? = null) {
+fun CrewScreen(data: AppData, onPro: () -> Unit, initialDetailId: String? = null) {
     val todayLog = data.todayLog()
-    val entries = remember(data.collected, todayLog) {
+    val entries = remember(data.collected, data.proUnlocked, todayLog) {
         Buddies.all.map { b ->
             val owned = b.id in data.collected
             val filling = !owned && todayLog?.characterId == b.id
-            CrewEntry(b, owned, filling, if (owned) 1f else if (filling) todayLog?.waterProgress ?: 0f else 0f)
+            CrewEntry(
+                buddy = b,
+                owned = owned,
+                filling = filling,
+                level = if (owned) 1f else if (filling) todayLog?.waterProgress ?: 0f else 0f,
+                needsPro = !owned && !filling && !data.canCollect(b)
+            )
         }
     }
     var filter by rememberSaveable { mutableStateOf<Rarity?>(null) }
@@ -148,6 +163,7 @@ fun CrewScreen(data: AppData, initialDetailId: String? = null) {
                     data = data,
                     transition = this@SharedTransitionLayout,
                     visibility = this@AnimatedContent,
+                    onPro = onPro,
                     onClose = { selectedId = null }
                 )
             }
@@ -236,12 +252,14 @@ private fun BuddyCard(entry: CrewEntry, onOpen: () -> Unit, artModifier: Modifie
         entry.owned -> buddy.vibe
         entry.filling -> "${(entry.level * 100).toInt()}% today"
         buddy.streakDays != null -> "${buddy.streakDays}-day streak"
+        entry.needsPro -> "Mizu Pro"
         else -> "Locked"
     }
+    val spoken = if (entry.needsPro && buddy.streakDays != null) "$status, needs Mizu Pro" else status
     Surface(
         onClick = onOpen,
         modifier = Modifier.clearAndSetSemantics {
-            contentDescription = "${if (entry.known) buddy.name else "Locked buddy"}, ${buddy.rarity.label}, $status"
+            contentDescription = "${if (entry.known) buddy.name else "Locked buddy"}, ${buddy.rarity.label}, $spoken"
             role = Role.Button
             onClick(label = "See details") { onOpen(); true }
         },
@@ -277,7 +295,7 @@ private fun BuddyCard(entry: CrewEntry, onOpen: () -> Unit, artModifier: Modifie
                 },
                 fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis
             )
-            RarityTag(buddy.rarity, dim = !entry.known, fontSize = 9.sp)
+            if (entry.needsPro) ProBadge() else RarityTag(buddy.rarity, dim = !entry.known, fontSize = 9.sp)
         }
     }
 }
@@ -289,6 +307,7 @@ private fun DetailSheet(
     data: AppData,
     transition: SharedTransitionScope,
     visibility: AnimatedVisibilityScope,
+    onPro: () -> Unit,
     onClose: () -> Unit
 ) {
     val buddy = entry.buddy
@@ -353,6 +372,7 @@ private fun DetailSheet(
                     Text(buddy.story, color = MizuColors.Text, fontSize = 16.sp, textAlign = TextAlign.Center)
                 }
                 UnlockProgress(entry, data)
+                if (entry.needsPro) ProButton("See Mizu Pro", onPro)
                 Button(
                     onClick = onClose,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
@@ -385,8 +405,13 @@ private fun UnlockProgress(entry: CrewEntry, data: AppData) {
         streak != null -> {
             val best = data.bestStreak().coerceAtMost(streak)
             ProgressBar(best / streak.toFloat(), buddy.rarity.style.glow)
-            "Best streak: $best of $streak days. Once unlocked, this buddy is yours to keep."
+            if (entry.needsPro) {
+                "A Mizu Pro reward for a $streak-day streak. Your best is $best, and it counts as soon as you upgrade."
+            } else {
+                "Best streak: $best of $streak days. Once unlocked, this buddy is yours to keep."
+            }
         }
+        entry.needsPro -> "This buddy joins the daily line-up with Mizu Pro."
         else -> "Keep reaching your water goal. A new buddy appears the day after each one you collect."
     }
     Text(text, color = MizuColors.Muted, fontSize = 14.sp, textAlign = TextAlign.Center)
