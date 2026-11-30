@@ -1,0 +1,106 @@
+package com.devinetech.mizu
+
+import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onRoot
+import androidx.test.core.app.ApplicationProvider
+import com.devinetech.mizu.data.Activity
+import com.devinetech.mizu.data.AppData
+import com.devinetech.mizu.data.Climate
+import com.devinetech.mizu.data.Goal
+import com.devinetech.mizu.data.MealEntry
+import com.devinetech.mizu.data.MealType
+import com.devinetech.mizu.data.Profile
+import com.devinetech.mizu.data.Sex
+import com.devinetech.mizu.data.WaterEntry
+import com.devinetech.mizu.data.todayKey
+import com.devinetech.mizu.data.todayLog
+import com.devinetech.mizu.data.withToday
+import com.devinetech.mizu.ui.MizuViewModel
+import com.devinetech.mizu.ui.screens.CrewScreen
+import com.devinetech.mizu.ui.screens.HistoryScreen
+import com.devinetech.mizu.ui.screens.OnboardingScreen
+import com.devinetech.mizu.ui.screens.RanksScreen
+import com.devinetech.mizu.ui.screens.SettingsScreen
+import com.devinetech.mizu.ui.screens.TodayScreen
+import com.devinetech.mizu.ui.theme.MizuColors
+import com.devinetech.mizu.ui.theme.MizuTheme
+import com.github.takahirom.roborazzi.captureRoboImage
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/**
+ * Renders every screen. A crash or an unreadable drawable fails the build, and the PNGs
+ * are attached to the GitHub release so the UI can be reviewed without Android Studio.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], qualifiers = "w411dp-h891dp-xhdpi")
+class ScreenshotTest {
+
+    @get:Rule
+    val rule = createAndroidComposeRule<ComponentActivity>()
+
+    private val vm by lazy { MizuViewModel(ApplicationProvider.getApplicationContext()) }
+
+    /** Runs the animations for [millis], then saves build/screens/[name].png. */
+    private fun shot(name: String, millis: Long = 2500, content: @Composable () -> Unit) {
+        rule.mainClock.autoAdvance = false // some screens animate forever
+        rule.setContent {
+            MizuTheme { Surface(Modifier.fillMaxSize(), color = MizuColors.Bg, content = content) }
+        }
+        rule.mainClock.advanceTimeBy(millis)
+        rule.onRoot().captureRoboImage("build/screens/$name.png")
+    }
+
+    private fun today(level: Float) {
+        val d = sampleData(level)
+        shot("today_${(level * 100).toInt()}") { TodayScreen(d, d.todayLog()!!, vm, onSettings = {}) }
+    }
+
+    @Test fun todayEmpty() = today(0f)
+    @Test fun todayHalf() = today(0.55f)
+    @Test fun todayFull() = today(1f)
+
+    @Test fun crew() = shot("crew") { CrewScreen(sampleData(0.4f)) }
+    @Test fun ranks() = shot("ranks") { RanksScreen(sampleData(1f)) }
+    @Test fun history() = shot("history") { HistoryScreen(sampleData(0.4f)) }
+    @Test fun settings() = shot("settings") { SettingsScreen(sampleData(0.4f), vm, onBack = {}) }
+    @Test fun onboarding() = shot("onboarding") { OnboardingScreen(initial = null, onSave = {}) }
+}
+
+val sampleProfile = Profile(
+    name = "Asha", age = 24, sex = Sex.FEMALE, heightCm = 162, weightKg = 58f, targetWeightKg = 56f,
+    goal = Goal.MAINTAIN, activity = Activity.MODERATE, climate = Climate.HOT
+)
+
+/** A user with three finished days, part-way through today. */
+fun sampleData(level: Float): AppData {
+    var d = AppData(profile = sampleProfile, collected = listOf("mizu", "botto", "pipko"))
+    val ids = listOf("mizu", "botto", "pipko")
+    d = d.withToday()
+    val today = d.todayLog()!!
+    val goal = today.waterGoalMl
+    fun water(ml: Int) = listOf(WaterEntry(1, 1_740_800_000_000, "water", ml, ml))
+    fun meals(n: Int) = MealType.entries.take(n).mapIndexed { i, t ->
+        MealEntry(100L + i, 1_740_800_000_000, t, "Dal (1 bowl)", 180, 9)
+    }
+    val past = ids.mapIndexed { i, id ->
+        val date = java.time.LocalDate.parse(d.todayKey()).minusDays(3L - i).toString()
+        date to today.copy(
+            date = date, characterId = id, water = water(goal), meals = meals(3), goalReachedAt = 1L
+        )
+    }
+    val now = today.copy(
+        water = if (level > 0f) water((goal * level).toInt()) else emptyList(),
+        meals = meals(2),
+        goalReachedAt = if (level >= 1f) 1L else null
+    )
+    return d.copy(days = past.toMap() + (d.todayKey() to now))
+}

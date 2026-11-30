@@ -6,3 +6,8 @@ local.properties
 .DS_Store
 captures/
 .kotlin/
+*.keystore
+*.jks
+build.log
+test.log
+__pycache__/
