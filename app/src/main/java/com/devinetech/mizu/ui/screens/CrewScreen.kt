@@ -43,6 +43,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -136,7 +137,7 @@ fun CrewScreen(data: AppData, onPro: () -> Unit, initialDetailId: String? = null
             horizontalArrangement = Arrangement.spacedBy(Space.m),
             verticalArrangement = Arrangement.spacedBy(Space.m)
         ) {
-            item(span = { GridItemSpan(maxLineSpan) }) { CrewHeader(entries.count { it.owned }, entries.size) }
+            item(span = { GridItemSpan(maxLineSpan) }) { CrewHeader(entries.count { it.owned }, entries.size, data.proUnlocked) }
             item(span = { GridItemSpan(maxLineSpan) }) { RarityFilters(entries, filter) { filter = it } }
             items(entries.filter { filter == null || it.buddy.rarity == filter }, key = { it.buddy.id }) { e ->
                 BuddyCard(
@@ -172,7 +173,7 @@ fun CrewScreen(data: AppData, onPro: () -> Unit, initialDetailId: String? = null
 }
 
 @Composable
-private fun CrewHeader(owned: Int, total: Int) {
+private fun CrewHeader(owned: Int, total: Int, isPro: Boolean) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Space.l),
@@ -181,7 +182,8 @@ private fun CrewHeader(owned: Int, total: Int) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.s)) {
             Text("Your crew", color = MizuColors.Text, fontSize = 28.sp, fontFamily = HeadingFont, fontWeight = FontWeight.Bold)
             Text(
-                "Reach your water goal to collect today's buddy. Streaks unlock the Legendary ones.",
+                "Reach your water goal to collect today's buddy." +
+                    if (isPro) " Streaks unlock the Legendary ones." else "",
                 color = MizuColors.Muted, fontSize = 14.sp
             )
         }
@@ -372,13 +374,21 @@ private fun DetailSheet(
                     Text(buddy.story, color = MizuColors.Text, fontSize = 16.sp, textAlign = TextAlign.Center)
                 }
                 UnlockProgress(entry, data)
-                if (entry.needsPro) ProButton("See Mizu Pro", onPro)
-                Button(
-                    onClick = onClose,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-                    shape = MizuShapes.Control,
-                    colors = ButtonDefaults.buttonColors(containerColor = style.glow, contentColor = MizuColors.Bg)
-                ) { Text("Close", fontWeight = FontWeight.Bold, fontSize = 16.sp) }
+                if (entry.needsPro) {
+                    ProButton("See Mizu Pro", onPro)
+                    TextButton(onClick = onClose, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                        Text("Close", color = MizuColors.Muted, fontSize = 16.sp)
+                    }
+                } else {
+                    Button(
+                        onClick = onClose,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                        shape = MizuShapes.Control,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = style.glow, contentColor = MizuColors.Bg
+                        )
+                    ) { Text("Close", fontWeight = FontWeight.Bold, fontSize = 16.sp) }
+                }
             }
         }
     }

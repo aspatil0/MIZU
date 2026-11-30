@@ -33,17 +33,31 @@ package `com.devinetech.mizu`. minSdk 26, compileSdk/targetSdk 35. Dark theme on
 | Layer | Where | Notes |
 |---|---|---|
 | Saved model | `data/Models.kt` | `AppData` is the root. Everything serializable lives here. |
-| Rules | `data/Logic.kt` | Pure extension functions on `AppData` / `DayLog`. No Android types. |
+| Rules | `data/Logic.kt`, `Actions.kt`, `Reminders.kt`, `Discipline.kt`, `Pro.kt` | Pure functions on `AppData` / `DayLog`, with no Android classes (`Buddies.kt` only refers to `R.drawable`). |
+| Content | `data/Buddies.kt`, `data/Facts.kt`, `res/values/strings.xml` | The buddy list, the facts and the reminder lines. |
 | Storage | `data/MizuRepository.kt` | The only class that touches DataStore. `update {}` is atomic and keeps a copy of any save it can't read. |
 | State | `ui/MizuViewModel.kt` | Exposes `StateFlow<AppData?>` (`null` = still loading). Screens call its methods and never write to storage themselves. |
-| Shell | `ui/MizuApp.kt` | Onboarding or the tab shell, plus the celebration dialog. |
+| Shell | `ui/MizuApp.kt` | Splash, onboarding or the tab shell, plus the reminder intro, paywall and celebrations. |
 | Screens | `ui/screens/*` | Take `AppData` and callbacks. |
-| Fill engine | `ui/fill/*` | `LiquidSim` (physics) + `LiquidFill` (drawing). |
-| Buddies | `ui/characters/*` | Art and the views that draw it. |
-| Shared UI | `ui/components/*`, `ui/theme/*` | Use `MizuColors`. Don't hard-code new base colours. |
+| Fill engine | `ui/fill/*` | `LiquidSim` (physics) and `FillState` (frames, splashes, milestones) are shared by every theme. `LiquidFill` and `TreeFill` draw, and `ThemedFill` picks one. |
+| Buddy art | `res/drawable/char_*.xml`, `ui/characters/*` | `BuddyVectors` switches expressions by showing named groups. `tools/art` draws the vectors. |
+| Reminders | `notifications/*` | `ReminderScheduler` (WorkManager), `Notifier`, and receivers for "+250 ml" and restarts. |
+| Pro | `billing/EntitlementRepository.kt` | Saves the result as `AppData.proUnlocked`. Rules read only that field. Payments are a TODO. |
+| Shared UI | `ui/components/*`, `ui/theme/*` | Use `MizuColors`, `Space`, `MizuShapes`, `GlassSurface` / `MizuCard` and `HeadingFont`. Don't hard-code new base colours, gaps or card corners. |
 
 ## Conventions
 
+- Every change to today's log goes through `data/Actions.kt`, which also handles unlocks.
+  Celebrations wait in `pendingReveals` until the app shows them. Never remove anything from
+  `collected`.
+- Pro limits change what's *used* (`activeTheme`, `intervalFor`), never what's *saved*. Never show
+  made-up prices, and never let a release build unlock Pro without a purchase.
+- WorkManager can't repeat more often than every 15 minutes. Check the rules again when a worker
+  runs, and queue the next fixed reminder before doing anything that could fail.
+- Reminder lines: use only `{name}`, `{buddy}`, `{left}` and `{streak}`, and escape apostrophes as `\'`.
+  Never put the same line in two lists.
+- `tools/art/build.py export` overwrites the XML files you name. Never use it on hand-made art.
+- The splash icon and `SplashOverlay` must both show Mizu at 120 × 144 dp.
 - Put every rule in a pure function in `data/` so it can be unit tested.
 - Use `AppData.today()` / `todayKey()`, never `LocalDate.now()`. Settings → Testing can shift the date.
 - Read animation state in the draw or layer phase (`drawWithCache`, `graphicsLayer {}`), not in
@@ -54,6 +68,9 @@ package `com.devinetech.mizu`. minSdk 26, compileSdk/targetSdk 35. Dark theme on
 - Comments explain *why*. Keep user-facing text in plain, friendly English.
 
 ## Tests (`app/src/test`)
+
+`AppLaunchTest` opens the real app and visits every tab. Keep it passing: the screenshot tests draw
+screens on their own, so they can't catch a crash at startup.
 
 JVM tests with Robolectric (`sdk=34`, native graphics). Screen tests save PNGs to `app/build/screens`.
 Each successful build attaches them to its GitHub release as `mizu-screens.zip`; look at them
