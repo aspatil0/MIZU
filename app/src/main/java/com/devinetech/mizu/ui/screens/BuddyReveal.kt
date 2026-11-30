@@ -29,6 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -40,6 +41,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -186,6 +189,11 @@ internal fun LegendaryReveal(buddy: Buddy, onDismiss: () -> Unit) {
     val shock = remember { Animatable(0f) }
     val words = remember { Animatable(0f) }
     var revealed by remember { mutableStateOf(false) }
+    // Every effect is centred on the buddy, wherever the text leaves it.
+    var buddyY by remember { mutableFloatStateOf(0f) }
+    val onBuddy = Modifier.fillMaxSize().graphicsLayer {
+        if (buddyY > 0f) translationY = buddyY - size.height / 2f
+    }
     val haptics = LocalHapticFeedback.current
 
     LaunchedEffect(Unit) {
@@ -217,9 +225,9 @@ internal fun LegendaryReveal(buddy: Buddy, onDismiss: () -> Unit) {
             ),
         contentAlignment = Alignment.Center
     ) {
-        if (revealed) LightRays(style.glow, Modifier.fillMaxSize(), rays = 16)
-        if (!revealed) ChargingLight(style.glow, Modifier.fillMaxSize()) { charge.value }
-        Shockwaves(style.glow, Modifier.fillMaxSize()) { shock.value }
+        if (revealed) LightRays(style.glow, onBuddy, rays = 16)
+        if (!revealed) ChargingLight(style.glow, onBuddy) { charge.value }
+        Shockwaves(style.glow, onBuddy) { shock.value }
 
         Column(
             Modifier
@@ -235,20 +243,22 @@ internal fun LegendaryReveal(buddy: Buddy, onDismiss: () -> Unit) {
                 modifier = Modifier.graphicsLayer { alpha = words.value },
                 color = style.glow, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, letterSpacing = 3.sp
             )
-            CharacterCanvas(
-                buddy,
-                level = if (revealed) 1f else 0f,
-                modifier = Modifier.size(width = 250.dp, height = 300.dp).graphicsLayer {
-                    val c = charge.value
-                    val s = if (revealed) 0.55f + 0.45f * burst.value else 0.8f - 0.12f * c
-                    scaleX = s
-                    scaleY = s
-                    // Trembles harder as the light builds.
-                    translationX = if (revealed) 0f else sin(c * c * 90f) * 5.dp.toPx() * c
-                },
-                silhouette = Color(0xFF06040C),
-                mood = if (revealed) Mood.HAPPY else Mood.NORMAL
-            )
+            Box(Modifier.onGloballyPositioned { buddyY = it.boundsInRoot().center.y }) {
+                CharacterCanvas(
+                    buddy,
+                    level = if (revealed) 1f else 0f,
+                    modifier = Modifier.size(width = 250.dp, height = 300.dp).graphicsLayer {
+                        val c = charge.value
+                        val s = if (revealed) 0.55f + 0.45f * burst.value else 0.8f - 0.12f * c
+                        scaleX = s
+                        scaleY = s
+                        // Trembles harder as the light builds.
+                        translationX = if (revealed) 0f else sin(c * c * 90f) * 5.dp.toPx() * c
+                    },
+                    silhouette = Color(0xFF06040C),
+                    mood = if (revealed) Mood.HAPPY else Mood.NORMAL
+                )
+            }
             Column(
                 Modifier.graphicsLayer {
                     alpha = words.value
@@ -331,7 +341,8 @@ private fun ChargingLight(color: Color, modifier: Modifier, progress: () -> Floa
         )
         for (i in 0 until 44) {
             // Each spark loops inwards at its own offset, faster as the charge builds.
-            val t = (p * (2.2f + 1.6f * p) + i * 0.618f) % 1f
+            // 0.755 and the golden angle below are unrelated, so the sparks spread out evenly.
+            val t = (p * (2.2f + 1.6f * p) + i * 0.755f) % 1f
             val angle = (i * 2.399f) + t * (PI / 2).toFloat()
             val r = reach * (1f - t)
             val at = Offset(center.x + cos(angle) * r, center.y + sin(angle) * r)

@@ -73,6 +73,7 @@ import com.devinetech.mizu.data.Buddies
 import com.devinetech.mizu.data.DRINKS
 import com.devinetech.mizu.data.DayLog
 import com.devinetech.mizu.data.FOODS
+import com.devinetech.mizu.data.FillTheme
 import com.devinetech.mizu.data.MealEntry
 import com.devinetech.mizu.data.MealType
 import com.devinetech.mizu.data.Profile
@@ -85,12 +86,13 @@ import com.devinetech.mizu.data.proteinG
 import com.devinetech.mizu.data.today
 import com.devinetech.mizu.data.waterProgress
 import com.devinetech.mizu.ui.MizuViewModel
-import com.devinetech.mizu.ui.characters.FillingCharacter
+import com.devinetech.mizu.ui.characters.CharacterCanvas
 import com.devinetech.mizu.ui.components.CupIcon
 import com.devinetech.mizu.ui.components.MizuField
 import com.devinetech.mizu.ui.components.ProgressBar
 import com.devinetech.mizu.ui.components.SectionLabel
 import com.devinetech.mizu.ui.components.SegmentedTabs
+import com.devinetech.mizu.ui.fill.ThemedFill
 import com.devinetech.mizu.ui.theme.MizuColors
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -124,7 +126,7 @@ fun TodayScreen(data: AppData, log: DayLog, vm: MizuViewModel, onSettings: () ->
             modifier = Modifier.weight(1f),
             label = "todayTab"
         ) { t ->
-            if (t == 0) WaterPanel(log, character, vm) else MealsPanel(profile, log, vm)
+            if (t == 0) WaterPanel(log, character, data.fillTheme, vm) else MealsPanel(profile, log, vm)
         }
     }
 }
@@ -150,7 +152,7 @@ private fun StreakChip(streak: Int) {
 // ---------------------------------------------------------------------------
 
 @Composable
-private fun WaterPanel(log: DayLog, character: Buddy, vm: MizuViewModel) {
+private fun WaterPanel(log: DayLog, character: Buddy, theme: FillTheme, vm: MizuViewModel) {
     var drinkIdx by rememberSaveable { mutableIntStateOf(0) }
     val drink = DRINKS[drinkIdx]
     val ml by animateIntAsState(log.hydrationMl, tween(700), label = "ml")
@@ -163,10 +165,11 @@ private fun WaterPanel(log: DayLog, character: Buddy, vm: MizuViewModel) {
             Text(" / ${fmtInt(log.waterGoalMl)} ml", color = MizuColors.Muted, fontSize = 17.sp,
                 modifier = Modifier.padding(bottom = 8.dp))
         }
-        Text(moodLine(progress, character.name), color = MizuColors.Muted, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+        Text(moodLine(theme, progress, character.name), color = MizuColors.Muted, fontSize = 14.sp, fontWeight = FontWeight.Bold)
 
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-            FillingCharacter(
+            ThemedFill(
+                theme = theme,
                 buddy = character,
                 progress = progress,
                 bumpKey = log.water.size,
@@ -175,10 +178,26 @@ private fun WaterPanel(log: DayLog, character: Buddy, vm: MizuViewModel) {
             )
             FloatingGain(key = log.water.size, text = log.water.lastOrNull()?.let { "+${it.hydrationMl} ml" })
         }
-        Text(
-            "${character.name} · ${character.vibe} · ${(progress * 100).toInt()}%",
-            color = MizuColors.Text, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp
-        )
+        val percent = "${(progress * 100).toInt()}%"
+        if (theme == FillTheme.BUDDY) {
+            Text(
+                "${character.name} · ${character.vibe} · $percent",
+                color = MizuColors.Text, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp
+            )
+        } else {
+            // Other themes still collect the day's buddy, so keep it in sight.
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                CharacterCanvas(character, progress, Modifier.height(34.dp))
+                Text(
+                    (if (theme == FillTheme.BODY) "Hydration level $percent" else "Tree $percent grown") +
+                        " · collecting ${character.name}",
+                    color = MizuColors.Text, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp
+                )
+            }
+        }
         Spacer(Modifier.height(12.dp))
 
         LazyRow(
@@ -229,7 +248,23 @@ private fun WaterPanel(log: DayLog, character: Buddy, vm: MizuViewModel) {
     }
 }
 
-private fun moodLine(p: Float, name: String): String = when {
+private fun moodLine(theme: FillTheme, p: Float, name: String): String = when (theme) {
+    FillTheme.BUDDY -> buddyMood(p, name)
+    FillTheme.TREE -> when {
+        p <= 0f -> "A tiny sprout. Its first drink is waiting"
+        p < 0.5f -> "Your tree is stretching towards the sky"
+        p < 1f -> "New leaves are popping out"
+        else -> "In full bloom. Mission complete!"
+    }
+    FillTheme.BODY -> when {
+        p <= 0f -> "Ready when you are. Add your first drink"
+        p < 0.5f -> "Off to a good start"
+        p < 1f -> "Almost at today's goal"
+        else -> "Today's goal reached. Mission complete!"
+    }
+}
+
+private fun buddyMood(p: Float, name: String): String = when {
     p <= 0f -> "$name is thirsty… add your first drink"
     p < 0.5f -> "Keep sipping — $name is filling up"
     p < 1f -> "Almost there! $name can feel it"

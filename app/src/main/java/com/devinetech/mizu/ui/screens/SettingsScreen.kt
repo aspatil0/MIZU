@@ -1,6 +1,8 @@
 package com.devinetech.mizu.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -9,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -19,6 +22,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -29,19 +33,61 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.devinetech.mizu.data.AppData
+import com.devinetech.mizu.data.Buddies
+import com.devinetech.mizu.data.Buddy
+import com.devinetech.mizu.data.FillTheme
 import com.devinetech.mizu.data.Targets
 import com.devinetech.mizu.data.isKid
 import com.devinetech.mizu.data.today
+import com.devinetech.mizu.data.todayLog
 import com.devinetech.mizu.ui.MizuViewModel
 import com.devinetech.mizu.ui.components.MizuCard
 import com.devinetech.mizu.ui.components.SectionLabel
+import com.devinetech.mizu.ui.fill.ThemedFill
 import com.devinetech.mizu.ui.theme.MizuColors
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+
+@Composable
+private fun FillThemePicker(selected: FillTheme, buddy: Buddy, onSelect: (FillTheme) -> Unit) {
+    Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        FillTheme.entries.forEach { theme ->
+            val on = theme == selected
+            Surface(
+                selected = on,
+                onClick = { onSelect(theme) },
+                modifier = Modifier.weight(1f).semantics { role = Role.RadioButton },
+                shape = RoundedCornerShape(20.dp),
+                color = if (on) MizuColors.CardHi else MizuColors.Bg,
+                border = BorderStroke(if (on) 2.dp else 1.dp, if (on) MizuColors.Aqua else MizuColors.Line)
+            ) {
+                Column(
+                    Modifier.padding(horizontal = 6.dp, vertical = 12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Box(Modifier.height(92.dp).clearAndSetSemantics {}) {
+                        ThemedFill(theme, buddy, progress = 0.72f, bumpKey = 0)
+                    }
+                    Text(theme.label, color = MizuColors.Text, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    Text(
+                        theme.sub, color = MizuColors.Muted, fontSize = 12.sp, lineHeight = 15.sp,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
+        }
+    }
+}
 
 @Composable
 fun SettingsScreen(data: AppData, vm: MizuViewModel, onBack: () -> Unit) {
@@ -96,6 +142,19 @@ fun SettingsScreen(data: AppData, vm: MizuViewModel, onBack: () -> Unit) {
                     colors = ButtonDefaults.buttonColors(containerColor = MizuColors.Aqua, contentColor = MizuColors.Bg)
                 ) { Text("Edit goals", fontWeight = FontWeight.Bold) }
             }
+        }
+
+        MizuCard {
+            SectionLabel("Fill theme")
+            Text(
+                "Choose what fills up as you drink. Every theme still collects the day's buddy.",
+                color = MizuColors.Muted, fontSize = 14.sp
+            )
+            FillThemePicker(
+                selected = data.fillTheme,
+                buddy = Buddies.byId(data.todayLog()?.characterId ?: "mizu"),
+                onSelect = vm::setFillTheme
+            )
         }
 
         MizuCard {

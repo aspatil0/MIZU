@@ -67,6 +67,14 @@ data class DayLog(
     val goalReachedAt: Long? = null
 )
 
+/** What fills up on the Today screen. */
+@Serializable
+enum class FillTheme(val label: String, val sub: String) {
+    BUDDY("Buddy", "Fill today's buddy"),
+    TREE("Tree", "Grow a sapling"),
+    BODY("Body", "Fill like a glass")
+}
+
 /** Everything the app stores, saved as one JSON blob on the device. */
 @Serializable
 data class AppData(
@@ -76,7 +84,8 @@ data class AppData(
     /** Testing only: shifts "today" forward so streaks and unlocks can be tried quickly. */
     val dayOffset: Int = 0,
     /** Buddies collected but not yet celebrated on screen, oldest first. */
-    val pendingReveals: List<String> = emptyList()
+    val pendingReveals: List<String> = emptyList(),
+    val fillTheme: FillTheme = FillTheme.BUDDY
 )
 
 data class Drink(val id: String, val name: String, val factor: Double, val color: Long)

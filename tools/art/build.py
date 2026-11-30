@@ -3,6 +3,7 @@
     python tools/art/build.py preview out.html [--happy] [--silhouette] [id ...]
     python tools/art/build.py check                   finds buddies that don't fit the 100 x 120 box
     python tools/art/build.py export id [id ...]      writes res/drawable/char_<id>.xml
+                                                      (or theme_body.xml for theme_body)
     python tools/art/build.py export --all            overwrites EVERY buddy
 
 The XML files are what ship. A designer can edit or replace one directly, so `export` only
@@ -16,6 +17,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from kit import Art  # noqa: E402
 import buddies  # noqa: E402
+import scenes  # noqa: E402
 
 RES = os.path.normpath(os.path.join(
     os.path.dirname(os.path.abspath(__file__)), '..', '..', 'app', 'src', 'main', 'res', 'drawable'))
@@ -23,7 +25,7 @@ RES = os.path.normpath(os.path.join(
 
 def draw(buddy_id):
     art = Art()
-    buddies.ALL[buddy_id](art)
+    (buddies.ALL.get(buddy_id) or scenes.ALL[buddy_id])(art)
     over = overflow(art)
     if max(over) > 0.05:
         art.fit(*over)
@@ -95,7 +97,8 @@ def main():
     if not ids:
         sys.exit(__doc__)
     for i in ids:
-        with open(os.path.join(RES, 'char_%s.xml' % i), 'w', encoding='utf-8', newline='\n') as f:
+        name = i if i in scenes.ALL else 'char_' + i
+        with open(os.path.join(RES, name + '.xml'), 'w', encoding='utf-8', newline='\n') as f:
             f.write(draw(i).xml())
     print('exported %d' % len(ids))
 

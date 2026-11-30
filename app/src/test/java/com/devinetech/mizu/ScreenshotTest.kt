@@ -16,6 +16,7 @@ import com.devinetech.mizu.data.Activity
 import com.devinetech.mizu.data.AppData
 import com.devinetech.mizu.data.Buddies
 import com.devinetech.mizu.data.Climate
+import com.devinetech.mizu.data.FillTheme
 import com.devinetech.mizu.data.Goal
 import com.devinetech.mizu.data.MealEntry
 import com.devinetech.mizu.data.MealType
@@ -76,6 +77,17 @@ class ScreenshotTest {
     @Test fun todayEmpty() = today(0f)
     @Test fun todayHalf() = today(0.55f)
     @Test fun todayFull() = today(1f)
+
+    @Test fun treeSprout() = themed("tree_5", FillTheme.TREE, 0.05f)
+    @Test fun treeHalf() = themed("tree_50", FillTheme.TREE, 0.5f)
+    @Test fun treeLeafy() = themed("tree_80", FillTheme.TREE, 0.8f)
+    @Test fun treeFull() = themed("tree_100", FillTheme.TREE, 1f)
+    @Test fun body() = themed("body_60", FillTheme.BODY, 0.6f)
+
+    private fun themed(name: String, theme: FillTheme, level: Float) {
+        val d = sampleData(level).copy(fillTheme = theme)
+        shot(name, 4000) { TodayScreen(d, d.todayLog()!!, vm, onSettings = {}) }
+    }
 
     @Test fun crew() = shot("crew") { CrewScreen(sampleData(0.4f)) }
     @Test fun crewOwned() = shot("crew_detail_owned") { CrewScreen(sampleData(0.4f), initialDetailId = "kenji") }

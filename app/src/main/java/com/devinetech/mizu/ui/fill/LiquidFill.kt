@@ -5,16 +5,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.LongState
-import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.CacheDrawScope
 import androidx.compose.ui.draw.DrawResult
@@ -39,8 +30,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.IntOffset
@@ -90,21 +79,9 @@ fun LiquidFill(
     splashStrength: Float = 1f,
     palette: LiquidPalette = DefaultPalette
 ) {
-    val sim = remember(art.id) { LiquidSim(seed = art.id.hashCode()) }
-    val frame = remember { mutableLongStateOf(0L) }
-    SideEffect { sim.target = progress.coerceIn(0f, 1f) }
-
-    LaunchedEffect(sim) {
-        var last = 0L
-        while (true) {
-            withFrameNanos { now ->
-                if (last != 0L) sim.step((now - last) / 1_000_000_000f)
-                last = now
-                frame.longValue = now
-            }
-        }
-    }
-    FillReactions(sim, art.id, progress, bumpKey, splashStrength)
+    val state = rememberFillState(art.id, progress, bumpKey, splashStrength)
+    val sim = state.sim
+    val frame = state.frame
 
     val full = progress >= 1f
     Box(
@@ -132,32 +109,6 @@ fun LiquidFill(
         if (full) Sparkles(sim, frame)
     }
 }
-
-/** Splashes, milestone reactions and haptics. Draws nothing. */
-@Composable
-private fun FillReactions(
-    sim: LiquidSim, artId: String, progress: Float, bumpKey: Int, splashStrength: Float
-) {
-    val haptics = LocalHapticFeedback.current
-    var lastBump by remember(artId) { mutableIntStateOf(bumpKey) }
-    var lastProgress by remember(artId) { mutableFloatStateOf(progress) }
-    LaunchedEffect(artId, bumpKey, progress) {
-        val drank = bumpKey > lastBump
-        // Only a drink counts. Undoing, or opening the screen half full, isn't a milestone.
-        val crossed = drank && quarter(progress) > quarter(lastProgress)
-        if (drank) {
-            sim.splash(splashStrength)
-            haptics.performHapticFeedback(
-                if (crossed) HapticFeedbackType.LongPress else HapticFeedbackType.TextHandleMove
-            )
-        }
-        if (crossed) sim.celebrate(big = progress >= 1f)
-        lastBump = bumpKey
-        lastProgress = progress
-    }
-}
-
-internal fun quarter(progress: Float): Int = (progress.coerceIn(0f, 1f) * 4f + 0.0001f).toInt()
 
 // ---------------------------------------------------------------------------
 // The masked liquid

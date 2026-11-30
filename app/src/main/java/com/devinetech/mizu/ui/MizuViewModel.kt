@@ -5,6 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.devinetech.mizu.data.AppData
 import com.devinetech.mizu.data.Drink
+import com.devinetech.mizu.data.FillTheme
 import com.devinetech.mizu.data.MealType
 import com.devinetech.mizu.data.MizuRepository
 import com.devinetech.mizu.data.Profile
@@ -52,6 +53,8 @@ class MizuViewModel(app: Application) : AndroidViewModel(app) {
         update { it.logMeal(type, name, kcal, proteinG) }
 
     fun removeMeal(id: Long) = update { it.removeMeal(id) }
+
+    fun setFillTheme(theme: FillTheme) = update { it.copy(fillTheme = theme) }
 
     /** The oldest waiting celebration has been shown. */
     fun revealShown() = update { it.copy(pendingReveals = it.pendingReveals.drop(1)) }

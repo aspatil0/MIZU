@@ -1,6 +1,7 @@
 package com.devinetech.mizu
 
 import com.devinetech.mizu.data.AppData
+import com.devinetech.mizu.data.FillTheme
 import com.devinetech.mizu.data.MizuJson
 import com.devinetech.mizu.data.hydrationMl
 import com.devinetech.mizu.data.isComplete
@@ -40,6 +41,13 @@ class SavedDataTest {
     fun `loading and saving again keeps everything`() {
         val first = MizuJson.decodeOrNull(v1Save)!!
         assertEquals(first, MizuJson.decodeOrNull(MizuJson.encode(first)))
+    }
+
+    @Test
+    fun `a choice this version does not know falls back to the default`() {
+        val d = MizuJson.decodeOrNull("""{"collected":["mizu"],"fillTheme":"VOLCANO"}""")
+        assertEquals(listOf("mizu"), d?.collected)
+        assertEquals(FillTheme.BUDDY, d?.fillTheme)
     }
 
     @Test
