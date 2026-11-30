@@ -25,6 +25,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.devinetech.mizu.data.AppData
+import com.devinetech.mizu.data.Buddies
 import com.devinetech.mizu.data.bestStreak
 import com.devinetech.mizu.data.hydrationMl
 import com.devinetech.mizu.data.isComplete
@@ -33,7 +34,6 @@ import com.devinetech.mizu.data.kcal
 import com.devinetech.mizu.data.todayKey
 import com.devinetech.mizu.data.waterProgress
 import com.devinetech.mizu.ui.characters.CharacterCanvas
-import com.devinetech.mizu.ui.characters.Characters
 import com.devinetech.mizu.ui.components.ProgressBar
 import com.devinetech.mizu.ui.theme.MizuColors
 import java.time.LocalDate
@@ -66,7 +66,7 @@ fun HistoryScreen(data: AppData) {
             item { Text("Nothing logged yet. Your days will show up here.", color = MizuColors.Muted) }
         }
         items(logs, key = { it.date }) { log ->
-            val c = Characters.byId(log.characterId)
+            val c = Buddies.byId(log.characterId)
             Surface(
                 shape = RoundedCornerShape(16.dp),
                 color = MizuColors.Card,

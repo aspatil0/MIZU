@@ -20,6 +20,7 @@ object MizuColors {
     val AmberInk = Color(0xFF2A1A08)
     val Red = Color(0xFFE5484D)
     val Silhouette = Color(0xFF2A3B52)
+    val Scrim = Color(0xD9060D18)
     val Wood = Color(0xFF3A2414)
     val WoodEdge = Color(0xFF6B3F1F)
 }

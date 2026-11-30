@@ -27,6 +27,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -37,10 +38,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.devinetech.mizu.data.AppData
-import com.devinetech.mizu.data.CHARACTER_ORDER
+import com.devinetech.mizu.data.Buddies
 import com.devinetech.mizu.data.todayLog
-import com.devinetech.mizu.ui.characters.Characters
-import com.devinetech.mizu.ui.screens.CharacterDialog
+import com.devinetech.mizu.ui.screens.BuddyReveal
 import com.devinetech.mizu.ui.screens.CrewScreen
 import com.devinetech.mizu.ui.screens.HistoryScreen
 import com.devinetech.mizu.ui.screens.LeaderboardScreen
@@ -53,15 +53,6 @@ import com.devinetech.mizu.ui.theme.MizuColors
 @Composable
 fun MizuApp(vm: MizuViewModel) {
     val state by vm.data.collectAsStateWithLifecycle()
-    var unlockedId by rememberSaveable { mutableStateOf<String?>(null) }
-
-    LaunchedEffect(vm) {
-        vm.events.collect { e ->
-            when (e) {
-                is MizuEvent.GoalReached -> unlockedId = e.characterId
-            }
-        }
-    }
 
     Surface(Modifier.fillMaxSize(), color = MizuColors.Bg) {
         val d = state
@@ -76,19 +67,12 @@ fun MizuApp(vm: MizuViewModel) {
         }
     }
 
-    unlockedId?.let { id ->
-        val c = Characters.byId(id)
-        val collectedCount = state?.collected?.size ?: 0
-        val allDone = collectedCount >= CHARACTER_ORDER.size
-        CharacterDialog(
-            character = c,
-            level = 1f,
-            title = "GOAL COMPLETE!",
-            subtitle = if (allDone) "You collected the whole crew. Legend!"
-            else "${c.name} joined your crew. Come back tomorrow — a new friend is waiting.",
-            celebrate = true,
-            onDismiss = { unlockedId = null }
-        )
+    val d = state
+    d?.pendingReveals?.firstOrNull()?.let { id ->
+        // The key restarts the animation when several buddies are waiting.
+        key(id, d.pendingReveals.size) {
+            BuddyReveal(Buddies.byId(id), collected = d.collected, onDismiss = vm::revealShown)
+        }
     }
 }
 

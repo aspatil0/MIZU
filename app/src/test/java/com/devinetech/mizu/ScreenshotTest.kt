@@ -1,15 +1,20 @@
 package com.devinetech.mizu
 
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import com.devinetech.mizu.data.Activity
 import com.devinetech.mizu.data.AppData
+import com.devinetech.mizu.data.Buddies
 import com.devinetech.mizu.data.Climate
 import com.devinetech.mizu.data.Goal
 import com.devinetech.mizu.data.MealEntry
@@ -21,8 +26,12 @@ import com.devinetech.mizu.data.todayKey
 import com.devinetech.mizu.data.todayLog
 import com.devinetech.mizu.data.withToday
 import com.devinetech.mizu.ui.MizuViewModel
+import com.devinetech.mizu.ui.characters.CharacterCanvas
+import com.devinetech.mizu.ui.characters.Mood
+import com.devinetech.mizu.ui.screens.CardReveal
 import com.devinetech.mizu.ui.screens.CrewScreen
 import com.devinetech.mizu.ui.screens.HistoryScreen
+import com.devinetech.mizu.ui.screens.LegendaryReveal
 import com.devinetech.mizu.ui.screens.OnboardingScreen
 import com.devinetech.mizu.ui.screens.RanksScreen
 import com.devinetech.mizu.ui.screens.SettingsScreen
@@ -69,6 +78,34 @@ class ScreenshotTest {
     @Test fun todayFull() = today(1f)
 
     @Test fun crew() = shot("crew") { CrewScreen(sampleData(0.4f)) }
+    @Test fun crewOwned() = shot("crew_detail_owned") { CrewScreen(sampleData(0.4f), initialDetailId = "kenji") }
+    @Test fun crewLocked() = shot("crew_detail_locked") { CrewScreen(sampleData(0.4f), initialDetailId = "blaze") }
+
+    @Test fun revealCommon() = reveal("mochi")
+    @Test fun revealEpic() = reveal("snowpuff")
+    @Test fun revealLegendary() =
+        shot("reveal_legendary", 4600) { LegendaryReveal(Buddies.byId("mizu_legend")) {} }
+    @Test fun revealLegendaryCharging() =
+        shot("reveal_legendary_charging", 1500) { LegendaryReveal(Buddies.byId("mizu_legend")) {} }
+
+    private fun reveal(id: String) =
+        shot("reveal_$id", 1300) { CardReveal(Buddies.byId(id), listOf(id)) {} }
+
+    /** Loads all 60 drawings exactly the way the app does. */
+    @Test fun allBuddies() = sheet("buddies", 1f, Mood.NORMAL)
+    @Test fun allBuddiesHappy() = sheet("buddies_happy", 1f, Mood.HAPPY)
+    @Test fun allBuddiesBlinking() = sheet("buddies_blink", 1f, Mood.BLINK)
+    @Test fun allBuddiesLocked() = sheet("buddies_locked", 0f, Mood.NORMAL)
+
+    private fun sheet(name: String, level: Float, mood: Mood) = shot(name, 100) {
+        Column {
+            Buddies.all.chunked(10).forEach { row ->
+                Row {
+                    row.forEach { b -> CharacterCanvas(b, level, Modifier.weight(1f).padding(1.dp), mood = mood) }
+                }
+            }
+        }
+    }
     @Test fun ranks() = shot("ranks") { RanksScreen(sampleData(1f)) }
     @Test fun history() = shot("history") { HistoryScreen(sampleData(0.4f)) }
     @Test fun settings() = shot("settings") { SettingsScreen(sampleData(0.4f), vm, onBack = {}) }
@@ -82,7 +119,7 @@ val sampleProfile = Profile(
 
 /** A user with three finished days, part-way through today. */
 fun sampleData(level: Float): AppData {
-    var d = AppData(profile = sampleProfile, collected = listOf("mizu", "botto", "pipko"))
+    var d = AppData(profile = sampleProfile, collected = listOf("mizu", "botto", "pipko", "kenji", "hootini", "snowpuff"))
     val ids = listOf("mizu", "botto", "pipko")
     d = d.withToday()
     val today = d.todayLog()!!

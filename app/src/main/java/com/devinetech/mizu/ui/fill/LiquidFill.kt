@@ -370,10 +370,6 @@ private fun GoldenGlow(painter: Painter, sim: LiquidSim, frame: LongState) {
     Spacer(
         Modifier
             .fillMaxSize()
-            .graphicsLayer {
-                frame.longValue
-                alpha = 0.80f + 0.20f * sin(sim.time * 2.6f)
-            }
             .drawWithCache {
                 val u = size.width / LiquidSim.WIDTH
                 // Baked once at half size: it's blurry anyway, and this keeps it cheap.
@@ -409,7 +405,12 @@ private fun GoldenGlow(painter: Painter, sim: LiquidSim, frame: LongState) {
                 }
                 val topLeft = IntOffset(-(pad / s).roundToInt(), -(pad / s).roundToInt())
                 val shown = IntSize((out.width / s).roundToInt(), (out.height / s).roundToInt())
-                onDrawBehind { drawImage(bitmap, dstOffset = topLeft, dstSize = shown) }
+                onDrawBehind {
+                    frame.longValue
+                    // Not a layer alpha: that would clip the glow to this box.
+                    val alpha = 0.80f + 0.20f * sin(sim.time * 2.6f)
+                    drawImage(bitmap, dstOffset = topLeft, dstSize = shown, alpha = alpha)
+                }
             }
     )
 }

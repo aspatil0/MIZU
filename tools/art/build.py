@@ -1,0 +1,104 @@
+"""Builds the buddy art.
+
+    python tools/art/build.py preview out.html [--happy] [--silhouette] [id ...]
+    python tools/art/build.py check                   finds buddies that don't fit the 100 x 120 box
+    python tools/art/build.py export id [id ...]      writes res/drawable/char_<id>.xml
+    python tools/art/build.py export --all            overwrites EVERY buddy
+
+The XML files are what ship. A designer can edit or replace one directly, so `export` only
+touches the ids you name: exporting a buddy replaces any hand-made version of it.
+"""
+import os
+import re
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+from kit import Art  # noqa: E402
+import buddies  # noqa: E402
+
+RES = os.path.normpath(os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), '..', '..', 'app', 'src', 'main', 'res', 'drawable'))
+
+
+def draw(buddy_id):
+    art = Art()
+    buddies.ALL[buddy_id](art)
+    over = overflow(art)
+    if max(over) > 0.05:
+        art.fit(*over)
+    return art
+
+
+def preview(path, ids, happy, silhouette):
+    cells = []
+    for i in ids:
+        inner = draw(i).svg(i, happy, '#2A3B52' if silhouette else None)
+        cells.append('<div><svg viewBox="0 0 100 120">%s</svg><p>%s</p></div>' % (inner, i))
+    html = ('<!doctype html><meta charset="utf-8"><style>body{margin:0;background:#16263B;color:#EAF2FA;'
+            'font:13px sans-serif;display:grid;grid-template-columns:repeat(var(--c,5),1fr);gap:10px;padding:12px}'
+            'div{text-align:center}svg{width:100%%;overflow:visible}p{margin:2px}</style>%s' % ''.join(cells))
+    with open(path, 'w', encoding='utf-8') as f:
+        f.write(html)
+
+
+def overflow(art):
+    """How far each side's outline goes outside the 100 x 120 box: (left, top, right, bottom)."""
+    nums = re.compile(r'-?[0-9.]+')
+    worst = [0, 0, 0, 0]
+
+    def walk(nodes):
+        for n in nodes:
+            if n['t'] == 'clip' or n.get('hidden'):
+                continue  # clipped markings can't stick out, and the alternate faces match the normal one
+            if n['t'] == 'group':
+                walk(n['children'])
+                continue
+            half, pos = n.get('sw', 0) / 2, None
+            for cmd, body in re.findall(r'([MLCZ])([^MLCZ]*)', n['d']):
+                v = [float(x) for x in nums.findall(body)]
+                p = list(zip(v[::2], v[1::2]))
+                pts = p
+                if cmd == 'C':
+                    a, b, c, d = pos, *p
+                    pts = [tuple((1 - t) ** 3 * a[k] + 3 * (1 - t) ** 2 * t * b[k] + 3 * (1 - t) * t * t * c[k]
+                                 + t ** 3 * d[k] for k in (0, 1)) for t in (i / 10 for i in range(11))]
+                for x, y in pts:
+                    for k, over in enumerate((half - x, half - y, x + half - 100, y + half - 120)):
+                        worst[k] = max(worst[k], over)
+                if p:
+                    pos = p[-1]
+    walk(art.root)
+    return worst
+
+
+def main():
+    args = sys.argv[1:]
+    if not args or args[0] not in ('preview', 'check', 'export'):
+        sys.exit(__doc__)
+    flags = {a for a in args if a.startswith('--')}
+    names = [a for a in args[1:] if not a.startswith('--')]
+    if args[0] == 'preview':
+        out, ids = names[0], names[1:] or list(buddies.ALL)
+        preview(out, ids, '--happy' in flags, '--silhouette' in flags)
+        return
+    if args[0] == 'check':
+        bad = 0
+        for i in buddies.ALL:
+            fit = draw(i).root[0].get('fit')
+            if fit and fit[0] < 0.96:
+                bad += 1
+                print('%-16s had to shrink to %d %%: move its parts back inside the box' % (i, fit[0] * 100))
+        print('%d buddies, %d far outside the box' % (len(buddies.ALL), bad))
+        sys.exit(1 if bad else 0)
+    ids = list(buddies.ALL) if '--all' in flags else names
+    if not ids:
+        sys.exit(__doc__)
+    for i in ids:
+        with open(os.path.join(RES, 'char_%s.xml' % i), 'w', encoding='utf-8', newline='\n') as f:
+            f.write(draw(i).xml())
+    print('exported %d' % len(ids))
+
+
+if __name__ == '__main__':
+    main()

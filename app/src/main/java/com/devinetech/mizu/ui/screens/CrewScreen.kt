@@ -1,194 +1,390 @@
 package com.devinetech.mizu.ui.screens
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.spring
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
 import com.devinetech.mizu.data.AppData
+import com.devinetech.mizu.data.Buddies
+import com.devinetech.mizu.data.Buddy
+import com.devinetech.mizu.data.Rarity
+import com.devinetech.mizu.data.bestStreak
 import com.devinetech.mizu.data.todayLog
 import com.devinetech.mizu.data.waterProgress
 import com.devinetech.mizu.ui.characters.CharacterCanvas
-import com.devinetech.mizu.ui.characters.Characters
-import com.devinetech.mizu.ui.characters.MizuCharacter
-import com.devinetech.mizu.ui.components.Confetti
 import com.devinetech.mizu.ui.components.LightRays
 import com.devinetech.mizu.ui.components.ProgressBar
+import com.devinetech.mizu.ui.components.RarityTag
+import com.devinetech.mizu.ui.components.style
 import com.devinetech.mizu.ui.theme.MizuColors
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-@Composable
-fun CrewScreen(data: AppData) {
-    val todayLog = data.todayLog()
-    var selected by remember { mutableStateOf<MizuCharacter?>(null) }
-    val total = Characters.all.size
+/** What the user may see of one buddy. */
+private class CrewEntry(val buddy: Buddy, val owned: Boolean, val filling: Boolean, val level: Float) {
+    val known get() = owned || filling
+}
 
-    LazyVerticalGrid(
-        columns = GridCells.Fixed(2),
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(20.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        item(span = { GridItemSpan(maxLineSpan) }) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Your crew", color = MizuColors.Text, fontSize = 26.sp, fontWeight = FontWeight.Bold)
-                Text(
-                    "Fill a buddy by hitting your water goal. Each one you fill joins your crew, and a new friend appears the next day.",
-                    color = MizuColors.Muted, fontSize = 14.sp
+/**
+ * The collection. Tapping a card opens a detail sheet, and the buddy itself moves from the
+ * card into the sheet (a shared element).
+ */
+@OptIn(ExperimentalSharedTransitionApi::class)
+@Composable
+fun CrewScreen(data: AppData, initialDetailId: String? = null) {
+    val todayLog = data.todayLog()
+    val entries = remember(data.collected, todayLog) {
+        Buddies.all.map { b ->
+            val owned = b.id in data.collected
+            val filling = !owned && todayLog?.characterId == b.id
+            CrewEntry(b, owned, filling, if (owned) 1f else if (filling) todayLog?.waterProgress ?: 0f else 0f)
+        }
+    }
+    var filter by rememberSaveable { mutableStateOf<Rarity?>(null) }
+    var selectedId by rememberSaveable { mutableStateOf(initialDetailId) }
+
+    SharedTransitionLayout(Modifier.fillMaxSize()) {
+        LazyVerticalGrid(
+            columns = GridCells.Adaptive(minSize = 104.dp),
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(20.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            item(span = { GridItemSpan(maxLineSpan) }) { CrewHeader(entries.count { it.owned }, entries.size) }
+            item(span = { GridItemSpan(maxLineSpan) }) { RarityFilters(entries, filter) { filter = it } }
+            items(entries.filter { filter == null || it.buddy.rarity == filter }, key = { it.buddy.id }) { e ->
+                BuddyCard(
+                    entry = e,
+                    onOpen = { selectedId = e.buddy.id },
+                    artModifier = Modifier.sharedElementWithCallerManagedVisibility(
+                        rememberSharedContentState(e.buddy.id),
+                        visible = selectedId != e.buddy.id
+                    )
                 )
-                Text(
-                    "${data.collected.size} of $total collected",
-                    color = MizuColors.Aqua, fontWeight = FontWeight.ExtraBold
-                )
-                ProgressBar(data.collected.size / total.toFloat(), MizuColors.Aqua)
             }
         }
-        items(Characters.all, key = { it.id }) { c ->
-            val owned = c.id in data.collected
-            val isToday = todayLog?.characterId == c.id
-            val level = when {
-                owned -> 1f
-                isToday -> todayLog?.waterProgress ?: 0f
-                else -> 0f
+
+        BackHandler(enabled = selectedId != null) { selectedId = null }
+        AnimatedContent(
+            targetState = selectedId,
+            transitionSpec = { fadeIn(tween(280)) togetherWith fadeOut(tween(240)) },
+            label = "buddyDetail"
+        ) { id ->
+            val entry = entries.firstOrNull { it.buddy.id == id }
+            if (entry != null) {
+                DetailSheet(
+                    entry = entry,
+                    data = data,
+                    transition = this@SharedTransitionLayout,
+                    visibility = this@AnimatedContent,
+                    onClose = { selectedId = null }
+                )
             }
+        }
+    }
+}
+
+@Composable
+private fun CrewHeader(owned: Int, total: Int) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        modifier = Modifier.padding(bottom = 4.dp)
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("Your crew", color = MizuColors.Text, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+            Text(
+                "Reach your water goal to collect today's buddy. Streaks unlock the Legendary ones.",
+                color = MizuColors.Muted, fontSize = 14.sp
+            )
+        }
+        CollectionRing(owned, total, Modifier.size(104.dp))
+    }
+}
+
+@Composable
+private fun CollectionRing(owned: Int, total: Int, modifier: Modifier) {
+    val progress by animateFloatAsState(
+        owned / total.toFloat(), tween(1100, easing = FastOutSlowInEasing), label = "crewRing"
+    )
+    Box(
+        modifier.clearAndSetSemantics { contentDescription = "$owned of $total buddies collected" },
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(Modifier.fillMaxSize()) {
+            val stroke = 10.dp.toPx()
+            val arc = Size(size.width - stroke, size.height - stroke)
+            val at = Offset(stroke / 2, stroke / 2)
+            drawArc(MizuColors.Line, 0f, 360f, false, at, arc, style = Stroke(stroke))
+            if (progress > 0f) drawArc(
+                Brush.linearGradient(listOf(Color(0xFF8DF3FF), MizuColors.Aqua, Color(0xFF7C8CFF))),
+                -90f, 360f * progress, false, at, arc, style = Stroke(stroke, cap = StrokeCap.Round)
+            )
+        }
+        Text("$owned / $total", color = MizuColors.Text, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+    }
+}
+
+@Composable
+private fun RarityFilters(entries: List<CrewEntry>, selected: Rarity?, onSelect: (Rarity?) -> Unit) {
+    LazyRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        contentPadding = PaddingValues(vertical = 4.dp)
+    ) {
+        items(listOf<Rarity?>(null) + Rarity.entries) { r ->
+            val on = r == selected
+            val color = r?.style?.glow ?: MizuColors.Aqua
+            val group = entries.filter { r == null || it.buddy.rarity == r }
             Surface(
-                onClick = { selected = c },
-                enabled = owned || isToday,
-                shape = RoundedCornerShape(20.dp),
-                color = if (isToday) MizuColors.CardHi else MizuColors.Card,
-                border = BorderStroke(1.dp, if (isToday) MizuColors.Aqua else MizuColors.Line)
+                onClick = { onSelect(r) },
+                modifier = Modifier.heightIn(min = 44.dp).semantics {
+                    this.selected = on
+                    role = Role.Tab
+                },
+                shape = RoundedCornerShape(50),
+                color = if (on) color else MizuColors.Card,
+                border = BorderStroke(1.dp, if (on) color else MizuColors.Line)
             ) {
-                Column(
-                    Modifier.padding(14.dp).fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    CharacterCanvas(c, level, Modifier.height(120.dp))
+                Box(Modifier.padding(horizontal = 14.dp), contentAlignment = Alignment.Center) {
                     Text(
-                        if (owned || isToday) c.name else "???",
-                        color = MizuColors.Text, fontWeight = FontWeight.Bold, fontSize = 17.sp
-                    )
-                    Text(
-                        when {
-                            owned -> c.vibe
-                            isToday -> "Filling today · ${(level * 100).toInt()}%"
-                            else -> "Locked"
-                        },
-                        color = if (isToday && !owned) MizuColors.Aqua else MizuColors.Muted,
+                        "${r?.label ?: "All"} ${group.count { it.owned }}/${group.size}",
+                        color = if (on) MizuColors.Bg else MizuColors.Text,
                         fontSize = 13.sp, fontWeight = FontWeight.Bold
                     )
                 }
             }
         }
     }
+}
 
-    selected?.let { c ->
-        val day = data.days.values
-            .filter { it.characterId == c.id && it.goalReachedAt != null }
-            .minByOrNull { it.date }
-        val owned = c.id in data.collected
-        CharacterDialog(
-            character = c,
-            level = if (owned) 1f else todayLog?.waterProgress ?: 0f,
-            subtitle = day?.let {
-                "Joined your crew on " + LocalDate.parse(it.date)
-                    .format(DateTimeFormatter.ofPattern("d MMM yyyy", Locale.getDefault()))
-            } ?: "Hit today's water goal to bring ${c.name} home.",
-            celebrate = false,
-            onDismiss = { selected = null }
-        )
+@Composable
+private fun BuddyCard(entry: CrewEntry, onOpen: () -> Unit, artModifier: Modifier) {
+    val buddy = entry.buddy
+    val style = buddy.rarity.style
+    val status = when {
+        entry.owned -> buddy.vibe
+        entry.filling -> "${(entry.level * 100).toInt()}% today"
+        buddy.streakDays != null -> "${buddy.streakDays}-day streak"
+        else -> "Locked"
+    }
+    Surface(
+        onClick = onOpen,
+        modifier = Modifier.clearAndSetSemantics {
+            contentDescription = "${if (entry.known) buddy.name else "Locked buddy"}, ${buddy.rarity.label}, $status"
+            role = Role.Button
+            onClick(label = "See details") { onOpen(); true }
+        },
+        shape = RoundedCornerShape(20.dp),
+        color = MizuColors.Card,
+        border = when {
+            entry.filling -> BorderStroke(2.dp, MizuColors.Aqua)
+            entry.owned -> BorderStroke(if (buddy.rarity == Rarity.LEGENDARY) 2.5.dp else 1.8.dp, style.frame)
+            else -> BorderStroke(1.2.dp, style.frameDim)
+        }
+    ) {
+        Column(
+            Modifier
+                .then(if (entry.known) Modifier.background(style.card) else Modifier)
+                .padding(horizontal = 6.dp, vertical = 10.dp)
+                .fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            CharacterCanvas(buddy, entry.level, artModifier.height(92.dp))
+            Text(
+                if (entry.known) buddy.name else "???",
+                color = if (entry.known) MizuColors.Text else MizuColors.Muted,
+                fontWeight = FontWeight.Bold, fontSize = 14.sp,
+                maxLines = 1, overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                status,
+                color = when {
+                    entry.filling -> MizuColors.Aqua
+                    buddy.streakDays != null && !entry.owned -> style.glow
+                    else -> MizuColors.Muted
+                },
+                fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis
+            )
+            RarityTag(buddy.rarity, dim = !entry.known, fontSize = 9.sp)
+        }
     }
 }
 
-/** Big character card. With [celebrate] it pops in with confetti (used when a buddy is unlocked). */
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-fun CharacterDialog(
-    character: MizuCharacter,
-    level: Float,
-    subtitle: String,
-    celebrate: Boolean,
-    onDismiss: () -> Unit,
-    title: String? = null
+private fun DetailSheet(
+    entry: CrewEntry,
+    data: AppData,
+    transition: SharedTransitionScope,
+    visibility: AnimatedVisibilityScope,
+    onClose: () -> Unit
 ) {
-    Dialog(onDismissRequest = onDismiss) {
-        Box {
-            Surface(
-                shape = RoundedCornerShape(28.dp),
-                color = MizuColors.Card,
-                border = if (celebrate) BorderStroke(1.5.dp, MizuColors.Amber) else null
+    val buddy = entry.buddy
+    val style = buddy.rarity.style
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(MizuColors.Scrim)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClickLabel = "Close",
+                onClick = onClose
+            ),
+        contentAlignment = Alignment.BottomCenter
+    ) {
+        Surface(
+            modifier = with(visibility) {
+                Modifier
+                    .animateEnterExit(slideInVertically { it }, slideOutVertically { it })
+                    .fillMaxWidth()
+                    .semantics { paneTitle = if (entry.known) buddy.name else "Locked buddy" }
+                    // Taps on the sheet shouldn't reach the background and close it.
+                    .clickable(remember { MutableInteractionSource() }, indication = null, onClick = {})
+            },
+            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+            color = MizuColors.Card,
+            border = BorderStroke(2.dp, if (entry.known) style.frame else style.frameDim)
+        ) {
+            Column(
+                Modifier
+                    .background(style.card)
+                    .verticalScroll(rememberScrollState())
+                    .padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Column(
-                    Modifier.padding(24.dp).fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    if (title != null) {
-                        Text(
-                            title, color = MizuColors.Amber, fontWeight = FontWeight.ExtraBold,
-                            fontSize = 17.sp, letterSpacing = 1.5.sp, textAlign = TextAlign.Center
-                        )
-                    }
-                    val pop = remember { Animatable(if (celebrate) 0.2f else 1f) }
-                    LaunchedEffect(Unit) { pop.animateTo(1f, spring(dampingRatio = 0.42f, stiffness = 160f)) }
-                    Box(Modifier.size(width = 240.dp, height = 224.dp), contentAlignment = Alignment.Center) {
-                        if (celebrate) LightRays(MizuColors.Amber, Modifier.fillMaxSize())
+                Box(Modifier.size(width = 250.dp, height = 220.dp), contentAlignment = Alignment.Center) {
+                    if (entry.owned) LightRays(style.glow, Modifier.fillMaxSize())
+                    with(transition) {
                         CharacterCanvas(
-                            character, level,
-                            Modifier.size(width = 170.dp, height = 204.dp).graphicsLayer {
-                                scaleX = pop.value
-                                scaleY = pop.value
-                                rotationZ = (1f - pop.value) * -24f
-                            }
+                            buddy, entry.level,
+                            Modifier
+                                .sharedElement(rememberSharedContentState(buddy.id), visibility)
+                                .height(204.dp)
                         )
-                    }
-                    Text(character.name, color = MizuColors.Text, fontSize = 28.sp, fontWeight = FontWeight.Bold)
-                    Text(character.vibe.uppercase(), color = MizuColors.Aqua, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
-                    Text(character.bio, color = MizuColors.Text, textAlign = TextAlign.Center)
-                    Text(subtitle, color = MizuColors.Muted, fontSize = 13.sp, textAlign = TextAlign.Center)
-                    Button(
-                        onClick = onDismiss,
-                        modifier = Modifier.fillMaxWidth().height(50.dp),
-                        shape = RoundedCornerShape(14.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = MizuColors.Aqua, contentColor = MizuColors.Bg)
-                    ) {
-                        Text(if (celebrate) "Yay!" else "Close", fontWeight = FontWeight.Bold)
                     }
                 }
+                Text(
+                    if (entry.known) buddy.name else "???",
+                    color = MizuColors.Text, fontSize = 28.sp, fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center
+                )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    RarityTag(buddy.rarity, fontSize = 12.sp)
+                    if (entry.known) Text(buddy.vibe, color = style.glow, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                }
+                if (entry.owned) {
+                    Text(buddy.story, color = MizuColors.Text, fontSize = 16.sp, textAlign = TextAlign.Center)
+                }
+                UnlockProgress(entry, data)
+                Button(
+                    onClick = onClose,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                    shape = RoundedCornerShape(18.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = style.glow, contentColor = MizuColors.Bg)
+                ) { Text("Close", fontWeight = FontWeight.Bold, fontSize = 16.sp) }
             }
-            if (celebrate) Confetti(Modifier.matchParentSize())
         }
     }
+}
+
+/** When the buddy joined, or what's left to do to unlock it. */
+@Composable
+private fun UnlockProgress(entry: CrewEntry, data: AppData) {
+    val buddy = entry.buddy
+    val streak = buddy.streakDays
+    val text = when {
+        entry.owned -> {
+            val day = data.days.values
+                .filter { it.characterId == buddy.id && it.goalReachedAt != null }
+                .minByOrNull { it.date }
+            when {
+                streak != null -> "Earned with a $streak-day streak"
+                day != null -> "Joined your crew on " + LocalDate.parse(day.date)
+                    .format(DateTimeFormatter.ofPattern("d MMM yyyy", Locale.getDefault()))
+                else -> "Part of your crew"
+            }
+        }
+        entry.filling -> "Reach today's water goal and ${buddy.name} joins your crew. The story unlocks then too."
+        streak != null -> {
+            val best = data.bestStreak().coerceAtMost(streak)
+            ProgressBar(best / streak.toFloat(), buddy.rarity.style.glow)
+            "Best streak: $best of $streak days. Once unlocked, this buddy is yours to keep."
+        }
+        else -> "Keep reaching your water goal. A new buddy appears the day after each one you collect."
+    }
+    Text(text, color = MizuColors.Muted, fontSize = 14.sp, textAlign = TextAlign.Center)
 }

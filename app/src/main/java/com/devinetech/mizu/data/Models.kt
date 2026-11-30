@@ -74,7 +74,9 @@ data class AppData(
     val days: Map<String, DayLog> = emptyMap(),
     val collected: List<String> = emptyList(),
     /** Testing only: shifts "today" forward so streaks and unlocks can be tried quickly. */
-    val dayOffset: Int = 0
+    val dayOffset: Int = 0,
+    /** Buddies collected but not yet celebrated on screen, oldest first. */
+    val pendingReveals: List<String> = emptyList()
 )
 
 data class Drink(val id: String, val name: String, val factor: Double, val color: Long)

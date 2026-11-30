@@ -1,0 +1,98 @@
+package com.devinetech.mizu.ui.characters
+
+import androidx.annotation.DrawableRes
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.VectorGroup
+import androidx.compose.ui.graphics.vector.VectorNode
+import androidx.compose.ui.graphics.vector.VectorPath
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.res.vectorResource
+
+/**
+ * A buddy's expressions. Each one shows some of the named groups in its drawing:
+ * `eyes`, `eyes_closed`, `eyes_happy`, `mouth` and `mouth_happy`.
+ *
+ * A drawing without those groups still works. It just keeps the same face.
+ */
+enum class Mood(internal val shown: Set<String>) {
+    NORMAL(setOf("eyes", "mouth")),
+    BLINK(setOf("eyes_closed", "mouth")),
+    HAPPY(setOf("eyes_happy", "mouth_happy"))
+}
+
+private val FACE_GROUPS = setOf("eyes", "eyes_closed", "eyes_happy", "mouth", "mouth_happy")
+
+@Composable
+fun rememberBuddyPainter(@DrawableRes art: Int, mood: Mood = Mood.NORMAL): Painter {
+    val source = ImageVector.vectorResource(art)
+    val vector = remember(source, mood) { source.withMood(mood) }
+    return rememberVectorPainter(vector)
+}
+
+/** A copy of this drawing that keeps only [mood]'s face groups. */
+internal fun ImageVector.withMood(mood: Mood): ImageVector {
+    // A drawing with no alternate for this mood keeps its normal face rather than losing it.
+    val present = HashSet<String>()
+    root.collectFaceGroups(present)
+    val shown = if (mood.shown.any { it.startsWith("eyes") && it in present }) mood.shown else Mood.NORMAL.shown
+    val builder = ImageVector.Builder(
+        name = "$name-$mood",
+        defaultWidth = defaultWidth,
+        defaultHeight = defaultHeight,
+        viewportWidth = viewportWidth,
+        viewportHeight = viewportHeight
+    )
+    for (node in root) builder.copy(node, shown)
+    return builder.build()
+}
+
+private fun VectorGroup.collectFaceGroups(into: MutableSet<String>) {
+    for (node in this) {
+        if (node is VectorGroup) {
+            if (node.name in FACE_GROUPS) into += node.name
+            node.collectFaceGroups(into)
+        }
+    }
+}
+
+private fun ImageVector.Builder.copy(node: VectorNode, shown: Set<String>) {
+    when (node) {
+        is VectorGroup -> {
+            val isFace = node.name in FACE_GROUPS
+            if (isFace && node.name !in shown) return
+            addGroup(
+                name = node.name,
+                rotate = node.rotation,
+                pivotX = node.pivotX,
+                pivotY = node.pivotY,
+                // Alternate faces are stored at scale 0, so other viewers show only the normal one.
+                scaleX = if (isFace) 1f else node.scaleX,
+                scaleY = if (isFace) 1f else node.scaleY,
+                translationX = node.translationX,
+                translationY = node.translationY,
+                clipPathData = node.clipPathData
+            )
+            for (child in node) copy(child, shown)
+            clearGroup()
+        }
+        is VectorPath -> addPath(
+            pathData = node.pathData,
+            pathFillType = node.pathFillType,
+            name = node.name,
+            fill = node.fill,
+            fillAlpha = node.fillAlpha,
+            stroke = node.stroke,
+            strokeAlpha = node.strokeAlpha,
+            strokeLineWidth = node.strokeLineWidth,
+            strokeLineCap = node.strokeLineCap,
+            strokeLineJoin = node.strokeLineJoin,
+            strokeLineMiter = node.strokeLineMiter,
+            trimPathStart = node.trimPathStart,
+            trimPathEnd = node.trimPathEnd,
+            trimPathOffset = node.trimPathOffset
+        )
+    }
+}

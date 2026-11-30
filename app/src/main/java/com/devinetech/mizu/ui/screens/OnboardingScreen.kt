@@ -35,6 +35,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.devinetech.mizu.data.Activity
+import com.devinetech.mizu.data.Buddies
 import com.devinetech.mizu.data.Climate
 import com.devinetech.mizu.data.Goal
 import com.devinetech.mizu.data.Profile
@@ -42,7 +43,6 @@ import com.devinetech.mizu.data.Sex
 import com.devinetech.mizu.data.Targets
 import com.devinetech.mizu.data.isKid
 import com.devinetech.mizu.ui.characters.CharacterCanvas
-import com.devinetech.mizu.ui.characters.Characters
 import com.devinetech.mizu.ui.components.ChoiceRow
 import com.devinetech.mizu.ui.components.MizuCard
 import com.devinetech.mizu.ui.components.MizuField
@@ -90,7 +90,7 @@ fun OnboardingScreen(
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            CharacterCanvas(Characters.byId("mizu"), 0.6f, Modifier.size(width = 64.dp, height = 77.dp))
+            CharacterCanvas(Buddies.byId("mizu"), 0.6f, Modifier.size(width = 64.dp, height = 77.dp))
             Column {
                 Text(
                     if (initial == null) "Welcome to Mizu" else "Edit your goals",

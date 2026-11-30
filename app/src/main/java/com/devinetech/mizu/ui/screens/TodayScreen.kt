@@ -67,7 +67,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.devinetech.mizu.data.Buddy
 import com.devinetech.mizu.data.AppData
+import com.devinetech.mizu.data.Buddies
 import com.devinetech.mizu.data.DRINKS
 import com.devinetech.mizu.data.DayLog
 import com.devinetech.mizu.data.FOODS
@@ -83,9 +85,7 @@ import com.devinetech.mizu.data.proteinG
 import com.devinetech.mizu.data.today
 import com.devinetech.mizu.data.waterProgress
 import com.devinetech.mizu.ui.MizuViewModel
-import com.devinetech.mizu.ui.characters.Characters
 import com.devinetech.mizu.ui.characters.FillingCharacter
-import com.devinetech.mizu.ui.characters.MizuCharacter
 import com.devinetech.mizu.ui.components.CupIcon
 import com.devinetech.mizu.ui.components.MizuField
 import com.devinetech.mizu.ui.components.ProgressBar
@@ -101,7 +101,7 @@ private fun fmtInt(n: Int) = String.format(Locale.US, "%,d", n)
 fun TodayScreen(data: AppData, log: DayLog, vm: MizuViewModel, onSettings: () -> Unit) {
     val profile = data.profile ?: return
     var tab by rememberSaveable { mutableIntStateOf(0) }
-    val character = Characters.byId(log.characterId)
+    val character = Buddies.byId(log.characterId)
     val dateText = data.today().format(DateTimeFormatter.ofPattern("EEEE, d MMM", Locale.getDefault()))
 
     Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
@@ -150,7 +150,7 @@ private fun StreakChip(streak: Int) {
 // ---------------------------------------------------------------------------
 
 @Composable
-private fun WaterPanel(log: DayLog, character: MizuCharacter, vm: MizuViewModel) {
+private fun WaterPanel(log: DayLog, character: Buddy, vm: MizuViewModel) {
     var drinkIdx by rememberSaveable { mutableIntStateOf(0) }
     val drink = DRINKS[drinkIdx]
     val ml by animateIntAsState(log.hydrationMl, tween(700), label = "ml")
@@ -167,7 +167,7 @@ private fun WaterPanel(log: DayLog, character: MizuCharacter, vm: MizuViewModel)
 
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
             FillingCharacter(
-                character = character,
+                buddy = character,
                 progress = progress,
                 bumpKey = log.water.size,
                 splashStrength = (log.water.lastOrNull()?.ml ?: 250) / 250f,

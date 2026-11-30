@@ -5,56 +5,42 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.graphics.drawscope.withTransform
-import androidx.compose.ui.graphics.painter.Painter
+import com.devinetech.mizu.data.Buddy
 import com.devinetech.mizu.ui.fill.FillArt
 import com.devinetech.mizu.ui.fill.LiquidFill
 import com.devinetech.mizu.ui.theme.MizuColors
-import kotlin.math.min
-
-/** Makes a code-drawn buddy usable anywhere a [Painter] is. */
-private class CodePainter(private val character: MizuCharacter, private val pal: Pal) : Painter() {
-    override val intrinsicSize = Size(100f, 120f)
-
-    override fun DrawScope.onDraw() {
-        val s = min(size.width / 100f, size.height / 120f)
-        withTransform({
-            translate((size.width - 100f * s) / 2f, (size.height - 120f * s) / 2f)
-            scale(s, s, pivot = Offset.Zero)
-        }) { character.draw(this, pal) }
-    }
-}
 
 @Composable
-fun rememberFillArt(character: MizuCharacter): FillArt = remember(character.id) {
-    FillArt(
-        id = character.id,
-        normal = CodePainter(character, NormalPal),
-        happy = CodePainter(character, HappyPal)
-    )
+fun rememberFillArt(buddy: Buddy): FillArt {
+    val normal = rememberBuddyPainter(buddy.art, Mood.NORMAL)
+    val happy = rememberBuddyPainter(buddy.art, Mood.HAPPY)
+    val blink = rememberBuddyPainter(buddy.art, Mood.BLINK)
+    return remember(buddy.id, normal, happy, blink) { FillArt(buddy.id, normal, happy, blink) }
 }
 
-/** A still buddy filled up to [level] (0..1): grey silhouette above the line, colour below it. */
+/**
+ * A still buddy filled up to [level] (0..1): silhouette above the line, colour below it.
+ * The silhouette is the same drawing, tinted. It's decorative: label the parent for TalkBack.
+ */
 @Composable
 fun CharacterCanvas(
-    character: MizuCharacter,
+    buddy: Buddy,
     level: Float,
     modifier: Modifier = Modifier,
-    silhouette: Color = MizuColors.Silhouette
+    silhouette: Color = MizuColors.Silhouette,
+    mood: Mood = Mood.NORMAL
 ) {
-    val art = rememberFillArt(character)
-    val empty = remember(character.id, silhouette) { CodePainter(character) { _ -> silhouette } }
+    val painter = rememberBuddyPainter(buddy.art, mood)
+    val tint = remember(silhouette) { ColorFilter.tint(silhouette) }
     Canvas(modifier.aspectRatio(100f / 120f)) {
         val lvl = level.coerceIn(0f, 1f)
-        if (lvl < 0.999f) with(empty) { draw(size) }
+        if (lvl < 0.999f) with(painter) { draw(size, colorFilter = tint) }
         if (lvl > 0.001f) {
             val top = if (lvl > 0.999f) 0f else size.height * (1f - lvl)
-            clipRect(top = top) { with(art.normal) { draw(size) } }
+            clipRect(top = top) { with(painter) { draw(size) } }
         }
     }
 }
@@ -62,17 +48,17 @@ fun CharacterCanvas(
 /** The animated hero on the Today screen. */
 @Composable
 fun FillingCharacter(
-    character: MizuCharacter,
+    buddy: Buddy,
     progress: Float,
     bumpKey: Int,
     modifier: Modifier = Modifier,
     splashStrength: Float = 1f
 ) {
     LiquidFill(
-        art = rememberFillArt(character),
+        art = rememberFillArt(buddy),
         progress = progress,
         bumpKey = bumpKey,
-        description = "${character.name}, ${(progress * 100).toInt()} percent full",
+        description = "${buddy.name}, ${(progress * 100).toInt()} percent full",
         modifier = modifier,
         splashStrength = splashStrength
     )

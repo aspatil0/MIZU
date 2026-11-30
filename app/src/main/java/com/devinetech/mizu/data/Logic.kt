@@ -9,9 +9,6 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.random.Random
 
-/** Order in which buddies appear. One is filled per completed water goal. */
-val CHARACTER_ORDER = listOf("mizu", "botto", "pipko", "rexi", "hootini", "mochi", "kenji")
-
 /** Children get water + "healthy plate" tracking, never calorie targets. */
 val Profile.isKid: Boolean get() = age < 14
 
@@ -64,8 +61,15 @@ fun AppData.today(): LocalDate = LocalDate.now().plusDays(dayOffset.toLong())
 fun AppData.todayKey(): String = today().toString()
 fun AppData.todayLog(): DayLog? = days[todayKey()]
 
-fun AppData.nextCharacterId(): String =
-    CHARACTER_ORDER.firstOrNull { it !in collected } ?: CHARACTER_ORDER[days.size % CHARACTER_ORDER.size]
+/**
+ * The next daily buddy that hasn't been collected. Once they all have, the crew takes turns.
+ * Legendary buddies are never handed out here: only a streak unlocks them.
+ */
+fun AppData.nextCharacterId(): String {
+    Buddies.daily.firstOrNull { it.id !in collected }?.let { return it.id }
+    val crew = Buddies.all.filter { it.id in collected }
+    return crew[days.size % crew.size].id
+}
 
 /** Creates today's log (with a new buddy if the last one was collected). */
 fun AppData.withToday(): AppData {

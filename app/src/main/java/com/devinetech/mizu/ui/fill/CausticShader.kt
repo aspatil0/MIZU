@@ -44,7 +44,7 @@ class CausticShader private constructor(val brush: Brush, private val setTime: (
                     q += 0.55 * float2(sin(q.y * 1.15 + t * f), cos(q.x * 1.35 - t * 0.8 * f));
                     ridge = min(ridge, abs(sin(q.x * 0.9 + f) * cos(q.y * 0.8 - f)));
                 }
-                float light = smoothstep(0.16, 0.0, ridge);
+                float light = 1.0 - smoothstep(0.0, 0.16, ridge);
                 float a = light * 0.26;
                 return half4(half3(0.86, 1.0, 1.0) * a, a);
             }
