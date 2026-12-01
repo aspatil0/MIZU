@@ -5,6 +5,7 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -40,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -48,6 +50,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.devinetech.mizu.data.Buddies
@@ -191,10 +194,13 @@ fun GuideScreen(
 }
 
 @Composable
-private fun MainButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+internal fun MainButton(
+    text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true
+) {
     Button(
         onClick = onClick,
         modifier = modifier.fillMaxWidth().heightIn(min = 56.dp),
+        enabled = enabled,
         shape = MizuShapes.Control,
         colors = ButtonDefaults.buttonColors(containerColor = MizuColors.Button, contentColor = MizuColors.OnButton)
     ) { Text(text, fontWeight = FontWeight.Bold, fontSize = 17.sp) }
@@ -364,32 +370,35 @@ fun WelcomeScreen(onCreate: () -> Unit, onLogin: () -> Unit, onGuest: () -> Unit
             modifier = Modifier.align(Alignment.End).padding(end = Space.s, top = Space.s).heightIn(min = 48.dp)
         ) { Text("How Mizu works", color = MizuColors.Link, fontSize = 15.sp, fontWeight = FontWeight.Bold) }
 
-        Column(
-            Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = Space.screen),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(Space.m, Alignment.CenterVertically)
-        ) {
-            Box(Modifier.size(width = 280.dp, height = 270.dp), contentAlignment = Alignment.Center) {
-                LightRays(Color(mizu.accent), Modifier.fillMaxSize())
-                // Decorative: TalkBack would read it as someone's progress.
-                FillingCharacter(
-                    mizu, progress, bumpKey = 0,
-                    Modifier.size(width = 200.dp, height = 240.dp).clearAndSetSemantics {}
+        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+            // Leaves room for the name and tagline on small phones and with large text.
+            val art = (maxHeight - 165.dp * LocalDensity.current.fontScale).coerceIn(110.dp, 240.dp)
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = Space.screen),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(Space.m, Alignment.CenterVertically)
+            ) {
+                Box(Modifier.size(width = art * 1.16f, height = art * 1.12f), contentAlignment = Alignment.Center) {
+                    LightRays(Color(mizu.accent), Modifier.fillMaxSize())
+                    // Decorative: TalkBack would read it as someone's progress.
+                    FillingCharacter(
+                        mizu, progress, bumpKey = 0,
+                        Modifier.size(width = art / 1.2f, height = art).clearAndSetSemantics {}
+                    )
+                }
+                Text(
+                    "Mizu", modifier = Modifier.semantics { heading() },
+                    color = MizuColors.Text, fontSize = 48.sp, lineHeight = 54.sp,
+                    fontFamily = HeadingFont, fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    "Drink. Fill your buddy. Build your streak.",
+                    color = MizuColors.Muted, fontSize = 18.sp, lineHeight = 25.sp, textAlign = TextAlign.Center
                 )
             }
-            Text(
-                "Mizu", modifier = Modifier.semantics { heading() },
-                color = MizuColors.Text, fontSize = 48.sp, lineHeight = 54.sp,
-                fontFamily = HeadingFont, fontWeight = FontWeight.SemiBold
-            )
-            Text(
-                "Drink. Fill your buddy. Build your streak.",
-                color = MizuColors.Muted, fontSize = 18.sp, lineHeight = 25.sp, textAlign = TextAlign.Center
-            )
         }
 
         Column(

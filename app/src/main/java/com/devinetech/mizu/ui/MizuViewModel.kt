@@ -7,7 +7,9 @@ import androidx.lifecycle.viewModelScope
 import com.devinetech.mizu.billing.CodeRedeemer
 import com.devinetech.mizu.billing.PurchaseResult
 import com.devinetech.mizu.billing.createEntitlements
-import com.devinetech.mizu.cloud.CloudSetup
+import com.devinetech.mizu.cloud.AccountManager
+import com.devinetech.mizu.cloud.CloudError
+import com.devinetech.mizu.cloud.Clouds
 import com.devinetech.mizu.data.AppData
 import com.devinetech.mizu.data.AppTheme
 import com.devinetech.mizu.data.Drink
@@ -41,10 +43,19 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
+/** What's happening with the account, for the sign-up screens. */
+sealed interface AccountWork {
+    data object Idle : AccountWork
+    data object Working : AccountWork
+    data class Failed(val error: CloudError) : AccountWork
+}
+
 class MizuViewModel(app: Application) : AndroidViewModel(app) {
 
     private val repo = MizuRepository(app)
     private val entitlements = createEntitlements(repo)
+    private val cloud = Clouds.create(app)
+    private val accounts = AccountManager(repo, cloud)
 
     /** null while the first read from disk is in flight. */
     val data: StateFlow<AppData?> = repo.data.stateIn(viewModelScope, SharingStarted.Eagerly, null)
@@ -61,7 +72,40 @@ class MizuViewModel(app: Application) : AndroidViewModel(app) {
     fun backToWelcome() = update { it.backToWelcome() }
 
     /** False if the app was built without Firebase's file. Checking doesn't start Firebase. */
-    val cloudConfigured: Boolean by lazy { CloudSetup.isConfigured(getApplication()) }
+    val cloudConfigured: Boolean by lazy { cloud.isConfigured }
+
+    // ---- Account ----
+
+    private val _accountWork = MutableStateFlow<AccountWork>(AccountWork.Idle)
+    val accountWork: StateFlow<AccountWork> = _accountWork
+
+    /** Runs one thing at a time, and ignores extra taps. */
+    private fun account(work: suspend () -> CloudError?) {
+        if (_accountWork.value == AccountWork.Working) return
+        _accountWork.value = AccountWork.Working
+        viewModelScope.launch {
+            val error = work()
+            _accountWork.value = if (error == null) AccountWork.Idle else AccountWork.Failed(error)
+        }
+    }
+
+    // Must come after _accountWork, which it uses. Properties are set up from top to bottom.
+    init {
+        viewModelScope.launch {
+            if (repo.data.first().pendingSignUp != null) account { accounts.resumeSignUp() }
+        }
+    }
+
+    fun signUp(email: String, password: String, profile: Profile) =
+        account { accounts.signUp(email, password, profile) }
+
+    fun retryProfile() = account { accounts.retryProfile() }
+
+    fun cancelSignUp() = account { accounts.cancelSignUp() }
+
+    fun clearAccountError() {
+        if (_accountWork.value is AccountWork.Failed) _accountWork.value = AccountWork.Idle
+    }
 
     fun saveProfile(p: Profile) = update { it.withProfile(p) }
 

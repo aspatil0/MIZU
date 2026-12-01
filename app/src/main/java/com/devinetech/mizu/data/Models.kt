@@ -6,7 +6,7 @@ import kotlinx.serialization.Serializable
 enum class Sex(val label: String) { MALE("Male"), FEMALE("Female") }
 
 @Serializable
-enum class Goal(val label: String) { LOSE("Lose fat"), MAINTAIN("Stay fit"), BUILD("Build muscle") }
+enum class Goal(val label: String) { LOSE("Lose fat"), MAINTAIN("Stay fit"), BUILD("Gain muscle") }
 
 @Serializable
 enum class Activity(val label: String, val sub: String, val factor: Double, val extraWaterMl: Int) {
@@ -125,6 +125,21 @@ enum class Premium(val label: String, val buddies: Int, val mascot: String, val 
 @Serializable
 enum class AppMode { NONE, GUEST, ACCOUNT }
 
+/** The account this phone uses. The password is never saved. */
+@Serializable
+data class Account(val uid: String, val email: String, val createdAt: Long)
+
+/**
+ * A sign-up that isn't finished, kept so it can carry on if the app closes. The password is
+ * never part of it.
+ *
+ * @property uid set once the account exists. Its profile still has to be saved in the cloud.
+ */
+@Serializable
+data class PendingSignUp(
+    val email: String, val profile: Profile, val createdAt: Long, val uid: String? = null
+)
+
 /** Everything the app stores, saved as one JSON blob on the device. */
 @Serializable
 data class AppData(
@@ -153,7 +168,11 @@ data class AppData(
     val appTheme: AppTheme = AppTheme.LIGHT,
     /** Whether a new user has finished the welcome guide. See [startStep]. */
     val introSeen: Boolean = false,
-    val mode: AppMode = AppMode.NONE
+    val mode: AppMode = AppMode.NONE,
+    /** Set only when [mode] is ACCOUNT. */
+    val account: Account? = null,
+    /** See AccountManager. */
+    val pendingSignUp: PendingSignUp? = null
 )
 
 data class Food(val name: String, val kcal: Int, val proteinG: Int)

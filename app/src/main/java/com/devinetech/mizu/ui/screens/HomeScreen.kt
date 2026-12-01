@@ -228,7 +228,7 @@ private fun Hero(name: String, log: DayLog, buddy: Buddy, theme: FillTheme) {
 
 /** Points at the character on its right. */
 @Composable
-private fun SpeechBubble(text: String, modifier: Modifier = Modifier) {
+internal fun SpeechBubble(text: String, modifier: Modifier = Modifier) {
     val color = MizuColors.Card
     val edge = MizuColors.Line
     Text(

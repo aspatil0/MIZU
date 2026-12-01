@@ -18,6 +18,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
+import com.devinetech.mizu.cloud.CloudError
 import com.devinetech.mizu.data.Activity
 import com.devinetech.mizu.data.AppData
 import com.devinetech.mizu.data.Buddies
@@ -28,8 +29,10 @@ import com.devinetech.mizu.data.FillTheme
 import com.devinetech.mizu.data.Goal
 import com.devinetech.mizu.data.MealEntry
 import com.devinetech.mizu.data.MealType
+import com.devinetech.mizu.data.PasswordStrength
 import com.devinetech.mizu.data.Premium
 import com.devinetech.mizu.data.Profile
+import com.devinetech.mizu.data.ProfileDraft
 import com.devinetech.mizu.data.Rarity
 import com.devinetech.mizu.data.RedeemResult
 import com.devinetech.mizu.data.ReminderSettings
@@ -40,6 +43,7 @@ import com.devinetech.mizu.data.todayKey
 import com.devinetech.mizu.data.todayLog
 import com.devinetech.mizu.data.updates
 import com.devinetech.mizu.data.withToday
+import com.devinetech.mizu.ui.AccountWork
 import com.devinetech.mizu.ui.MizuViewModel
 import com.devinetech.mizu.ui.characters.BuddyImages
 import com.devinetech.mizu.ui.characters.CharacterCanvas
@@ -52,12 +56,14 @@ import com.devinetech.mizu.ui.components.DrinkGuide
 import com.devinetech.mizu.ui.components.HomeSkeleton
 import com.devinetech.mizu.ui.components.MizuCard
 import com.devinetech.mizu.ui.components.QuickAddCard
+import com.devinetech.mizu.ui.components.StrengthMeter
 import com.devinetech.mizu.ui.components.mizuBackdrop
 import com.devinetech.mizu.ui.fill.ThemedFill
 import com.devinetech.mizu.ui.screens.AddWaterContent
 import com.devinetech.mizu.ui.screens.CardReveal
 import com.devinetech.mizu.ui.screens.CodeEntryContent
 import com.devinetech.mizu.ui.screens.CrewScreen
+import com.devinetech.mizu.ui.screens.FinishSignUpScreen
 import com.devinetech.mizu.ui.screens.GuideScreen
 import com.devinetech.mizu.ui.screens.HistoryScreen
 import com.devinetech.mizu.ui.screens.HomeActions
@@ -75,6 +81,7 @@ import com.devinetech.mizu.ui.screens.RanksScreen
 import com.devinetech.mizu.ui.screens.ReminderIntroContent
 import com.devinetech.mizu.ui.screens.RemindersScreen
 import com.devinetech.mizu.ui.screens.SettingsScreen
+import com.devinetech.mizu.ui.screens.SignUpFlow
 import com.devinetech.mizu.ui.screens.SplashOverlay
 import com.devinetech.mizu.ui.screens.UpdatesContent
 import com.devinetech.mizu.ui.screens.WelcomeScreen
@@ -390,6 +397,40 @@ class ScreenshotTest {
 
     private fun welcome(name: String, dark: Boolean = false) =
         shot(name, 4000, dark) { WelcomeScreen({}, {}, {}, {}) }
+
+    private val filledIn = ProfileDraft("Asha", "24", height = "162", weight = "58", goal = Goal.BUILD)
+
+    @Test fun signUpAccount() = signUp("signup_1", 0)
+    @Test fun signUpBody() = signUp("signup_2", 1)
+    @Test @Config(qualifiers = "w411dp-h1250dp-xhdpi") fun signUpGoal() = signUp("signup_3", 2)
+    @Test fun signUpAccountDark() = signUp("signup_1_dark", 0, dark = true)
+    @Test @Config(qualifiers = "w411dp-h1250dp-xhdpi") fun signUpGoalDark() = signUp("signup_3_dark", 2, dark = true)
+    @Test @Config(qualifiers = "w411dp-h1200dp-xhdpi")
+    fun signUpErrors() = signUp("signup_errors", 0, ProfileDraft(), showErrors = true)
+    @Test @Config(qualifiers = "w411dp-h1200dp-xhdpi")
+    fun signUpEmailUsed() = signUp("signup_email_used", 0, work = AccountWork.Failed(CloudError.EMAIL_IN_USE))
+    @Test @Config(qualifiers = "w360dp-h1300dp-xhdpi")
+    fun signUpLargeText() {
+        RuntimeEnvironment.setFontScale(1.3f)
+        signUp("signup_large_text", 1, ProfileDraft(), showErrors = true)
+    }
+
+    private fun signUp(
+        name: String, step: Int, draft: ProfileDraft = filledIn, dark: Boolean = false,
+        showErrors: Boolean = false, work: AccountWork = AccountWork.Idle
+    ) = shot(name, dark = dark) {
+        SignUpFlow(work, { _, _, _ -> }, {}, {}, {}, {}, step, draft, showErrors)
+    }
+
+    @Test fun strengthMeters() = shot("strength_meters") {
+        Column(Modifier.padding(16.dp)) {
+            PasswordStrength.entries.forEach { StrengthMeter(it, Modifier.padding(8.dp)) }
+        }
+    }
+    @Test fun finishSignUp() = shot("finish_signup", 4000) { FinishSignUpScreen(AccountWork.Working, {}, {}) }
+    @Test fun finishSignUpFailed() = shot("finish_signup_failed", 4000, dark = true) {
+        FinishSignUpScreen(AccountWork.Failed(CloudError.NO_INTERNET), {}, {})
+    }
 
     @Test fun onboarding() = shot("onboarding") { OnboardingScreen(initial = null, onSave = {}) }
 }

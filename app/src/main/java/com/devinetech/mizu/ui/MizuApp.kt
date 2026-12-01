@@ -59,6 +59,7 @@ import com.devinetech.mizu.ui.screens.AddWaterSheet
 import com.devinetech.mizu.ui.screens.BuddyReveal
 import com.devinetech.mizu.ui.screens.CodeEntry
 import com.devinetech.mizu.ui.screens.CrewScreen
+import com.devinetech.mizu.ui.screens.FinishSignUpScreen
 import com.devinetech.mizu.ui.screens.GuideScreen
 import com.devinetech.mizu.ui.screens.HistoryScreen
 import com.devinetech.mizu.ui.screens.HomeActions
@@ -75,6 +76,7 @@ import com.devinetech.mizu.ui.screens.RanksScreen
 import com.devinetech.mizu.ui.screens.ReminderIntro
 import com.devinetech.mizu.ui.screens.RemindersScreen
 import com.devinetech.mizu.ui.screens.SettingsScreen
+import com.devinetech.mizu.ui.screens.SignUpFlow
 import com.devinetech.mizu.ui.screens.SplashOverlay
 import com.devinetech.mizu.ui.screens.UpdatesSheet
 import com.devinetech.mizu.ui.screens.WaterPromptDialog
@@ -99,13 +101,11 @@ fun MizuApp(vm: MizuViewModel, showSplash: Boolean = false) {
             val d = state
             if (d == null) HomeSkeleton(Modifier.systemBarsPadding())
             else when (d.startStep) {
-                StartStep.WELCOME -> WelcomeFlow(
-                    introSeen = d.introSeen,
-                    onIntroDone = vm::introDone,
-                    onCreate = { accountInfo = true },
-                    onLogin = { accountInfo = true },
-                    onGuest = vm::startGuest
-                )
+                StartStep.WELCOME -> NewUser(d.introSeen, vm, onUnavailable = { accountInfo = true })
+                StartStep.FINISH_SIGN_UP -> {
+                    val work by vm.accountWork.collectAsStateWithLifecycle()
+                    FinishSignUpScreen(work, vm::retryProfile, vm::cancelSignUp)
+                }
                 StartStep.PROFILE -> {
                     BackHandler(onBack = vm::backToWelcome)
                     OnboardingScreen(null, onSave = { vm.saveProfile(it) }, onCancel = vm::backToWelcome)
@@ -163,15 +163,50 @@ fun MizuApp(vm: MizuViewModel, showSplash: Boolean = false) {
     }
 }
 
-/** TODO(accounts): only until sign-up and login are added. "Cloud not configured" stays. */
+/** The guide and the Welcome screen, or sign-up on top of them. */
+@Composable
+private fun NewUser(introSeen: Boolean, vm: MizuViewModel, onUnavailable: () -> Unit) {
+    var signingUp by rememberSaveable { mutableStateOf(false) }
+    val work by vm.accountWork.collectAsStateWithLifecycle()
+
+    AnimatedContent(
+        targetState = signingUp,
+        transitionSpec = { slidePage(forward = targetState) },
+        label = "newUser"
+    ) { form ->
+        if (form) {
+            SignUpFlow(
+                work = work,
+                onSubmit = vm::signUp,
+                onEdit = vm::clearAccountError,
+                onLogin = onUnavailable,
+                onGuest = vm::startGuest,
+                onClose = { signingUp = false }
+            )
+        } else {
+            WelcomeFlow(
+                introSeen = introSeen,
+                onIntroDone = vm::introDone,
+                onCreate = {
+                    vm.clearAccountError()
+                    if (vm.cloudConfigured) signingUp = true else onUnavailable()
+                },
+                onLogin = onUnavailable,
+                onGuest = vm::startGuest
+            )
+        }
+    }
+}
+
+/** TODO(accounts): only until login is added. "Cloud not configured" stays. */
 @Composable
 private fun AccountUnavailable(configured: Boolean, onClose: () -> Unit) = AlertDialog(
     onDismissRequest = onClose,
     containerColor = MizuColors.Card,
-    title = { Text(if (configured) "Accounts are coming soon" else "Cloud not configured") },
+    title = { Text(if (configured) "Login is coming soon" else "Cloud not configured") },
     text = {
         Text(
-            if (configured) "You can continue as a guest for now."
+            if (configured) "You can create an account or continue as a guest for now."
             else "Accounts aren't available in this version. You can still use Mizu as a guest."
         )
     },

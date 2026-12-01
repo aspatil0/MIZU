@@ -5,6 +5,7 @@ import android.content.Intent
 import android.os.Looper
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -12,15 +13,20 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.testing.WorkManagerTestInitHelper
-import com.devinetech.mizu.cloud.CloudSetup
+import com.devinetech.mizu.cloud.CloudError
+import com.devinetech.mizu.cloud.CloudUser
+import com.devinetech.mizu.cloud.Clouds
 import com.devinetech.mizu.data.AppData
 import com.devinetech.mizu.data.AppMode
 import com.devinetech.mizu.data.AppTheme
+import com.devinetech.mizu.data.Goal
 import com.devinetech.mizu.data.GuidePage
 import com.devinetech.mizu.data.MizuRepository
+import com.devinetech.mizu.data.PendingSignUp
 import com.devinetech.mizu.data.WaterLimits
 import com.devinetech.mizu.data.hydrationMl
 import com.devinetech.mizu.data.todayLog
@@ -29,6 +35,7 @@ import com.devinetech.mizu.ui.theme.MizuColors
 import com.google.firebase.FirebaseApp
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -54,9 +61,17 @@ class AppLaunchTest {
 
     private val app: Application = ApplicationProvider.getApplicationContext()
     private val repo = MizuRepository(app)
+    private val cloud = FakeCloud()
+    private val realCloud = Clouds.create
+
+    @After
+    fun tearDown() {
+        Clouds.create = realCloud
+    }
 
     @Before
     fun setUp() {
+        Clouds.create = { cloud }
         WorkManagerTestInitHelper.initializeTestWorkManager(app)
         rule.mainClock.autoAdvance = false // the app animates forever
     }
@@ -172,20 +187,85 @@ class AppLaunchTest {
     }
 
     @Test
-    fun `account buttons explain what's happening and don't start Firebase`() {
+    fun `without the Firebase file, account buttons explain instead of crashing`() {
+        cloud.isConfigured = false
         save(AppData(introSeen = true))
-        val title = if (CloudSetup.isConfigured(app)) "Accounts are coming soon" else "Cloud not configured"
         launch().use {
             waitForText(TAGLINE)
             waitForSplashToEnd()
             listOf("Create account", "Log in").forEach { button ->
                 tapText(button)
-                waitForText(title)
+                waitForText("Cloud not configured")
                 tapText("Got it")
-                waitFor("the message to close") { rule.onAllNodesWithText(title).fetchSemanticsNodes().isEmpty() }
+                waitFor("the message to close") {
+                    rule.onAllNodesWithText("Cloud not configured").fetchSemanticsNodes().isEmpty()
+                }
             }
         }
-        assertTrue(FirebaseApp.getApps(app).isEmpty())
+        assertTrue(cloud.calls.isEmpty())
+    }
+
+    private fun type(label: String, text: String) {
+        settle()
+        rule.onNode(hasSetTextAction() and hasText(label)).performTextReplacement(text)
+        settle()
+    }
+
+    @Test
+    fun `someone over 18 can sign up, and their profile is saved first`() {
+        save(AppData(introSeen = true))
+        launch().use {
+            waitForText(TAGLINE)
+            waitForSplashToEnd()
+            tapText("Create account")
+            waitForText("Create your account")
+            tapText("Next")
+            waitFor("the errors") { rule.onAllNodes(hasText("Please enter your email.")).fetchSemanticsNodes().isNotEmpty() }
+            type("Your name", "Asha")
+            type("Email", "asha@example.com")
+            type("Password", "river-Lotus42")
+            type("Confirm password", "river-Lotus42")
+            tapText("I agree to the Privacy Policy")
+            tapText("Next")
+
+            waitForText("About you")
+            type("Age", "17")
+            tapText("Next")
+            waitForText("Continue as guest")
+            assertTrue("nothing is sent for a minor", cloud.calls.isEmpty())
+            tapText("Go back")
+            type("Age", "24")
+            type("Height (cm)", "162")
+            type("Weight (kg)", "58")
+            tapText("Next")
+
+            waitForText("Your goal")
+            tapText("Gain muscle")
+            assertTrue("nothing is sent before the last step", cloud.calls.isEmpty())
+            cloud.failures["createProfile"] = CloudError.NO_INTERNET
+            tapText("Create account")
+            waitForText("Try again")
+            assertEquals(AppMode.NONE, saved().mode)
+
+            cloud.failures.clear()
+            tapText("Try again")
+            waitForText("Hi Asha!")
+            assertEquals(AppMode.ACCOUNT, saved().mode)
+            assertEquals(Goal.BUILD, cloud.profiles.getValue("uid-asha@example.com").goal)
+        }
+        assertTrue("tests never use the real Firebase", FirebaseApp.getApps(app).isEmpty())
+    }
+
+    @Test
+    fun `an unfinished sign-up carries on when the app opens`() {
+        val email = "asha@example.com"
+        cloud.user = CloudUser("uid", email)
+        save(AppData(introSeen = true, pendingSignUp = PendingSignUp(email, sampleProfile, 1L, "uid")))
+        launch().use {
+            waitForText("Hi Asha!")
+            assertEquals(sampleProfile, cloud.profiles["uid"])
+            assertEquals("uid", saved().account?.uid)
+        }
     }
 
     private fun pressBack(app: ActivityScenario<MainActivity>) {

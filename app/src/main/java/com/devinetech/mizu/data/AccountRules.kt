@@ -1,0 +1,144 @@
+package com.devinetech.mizu.data
+
+import kotlinx.serialization.Serializable
+
+/*
+ * The rules for creating an account and filling in a profile. Each error is a friendly message,
+ * and null means the value is fine.
+ */
+
+/** Accounts are 18+. firestore.rules checks this too. Anyone younger can use guest mode. */
+const val MIN_ACCOUNT_AGE = 18
+
+/** The policy in docs/privacy.html, once it's on the website. */
+const val PRIVACY_URL = "https://patiladityaraj.netlify.app/privacy.html"
+
+enum class Field { NAME, EMAIL, PASSWORD, CONFIRM, POLICY, AGE, HEIGHT, WEIGHT, TARGET }
+
+// ---------- Email and password ----------
+
+private val EMAIL = Regex("""[A-Za-z0-9_%+-]+(\.[A-Za-z0-9_%+-]+)*@([A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}""")
+
+const val MIN_PASSWORD = 8
+
+fun emailError(email: String): String? = when {
+    email.isBlank() -> "Please enter your email."
+    !EMAIL.matches(email.trim()) -> "That email doesn't look right. Please check it."
+    else -> null
+}
+
+fun passwordError(password: String): String? = when {
+    password.isEmpty() -> "Please choose a password."
+    password.length < MIN_PASSWORD -> "Use at least $MIN_PASSWORD characters."
+    password.none(Char::isLetter) -> "Add at least one letter."
+    password.none(Char::isDigit) -> "Add at least one number."
+    else -> null
+}
+
+/** @property level how many of the meter's three parts are filled. */
+enum class PasswordStrength(val label: String, val level: Int) {
+    WEAK("Weak", 1), GOOD("Good", 2), STRONG("Strong", 3)
+}
+
+private val COMMON_WORDS = listOf("password", "qwerty", "12345", "abc123", "iloveyou", "welcome", "mizu")
+
+/** A guide only: [passwordError] decides what's allowed. Null for an empty password. */
+fun passwordStrength(password: String): PasswordStrength? {
+    if (password.isEmpty()) return null
+    val common = COMMON_WORDS.any { it in password.lowercase() }
+    if (passwordError(password) != null || common || password.toSet().size < 5) return PasswordStrength.WEAK
+    val kinds = listOf<(Char) -> Boolean>(Char::isLowerCase, Char::isUpperCase, Char::isDigit, { !it.isLetterOrDigit() })
+        .count { kind -> password.any(kind) }
+    return if (password.length >= 12 && kinds >= 3 || password.length >= 16) PasswordStrength.STRONG
+    else PasswordStrength.GOOD
+}
+
+/** Everything wrong with the sign-up form's first step. */
+fun accountErrors(
+    name: String, email: String, password: String, confirm: String, agreed: Boolean
+): Map<Field, String> = buildMap {
+    nameError(name)?.let { put(Field.NAME, it) }
+    emailError(email)?.let { put(Field.EMAIL, it) }
+    passwordError(password)?.let { put(Field.PASSWORD, it) }
+    if (confirm != password) put(Field.CONFIRM, "The passwords don't match yet.")
+    if (!agreed) put(Field.POLICY, "Please read and agree to the Privacy Policy.")
+}
+
+// ---------- Profile ----------
+
+fun nameError(name: String): String? = if (name.isBlank()) "What should Mizu call you?" else null
+
+/** A profile as it's typed in. Numbers stay as text until [toProfile]. */
+@Serializable
+data class ProfileDraft(
+    val name: String = "",
+    val age: String = "",
+    val sex: Sex = Sex.MALE,
+    val height: String = "",
+    val weight: String = "",
+    val target: String = "",
+    val goal: Goal = Goal.MAINTAIN,
+    val activity: Activity = Activity.MODERATE,
+    val climate: Climate = Climate.HOT
+) {
+    private val years: Int? get() = age.trim().toIntOrNull()?.takeIf { it in AGES }
+
+    /** Kid mode has no target weight, weight goal or calories. */
+    val isKid: Boolean get() = years?.let { it < 14 } == true
+
+    val isTooYoungForAccount: Boolean get() = years?.let { it < MIN_ACCOUNT_AGE } == true
+
+    /** Everything wrong with the body details. The target weight is optional. */
+    fun bodyErrors(): Map<Field, String> = buildMap {
+        if (years == null) put(Field.AGE, "Enter an age from ${AGES.first} to ${AGES.last}.")
+        if (height.trim().toIntOrNull() !in HEIGHTS) {
+            put(Field.HEIGHT, "Enter ${HEIGHTS.first} to ${HEIGHTS.last} cm.")
+        }
+        if (!isWeight(weight)) put(Field.WEIGHT, WEIGHT_ERROR)
+        if (!isKid && target.isNotBlank() && !isWeight(target)) put(Field.TARGET, WEIGHT_ERROR)
+    }
+
+    /** Null until everything needed is filled in. */
+    fun toProfile(): Profile? {
+        if (nameError(name) != null || bodyErrors().isNotEmpty()) return null
+        val kg = number(weight) ?: return null
+        return Profile(
+            name = name.trim(),
+            age = years ?: return null,
+            sex = sex,
+            heightCm = height.trim().toIntOrNull() ?: return null,
+            weightKg = kg,
+            targetWeightKg = if (isKid) kg else number(target) ?: kg,
+            goal = if (isKid) Goal.MAINTAIN else goal,
+            activity = activity,
+            climate = climate
+        )
+    }
+
+    companion object {
+        val AGES = 5..100
+        val HEIGHTS = 90..230
+        private const val MIN_KG = 15f
+        private const val MAX_KG = 250f
+        private const val WEIGHT_ERROR = "Enter 15 to 250 kg."
+
+        private fun number(text: String): Float? =
+            text.trim().replace(',', '.').toFloatOrNull()?.takeIf { it.isFinite() }
+
+        private fun isWeight(text: String): Boolean = number(text)?.let { it in MIN_KG..MAX_KG } == true
+    }
+}
+
+// ---------- Signing up ----------
+
+/** True if this profile may have an account. Anyone younger can only use guest mode. */
+val Profile.canHaveAccount: Boolean get() = age >= MIN_ACCOUNT_AGE
+
+/** Opens the app in account mode. Call it only after the profile is safely in the cloud. */
+fun AppData.withNewAccount(uid: String, pending: PendingSignUp, now: Long = System.currentTimeMillis()): AppData =
+    copy(
+        mode = AppMode.ACCOUNT,
+        account = Account(uid, pending.email, pending.createdAt),
+        pendingSignUp = null,
+        introSeen = true
+    ).withProfile(pending.profile, now)

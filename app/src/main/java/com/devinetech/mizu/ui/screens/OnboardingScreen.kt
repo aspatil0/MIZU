@@ -39,18 +39,15 @@ import com.devinetech.mizu.data.Climate
 import com.devinetech.mizu.data.Goal
 import com.devinetech.mizu.data.Profile
 import com.devinetech.mizu.data.Sex
-import com.devinetech.mizu.data.Targets
-import com.devinetech.mizu.data.isKid
 import com.devinetech.mizu.ui.characters.CharacterCanvas
 import com.devinetech.mizu.ui.components.ChoiceRow
-import com.devinetech.mizu.ui.components.MizuCard
+import com.devinetech.mizu.ui.components.MissionCard
 import com.devinetech.mizu.ui.components.MizuField
 import com.devinetech.mizu.ui.components.SectionLabel
 import com.devinetech.mizu.ui.theme.HeadingFont
 import com.devinetech.mizu.ui.theme.MizuColors
 import com.devinetech.mizu.ui.theme.MizuShapes
 import com.devinetech.mizu.ui.theme.Space
-import java.util.Locale
 
 @Composable
 fun OnboardingScreen(
@@ -153,40 +150,7 @@ fun OnboardingScreen(
         SectionLabel("Climate")
         ChoiceRow(Climate.entries, climate, { it.label }) { climate = it }
 
-        if (preview != null) {
-            MizuCard(border = MizuColors.Accent) {
-                SectionLabel("Your daily mission")
-                Row(horizontalArrangement = Arrangement.spacedBy(Space.xl)) {
-                    Column {
-                        Text(
-                            String.format(Locale.US, "%.1f L", Targets.waterMl(preview) / 1000f),
-                            color = MizuColors.Link, fontSize = 30.sp, fontFamily = HeadingFont, fontWeight = FontWeight.Bold
-                        )
-                        Text("water", color = MizuColors.Muted, fontSize = 13.sp)
-                    }
-                    if (!preview.isKid) {
-                        Column {
-                            Text(
-                                String.format(Locale.US, "%,d", Targets.kcal(preview)),
-                                color = MizuColors.AmberText, fontSize = 30.sp, fontFamily = HeadingFont, fontWeight = FontWeight.Bold
-                            )
-                            Text("kcal · ${Targets.proteinG(preview)} g protein", color = MizuColors.Muted, fontSize = 13.sp)
-                        }
-                    }
-                }
-                if (preview.isKid) {
-                    Text(
-                        "Kid mode: Mizu tracks water and healthy meals, without counting calories.",
-                        color = MizuColors.Muted, fontSize = 13.sp
-                    )
-                } else if (goal == Goal.LOSE) {
-                    Text(
-                        "About 450 kcal below your upkeep of ${String.format(Locale.US, "%,d", Targets.upkeepKcal(preview))} kcal.",
-                        color = MizuColors.Muted, fontSize = 13.sp
-                    )
-                }
-            }
-        }
+        if (preview != null) MissionCard(preview)
 
         Button(
             onClick = { preview?.let(onSave) },
