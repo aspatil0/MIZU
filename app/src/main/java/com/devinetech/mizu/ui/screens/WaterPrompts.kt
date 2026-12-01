@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.font.FontWeight
 import com.devinetech.mizu.data.Drink
 import com.devinetech.mizu.data.WaterLimits
+import com.devinetech.mizu.data.formatMl
 import com.devinetech.mizu.ui.theme.MizuColors
 
 /** Something to tell or ask the user after they tried to add a drink. */
@@ -23,11 +24,11 @@ fun WaterPromptDialog(prompt: WaterPrompt, onYes: (WaterPrompt.ConfirmBurst) -> 
         is WaterPrompt.ConfirmBurst -> AlertDialog(
             onDismissRequest = onDismiss,
             containerColor = MizuColors.Card,
-            title = { Text("That's a lot of water at once") },
+            title = { Text("That's a lot at once") },
             text = {
                 Text(
-                    "Did you really drink this? If it was an extra tap, choose Undo and the " +
-                        "+${prompt.ml} ml won't be added."
+                    "Did you really drink this? If it was an extra tap, choose Undo and this " +
+                        "${formatMl(prompt.ml)} ml of ${prompt.drink.noun} won't be added."
                 )
             },
             confirmButton = {

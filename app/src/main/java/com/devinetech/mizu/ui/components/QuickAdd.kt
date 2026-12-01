@@ -1,12 +1,12 @@
 package com.devinetech.mizu.ui.components
 
-import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,7 +25,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -35,31 +34,25 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.devinetech.mizu.R
 import com.devinetech.mizu.data.DRINKS
 import com.devinetech.mizu.data.DayLog
 import com.devinetech.mizu.data.Drink
+import com.devinetech.mizu.data.addLabel
 import com.devinetech.mizu.data.formatMl
+import com.devinetech.mizu.data.isAllWater
+import com.devinetech.mizu.data.undoLabel
 import com.devinetech.mizu.data.undosLeft
+import com.devinetech.mizu.data.waterIn
 import com.devinetech.mizu.ui.theme.HeadingFont
 import com.devinetech.mizu.ui.theme.MizuColors
 import com.devinetech.mizu.ui.theme.MizuShapes
 import com.devinetech.mizu.ui.theme.Space
 
-private class Serving(val ml: Int, val label: String, @DrawableRes val icon: Int)
-
-private val SERVINGS = listOf(
-    Serving(250, "Glass", R.drawable.icon_glass),
-    Serving(500, "Large glass", R.drawable.icon_glass_large),
-    Serving(750, "Bottle", R.drawable.icon_bottle),
-    Serving(1000, "Big bottle", R.drawable.icon_bottle_large)
-)
-
-/** Four round serving buttons. */
+/** The drink's four sizes. Except for plain water, each one also shows how much water it adds. */
 @Composable
 fun ServingButtons(drink: Drink, onAdd: (ml: Int) -> Unit, modifier: Modifier = Modifier) {
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.s)) {
-        SERVINGS.forEach { serving ->
+        drink.servings.forEach { serving ->
             Column(
                 Modifier.weight(1f),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -68,7 +61,7 @@ fun ServingButtons(drink: Drink, onAdd: (ml: Int) -> Unit, modifier: Modifier = 
                 Surface(
                     onClick = { onAdd(serving.ml) },
                     modifier = Modifier.size(64.dp).softShadow(CircleShape).semantics {
-                        contentDescription = "Add ${serving.ml} millilitres of ${drink.name.lowercase()}"
+                        contentDescription = drink.addLabel(serving.ml)
                     },
                     shape = CircleShape,
                     color = MizuColors.CardHi
@@ -81,10 +74,7 @@ fun ServingButtons(drink: Drink, onAdd: (ml: Int) -> Unit, modifier: Modifier = 
                         ),
                         contentAlignment = Alignment.Center
                     ) {
-                        Image(
-                            painterResource(serving.icon), contentDescription = null,
-                            modifier = Modifier.size(width = 35.dp, height = 42.dp)
-                        )
+                        ServingIcon(serving, drink, Modifier.size(width = 35.dp, height = 42.dp))
                     }
                 }
                 // The button already says this.
@@ -100,6 +90,13 @@ fun ServingButtons(drink: Drink, onAdd: (ml: Int) -> Unit, modifier: Modifier = 
                         serving.label, color = MizuColors.Muted, fontSize = 11.sp, lineHeight = 13.sp,
                         textAlign = TextAlign.Center
                     )
+                    if (!drink.isAllWater) {
+                        Text(
+                            "adds ${formatMl(drink.waterIn(serving.ml))} ml", color = MizuColors.Link,
+                            modifier = Modifier.padding(top = 2.dp), fontSize = 11.sp, lineHeight = 14.sp,
+                            fontWeight = FontWeight.Bold, textAlign = TextAlign.Center
+                        )
+                    }
                 }
             }
         }
@@ -139,16 +136,18 @@ fun DrinkPicker(selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Mod
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun QuickAddCard(
     log: DayLog, drinkIndex: Int, onDrink: (Int) -> Unit, onAdd: (Drink, Int) -> Unit, onUndo: () -> Unit
 ) {
     val haptics = rememberHaptics()
     MizuCard {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        // The undo button moves to its own line if there isn't room beside the title.
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(
                 "Quick add", color = MizuColors.Text, fontSize = 19.sp, fontFamily = HeadingFont,
-                fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f)
+                fontWeight = FontWeight.SemiBold, modifier = Modifier.align(Alignment.CenterVertically)
             )
             if (log.water.isNotEmpty()) {
                 TextButton(
@@ -159,7 +158,7 @@ fun QuickAddCard(
                     enabled = log.undosLeft() > 0
                 ) {
                     Text(
-                        undoLabel(log), fontSize = 14.sp,
+                        log.undoLabel(), fontSize = 14.sp,
                         color = if (log.undosLeft() > 0) MizuColors.Link else MizuColors.Muted
                     )
                 }
@@ -167,16 +166,6 @@ fun QuickAddCard(
         }
         ServingButtons(DRINKS[drinkIndex], onAdd = { ml -> onAdd(DRINKS[drinkIndex], ml) })
         DrinkPicker(drinkIndex, onDrink)
-    }
-}
-
-/** "Undo +500 ml (4 more)" */
-internal fun undoLabel(log: DayLog): String {
-    val left = log.undosLeft()
-    val last = log.water.lastOrNull()
-    return when {
-        last == null || left == 0 -> "No more undos"
-        left == 1 -> "Undo +${formatMl(last.ml)} ml"
-        else -> "Undo +${formatMl(last.ml)} ml (${left - 1} more)"
+        DrinkInfo(DRINKS[drinkIndex])
     }
 }

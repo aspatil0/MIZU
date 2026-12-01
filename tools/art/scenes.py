@@ -37,6 +37,8 @@ ALL = {'theme_body': theme_body}
 
 # ------------------------------------------------------------------ quick add icons
 
+# The app swaps WATER and WATER_LIGHT for each drink's colour (see ServingIcon.kt). If you change
+# them, change them there too, and use them only for the drink itself.
 WATER, WATER_LIGHT, GLASS = '#3FA9FF', '#8AD4FF', '#EAF6FF'
 
 
@@ -85,4 +87,78 @@ def icon_bottle_large(a):
     a.line(curve((24, 56), (23, 74), (24, 96)), '#FFFFFF', 4.4, 0.85)
 
 
-ALL.update({f.__name__: f for f in (icon_glass, icon_glass_large, icon_bottle, icon_bottle_large)})
+LINE, CHINA = '#1B5FB8', '#FFFFFF'
+
+
+def icon_tea_glass(a):
+    """A small ribbed tea glass, for cutting chai."""
+    glass = poly([(27, 46), (73, 46), (66, 108), (34, 108)], [4, 4, 9, 9])
+    a.shape(glass, GLASS, out=LINE, w=4, inner=lambda: _water(a, 60))
+    for top, bottom in ((39, 42), (50, 50), (61, 58)):
+        a.line(seg((top, 74), (bottom, 98)), '#FFFFFF', 3.2, 0.55)
+
+
+def _rim(a, cx, y, rx, ry):
+    """The top of a cup, with the drink inside."""
+    a.shape(el(cx, y, rx, ry), CHINA, out=LINE, w=4)
+    a.fill(el(cx, y + 0.8, rx - 5, ry - 3), WATER)
+    a.fill(el(cx - rx * 0.24, y - 0.4, rx * 0.36, (ry - 3) * 0.42), WATER_LIGHT)
+
+
+def _steam(a, xs, bottom):
+    for x in xs:
+        a.line(curve((x, bottom), (x - 4, bottom - 7), (x + 3, bottom - 14), (x, bottom - 21)), '#9CC4EC', 4, 0.9)
+
+
+def _teacup(a, top, half):
+    a.shape(el(48, 107, 41, 7.5), '#D9EBFB', out=LINE, w=4)
+    handle = arc(46 + half * 0.86, top + (104 - top) * 0.42, 12, -85, 85, (104 - top) * 0.25)
+    a.line(handle, LINE, 12)
+    a.line(handle, CHINA, 4.6)
+    a.shape(poly([(46 - half, top), (46 + half, top), (46 + half * 0.58, 104), (46 - half * 0.58, 104)],
+                 [2, 2, 15, 15]), CHINA, out=LINE, w=4)
+    _rim(a, 46, top, half, 9)
+    _steam(a, (38, 54), top - 14)
+
+
+def icon_cup(a):
+    _teacup(a, 64, 29)
+
+
+def icon_cup_large(a):
+    _teacup(a, 50, 34)
+
+
+def icon_mug(a):
+    handle = arc(70, 74, 17, -85, 85, 19)
+    a.line(handle, LINE, 13)
+    a.line(handle, '#5BC0FF', 5.4)
+    a.shape(rr(12, 40, 60, 73, 12), '#5BC0FF', out=LINE, w=4, inner=lambda: (
+        a.fill(rr(0, 66, 100, 22, 0), '#FFFFFF', 0.92), a.fill(heart(42, 77, 7.5), '#FF7F93')))
+    _rim(a, 42, 41, 30, 9)
+    _steam(a, (34, 50), 27)
+
+
+def icon_coconut(a):
+    """A green coconut with its top cut off, and a straw."""
+    a.shape(blob((50, 42), (76, 48), (87, 74), (74, 102), (50, 113), (26, 102), (13, 74), (24, 48)),
+            '#6CC24A', out='#22631F', w=4, inner=lambda: (
+                a.line(curve((29, 62), (25, 80), (34, 98)), '#FFFFFF', 4.4, 0.45)))
+    a.shape(el(50, 47, 25, 9.5), '#FFFDF2', out='#22631F', w=4)
+    a.fill(el(50, 47.8, 15, 4.8), WATER)
+    a.line(seg((53, 47), (69, 9)), '#B5354F', 8)
+    a.line(seg((53, 47), (69, 9)), '#FF7F93', 4.4)
+
+
+def icon_carton(a):
+    """A small juice box. Its band takes the drink's colour."""
+    a.line(seg((58, 34), (62, 7)), '#B5354F', 7.4)
+    a.line(seg((58, 34), (62, 7)), '#FF7F93', 4)
+    a.shape(rr(23, 31, 54, 81, 6), CHINA, out=LINE, w=4, inner=lambda: (
+        a.fill(rr(0, 52, 100, 40, 0), WATER), a.fill(rr(0, 52, 100, 5, 0), WATER_LIGHT),
+        a.fill(drop(50, 60, 86, 12), '#FFFFFF', 0.95)))
+
+
+ALL.update({f.__name__: f for f in (
+    icon_glass, icon_glass_large, icon_bottle, icon_bottle_large,
+    icon_tea_glass, icon_cup, icon_cup_large, icon_mug, icon_coconut, icon_carton)})
