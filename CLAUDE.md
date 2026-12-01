@@ -6,8 +6,8 @@ package `com.devinetech.mizu`. minSdk 26, compileSdk/targetSdk 35. Dark theme on
 ## Rules (always follow)
 
 1. **There is no Android Studio or usable Android SDK on the dev laptop.** The only build check is
-   GitHub Actions (`.github/workflows/build-apk.yml`), which builds the APK, runs the JVM tests and
-   renders the screens on every push, on any branch.
+   GitHub Actions (`.github/workflows/build-apk.yml`), which runs the JVM tests, renders the
+   screens and builds the APKs on every push, on any branch.
 2. **After each piece of work:** commit with a clear message, `git push`, wait for the run to finish,
    and fix it if it's red. Never start the next piece of work on a red build.
    - With `gh`: `gh run watch`, `gh run view --log-failed`.
@@ -26,7 +26,12 @@ package `com.devinetech.mizu`. minSdk 26, compileSdk/targetSdk 35. Dark theme on
    archetype is fine; sharing a recognisable look, colour scheme or name is not.
 6. **Tone:** playful and kind. Never shame anyone about body or weight, and make no medical claims.
    Kid mode (age under 14) never shows calories.
-7. Never commit a keystore or any other secret. The repo is public.
+7. **Never commit secrets.** The repo is public. The one exception, at the owner's request, is
+   `app/mizu-debug.keystore`: a test key that signs every build.
+8. **Every APK must install over the previous one.** Never replace `mizu-debug.keystore`, change the
+   `applicationId`, or lower the `versionCode` (it comes from the CI run number).
+   `.github/scripts/check-signature.sh` fails the build if the key changes. Never use this key for a
+   Google Play release.
 
 ## Architecture
 

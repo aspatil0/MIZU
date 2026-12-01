@@ -18,38 +18,30 @@ jobs:
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v5
 
-      # Optional. Every runner makes a new debug key, and Android refuses to update an
-      # app signed with a different key (uninstalling first would erase saved data).
-      # Add the DEBUG_KEYSTORE_BASE64 secret once and every build can update in place.
-      # See README.md -> "Installing builds on your phone".
-      - name: Use the shared debug key, if one is set
-        env:
-          DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
-        run: |
-          if [ -n "$DEBUG_KEYSTORE_BASE64" ]; then
-            mkdir -p ~/.android
-            echo "$DEBUG_KEYSTORE_BASE64" | base64 -d > ~/.android/debug.keystore
-            echo "Using the shared debug key."
-          else
-            echo "No DEBUG_KEYSTORE_BASE64 secret: this APK gets a one-off debug key."
-          fi
-
-      - name: Build debug APK
+      # Logic tests + every screen rendered on the JVM, so crashes and unreadable
+      # drawables fail the build instead of showing up on a phone.
+      - name: Run unit tests and render screens
         shell: bash
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --stacktrace 2>&1 | tee build.log
+          ./gradlew testDebugUnitTest --stacktrace 2>&1 | tee test.log
 
-      # Logic tests + every screen rendered on the JVM, so crashes and unreadable
-      # drawables fail the build instead of showing up on a phone.
-      - name: Run tests and render screens
+      - name: Build APKs
         shell: bash
-        run: ./gradlew testDebugUnitTest --stacktrace 2>&1 | tee test.log
+        run: ./gradlew assembleDebug assembleRelease --stacktrace 2>&1 | tee build.log
+
+      - name: Check that updates will install
+        shell: bash
+        run: |
+          mkdir -p out
+          cp app/build/outputs/apk/release/app-release.apk out/mizu.apk
+          cp app/build/outputs/apk/debug/app-debug.apk out/mizu-debug.apk
+          bash .github/scripts/check-signature.sh out/mizu.apk out/mizu-debug.apk
 
       - name: Show errors as annotations
         if: failure()
         shell: bash
-        run: bash .github/scripts/annotate.sh build.log test.log
+        run: bash .github/scripts/annotate.sh test.log build.log
 
       - name: Zip rendered screens
         if: ${{ !cancelled() }}
@@ -58,19 +50,25 @@ jobs:
           mkdir -p app/build/screens
           (cd app/build && zip -qr mizu-screens.zip screens)
 
-      - name: Upload APK and screens (Actions tab)
+      - name: Upload APKs and screens (Actions tab)
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v6
         with:
-          name: mizu-debug-apk
+          name: mizu-apks
           path: |
-            app/build/outputs/apk/debug/app-debug.apk
+            out/*.apk
             app/build/mizu-screens.zip
-      - name: Publish APK as a release (direct phone download)
+      - name: Publish a release (direct phone download)
         uses: softprops/action-gh-release@v3
         with:
           tag_name: build-${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
           name: Mizu build ${{ github.run_number }}
+          body: |
+            **mizu.apk** is the app. Download it on your phone and install it. It updates the version you have and keeps your data.
+
+            **mizu-debug.apk** is slower and adds the date-jump tools in Settings. Use it for testing only.
           files: |
-            app/build/outputs/apk/debug/app-debug.apk
+            out/mizu.apk
+            out/mizu-debug.apk
             app/build/mizu-screens.zip

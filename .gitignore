@@ -8,6 +8,8 @@ captures/
 .kotlin/
 *.keystore
 *.jks
+# The one exception: the public test key (see README.md)
+!app/mizu-debug.keystore
 build.log
 test.log
 __pycache__/

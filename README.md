@@ -4,27 +4,22 @@ Drink water, log meals and collect 60 original buddies. Mizu is a native Android
 
 ## Build and install
 
-There's nothing to set up on your laptop. **GitHub Actions builds the app on every push**, on any branch ([workflow](.github/workflows/build-apk.yml)). Each successful build becomes a [release](https://github.com/aspatil0/MIZU/releases) with:
-- `app-debug.apk`: download it on your phone (Android 8.0 or newer) and install it.
+There's nothing to set up on your laptop. **GitHub Actions builds the app on every push**, on any branch ([workflow](.github/workflows/build-apk.yml)). It runs the unit tests first. Each successful build becomes a [release](https://github.com/aspatil0/MIZU/releases) with:
+- `mizu.apk`: **the app**. Download it on your phone (Android 8.0 or newer) and install it.
+- `mizu-debug.apk`: a slower build that adds the date-jump tools in Settings, for testing.
 - `mizu-screens.zip`: pictures of the screens, drawn by the tests. Use them to check a design without a phone.
 
 If a build fails, the run page lists the compile errors and failed tests.
 
 To build locally, open the folder in Android Studio. You need Android SDK 35 and JDK 17.
 
-### Installing builds on your phone
+### Updates keep your data
 
-Android updates an app only if the new version is signed with the **same key**. GitHub makes a new key for every build, so without the steps below you'd have to uninstall the old build each time, **which deletes your data**. Set up one shared key to avoid that (you only need to do this once):
+Every build is signed with the same key, `app/mizu-debug.keystore`, so **a new APK installs over the old one and keeps everything**. CI checks the key on every build, and each build has a higher version number than the last. `mizu.apk` and `mizu-debug.apk` can also replace each other, as long as you don't go back to an older build.
 
-1. In PowerShell, create a key **outside this folder**:
-   ```powershell
-   keytool -genkeypair -keystore "$HOME\mizu-debug.keystore" -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
-   [Convert]::ToBase64String([IO.File]::ReadAllBytes("$HOME\mizu-debug.keystore")) | Set-Clipboard
-   ```
-2. On GitHub, open **Settings → Secrets and variables → Actions → New repository secret**. Name it `DEBUG_KEYSTORE_BASE64` and paste the value.
-3. Start a new build. Uninstall the old app one last time (this deletes its data), then install the new build. Later builds will update it and keep your data.
+Builds 1 to 12 each used a different random key. If you have one of those installed, uninstall it **one last time** (this deletes its data), then install a newer build.
 
-Keep the key file private and backed up, and never commit it. It's only for test builds: a Google Play release needs its own signing key.
+**This key is only for test builds.** It's in a public repository, so anyone could sign an app with it. Before you publish on Google Play, create a private key, keep it out of this repository, and use it for the `release` build type (see `TODO(release)` in `app/build.gradle.kts`).
 
 ## Features
 

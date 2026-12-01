@@ -15,12 +15,27 @@ android {
         applicationId = "com.devinetech.mizu"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
+        // Each CI build gets a higher number, so an older APK can't replace a newer one and
+        // lose data that only the newer version understands.
+        versionCode = 1000 + (System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 0)
         versionName = "2.0"
+    }
+
+    signingConfigs {
+        // One fixed TEST key, so every build installs over the last one and keeps its data.
+        // It's public, so never use it for Google Play or any other real release.
+        getByName("debug") {
+            storeFile = file("mizu-debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
     }
 
     buildTypes {
         release {
+            // TODO(release): use a private key before publishing on Google Play.
+            signingConfig = signingConfigs.getByName("debug")
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
