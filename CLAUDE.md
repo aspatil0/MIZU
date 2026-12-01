@@ -45,7 +45,7 @@ package `com.devinetech.mizu`. minSdk 26, compileSdk/targetSdk 35. Light theme b
 | Shell | `ui/MizuApp.kt` | Splash, onboarding or the main app (four tabs, the + button, the menu, and a stack of `Page`s on top), plus the reminder intro, paywall and celebrations. |
 | Screens | `ui/screens/*` | Take `AppData` and callbacks. |
 | Fill engine | `ui/fill/*` | `LiquidSim` (physics) and `FillState` (frames, splashes, milestones) are shared by every theme. `LiquidFill` and `TreeFill` draw, and `ThemedFill` picks one. |
-| Buddy art | `res/drawable/char_*.xml`, `ui/characters/*` | `BuddyVectors` switches expressions by showing named groups. `tools/art` draws the vectors. |
+| Buddy art | `res/drawable/buddy_*.xml`, `res/drawable-nodpi/char_*`, `ui/characters/*` | `BuddyVectors` switches expressions by showing named groups. `BuddyImages` uses a picture instead if there is one. `tools/art` draws the vectors and converts pictures. |
 | Reminders | `notifications/*` | `ReminderScheduler` (WorkManager), `Notifier`, and receivers for "+250 ml" and restarts. |
 | Premium | `billing/*`, `data/PremiumRules.kt` | `CodeEntitlementRepository` checks codes and saves `AppData.premium`. Rules read only that field. Google Play Billing is a TODO. |
 | Shared UI | `ui/components/*`, `ui/theme/*` | Use `MizuColors`, `Space`, `MizuShapes`, `GlassSurface` / `MizuCard` and `HeadingFont`. Don't hard-code new base colours, gaps or card corners. |
@@ -67,11 +67,17 @@ package `com.devinetech.mizu`. minSdk 26, compileSdk/targetSdk 35. Light theme b
   runs, and queue the next fixed reminder before doing anything that could fail.
 - Reminder lines: use only `{name}`, `{buddy}`, `{left}` and `{streak}`, and escape apostrophes as `\'`.
   Never put the same line in two lists.
+- **Vectors are `buddy_<id>.xml` and pictures are `char_<id>.webp`.** They must never share a name:
+  Android would choose between them by screen density, and the vector loader crashes on a picture.
+  Draw buddies with `CharacterCanvas` or `rememberBuddyPainter(buddy)`, so both kinds work.
+  `char_test_image.webp` is a sample in `src/debug` for the tests.
 - `tools/art/build.py export` overwrites the XML files you name. Never use it on hand-made art.
 - The splash icon and `SplashOverlay` must both show Mizu at 120 × 144 dp.
 - **Colours:** use `MizuColors`, which follows the light or dark theme, and check both. Never copy one
   into a top-level `val`, or it won't change with the theme. Text needs a contrast of at least 4.5, so
   use `Link` and `AmberText` for coloured text. `Accent` and `Amber` are only for fills, icons and lines.
+- **Shadows:** use `softShadow`, never `Modifier.shadow`. On tall screens, Android shadows leave a
+  hard-edged strip under cards.
 - The two halves of the splash are always light. Keep their colours the same.
 - Put every rule in a pure function in `data/` so it can be unit tested.
 - Use `AppData.today()` / `todayKey()`, never `LocalDate.now()`. Settings → Testing can shift the date.

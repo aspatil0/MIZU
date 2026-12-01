@@ -139,9 +139,30 @@ printf '%s' 'NEWCODE' | sha256sum
 
 All 60 are original designs. Don't add copyrighted or trademarked characters, or close lookalikes.
 
-### Change a buddy's art
+### Use a picture for a buddy (soft 3D renders and more)
 
-Replace `app/src/main/res/drawable/char_<id>.xml` with your own VectorDrawable. You don't need to change any code. The app uses the same file for the silhouette and the fill mask.
+1. Make a picture with a **transparent background**, about **1024 × 1024**, showing the whole character from head to feet. A solid background, even white, won't work.
+2. Name it `char_<id>.png` or `char_<id>.webp`, all in lowercase. The ids are in [`Buddies.kt`](app/src/main/java/com/devinetech/mizu/data/Buddies.kt), for example `char_mizu.png` or `char_inspector_ink.png`.
+3. Put it in `app/src/main/res/drawable-nodpi/`, commit and push.
+
+**You don't need to change any code.** The picture replaces the drawing everywhere, including in the Crew, unlock animations and notifications. Only the splash screen and app icon still use the drawing. The silhouette comes from the picture's transparency, and the colour, waves, bubbles and glow stay inside its shape. Buddies without a picture keep their drawing. To go back to the drawing, delete the picture.
+
+**GitHub does the rest on each build:** it checks every picture, trims the empty space, centres it and turns it into a small WebP, so PNGs don't make the APK bigger. If a picture can't be used (wrong name or no transparent background), the build stops and says why. To do this yourself and keep the repository small too, run this and commit the WebP instead of the PNG:
+```
+python -m pip install pillow
+python tools/art/convert_images.py
+```
+
+**For the best results:**
+- Use clean, solid edges. Leave out backgrounds, floor shadows and smoke.
+- Ask for the same style, lighting and camera angle for every character, facing forward.
+- A picture has just one face, so it doesn't blink or change expression. Drawings do.
+- Golden skins work on pictures too.
+- Use only original characters, and check that your AI tool's terms allow commercial use.
+
+### Change a buddy's drawing
+
+Replace `app/src/main/res/drawable/buddy_<id>.xml` with your own VectorDrawable. You don't need to change any code. The app uses the same file for the silhouette and the fill mask. A picture called `char_<id>` takes priority over the drawing. Never give a drawing a name that starts with `char_`: that prefix is only for pictures.
 
 - Use a **100 × 120 viewport**. Keep everything inside it, including outlines. Solid, fully opaque shapes make the cleanest mask.
 - **Style:** a big head and small body, 2.5–3 unit outlines in a darker shade of each part's colour, two-tone shading lit from the top left, big eyes with one highlight each, and rounded shapes.
@@ -149,7 +170,7 @@ Replace `app/src/main/res/drawable/char_<id>.xml` with your own VectorDrawable. 
 
 ### Add a buddy
 
-1. Add `app/src/main/res/drawable/char_<id>.xml`. Use lowercase letters, numbers and underscores in the id.
+1. Add a drawing as `app/src/main/res/drawable/buddy_<id>.xml`. Every buddy needs one, even if it also has a picture. Use lowercase letters, numbers and underscores in the id.
 2. Add one line to the list in [`Buddies.kt`](app/src/main/java/com/devinetech/mizu/data/Buddies.kt). **Never change an id after it ships**, because it's saved in users' data.
 3. To add a daily buddy, put the line at the end of the list: a buddy's place in the list decides its package (1–20 Free, 21–40 Starter, the rest Pro). For a Legendary buddy, also set `streakDays`.
 4. Update the number of buddies and streak milestones in `UnlockTest`, and the table above.
@@ -161,7 +182,7 @@ The current art was drawn with a small Python kit in `tools/art` (Python 3, noth
 python tools/art/build.py preview preview.html          # every buddy on one page
 python tools/art/build.py preview preview.html --happy  # or --silhouette
 python tools/art/build.py check                         # finds art that doesn't fit the box
-python tools/art/build.py export mochi                  # writes char_mochi.xml
+python tools/art/build.py export mochi                  # writes buddy_mochi.xml
 python tools/art/build.py icons                         # launcher icon and splash
 ```
 `export` **overwrites** the files you name, and `export --all` overwrites all 60. Don't use it on a buddy you've replaced by hand.

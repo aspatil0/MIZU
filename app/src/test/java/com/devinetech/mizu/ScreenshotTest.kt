@@ -21,6 +21,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.devinetech.mizu.data.Activity
 import com.devinetech.mizu.data.AppData
 import com.devinetech.mizu.data.Buddies
+import com.devinetech.mizu.data.Buddy
 import com.devinetech.mizu.data.Climate
 import com.devinetech.mizu.data.FillTheme
 import com.devinetech.mizu.data.Goal
@@ -28,6 +29,7 @@ import com.devinetech.mizu.data.MealEntry
 import com.devinetech.mizu.data.MealType
 import com.devinetech.mizu.data.Premium
 import com.devinetech.mizu.data.Profile
+import com.devinetech.mizu.data.Rarity
 import com.devinetech.mizu.data.RedeemResult
 import com.devinetech.mizu.data.ReminderSettings
 import com.devinetech.mizu.data.Sex
@@ -37,7 +39,9 @@ import com.devinetech.mizu.data.todayLog
 import com.devinetech.mizu.data.updates
 import com.devinetech.mizu.data.withToday
 import com.devinetech.mizu.ui.MizuViewModel
+import com.devinetech.mizu.ui.characters.BuddyImages
 import com.devinetech.mizu.ui.characters.CharacterCanvas
+import com.devinetech.mizu.ui.characters.FillingCharacter
 import com.devinetech.mizu.ui.characters.LocalGoldenSkins
 import com.devinetech.mizu.ui.characters.Mood
 import com.devinetech.mizu.ui.components.BottomBar
@@ -216,6 +220,37 @@ class ScreenshotTest {
     }
     @Test fun dojoLegend() = shot("dojo_legend") {
         LeaderboardScreen(sampleData(1f).copy(premium = Premium.LEGEND), {})
+    }
+
+    /** A buddy that has a picture: empty, half full, done, then as it looks in the Crew. */
+    @Test @Config(qualifiers = "w411dp-h330dp-xhdpi")
+    fun pictureArt() = pictureArt("picture_art", dark = false)
+    @Test @Config(qualifiers = "w411dp-h330dp-xhdpi")
+    fun pictureArtDark() = pictureArt("picture_art_dark", dark = true)
+
+    private fun pictureArt(name: String, dark: Boolean) {
+        val context = ApplicationProvider.getApplicationContext<android.app.Application>()
+        listOf(256, 512, 1024).forEach { BuddyImages.loadNow(context, "test_image", it) }
+        val buddy = Buddy(
+            "test_image", "Test", "Test", Rarity.LEGENDARY, 0xFF6F9BFF, R.drawable.buddy_mizu, "", streakDays = 7
+        )
+        shot(name, 4000, dark) {
+            Column {
+                Row {
+                    listOf(0f, 0.5f, 1f).forEach { level ->
+                        FillingCharacter(buddy, level, bumpKey = 0, Modifier.weight(1f).padding(14.dp))
+                    }
+                }
+                Row {
+                    CharacterCanvas(buddy, 0f, Modifier.weight(1f).padding(8.dp))
+                    CharacterCanvas(buddy, 0.5f, Modifier.weight(1f).padding(8.dp))
+                    CharacterCanvas(buddy, 1f, Modifier.weight(1f).padding(8.dp))
+                    CompositionLocalProvider(LocalGoldenSkins provides true) {
+                        CharacterCanvas(buddy, 1f, Modifier.weight(1f).padding(8.dp))
+                    }
+                }
+            }
+        }
     }
 
     @Test @Config(qualifiers = "w411dp-h300dp-xhdpi")

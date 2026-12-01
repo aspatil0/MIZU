@@ -62,7 +62,8 @@ fun SplashOverlay(onFinished: () -> Unit) {
         contentAlignment = Alignment.Center
     ) {
         LiquidFill(
-            art = rememberFillArt(Buddies.byId("mizu")),
+            // Always the vector, even if Mizu has a picture: the system splash shows its silhouette.
+            art = rememberFillArt(Buddies.byId("mizu"), usePicture = false),
             progress = progress,
             bumpKey = 0,
             description = "",

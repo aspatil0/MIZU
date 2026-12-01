@@ -27,10 +27,25 @@ enum class Mood(internal val shown: Set<String>) {
 
 private val FACE_GROUPS = setOf("eyes", "eyes_closed", "eyes_happy", "mouth", "mouth_happy")
 
-/** A buddy's art, in gold if it's Legendary and the user has golden skins. */
+/**
+ * A buddy's art: its picture if there is one, otherwise its vector drawing. Either can wear a
+ * golden skin. Pictures have just one face, so [mood] only changes vector drawings.
+ *
+ * @param px the size it's shown at, in pixels, so pictures load no bigger than they need to.
+ * @param usePicture false always draws the vector.
+ */
 @Composable
-fun rememberBuddyPainter(buddy: Buddy, mood: Mood = Mood.NORMAL): Painter {
-    val painter = rememberBuddyPainter(buddy.art, mood)
+fun rememberBuddyPainter(
+    buddy: Buddy,
+    mood: Mood = Mood.NORMAL,
+    px: Int = BuddyImages.LARGEST,
+    usePicture: Boolean = true
+): Painter {
+    val picture = if (usePicture) rememberPicture(buddy.id, px) else PictureState.None
+    val painter = when (picture) {
+        is PictureState.Ready -> picture.painter
+        PictureState.None -> rememberBuddyPainter(buddy.art, mood)
+    }
     val golden = LocalGoldenSkins.current && buddy.rarity == Rarity.LEGENDARY
     return remember(painter, golden) { if (golden) FilteredPainter(painter, GoldenSkin) else painter }
 }

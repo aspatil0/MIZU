@@ -10,6 +10,7 @@ import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.RectF
 import android.os.Build
 import androidx.annotation.ArrayRes
 import androidx.annotation.StringRes
@@ -32,6 +33,8 @@ import com.devinetech.mizu.data.pickLine
 import com.devinetech.mizu.data.reminderTone
 import com.devinetech.mizu.data.todayBuddy
 import com.devinetech.mizu.data.todayLog
+import com.devinetech.mizu.ui.characters.ArtFit
+import com.devinetech.mizu.ui.characters.BuddyImages
 import java.time.LocalDateTime
 import kotlin.random.Random
 
@@ -201,9 +204,22 @@ class Notifier(
         val w = h * 100 / 120
         val left = (size - w) / 2
         val top = (size - h) / 2
-        ContextCompat.getDrawable(app, buddy.art)!!.apply {
-            setBounds(left, top, left + w, top + h)
-            draw(canvas)
+        val picture = BuddyImages.loadNow(app, buddy.id, BuddyImages.sizeFor(size))
+        if (picture != null) {
+            val fit = ArtFit(picture.width, picture.height)
+            val unit = h / 120f
+            val x = left + fit.left * unit
+            val y = top + fit.top * unit
+            paint.alpha = 255
+            paint.isFilterBitmap = true
+            canvas.drawBitmap(
+                picture, null, RectF(x, y, x + fit.width * unit, y + fit.height * unit), paint
+            )
+        } else {
+            ContextCompat.getDrawable(app, buddy.art)!!.apply {
+                setBounds(left, top, left + w, top + h)
+                draw(canvas)
+            }
         }
         bitmap
     }.getOrNull() // a reminder without a picture is better than no reminder

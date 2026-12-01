@@ -27,6 +27,14 @@ jobs:
           key: robolectric-${{ hashFiles('app/build.gradle.kts', 'app/src/test/resources/robolectric.properties') }}
           restore-keys: robolectric-
 
+      # Adding a PNG is enough: it's checked, trimmed and turned into a small WebP here.
+      - name: Check and convert character pictures
+        shell: bash
+        run: |
+          python3 -m venv "$RUNNER_TEMP/art"
+          "$RUNNER_TEMP/art/bin/pip" install --quiet pillow
+          "$RUNNER_TEMP/art/bin/python" tools/art/convert_images.py
+
       # Logic tests + every screen rendered on the JVM, so crashes and unreadable
       # drawables fail the build instead of showing up on a phone.
       - name: Run unit tests and render screens
