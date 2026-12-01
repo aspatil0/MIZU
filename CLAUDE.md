@@ -106,6 +106,10 @@ separate CI job, so check that both jobs pass. `RulesMatchAppTest` checks that t
   `firestore.rules`, and never change the real project yourself. Add a test to `tools/rules/rules.test.js`
   for everything that's newly allowed or refused. Older versions of the app must keep working. A rule for
   `users/{uid}/{document=**}` would also match `users/{uid}` and skip its age check.
+- **Privacy:** if what's stored, sent or shown publicly changes, or a library that collects data is
+  added, update `docs/privacy.html` and its date, `CLOUD_NOTICE`, and the Data safety answers in
+  README.md in the same commit. Remind the owner to upload the page and update Play Console.
+  Never put the owner's email address in the repo. `HEALTH_NOTE` has Google Play's required wording.
 - **Guest to account:** switch only when what's on the phone is exactly what was uploaded (`uploadAndSwitch`).
 - Keep Android's own backup off (`allowBackup="false"` and `data_extraction_rules.xml`). Guests are told
   that their data stays on the phone.

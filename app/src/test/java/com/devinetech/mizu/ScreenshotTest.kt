@@ -313,6 +313,10 @@ class ScreenshotTest {
     private val freeUser get() = sampleData(0.4f).copy(premium = Premium.NONE)
 
     @Test fun ranksFree() = shot("ranks_free") { RanksScreen(freeUser, {}) }
+    @Test @Config(qualifiers = "w411dp-h1900dp-xhdpi")
+    fun settingsAbout() = shot("settings_about") {
+        SettingsScreen(sampleData(0.4f), vm, onBack = {}, onPage = {}, onPlans = {})
+    }
     @Test fun settingsFree() = shot("settings_free") { SettingsScreen(freeUser, vm, onBack = {}, onPage = {}, onPlans = {}) }
     @Test fun crewFree() = shot("crew_free_detail") { CrewScreen(freeUser, {}, {}, initialDetailId = "blaze") }
 

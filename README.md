@@ -1,10 +1,10 @@
 # Mizu (水): water + meal tracker
 
-Drink water, log meals and collect 60 original buddies. Mizu is a native Android app built with **Kotlin + Jetpack Compose**. There's no server, account or tracking: everything stays on the phone.
+Drink water, log meals and collect 60 original buddies. Mizu is a native Android app built with **Kotlin + Jetpack Compose**. As a guest, everything stays on the phone. A free account (18+) backs it up with Firebase, so it comes back on any phone. There are no ads.
 
 ## Build and install
 
-There's nothing to set up on your laptop. **GitHub Actions builds the app on every push**, on any branch ([workflow](.github/workflows/build-apk.yml)). It runs the unit tests first. Each successful build becomes a [release](https://github.com/aspatil0/MIZU/releases) with:
+There's nothing to set up on your laptop. **GitHub Actions builds the app on every push**, on any branch ([workflow](.github/workflows/build-apk.yml)). It runs the unit tests first, and a separate job tests the security rules. Check that both jobs pass. Each successful build becomes a [release](https://github.com/aspatil0/MIZU/releases) with:
 - `mizu.apk`: **the app**. Download it on your phone (Android 8.0 or newer) and install it.
 - `mizu-debug.apk`: a slower build that adds the date-jump tools in Settings, for testing.
 - `mizu-screens.zip`: pictures of the screens, drawn by the tests. Use them to check a design without a phone.
@@ -35,7 +35,8 @@ Builds 1 to 12 each used a different random key. If you have one of those instal
 | **Home:** the filling buddy with a speech bubble, a progress ring, quick add, the streak card and updates from the bell | `ui/screens/HomeScreen.kt`, `HomeSheets.kt`, `data/HomeText.kt` |
 | **Meals:** a four-part bento box, 22 quick-add foods, calories and protein | `ui/screens/MealsScreen.kt` |
 | **Light and dark looks:** light by default. Change it in Settings › Look | `ui/theme/Theme.kt` |
-| **Goals:** your streak, ranks (Recruit to Legend) and badges. **History**, and the **Dojo** leaderboard (demo players) | `ui/screens/` |
+| **Goals:** your streak, ranks (Recruit to Legend) and badges. **History**, and the **Dojo**, a real weekly leaderboard for account users | `ui/screens/` |
+| **Accounts:** sign up, log in, reset or change the password, back up and restore, log out and delete the account. **Guest mode** needs none of this | `cloud/`, `data/AccountRules.kt`, `data/Guest.kt`, `data/Sync.kt` |
 | **Mizu Premium:** three packages, unlocked with codes | `billing/`, `data/PremiumRules.kt`, `ui/screens/PaywallScreen.kt`, `CodeEntryScreen.kt` |
 
 ### Rules
@@ -64,7 +65,7 @@ Builds 1 to 12 each used a different random key. If you have one of those instal
 | Discipline score | No | No | Yes | Yes |
 | Golden skins for Legendary buddies, and a Legend badge in the Dojo | No | No | No | Yes |
 
-**How codes work:** "Get Premium" opens the contact page in the browser. The buyer then gets a 4-digit code and enters it under "I have a code" or **Settings › Premium**. The app checks it offline and saves the package with the rest of the data, so it survives restarts, updates and "Reset all data" (but not uninstalling). A bigger code upgrades the package, and a smaller one changes nothing. After 5 wrong codes there's a 60-second wait, even if the app is restarted.
+**How codes work:** "Get Premium" opens the contact page in the browser. The buyer then gets a 4-digit code and enters it under "I have a code" or **Settings › Premium**. Both need an account, so a package isn't lost when the phone is. The app checks the code on the phone, then saves the package there and in the account. Packages that guests already have keep working, and are added to their account if they create one. A bigger code upgrades the package, and a smaller one changes nothing. After 5 wrong codes there's a 60-second wait, even if the app is restarted.
 
 **To change a code,** replace its SHA-256 hash in [`UnlockCodes.kt`](app/src/main/java/com/devinetech/mizu/billing/UnlockCodes.kt). **Never put a real code in this repository.** A test checks for that. In Git Bash, this works out a hash (use your new code instead of `NEWCODE`):
 ```
@@ -190,9 +191,115 @@ python tools/art/build.py icons                         # launcher icon and spla
 ```
 `export` **overwrites** the files you name, and `export --all` overwrites all 60. Don't use it on a buddy you've replaced by hand.
 
-## Your data
+## Guests and accounts
 
-Everything is saved as one JSON file in DataStore (`AppData` in `data/Models.kt`). Every new field has a default value, so data from older versions keeps loading. If a save ever can't be read, the app keeps a copy instead of overwriting it. The tests load a save in the version 1 format on every build.
+**Guest:** Welcome → "Continue as guest" → a warning that the data is only on this phone → profile → Home. Guests never contact Firebase, so they use none of its free limits. They can't use the leaderboard, buy packages or enter codes. The app suggests an account at most twice, and never to anyone under 18.
+
+**Create an account:** Welcome → name, email, password and Privacy Policy → body details → goals → Home. Nothing is sent until the last step, after the age has been checked, and anyone under 18 is offered guest mode. If the connection drops, sign-up continues where it stopped, so nobody opens the app with an account but no profile.
+
+**Guest to account:** "Back up my progress" creates an account, or logs in to one you already have. Everything is uploaded first, and the app switches only once it's all in the cloud. If the account already has progress, the two are joined.
+
+**Log in:** downloads the profile, progress and every day, and joins them with anything already on the phone. **Log out** uploads what's left, then clears the phone. **Delete my account** asks for the password, deletes the cloud data, then the login, then the phone's copy.
+
+**Syncing:**
+- Every change is saved on the phone first, so everything works offline. Changes are uploaded 10 seconds after the last one, when the goal is reached, when the app goes to the background, and when the internet comes back.
+- Drinks and meals are matched by id, so nothing is lost or repeated when two phones are used. Anything removed stays removed. For the profile and settings, the newest change wins.
+- Each uploaded day takes about three reads and one write, including the rules' own check. Progress such as streaks, badges or settings takes one more of each, and a leaderboard update about two more reads and one write. Each leaderboard download takes up to 20 reads. Someone who logs at many different times can use more than 10 writes or 50 reads a day. Check **Firebase → Firestore → Usage** as Mizu grows: the free plan has daily limits, and syncing waits if they're reached.
+
+> **Get legal advice before you allow accounts for anyone under 18.** Children's data has stricter rules in India (the DPDP Act) and many other countries. This includes checking with a parent. Until then, keep the 18+ limit in both the app and `firestore.rules`. The age is only what people enter, so it isn't proof.
+
+## Firebase setup
+
+Mizu uses the free **Spark plan**: Authentication (email and password), Cloud Firestore and Crashlytics. Without `app/google-services.json`, the app still builds and works for guests, and accounts say "Cloud not configured". That file isn't a secret. It's in every APK, and the security rules protect the data. **Never add a service-account key to this repository.**
+
+1. Create a Firebase project on the Spark plan. Add an Android app with the package name `com.devinetech.mizu`, and put its `google-services.json` in `app/`.
+2. In **Authentication**, turn on only **Email/Password**. In its settings, check that **email enumeration protection** is on, so nobody can find out which emails have accounts.
+3. Create a **Firestore** database in **production mode**. **Never use test mode,** because it lets anyone read everyone's data.
+4. **Publish the rules:** go to **Firestore → Rules**, replace everything with [`firestore.rules`](firestore.rules), and choose **Publish**. Do this again whenever that file changes.
+5. **Create the leaderboard index:** go to **Firestore → Indexes → Composite** and create an index. Use the collection `leaderboard`, with `weekId` **Ascending** then `weeklyPoints` **Descending**, and the query scope **Collection**. Wait until it's **Enabled**. The same settings are in [`firestore.indexes.json`](firestore.indexes.json).
+6. Open **Crashlytics** and turn it on.
+
+| Path | What's there | Who can use it |
+|---|---|---|
+| `users/{uid}` | Profile, settings, package, streaks, badges and buddies | Only its owner, and only if the profile is 18+ |
+| `users/{uid}/days/{date}` | A day's drinks and meals | Only its owner |
+| `leaderboard/{uid}` | Nickname, rank, streak, weekly points and week | Anyone logged in can read up to 20 at a time. Only the owner can change it |
+
+**Test the rules** on a local emulator. It uses a made-up project, never the real one. You need Node.js 22 and Java 21:
+```
+cd tools/rules
+npm ci --ignore-scripts
+npm test
+```
+
+**Know the limits:** users can edit their own cloud data. Someone technical could give themselves a package, or up to 2,000 leaderboard points. Only a trusted server can stop that (see `TODO(billing)` in `EntitlementRepository.kt`).
+
+### When someone asks you to delete their account
+
+Google Play requires a way to ask without the app, and the [privacy page](docs/privacy.html) promises to do it within 30 days.
+
+1. Check that the request really is from the account's owner: email the address on the account and wait for a reply. **Never ask for their password.**
+2. In **Firebase → Authentication**, find the email. Copy the **User UID**, then **disable** the account.
+3. In **Firestore**, delete `users/<UID>`. Check that its `days` collection is gone too, because Firestore can keep a subcollection after its parent is deleted. Then delete `leaderboard/<UID>`.
+4. Back in **Authentication**, delete the account.
+5. Reply to say it's done. Then delete the messages, including any copy in **Web3Forms**. It can keep messages for up to three years, so set the shortest time it allows.
+
+## Publishing on Google Play
+
+Checked on 1 December 2026. Google changes these rules, so check each one again before you publish.
+
+### Before you publish
+
+- [ ] **Update to Android 16 (API 36).** Mizu targets 35, but [since 31 August 2026](https://support.google.com/googleplay/android-developer/answer/11926878), new apps and updates must target 36. Test it on a real phone afterwards.
+- [ ] **Check your account type.** Google says ["health apps, such as medical apps and human subjects research apps"](https://support.google.com/googleplay/android-developer/answer/13634885) need an **organisation** account. That page doesn't say whether this includes water and meal trackers, so ask Play Console support. Changing this later can be slow.
+- [ ] **Plan for testing.** Personal accounts created after 13 November 2023 need a [closed test](https://support.google.com/googleplay/android-developer/answer/14151465) with at least **12 testers for 14 days in a row**.
+- [ ] **Create a private signing key** and build an app bundle (`bundleRelease`). Never use the test key. Google Play's version will be signed differently, so people with a test APK must uninstall it first. **This deletes guest data**, so they need to create an account and wait for "All progress saved ✓" before they uninstall.
+- [ ] **Check the payment rules.** Digital features in apps on Google Play normally have to use its billing system. Unlock codes and "Get Premium" may not be allowed.
+- [ ] **Upload the privacy policy.** Put [`docs/privacy.html`](docs/privacy.html) on the website as `privacy.html`. Check it's true for you, especially the 30-day promise, who can see the data and how you handle messages. A lawyer should check it too.
+- [ ] **Choose the target audience carefully.** Accounts are 18+, but guests can be as young as 5 and there's a kid mode. Choosing any age group under 13 brings in Google's Families rules. Get advice before choosing any group under 18. Cute characters can appeal to children, so Google may still ask about this.
+- [ ] **Fill in the Health apps declaration.** [Nutrition and Weight Management](https://support.google.com/googleplay/android-developer/answer/14738291) fits best. Activity and Fitness may apply too, because it includes measuring weight.
+- [ ] **Add the health wording to the store description:**
+
+  > Mizu's goals are general estimates. Mizu is not a medical device and does not diagnose, treat, cure, or prevent any medical condition. Please ask a doctor or another healthcare professional for medical advice, diagnosis or treatment.
+
+### Data safety cheat sheet
+
+These answers are for this version of the app. You're responsible for what you submit, so compare them with Google's [Data safety guide](https://support.google.com/googleplay/android-developer/answer/10787469) and Firebase's [data guide](https://firebase.google.com/docs/android/play-data-disclosure). Update them if the app or its libraries change.
+
+| Question | Answer |
+|---|---|
+| Does the app collect or share any of the listed types of data? | **Yes** |
+| Is all collected data encrypted in transit? | **Yes** |
+| How can people create an account? | **Username and password** (an email address and password) |
+| Link to the privacy policy | `https://patiladityaraj.netlify.app/privacy.html` |
+| Link for deleting an account | `https://patiladityaraj.netlify.app/privacy.html#delete-account` |
+| Can people ask to delete some data without deleting their account? | **No** (this question is optional) |
+
+Choose these types. For **all of them**, choose **Collected**, not **Shared**, **not** processed ephemerally, and **Required**:
+
+| Type | What it is in Mizu | Purposes |
+|---|---|---|
+| Personal info: **Name** | Name and leaderboard nickname | App functionality, Account management |
+| Personal info: **Email address** | Login email | App functionality, Account management |
+| Personal info: **User IDs** | Firebase account ID | App functionality, Account management |
+| Personal info: **Other info** | Age and sex | App functionality, Account management |
+| Financial info: **Purchase history** | Which package is unlocked | App functionality |
+| Health and fitness: **Health info** | Height, weight, goals, drinks, meals, calories and protein | App functionality |
+| Health and fitness: **Fitness info** | Activity level | App functionality |
+| App activity: **App interactions** | When the app was opened (from Crashlytics) | Analytics |
+| App activity: **Other actions** | Streaks, points, rank, badges, buddies and settings | App functionality |
+| App info and performance: **Crash logs** | Crash reports | Analytics |
+| App info and performance: **Diagnostics** | App state, device information and network type (from Firebase) | Analytics |
+| Device or other IDs: **Device or other IDs** | Firebase and Crashlytics installation IDs, and the IP addresses Firebase uses to protect logins | App functionality, Analytics, Fraud prevention, security, and compliance |
+
+- **Why "Collected":** anything sent off the phone counts, even if it only goes to Firebase. Guest data isn't sent, so it doesn't count.
+- **Why not "Shared":** Firebase processes data for you, so it's a service provider. People choose to join the leaderboard after seeing what's public. Google doesn't say exactly how this applies to leaderboards, so check this answer.
+- **Why "Required":** guests don't send this data, but account users can't turn off most of it. "Optional" can't be used for data that any user has to provide, so this is the safer choice.
+- **Types to leave out:** location, contacts, photos, files, messages and advertising IDs. Mizu doesn't collect these. Firebase uses IP addresses for security, and Mizu never uses them to find anyone's location. There are no ads, and Google Analytics isn't included.
+
+## Saved data
+
+Everything is saved on the phone as one JSON file in DataStore (`AppData` in `data/Models.kt`). Every new field has a default value, so data from older versions keeps loading. If a save ever can't be read, the app keeps a copy instead of overwriting it. The tests load a save in the version 1 format on every build.
 
 ## Credits
 

@@ -341,6 +341,7 @@ private fun PodiumSpot(player: Player, place: Int, height: Dp, modifier: Modifie
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PlayerRow(place: String, player: Player) {
     GlassSurface(
@@ -362,15 +363,14 @@ private fun PlayerRow(place: String, player: Player) {
             )
             Avatar(player, 38.dp)
             Column(Modifier.weight(1f)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(Space.s)
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(Space.s),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
                         if (player.isYou) "${player.name} (you)" else player.name,
                         color = MizuColors.Text, fontWeight = FontWeight.ExtraBold,
-                        maxLines = 3, overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false)
+                        maxLines = 3, overflow = TextOverflow.Ellipsis
                     )
                     if (player.legend) GoldTag("👑 Legend")
                 }

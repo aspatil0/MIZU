@@ -13,6 +13,20 @@ const val MIN_ACCOUNT_AGE = 18
 /** The policy in docs/privacy.html, once it's on the website. */
 const val PRIVACY_URL = "https://patiladityaraj.netlify.app/privacy.html"
 
+/** Shown above the box for agreeing to the policy. Keep it the same as docs/privacy.html. */
+const val CLOUD_NOTICE =
+    "Mizu will save your name, email, body details, drinks, meals and progress online with Google " +
+        "Firebase, so you can get them back on any phone. While you're logged in, it also sends crash reports."
+
+/**
+ * Google Play asks health apps for this wording in the store description (see README.md), and
+ * suggests showing it in the app too.
+ */
+const val HEALTH_NOTE =
+    "Mizu's goals are general estimates. Mizu is not a medical device and does not diagnose, treat, cure, " +
+        "or prevent any medical condition. Please ask a doctor or another healthcare professional for " +
+        "medical advice, diagnosis or treatment."
+
 enum class Field { NAME, EMAIL, CURRENT_PASSWORD, PASSWORD, CONFIRM, POLICY, AGE, HEIGHT, WEIGHT, TARGET }
 
 // ---------- Email and password ----------

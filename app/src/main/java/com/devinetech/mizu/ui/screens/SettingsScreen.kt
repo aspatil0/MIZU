@@ -39,6 +39,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.role
@@ -54,6 +55,8 @@ import com.devinetech.mizu.data.AppMode
 import com.devinetech.mizu.data.AppTheme
 import com.devinetech.mizu.data.Buddy
 import com.devinetech.mizu.data.FillTheme
+import com.devinetech.mizu.data.HEALTH_NOTE
+import com.devinetech.mizu.data.PRIVACY_URL
 import com.devinetech.mizu.data.Premium
 import com.devinetech.mizu.data.Targets
 import com.devinetech.mizu.data.activeInterval
@@ -173,6 +176,7 @@ private fun SettingsMain(
     sync: SyncStatus? = null
 ) {
     var confirmReset by remember { mutableStateOf(false) }
+    val links = LocalUriHandler.current
     val profile = data.profile
 
     Column(
@@ -283,6 +287,15 @@ private fun SettingsMain(
             )
             OutlinedButton(onClick = { confirmReset = true }, modifier = Modifier.fillMaxWidth()) {
                 Text(if (data.isGuest) "Leave guest mode" else "Reset all data", color = MizuColors.Red)
+            }
+        }
+
+        // Guests never see sign-up, so this is the only place they can find the policy.
+        MizuCard {
+            SectionLabel("About Mizu")
+            Text(HEALTH_NOTE, color = MizuColors.Muted, fontSize = 14.sp, lineHeight = 20.sp)
+            TextButton(onClick = { runCatching { links.openUri(PRIVACY_URL) } }) { // does nothing if there's no browser
+                Text("Read the Privacy Policy", color = MizuColors.Link, fontWeight = FontWeight.Bold)
             }
         }
     }

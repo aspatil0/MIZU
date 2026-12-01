@@ -758,6 +758,7 @@ class AppLaunchTest {
             goBack()
             tapText("Goals, look, fill theme and data")
             waitForText("LOOK")
+            waitForText("Read the Privacy Policy")
             tapText("Dark")
             waitFor("dark mode") { saved().appTheme == AppTheme.DARK && MizuColors.isDark }
             tapText("See the welcome guide again")

@@ -62,6 +62,7 @@ import androidx.compose.ui.unit.sp
 import com.devinetech.mizu.cloud.CloudError
 import com.devinetech.mizu.data.Activity
 import com.devinetech.mizu.data.Buddies
+import com.devinetech.mizu.data.CLOUD_NOTICE
 import com.devinetech.mizu.data.Climate
 import com.devinetech.mizu.data.Field
 import com.devinetech.mizu.data.Goal
@@ -409,6 +410,7 @@ internal fun ColumnScope.AccountFields(
         "Confirm password", confirm, onConfirm, Modifier.fillMaxWidth(), errors[Field.CONFIRM],
         imeAction = ImeAction.Done, autofill = ContentType.NewPassword
     )
+    Text(CLOUD_NOTICE, color = MizuColors.Text, fontSize = 14.sp, lineHeight = 20.sp)
     Row(
         Modifier
             .fillMaxWidth()
