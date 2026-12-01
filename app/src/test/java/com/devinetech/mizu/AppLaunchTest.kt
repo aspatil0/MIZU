@@ -21,6 +21,7 @@ import androidx.work.testing.WorkManagerTestInitHelper
 import com.devinetech.mizu.cloud.CloudError
 import com.devinetech.mizu.cloud.CloudUser
 import com.devinetech.mizu.cloud.Clouds
+import com.devinetech.mizu.data.Account
 import com.devinetech.mizu.data.AppData
 import com.devinetech.mizu.data.AppMode
 import com.devinetech.mizu.data.AppTheme
@@ -269,67 +270,98 @@ class AppLaunchTest {
         }
     }
 
-    @Test
-    fun `someone can log in, change their password, log out and delete their account`() {
-        val email = "asha@example.com"
-        cloud.passwords[email] = "river-Lotus42"
+    private val email = "asha@example.com"
+    private val password = "river-Lotus42"
+
+    /** An account in the cloud. It's signed in on this phone too if [signedIn] is true. */
+    private fun withAccount(signedIn: Boolean) {
+        cloud.passwords[email] = password
         cloud.profiles["uid-$email"] = sampleProfile
-        save(AppData(introSeen = true, reminderIntroSeen = true))
+        val new = AppData(introSeen = true, reminderIntroSeen = true)
+        if (signedIn) {
+            cloud.user = CloudUser("uid-$email", email)
+            save(
+                new.copy(
+                    profile = sampleProfile, mode = AppMode.ACCOUNT, account = Account("uid-$email", email, 1L)
+                ).withToday()
+            )
+        } else {
+            save(new)
+        }
+    }
+
+    private fun openAccount() {
+        waitForText("Hi Asha!")
+        waitForSplashToEnd()
+        tapText("Profile")
+        tapText(email)
+        waitForText("Change password")
+    }
+
+    @Test
+    fun `someone can reset their password and log in`() {
+        withAccount(signedIn = false)
         launch().use {
             waitForText(TAGLINE)
             waitForSplashToEnd()
-            logIn(email, "wrong-Password1")
+            tapText("Log in")
+            waitForText("Welcome back!")
+            type("Email", email)
+            type("Password", "wrong-Password1")
+            tapText("Log in")
             waitForText(CloudError.WRONG_LOGIN.message)
             tapText("Forgot password?")
             waitFor("the reset email") { cloud.resets == listOf(email) }
-            type("Password", "river-Lotus42")
+            type("Password", password)
             tapText("Log in")
             waitForText("Hi Asha!")
             assertEquals(AppMode.ACCOUNT, saved().mode)
             waitFor("crash reports to start") { "setCrashReports true" in cloud.calls }
+        }
+    }
 
+    @Test
+    fun `an account user can change their password`() {
+        withAccount(signedIn = true)
+        launch().use {
             openAccount()
             tapText("Change password")
-            type("Current password", "river-Lotus42")
+            type("Current password", password)
             type("New password", "cloud-Maple77")
             type("Confirm new password", "cloud-Maple77")
             tapText("Change")
             waitForText("Your password has been changed ✓")
             assertEquals("cloud-Maple77", cloud.passwords[email])
+        }
+    }
 
+    @Test
+    fun `logging out returns to the Welcome screen and keeps the cloud copy`() {
+        withAccount(signedIn = true)
+        launch().use {
+            openAccount()
             tapText("Log out")
             waitForText("Log out?")
             rule.onAllNodesWithText("Log out").onLast().tap()
             waitForText(TAGLINE)
             assertEquals(AppMode.NONE, saved().mode)
             waitFor("crash reports to stop") { "setCrashReports false" in cloud.calls }
-            assertEquals("the cloud copy stays", sampleProfile, cloud.profiles["uid-$email"])
+            assertEquals(sampleProfile, cloud.profiles["uid-$email"])
+        }
+    }
 
-            save(saved().copy(reminderIntroSeen = true))
-            logIn(email, "cloud-Maple77")
-            waitForText("Hi Asha!")
+    @Test
+    fun `deleting an account removes it and returns to the Welcome screen`() {
+        withAccount(signedIn = true)
+        launch().use {
             openAccount()
             tapText("Delete my account")
             waitForText("Delete your account?")
-            type("Password", "cloud-Maple77")
+            type("Password", password)
             tapText("Delete for good")
             waitForText(TAGLINE)
             assertTrue(cloud.profiles.isEmpty() && cloud.passwords.isEmpty())
         }
-    }
-
-    private fun logIn(email: String, password: String) {
-        tapText("Log in")
-        waitForText("Welcome back!")
-        type("Email", email)
-        type("Password", password)
-        tapText("Log in")
-    }
-
-    private fun openAccount() {
-        tapText("Profile")
-        tapText("asha@example.com")
-        waitForText("Change password")
     }
 
     private fun pressBack(app: ActivityScenario<MainActivity>) {

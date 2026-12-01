@@ -21,6 +21,18 @@ for log in "$@"; do
     echo "::error title=The tests ran out of time. The last ones to start were::$(grep ' STARTED$' "$log" | tail -3 | escape)"
   fi
 
+  # Where each failed test had got to. Library code often fills the part of the stack trace
+  # shown below, which hides the line of our own test.
+  where=$(awk '
+    { sub(/\r$/, "") }
+    / FAILED$/ { print; left = 200; next }
+    / (STARTED|PASSED|SKIPPED)$/ { left = 0 }
+    left > 0 { left--; if ($0 ~ /at com\.devinetech\.mizu\./) print }
+  ' "$log" | grep -v '^> Task' | cut -c1-200 | awk '!seen[$0]++' | head -60)
+  if [ -n "$where" ]; then
+    echo "::error title=Where the tests failed::$(echo "$where" | escape)"
+  fi
+
   # Everything else worth reading, as one annotation.
   summary=$(
     { grep -E '^e: ' "$log" | sort -u | head -40
