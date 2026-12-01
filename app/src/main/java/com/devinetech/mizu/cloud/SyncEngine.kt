@@ -23,7 +23,7 @@ enum class SyncStatus(val label: String) {
     SAVED("All progress saved ✓"),
     SAVING("Saving…"),
     OFFLINE("Offline – will sync"),
-    SIGNED_OUT("Not saving. Please log out and log in again."),
+    SIGNED_OUT("Not saving. Please log in again."),
     UPDATE("Not saving. Please update Mizu."),
     FAILED("Not saved yet. Mizu will try again.")
 }

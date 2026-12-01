@@ -1,17 +1,18 @@
 package com.devinetech.mizu.data
 
 /** What the app opens with. WELCOME starts with the guide if [AppData.introSeen] is false. */
-enum class StartStep { WELCOME, FINISH_SIGN_UP, COMPLETE_PROFILE, BACKED_UP, PROFILE, HOME }
+enum class StartStep { WELCOME, FINISH_SIGN_UP, COMPLETE_PROFILE, BACKED_UP, PROFILE, CHOOSE_MODE, HOME }
 
 /**
- * A new account's profile has to be saved before anything else. After that, anyone with a
- * profile goes straight to their data, whether or not they've chosen a mode.
+ * A new account's profile has to be saved before anything else. Anyone who used Mizu before
+ * accounts existed then chooses how to keep their progress. Nothing is lost either way.
  */
 val AppData.startStep: StartStep
     get() = when {
         pendingSignUp?.uid != null -> StartStep.FINISH_SIGN_UP
         unfinishedAccount != null -> StartStep.COMPLETE_PROFILE
         showBackedUp -> StartStep.BACKED_UP
+        profile != null && mode == AppMode.NONE -> StartStep.CHOOSE_MODE
         profile != null -> StartStep.HOME
         mode == AppMode.GUEST -> StartStep.PROFILE
         else -> StartStep.WELCOME

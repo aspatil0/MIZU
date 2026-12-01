@@ -76,10 +76,11 @@ class AccountActions(
     val delete: (password: String) -> Unit = {},
     val clearResult: () -> Unit = {},
     val createAccount: () -> Unit = {},
-    val syncNow: () -> Unit = {}
+    val syncNow: () -> Unit = {},
+    val reconnect: (password: String) -> Unit = {}
 )
 
-private enum class AccountPage { MAIN, EDIT, PASSWORD, DELETE }
+private enum class AccountPage { MAIN, EDIT, PASSWORD, DELETE, RECONNECT }
 
 /**
  * Settings › Account, and the pages it opens. Passwords are typed on full pages: a text box
@@ -126,6 +127,10 @@ fun AccountScreen(
             shown == AccountPage.DELETE -> DeleteAccountPage(
                 work, actions.delete, actions.clearResult, onBack = { open(AccountPage.MAIN) }
             )
+            shown == AccountPage.RECONNECT -> ReconnectPage(
+                data.account?.email.orEmpty(), work, actions.reconnect, actions.clearResult,
+                onBack = { open(AccountPage.MAIN) }
+            )
             else -> AccountMain(
                 data, work, sync, actions.syncNow,
                 onPage = { open(it) },
@@ -167,7 +172,7 @@ private fun AccountMain(
                 data.account?.email ?: "No account. Your progress is saved only on this phone.",
                 color = MizuColors.Muted, fontSize = 15.sp, lineHeight = 21.sp
             )
-            if (sync != null) SyncRow(sync, onSync)
+            if (sync != null) SyncRow(sync, onSync, onReconnect = { onPage(AccountPage.RECONNECT) })
         }
         if (data.deletingAccount) {
             ErrorCard("Your account isn't fully deleted yet. Choose “Delete my account” to finish.")
@@ -200,7 +205,7 @@ private fun AccountMain(
 
 /** Whether everything is safely in the cloud. TalkBack reads it out when it changes. */
 @Composable
-internal fun SyncRow(status: SyncStatus, onSync: () -> Unit) {
+internal fun SyncRow(status: SyncStatus, onSync: () -> Unit, onReconnect: () -> Unit) {
     Text(
         status.label,
         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
@@ -209,6 +214,11 @@ internal fun SyncRow(status: SyncStatus, onSync: () -> Unit) {
     )
     if (status == SyncStatus.OFFLINE || status == SyncStatus.FAILED) {
         TextButton(onClick = onSync) { Text("Try now", color = MizuColors.Link, fontWeight = FontWeight.Bold) }
+    }
+    if (status == SyncStatus.SIGNED_OUT) {
+        TextButton(onClick = onReconnect) {
+            Text("Log in again", color = MizuColors.Link, fontWeight = FontWeight.Bold)
+        }
     }
 }
 
@@ -315,6 +325,44 @@ internal fun DeleteAccountPage(
         Text(
             "This deletes your account, drinks, meals, streaks, badges, buddies and package, in the cloud " +
                 "and on this phone. It can't be undone.",
+            color = MizuColors.Text, fontSize = 16.sp, lineHeight = 23.sp
+        )
+        PasswordField(
+            "Password", password,
+            {
+                password = it
+                error = null
+                onEdit()
+            },
+            Modifier.fillMaxWidth(), error, imeAction = ImeAction.Done
+        )
+        if (work is AccountWork.Failed) ErrorCard(work.error.message)
+    }
+}
+
+/** The login has stopped working. Everything on the phone stays, and only the password is needed. */
+@Composable
+internal fun ReconnectPage(
+    email: String, work: AccountWork, onReconnect: (password: String) -> Unit, onEdit: () -> Unit, onBack: () -> Unit
+) {
+    var password by remember { mutableStateOf("") } // never saved
+    var error by remember { mutableStateOf<String?>(null) }
+
+    FormPage(
+        "Log in again", onBack,
+        button = {
+            MainButton(
+                if (work.isBusy) "Please wait…" else "Continue",
+                onClick = {
+                    error = if (password.isEmpty()) "Please enter your password." else null
+                    if (error == null) onReconnect(password)
+                },
+                enabled = !work.isBusy
+            )
+        }
+    ) {
+        Text(
+            "Enter the password for $email to keep saving your progress. Nothing on this phone will change.",
             color = MizuColors.Text, fontSize = 16.sp, lineHeight = 23.sp
         )
         PasswordField(

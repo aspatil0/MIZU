@@ -65,6 +65,7 @@ import com.devinetech.mizu.ui.fill.ThemedFill
 import com.devinetech.mizu.ui.screens.AccountActions
 import com.devinetech.mizu.ui.screens.AccountScreen
 import com.devinetech.mizu.ui.screens.AddWaterContent
+import com.devinetech.mizu.ui.screens.BackUpPromptScreen
 import com.devinetech.mizu.ui.screens.BackedUpScreen
 import com.devinetech.mizu.ui.screens.CardReveal
 import com.devinetech.mizu.ui.screens.ChangePasswordPage
@@ -89,6 +90,7 @@ import com.devinetech.mizu.ui.screens.PremiumScreen
 import com.devinetech.mizu.ui.screens.ProfileFlow
 import com.devinetech.mizu.ui.screens.ProfileScreen
 import com.devinetech.mizu.ui.screens.RanksScreen
+import com.devinetech.mizu.ui.screens.ReconnectPage
 import com.devinetech.mizu.ui.screens.ReminderIntroContent
 import com.devinetech.mizu.ui.screens.RemindersScreen
 import com.devinetech.mizu.ui.screens.RestoringScreen
@@ -494,7 +496,24 @@ class ScreenshotTest {
     @Test fun guestSettingsYoung() = guestSettings("guest_settings_young", age = 12)
     @Test fun lockedDojo() = shot("dojo_locked") { LockedDojo(true, {}, {}) }
     @Test fun lockedDojoYoung() = shot("dojo_locked_young_dark", dark = true) { LockedDojo(false, {}, {}) }
-    @Test fun upgrade() = shot("upgrade") { UpgradeFlow(sampleProfile, AccountWork.Idle, { _, _, _ -> }, {}, {}) }
+    @Test fun upgrade() = shot("upgrade") { UpgradeFlow(sampleProfile, AccountWork.Idle, { _, _, _ -> }, {}, {}, {}) }
+    @Test fun upgradeEmailUsed() = shot("upgrade_email_used") {
+        UpgradeFlow(sampleProfile, AccountWork.Failed(CloudError.EMAIL_IN_USE), { _, _, _ -> }, {}, {}, {})
+    }
+    @Test fun guestLogin() = shot("guest_login") {
+        LoginScreen(AccountWork.Idle, "asha@example.com", { _, _ -> }, {}, {}, {}, {}, hasProgress = true)
+    }
+    @Test fun backUpPrompt() = shot("backup_prompt") { BackUpPromptScreen(true, {}, {}, {}) }
+    @Test fun backUpPromptDark() = shot("backup_prompt_dark", dark = true) { BackUpPromptScreen(true, {}, {}, {}) }
+    @Test fun backUpPromptYoung() = shot("backup_prompt_young") { BackUpPromptScreen(false, {}, {}, {}) }
+    @Test @Config(qualifiers = "w360dp-h640dp-xhdpi")
+    fun backUpPromptLargeText() {
+        RuntimeEnvironment.setFontScale(1.3f)
+        shot("backup_prompt_large_text") { BackUpPromptScreen(true, {}, {}, {}) }
+    }
+    @Test fun reconnect() = shot("reconnect") {
+        ReconnectPage("asha@example.com", AccountWork.Failed(CloudError.WRONG_PASSWORD), {}, {}, {})
+    }
     @Test fun backedUp() = shot("backed_up") { BackedUpScreen {} }
     @Test fun finishUpgradeFailed() = shot("finish_upgrade_failed", 4000) {
         FinishSignUpScreen(AccountWork.Failed(CloudError.NO_INTERNET), {}, {}, hasProgress = true)
@@ -503,10 +522,10 @@ class ScreenshotTest {
     @Test fun restoring() = shot("restoring", 4000) { RestoringScreen(120) }
     @Test fun restoringDark() = shot("restoring_dark", 4000, dark = true) { RestoringScreen(0) }
     @Test fun syncStatuses() = shot("sync_statuses") {
-        Column(Modifier.padding(16.dp)) { SyncStatus.entries.forEach { SyncRow(it) {} } }
+        Column(Modifier.padding(16.dp)) { SyncStatus.entries.forEach { SyncRow(it, {}, {}) } }
     }
     @Test fun syncStatusesDark() = shot("sync_statuses_dark", dark = true) {
-        Column(Modifier.padding(16.dp)) { SyncStatus.entries.forEach { SyncRow(it) {} } }
+        Column(Modifier.padding(16.dp)) { SyncStatus.entries.forEach { SyncRow(it, {}, {}) } }
     }
 
     @Test fun strengthMeters() = shot("strength_meters") {

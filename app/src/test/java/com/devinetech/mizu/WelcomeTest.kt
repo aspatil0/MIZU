@@ -39,10 +39,11 @@ class WelcomeTest {
     }
 
     @Test
-    fun `users from before accounts keep everything and go straight Home`() {
+    fun `users from before accounts choose how to keep their progress, and lose nothing`() {
         val used = AppData(profile = sampleProfile, collected = listOf("mizu")).withToday()
         assertEquals(AppMode.NONE, used.mode)
-        assertEquals(StartStep.HOME, used.startStep)
+        assertEquals(StartStep.CHOOSE_MODE, used.startStep)
+        assertEquals(StartStep.HOME, used.asGuest().startStep)
         assertEquals("choosing guest changes nothing else", used, used.asGuest().copy(mode = AppMode.NONE))
     }
 
@@ -53,7 +54,7 @@ class WelcomeTest {
         assertFalse("introSeen" in old)
         val loaded = MizuJson.decodeOrNull(old)!!
         assertFalse(loaded.introSeen)
-        assertEquals(StartStep.HOME, loaded.startStep)
+        assertEquals(StartStep.CHOOSE_MODE, loaded.startStep)
     }
 
     @Test

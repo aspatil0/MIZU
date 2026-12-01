@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -215,7 +216,7 @@ fun LockedDojo(canCreate: Boolean, onCreate: () -> Unit, onBack: () -> Unit) {
 fun UpgradeFlow(
     profile: Profile, work: AccountWork,
     onSubmit: (email: String, password: String, profile: Profile) -> Unit,
-    onEdit: () -> Unit, onClose: () -> Unit
+    onEdit: () -> Unit, onLogin: (email: String) -> Unit, onClose: () -> Unit
 ) {
     var name by rememberSaveable { mutableStateOf(profile.name) }
     var email by rememberSaveable { mutableStateOf("") }
@@ -254,11 +255,13 @@ fun UpgradeFlow(
                 )
                 val failure = (work as? AccountWork.Failed)?.error
                 if (failure != null) {
-                    ErrorCard(
+                    ErrorCard(failure.message) {
                         if (failure == CloudError.EMAIL_IN_USE) {
-                            "This email already has an account. Please use a different one."
-                        } else failure.message
-                    )
+                            TextButton(onClick = { onLogin(email) }) {
+                                Text("Log in", color = MizuColors.Link, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -268,8 +271,91 @@ fun UpgradeFlow(
                 tried = true
                 if (errors.isEmpty()) onSubmit(email, password, profile.copy(name = name.trim()))
             },
-            modifier = Modifier.padding(horizontal = Space.screen, vertical = Space.m),
+            modifier = Modifier.padding(horizontal = Space.screen).padding(top = Space.m),
             enabled = !working
+        )
+        TextButton(
+            onClick = { onLogin(email) }, enabled = !working,
+            modifier = Modifier.fillMaxWidth().padding(bottom = Space.s).heightIn(min = 48.dp)
+        ) {
+            Text(
+                "Already have an account? Log in", fontSize = 15.sp, fontWeight = FontWeight.Bold,
+                color = if (working) MizuColors.Muted else MizuColors.Link
+            )
+        }
+    }
+}
+
+/**
+ * For anyone who used Mizu before accounts existed. Their progress stays whatever they choose,
+ * and nobody under 18 is offered an account.
+ */
+@Composable
+fun BackUpPromptScreen(canCreate: Boolean, onCreate: () -> Unit, onLogin: () -> Unit, onGuest: () -> Unit) {
+    var warning by rememberSaveable { mutableStateOf(false) }
+    Column(Modifier.fillMaxSize().systemBarsPadding()) {
+        Column(
+            Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(Space.screen),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(Space.l, Alignment.CenterVertically)
+        ) {
+            CharacterCanvas(
+                Buddies.byId("mizu"), 1f, Modifier.size(width = 150.dp, height = 180.dp), mood = Mood.HAPPY
+            )
+            Text(
+                if (canCreate) "Create an account to back up your progress" else "Your progress is still here!",
+                modifier = Modifier.semantics { heading() },
+                color = MizuColors.Text, fontSize = 28.sp, lineHeight = 35.sp,
+                fontFamily = HeadingFont, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center
+            )
+            Text(
+                if (canCreate) "Everything you've done so far is safe on this phone, and it all comes with you."
+                else guestWarning(canCreateAccount = false),
+                color = MizuColors.Muted, fontSize = 16.sp, lineHeight = 23.sp, textAlign = TextAlign.Center
+            )
+        }
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = Space.screen, vertical = Space.l),
+            verticalArrangement = Arrangement.spacedBy(Space.s)
+        ) {
+            if (canCreate) {
+                MainButton("Create account", onCreate)
+                TextButton(onClick = onLogin, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                    Text(
+                        "I already have an account", color = MizuColors.Link, fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                TextButton(
+                    onClick = { warning = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                ) {
+                    Text(
+                        "Continue as guest", color = MizuColors.Muted, fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            } else {
+                MainButton("Continue as guest", onGuest) // the warning is already on this page
+            }
+        }
+    }
+
+    if (warning) {
+        GuestWarningDialog(
+            canCreate = true,
+            onCreate = {
+                warning = false
+                onCreate()
+            },
+            onGuest = {
+                warning = false
+                onGuest()
+            },
+            onDismiss = { warning = false }
         )
     }
 }

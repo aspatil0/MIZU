@@ -63,6 +63,7 @@ import com.devinetech.mizu.ui.components.slidePage
 import com.devinetech.mizu.ui.screens.AccountActions
 import com.devinetech.mizu.ui.screens.AccountScreen
 import com.devinetech.mizu.ui.screens.AddWaterSheet
+import com.devinetech.mizu.ui.screens.BackUpPromptScreen
 import com.devinetech.mizu.ui.screens.BackedUpScreen
 import com.devinetech.mizu.ui.screens.BuddyReveal
 import com.devinetech.mizu.ui.screens.CodeEntry
@@ -108,20 +109,28 @@ fun MizuApp(vm: MizuViewModel, showSplash: Boolean = false) {
     var paywall by rememberSaveable { mutableStateOf(false) }
     var codeEntry by rememberSaveable { mutableStateOf(false) }
     var accountInfo by rememberSaveable { mutableStateOf(false) }
-    var upgrading by rememberSaveable { mutableStateOf(false) }
+    var backUpPage by rememberSaveable { mutableStateOf(BackUpPage.NONE) }
+    var backUpEmail by rememberSaveable { mutableStateOf("") }
     var premiumNeedsAccount by rememberSaveable { mutableStateOf(false) }
     var nudge by rememberSaveable { mutableStateOf<Nudge?>(null) }
     var nudged by rememberSaveable { mutableStateOf(false) } // at most one each time the app opens
     val state by vm.data.collectAsStateWithLifecycle()
 
-    // Backs up a guest's progress, from wherever they choose to.
-    val backUp: () -> Unit = {
+    val openBackUp: (BackUpPage) -> Unit = { page ->
         paywall = false
         premiumNeedsAccount = false
         nudge = null
         vm.clearAccountResult()
-        if (vm.cloudConfigured) upgrading = true else accountInfo = true
+        if (page == BackUpPage.NONE || vm.cloudConfigured) backUpPage = page else accountInfo = true
     }
+    // Backs up a guest's progress, from wherever they choose to.
+    val backUp: () -> Unit = {
+        backUpEmail = ""
+        openBackUp(BackUpPage.CREATE)
+    }
+    // Otherwise the page would open again after logging out and becoming a guest.
+    val hasAccount = state?.hasAccount == true
+    LaunchedEffect(hasAccount) { if (hasAccount) backUpPage = BackUpPage.NONE }
 
     CompositionLocalProvider(LocalGoldenSkins provides (state?.premium?.legendPerks == true)) {
         Surface(Modifier.fillMaxSize().mizuBackdrop(), color = Color.Transparent, contentColor = MizuColors.Text) {
@@ -134,7 +143,7 @@ fun MizuApp(vm: MizuViewModel, showSplash: Boolean = false) {
                     FinishSignUpScreen(
                         work, vm::retryProfile,
                         onCancel = {
-                            upgrading = false
+                            backUpPage = BackUpPage.NONE
                             vm.cancelSignUp()
                         },
                         hasProgress = d.profile != null
@@ -147,30 +156,46 @@ fun MizuApp(vm: MizuViewModel, showSplash: Boolean = false) {
                         onTooYoung = vm::deleteUnfinished, onClose = vm::leaveUnfinished
                     )
                 }
-                StartStep.BACKED_UP -> BackedUpScreen(onContinue = {
-                    upgrading = false
-                    vm.backedUpSeen()
-                })
+                StartStep.BACKED_UP -> BackedUpScreen(onContinue = vm::backedUpSeen)
                 StartStep.PROFILE -> ProfileFlow(
                     AccountWork.Idle, forAccount = false, onSubmit = vm::saveProfile,
                     onTooYoung = {}, onClose = vm::backToWelcome
                 )
-                StartStep.HOME -> {
+                StartStep.CHOOSE_MODE, StartStep.HOME -> {
                     val work by vm.accountWork.collectAsStateWithLifecycle()
                     // Keeps the open tab and pages for when they come back.
                     val saved = rememberSaveableStateHolder()
                     AnimatedContent(
-                        targetState = upgrading && d.canCreateAccount,
-                        transitionSpec = { slidePage(forward = targetState) },
-                        label = "upgrade"
-                    ) { form ->
+                        targetState = if (d.canCreateAccount) backUpPage else BackUpPage.NONE,
+                        transitionSpec = { slidePage(forward = targetState > initialState) },
+                        label = "backUp"
+                    ) { page ->
                         val profile = d.profile
-                        if (form && profile != null) {
-                            UpgradeFlow(
-                                profile, work, vm::signUp, vm::clearAccountResult, onClose = { upgrading = false }
+                        when {
+                            page == BackUpPage.CREATE && profile != null -> UpgradeFlow(
+                                profile, work, vm::signUp, vm::clearAccountResult,
+                                onLogin = {
+                                    backUpEmail = it
+                                    openBackUp(BackUpPage.LOGIN)
+                                },
+                                onClose = { openBackUp(BackUpPage.NONE) }
                             )
-                        } else {
-                            saved.SaveableStateProvider("main") {
+                            page == BackUpPage.LOGIN -> LoginScreen(
+                                work, backUpEmail, vm::logIn, vm::resetPassword, vm::clearAccountResult,
+                                onSignUp = { openBackUp(BackUpPage.CREATE) },
+                                onClose = { openBackUp(BackUpPage.NONE) },
+                                hasProgress = true
+                            )
+                            d.startStep == StartStep.CHOOSE_MODE -> BackUpPromptScreen(
+                                d.canCreateAccount,
+                                onCreate = backUp,
+                                onLogin = {
+                                    backUpEmail = ""
+                                    openBackUp(BackUpPage.LOGIN)
+                                },
+                                onGuest = vm::startGuest
+                            )
+                            else -> saved.SaveableStateProvider("main") {
                                 MainShell(
                                     d, vm,
                                     onPro = { paywall = true },
@@ -193,7 +218,9 @@ fun MizuApp(vm: MizuViewModel, showSplash: Boolean = false) {
         if (accountInfo) CloudNotConfigured { accountInfo = false }
 
         val d = state
-        if (d?.profile != null && !d.reminderIntroSeen && d.pendingReveals.isEmpty()) {
+        // Reminders and celebrations wait until Home is open.
+        val home = d?.takeIf { it.startStep == StartStep.HOME && backUpPage == BackUpPage.NONE }
+        if (home != null && d != null && !d.reminderIntroSeen && d.pendingReveals.isEmpty()) {
             val access = rememberNotificationAccess()
             // After a restore, reminders can be on before this phone has permission to show them.
             if (d.reminders.enabled && access.granted) {
@@ -233,14 +260,14 @@ fun MizuApp(vm: MizuViewModel, showSplash: Boolean = false) {
         // A new package can award buddies. They wait until its own celebration has closed.
         if (paywall || codeEntry) return@CompositionLocalProvider
 
-        d?.pendingReveals?.firstOrNull()?.let { id ->
+        home?.pendingReveals?.firstOrNull()?.let { id ->
             // The key restarts the animation when several buddies are waiting.
-            key(id, d.pendingReveals.size) {
-                BuddyReveal(Buddies.byId(id), d, onDismiss = vm::revealShown)
+            key(id, home.pendingReveals.size) {
+                BuddyReveal(Buddies.byId(id), home, onDismiss = vm::revealShown)
             }
         }
 
-        val next = d?.takeIf { it.reminderIntroSeen && !upgrading && it.startStep == StartStep.HOME }?.nextNudge()
+        val next = home?.takeIf { it.reminderIntroSeen }?.nextNudge()
         LaunchedEffect(next) {
             if (next != null && !nudged) {
                 nudged = true
@@ -254,6 +281,9 @@ fun MizuApp(vm: MizuViewModel, showSplash: Boolean = false) {
         }
     }
 }
+
+/** The pages a guest can back up from. Their order decides which way they slide. */
+private enum class BackUpPage { NONE, CREATE, LOGIN }
 
 private enum class NewUserPage { WELCOME, LOGIN, SIGN_UP }
 
@@ -498,7 +528,7 @@ private fun PageContent(
             val sync by vm.syncStatus.collectAsStateWithLifecycle()
             val actions = AccountActions(
                 vm::saveProfile, vm::changePassword, vm::logOut, vm::deleteAccount, vm::clearAccountResult, onBackUp,
-                vm::syncNow
+                vm::syncNow, vm::reconnect
             )
             AccountScreen(d, work, actions, onBack, sync)
         }

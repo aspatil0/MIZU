@@ -161,6 +161,11 @@ class MizuViewModel(app: Application) : AndroidViewModel(app) {
     fun changePassword(current: String, new: String) =
         account("Your password has been changed ✓") { accounts.changePassword(current, new) }
 
+    /** Logs in again after the login stopped working, then uploads what's been waiting. */
+    fun reconnect(password: String) = account("You're logged in again ✓") {
+        accounts.reconnect(password).also { if (it == null) syncNow() }
+    }
+
     /** @param force logs out even if something couldn't be uploaded, and loses it. */
     fun logOut(force: Boolean) = account { accounts.logOut(force).also { if (it == null) stopReminders() } }
 

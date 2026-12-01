@@ -171,6 +171,18 @@ class LoginTest {
         assertTrue(email in cloud.passwords)
     }
 
+    @Test
+    fun `a guest who logs in to an account without a profile uses their own`() {
+        cloud.profiles.clear()
+        val guest = AppData(profile = sampleProfile, introSeen = true, mode = AppMode.GUEST).withToday()
+        save(guest)
+        assertNull(logIn())
+        assertEquals(sampleProfile, cloud.profiles[uid])
+        assertEquals("their progress was uploaded", guest.days.keys, cloud.days.getValue(uid).keys)
+        assertEquals(AppMode.ACCOUNT, saved().mode)
+        assertEquals(guest.days, saved().days)
+    }
+
     // ---------- Passwords ----------
 
     @Test
@@ -189,6 +201,43 @@ class LoginTest {
         assertEquals(password, cloud.passwords[email])
         assertNull(runBlocking { accounts.changePassword(password, new) })
         assertEquals(new, cloud.passwords[email])
+    }
+
+    // ---------- When a login stops working ----------
+
+    @Test
+    fun `logging in again needs the right password and changes nothing on the phone`() {
+        val before = loggedIn()
+        cloud.user = null
+        assertEquals(CloudError.WRONG_PASSWORD, runBlocking { accounts.reconnect("nope-Nope1") })
+        assertNull(cloud.user)
+        assertNull(runBlocking { accounts.reconnect(password) })
+        assertEquals(uid, cloud.user?.uid)
+        assertEquals(before, saved())
+        assertFalse("nothing is downloaded over it", "loadUser" in cloud.calls)
+    }
+
+    @Test
+    fun `a different account with the same email is never used`() {
+        val before = loggedIn().copy(account = Account("an-older-uid", email, 1L))
+        save(AppData())
+        save(before)
+        cloud.user = null
+        assertEquals(CloudError.SIGNED_OUT, runBlocking { accounts.reconnect(password) })
+        assertNull(cloud.user)
+        assertEquals(CloudError.SIGNED_OUT, runBlocking { accounts.deleteAccount(password) })
+        assertEquals("the other account is untouched", sampleProfile, cloud.profiles[uid])
+        assertEquals(before, saved())
+    }
+
+    @Test
+    fun `an account can still be deleted if its login has stopped working`() {
+        loggedIn()
+        cloud.user = null
+        assertEquals(CloudError.WRONG_PASSWORD, runBlocking { accounts.deleteAccount("nope-Nope1") })
+        assertNull(runBlocking { accounts.deleteAccount(password) })
+        assertTrue(cloud.profiles.isEmpty() && cloud.passwords.isEmpty())
+        assertEquals(AppData(introSeen = true), saved())
     }
 
     // ---------- Logging out and deleting ----------

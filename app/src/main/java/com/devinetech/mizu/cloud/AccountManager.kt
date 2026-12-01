@@ -225,7 +225,9 @@ class AccountManager(
             repo.update { it.restored(account, found, days, now()) }
             return@withLock null
         }
+        // A guest's own profile can finish it too. Their age has already been checked.
         val kept = pending()?.takeIf { it.email.equals(user.email, ignoreCase = true) }
+            ?: repo.data.first().profile?.let { PendingSignUp(user.email, it, now()) }
         if (kept != null) {
             repo.update { it.copy(pendingSignUp = kept.copy(uid = user.uid)) }
             saveProfile()
@@ -291,10 +293,28 @@ class AccountManager(
     }
 
     /** The email is already known here, so it can only be the password that's wrong. */
+    private fun CloudError?.forKnownEmail(): CloudError? =
+        if (this == CloudError.WRONG_LOGIN) CloudError.WRONG_PASSWORD else this
+
+    /** If the login has stopped working, the password is enough to log in again first. */
     private suspend fun confirm(password: String): CloudError? {
         val error = attempt { cloud.confirmPassword(password) }
-        return if (error == CloudError.WRONG_LOGIN) CloudError.WRONG_PASSWORD else error
+        return if (error == CloudError.SIGNED_OUT) signInAgain(password) else error.forKnownEmail()
     }
+
+    /** Never continues with a different account, even if it now has the same email. */
+    private suspend fun signInAgain(password: String): CloudError? {
+        val account = repo.data.first().account ?: return CloudError.SIGNED_OUT
+        return attempt {
+            if (cloud.signIn(account.email, password).uid != account.uid) {
+                cloud.signOut()
+                throw CloudException(CloudError.SIGNED_OUT)
+            }
+        }.forKnownEmail()
+    }
+
+    /** "Log in again". Nothing on the phone changes, and uploads can continue. */
+    suspend fun reconnect(password: String): CloudError? = lock.withLock { signInAgain(password) }
 
     suspend fun changePassword(current: String, new: String): CloudError? = lock.withLock {
         confirm(current) ?: attempt { cloud.setPassword(new) }

@@ -15,6 +15,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.testing.WorkManagerTestInitHelper
@@ -43,6 +44,7 @@ import com.devinetech.mizu.data.hydrationMl
 import com.devinetech.mizu.data.logWater
 import com.devinetech.mizu.data.todayLog
 import com.devinetech.mizu.data.withToday
+import com.devinetech.mizu.ui.MizuViewModel
 import com.devinetech.mizu.ui.theme.MizuColors
 import com.google.firebase.FirebaseApp
 import kotlinx.coroutines.flow.first
@@ -489,6 +491,114 @@ class AppLaunchTest {
             assertEquals(saved().days.keys, cloud.days.getValue("uid-$email").keys)
             tapText("Continue")
             waitFor("the success screen to be finished") { !saved().showBackedUp }
+        }
+    }
+
+    /** Someone who used Mizu before accounts existed. */
+    private fun existing(age: Int = 24) = guest(age).copy(mode = AppMode.NONE, introSeen = false)
+        .logWater(DRINKS.first(), 500, 1L)
+
+    @Test
+    fun `an existing user can carry on as a guest with everything still there`() {
+        val before = existing()
+        save(before)
+        launch().use {
+            waitForText("Create an account to back up your progress")
+            waitForSplashToEnd()
+            tapText("Continue as guest")
+            waitForText(guestWarning(canCreateAccount = true))
+            assertEquals("not before the warning", AppMode.NONE, saved().mode)
+            rule.onAllNodesWithText("Continue as guest").onLast().tap()
+            waitForText("Hi Asha!")
+            assertEquals(AppMode.GUEST, saved().mode)
+            assertEquals(before.days, saved().days)
+        }
+        assertTrue(cloud.calls.isEmpty())
+        launch().use { waitForText("Hi Asha!") } // it's only asked once
+    }
+
+    @Test
+    fun `an existing user can create an account, and everything is uploaded first`() {
+        val before = existing()
+        save(before)
+        launch().use {
+            waitForText("Create an account to back up your progress")
+            waitForSplashToEnd()
+            tapText("Create account")
+            waitForText("Back up my progress")
+            type("Email", email)
+            type("Password", password)
+            type("Confirm password", password)
+            tapText("I agree to the Privacy Policy")
+            tapText("Create account")
+            waitForText("All your progress is now safe in the cloud ✓")
+            assertEquals(before.days.mapValues { it.value.toCloud() }, cloud.days.getValue("uid-$email"))
+            assertEquals(before.days, saved().days)
+        }
+    }
+
+    @Test
+    fun `an existing user under 18 is only offered guest mode`() {
+        save(existing(age = 12))
+        launch().use {
+            waitForText(guestWarning(canCreateAccount = false))
+            waitForSplashToEnd()
+            assertTrue(rule.onAllNodesWithText("Create account").fetchSemanticsNodes().isEmpty())
+            assertTrue(rule.onAllNodesWithText("I already have an account").fetchSemanticsNodes().isEmpty())
+            tapText("Continue as guest")
+            waitForText("Hi Asha!")
+        }
+        assertTrue(cloud.calls.isEmpty())
+    }
+
+    @Test
+    fun `a guest can log in to their own account, and both sets of progress are kept`() {
+        cloud.passwords[email] = password
+        cloud.profiles["uid-$email"] = sampleProfile
+        val other = AppData(profile = sampleProfile).withToday().logWater(DRINKS.first(), 750, 2L)
+        cloud.days["uid-$email"] = other.days.mapValues { it.value.toCloud() }
+        save(guest().logWater(DRINKS.first(), 500, 1L))
+        launch().use {
+            waitForText("Hi Asha!")
+            waitForSplashToEnd()
+            tapText("Profile")
+            tapText("This week's leaderboard")
+            tapText("Create account")
+            waitForText("Back up my progress")
+            type("Email", email)
+            type("Password", password)
+            type("Confirm password", password)
+            tapText("I agree to the Privacy Policy")
+            tapText("Create account")
+            waitForText(CloudError.EMAIL_IN_USE.message)
+            tapText("Log in")
+            waitForText("The progress on this phone will be added to your account.")
+            type("Password", password)
+            tapText("Log in")
+            waitFor("the login") { saved().mode == AppMode.ACCOUNT }
+            assertEquals(1250, saved().todayLog()!!.hydrationMl)
+        }
+    }
+
+    @Test
+    fun `if a login stops working, someone can log in again and nothing is lost`() {
+        withAccount(signedIn = true)
+        cloud.user = null
+        launch().use {
+            waitForText("Hi Asha!")
+            waitForSplashToEnd()
+            tapLabel("Add 250 millilitres of water")
+            waitFor("the drink to be saved") { saved().todayLog()?.hydrationMl == 250 }
+            it.onActivity { activity -> ViewModelProvider(activity)[MizuViewModel::class.java].syncNow() }
+            openAccount()
+            waitForText(SyncStatus.SIGNED_OUT.label)
+            tapText("Log in again")
+            type("Password", password)
+            tapText("Continue")
+            waitForText("You're logged in again ✓")
+            waitForText(SyncStatus.SAVED.label)
+            assertEquals(250, saved().todayLog()!!.hydrationMl)
+            assertEquals(1, cloud.days.getValue("uid-$email").size)
         }
     }
 

@@ -54,7 +54,7 @@ class SavedDataTest {
         assertFalse(d.showBackedUp)
         assertTrue(d.dirtyDays.isEmpty() && !d.dirtyState)
         assertTrue(day.removed.isEmpty())
-        assertEquals("the welcome guide is only for new users", StartStep.HOME, d.startStep)
+        assertEquals("the welcome guide is only for new users", StartStep.CHOOSE_MODE, d.startStep)
     }
 
     @Test

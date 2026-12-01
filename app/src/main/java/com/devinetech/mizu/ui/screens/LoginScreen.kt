@@ -53,6 +53,7 @@ import com.devinetech.mizu.ui.theme.Space
  * Log in, or get an email to reset the password.
  *
  * @param startEmail filled in when sign-up finds that the email already has an account.
+ * @param hasProgress a guest is logging in, so what's on this phone is added to the account.
  */
 @Composable
 fun LoginScreen(
@@ -62,7 +63,8 @@ fun LoginScreen(
     onForgot: (email: String) -> Unit,
     onEdit: () -> Unit,
     onSignUp: () -> Unit,
-    onClose: () -> Unit
+    onClose: () -> Unit,
+    hasProgress: Boolean = false
 ) {
     var email by rememberSaveable { mutableStateOf(startEmail) }
     var password by remember { mutableStateOf("") } // never saved
@@ -83,6 +85,12 @@ fun LoginScreen(
         }
         Column(Modifier.weight(1f)) {
             StepPage("Welcome back!", "Good to see you again!") {
+                if (hasProgress) {
+                    Text(
+                        "The progress on this phone will be added to your account.",
+                        color = MizuColors.Text, fontSize = 15.sp, lineHeight = 21.sp
+                    )
+                }
                 FormField(
                     "Email", email,
                     {

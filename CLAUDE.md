@@ -89,6 +89,9 @@ package `com.devinetech.mizu`. minSdk 26, compileSdk/targetSdk 35. Light theme b
     New `DayLog` fields are included automatically, but `mergedWith` must join them.
   - Logging out and deleting an account run inside `SyncEngine.exclusive`. Never call `sync` inside it.
   - Never replace a cloud copy that can't be read or is in a newer format.
+- **Existing users** (a profile with `AppMode.NONE`) choose on `BackUpPromptScreen` before Home opens, and
+  keep everything whatever they choose. Pop-ups and celebrations wait for Home (`home` in `MizuApp`).
+- If a login stops working, only log in again to the same uid, and never replace what's on the phone.
 - **Guest to account:** switch only when what's on the phone is exactly what was uploaded (`uploadAndSwitch`).
 - Keep Android's own backup off (`allowBackup="false"` and `data_extraction_rules.xml`). Guests are told
   that their data stays on the phone.
