@@ -14,6 +14,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Face
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Settings
@@ -69,7 +70,8 @@ enum class Page(val title: String, val icon: ImageVector) {
     DOJO("The Dojo", Icons.Filled.Person),
     REMINDERS("Reminders", Icons.Filled.Notifications),
     PREMIUM("Premium", Icons.Filled.Star),
-    SETTINGS("Settings", Icons.Filled.Settings)
+    SETTINGS("Settings", Icons.Filled.Settings),
+    GUIDE("How Mizu works", Icons.Filled.Info)
 }
 
 /** The menu behind the button at the top left of Home. */

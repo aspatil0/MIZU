@@ -84,3 +84,15 @@ fun AppData.withUnlocks(now: Long = System.currentTimeMillis()): AppData {
     return if (earned.isEmpty()) d
     else d.copy(collected = d.collected + earned, pendingReveals = d.pendingReveals + earned)
 }
+
+/**
+ * What's left after "Reset all data". A package is something the user bought, so it stays. So
+ * does the wait after wrong codes: otherwise a reset would be a way around it. Anyone with a
+ * package skips the welcome guide, because it ends with "Start for free".
+ */
+fun AppData.afterReset() = AppData(
+    premium = premium,
+    codeFails = codeFails,
+    codeLockedUntil = codeLockedUntil,
+    introSeen = premium != Premium.NONE
+)

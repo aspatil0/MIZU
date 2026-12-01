@@ -143,7 +143,9 @@ data class AppData(
     /** Wrong codes in a row, and when the next code can be tried. */
     val codeFails: Int = 0,
     val codeLockedUntil: Long = 0,
-    val appTheme: AppTheme = AppTheme.LIGHT
+    val appTheme: AppTheme = AppTheme.LIGHT,
+    /** Whether a new user has finished the welcome guide. See [startStep]. */
+    val introSeen: Boolean = false
 )
 
 data class Food(val name: String, val kcal: Int, val proteinG: Int)

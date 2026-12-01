@@ -19,6 +19,7 @@ import com.devinetech.mizu.data.RedeemResult
 import com.devinetech.mizu.data.ReminderSettings
 import com.devinetech.mizu.data.WaterCheck
 import com.devinetech.mizu.data.WaterResult
+import com.devinetech.mizu.data.afterReset
 import com.devinetech.mizu.data.logMeal
 import com.devinetech.mizu.data.removeMeal
 import com.devinetech.mizu.data.tryLogWater
@@ -49,6 +50,8 @@ class MizuViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Call on resume too, so a new day starts after midnight. */
     fun ensureToday() = update { it.withToday().withUnlocks() }
+
+    fun introDone() = update { it.copy(introSeen = true) }
 
     fun saveProfile(p: Profile) = update { it.withProfile(p) }
 
@@ -163,11 +166,7 @@ class MizuViewModel(app: Application) : AndroidViewModel(app) {
 
     fun resetAll() {
         viewModelScope.launch {
-            // A package is something the user bought, so it survives a reset. So does the wait
-            // after wrong codes: otherwise a reset would be a way around it.
-            val fresh = repo.update {
-                AppData(premium = it.premium, codeFails = it.codeFails, codeLockedUntil = it.codeLockedUntil)
-            }
+            val fresh = repo.update { it.afterReset() }
             ReminderScheduler.sync(getApplication(), fresh, restartWater = false)
             Notifier(getApplication(), repo).cancelAll()
         }

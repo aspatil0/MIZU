@@ -58,6 +58,7 @@ import com.devinetech.mizu.ui.screens.AddWaterContent
 import com.devinetech.mizu.ui.screens.CardReveal
 import com.devinetech.mizu.ui.screens.CodeEntryContent
 import com.devinetech.mizu.ui.screens.CrewScreen
+import com.devinetech.mizu.ui.screens.GuideScreen
 import com.devinetech.mizu.ui.screens.HistoryScreen
 import com.devinetech.mizu.ui.screens.HomeActions
 import com.devinetech.mizu.ui.screens.HomeScreen
@@ -75,7 +76,9 @@ import com.devinetech.mizu.ui.screens.ReminderIntroContent
 import com.devinetech.mizu.ui.screens.RemindersScreen
 import com.devinetech.mizu.ui.screens.SettingsScreen
 import com.devinetech.mizu.ui.screens.SplashOverlay
+import com.devinetech.mizu.ui.screens.StartFreeScreen
 import com.devinetech.mizu.ui.screens.UpdatesContent
+import com.devinetech.mizu.ui.screens.rememberGuidePager
 import com.devinetech.mizu.ui.theme.MizuColors
 import com.devinetech.mizu.ui.theme.MizuTheme
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -353,6 +356,37 @@ class ScreenshotTest {
     }
     @Test fun history() = shot("history") { HistoryScreen(sampleData(0.4f)) }
     @Test fun settings() = shot("settings") { SettingsScreen(sampleData(0.4f), vm, onBack = {}, onPage = {}, onPlans = {}) }
+    @Test fun guideFill() = guide("guide_1", 0)
+    @Test fun guideDrinks() = guide("guide_2", 1)
+    @Test fun guideStreaks() = guide("guide_3", 2)
+    @Test fun guideMeals() = guide("guide_4", 3)
+    @Test fun guideFillDark() = guide("guide_1_dark", 0, dark = true)
+    @Test fun guideDrinksDark() = guide("guide_2_dark", 1, dark = true)
+    @Test fun guideStreaksDark() = guide("guide_3_dark", 2, dark = true)
+    @Test fun guideMealsDark() = guide("guide_4_dark", 3, dark = true)
+    @Test @Config(qualifiers = "w360dp-h900dp-xhdpi") fun guideFillLarge() = guideLarge(0)
+    @Test @Config(qualifiers = "w360dp-h900dp-xhdpi") fun guideDrinksLarge() = guideLarge(1)
+    @Test @Config(qualifiers = "w360dp-h900dp-xhdpi") fun guideStreaksLarge() = guideLarge(2)
+    @Test @Config(qualifiers = "w360dp-h900dp-xhdpi") fun guideMealsLarge() = guideLarge(3)
+    @Test @Config(qualifiers = "w360dp-h640dp-xhdpi") fun guideSmallPhone() = guide("guide_small_phone", 0)
+
+    private fun guideLarge(page: Int) {
+        RuntimeEnvironment.setFontScale(1.3f)
+        guide("guide_${page + 1}_large_text", page)
+    }
+
+    private fun guide(name: String, page: Int, dark: Boolean = false) = shot(name, dark = dark) {
+        GuideScreen("Skip", "Get started", onClose = {}, pager = rememberGuidePager(page))
+    }
+
+    @Test fun startFree() = shot("start_free") { StartFreeScreen({}, {}) }
+    @Test fun startFreeDark() = shot("start_free_dark", dark = true) { StartFreeScreen({}, {}) }
+    @Test @Config(qualifiers = "w360dp-h1100dp-xhdpi")
+    fun startFreeLargeText() {
+        RuntimeEnvironment.setFontScale(1.3f)
+        shot("start_free_large_text") { StartFreeScreen({}, {}) }
+    }
+
     @Test fun onboarding() = shot("onboarding") { OnboardingScreen(initial = null, onSave = {}) }
 }
 

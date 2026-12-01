@@ -4,8 +4,10 @@ import com.devinetech.mizu.data.AppData
 import com.devinetech.mizu.data.FillTheme
 import com.devinetech.mizu.data.MizuJson
 import com.devinetech.mizu.data.Premium
+import com.devinetech.mizu.data.StartStep
 import com.devinetech.mizu.data.hydrationMl
 import com.devinetech.mizu.data.isDone
+import com.devinetech.mizu.data.startStep
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -41,6 +43,8 @@ class SavedDataTest {
         assertEquals(Premium.NONE, d.premium)
         assertFalse(d.reminders.enabled)
         assertTrue(d.pendingReveals.isEmpty())
+        assertFalse(d.introSeen)
+        assertEquals("the welcome guide is only for new users", StartStep.HOME, d.startStep)
     }
 
     @Test

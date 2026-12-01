@@ -17,6 +17,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.work.testing.WorkManagerTestInitHelper
 import com.devinetech.mizu.data.AppData
 import com.devinetech.mizu.data.AppTheme
+import com.devinetech.mizu.data.GuidePage
 import com.devinetech.mizu.data.MizuRepository
 import com.devinetech.mizu.data.WaterLimits
 import com.devinetech.mizu.data.hydrationMl
@@ -25,6 +26,7 @@ import com.devinetech.mizu.data.withToday
 import com.devinetech.mizu.ui.theme.MizuColors
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -81,15 +83,6 @@ class AppLaunchTest {
         rule.onAllNodesWithContentDescription("Mizu").fetchSemanticsNodes().isEmpty()
     }
 
-    @Test
-    fun `a new user sees the splash and then onboarding`() {
-        save(AppData())
-        launch().use {
-            waitForText("Welcome to Mizu")
-            waitForSplashToEnd()
-        }
-    }
-
     /**
      * Lets taps and animations finish. The clock alone isn't enough: state changes are also
      * delivered through the main thread's queue.
@@ -108,6 +101,65 @@ class AppLaunchTest {
     private fun tapText(text: String) = rule.onNodeWithText(text).tap()
     private fun tapLabel(label: String) = rule.onNodeWithContentDescription(label).tap()
     private fun goBack() = tapLabel("Back")
+
+    @Test
+    fun `a new user tries the guide, starts free and sets up a profile`() {
+        save(AppData())
+        launch().use {
+            waitForText(GuidePage.FILL.title)
+            waitForSplashToEnd()
+            tapText("Add a glass")
+            waitForText("1 of 4 glasses")
+            assertTrue("practice drinks aren't saved", saved().days.isEmpty())
+
+            tapText("Next")
+            waitForText("150 ml of tea has about 135 ml of water.")
+            tapText("Coconut")
+            waitForText("200 ml of coconut water has about 192 ml of water.")
+            tapText("Next")
+            waitForText(GuidePage.STREAKS.title)
+            tapText("Next")
+            waitForText(GuidePage.MEALS.title)
+            tapText("Lunch")
+            tapText("Get started")
+            waitForText("Start for free")
+            assertFalse(saved().introSeen)
+            tapText("Start free")
+            waitForText("Welcome to Mizu")
+            assertTrue(saved().introSeen)
+        }
+    }
+
+    @Test
+    fun `the guide can be skipped, reopened and goes back with the Back button`() {
+        save(AppData())
+        launch().use { app ->
+            waitForText(GuidePage.FILL.title)
+            waitForSplashToEnd()
+            tapText("Next")
+            waitForText(GuidePage.DRINKS.title)
+            pressBack(app)
+            waitForText(GuidePage.FILL.title)
+            tapText("Skip")
+            waitForText("Start for free")
+            tapText("See how it works")
+            waitForText(GuidePage.FILL.title)
+            tapText("Skip")
+            waitForText("Start for free")
+            pressBack(app)
+            waitForText(GuidePage.FILL.title)
+            tapText("Skip")
+            tapText("Start free")
+            waitForText("Welcome to Mizu")
+        }
+        // Closing the app before making a profile doesn't bring the guide back.
+        launch().use { waitForText("Welcome to Mizu") }
+    }
+
+    private fun pressBack(app: ActivityScenario<MainActivity>) {
+        app.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        settle()
+    }
 
     @Test
     fun `every tab, page and menu opens, and drinks are saved`() {
@@ -158,6 +210,10 @@ class AppLaunchTest {
             waitForText("LOOK")
             tapText("Dark")
             waitFor("dark mode") { saved().appTheme == AppTheme.DARK && MizuColors.isDark }
+            tapText("See the welcome guide again")
+            waitForText(GuidePage.FILL.title)
+            tapText("Close")
+            waitForText("LOOK")
 
             // Packages and codes
             tapText("Unlock more buddies, themes and extras")

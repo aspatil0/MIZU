@@ -125,6 +125,7 @@ private fun subtitle(page: Page, data: AppData): String = when (page) {
         if (data.reminders.enabled) "On, every ${formatInterval(data.activeInterval)}" else "Off"
     Page.PREMIUM -> if (data.premium == Premium.NONE) "Packages and codes" else "${data.premium.label} is active"
     Page.SETTINGS -> "Goals, look, fill theme and data"
+    Page.GUIDE -> "A quick tour"
 }
 
 @Composable

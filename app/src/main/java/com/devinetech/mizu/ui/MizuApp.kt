@@ -38,8 +38,10 @@ import com.devinetech.mizu.data.AppData
 import com.devinetech.mizu.data.Buddies
 import com.devinetech.mizu.data.DayLog
 import com.devinetech.mizu.data.MealType
+import com.devinetech.mizu.data.StartStep
 import com.devinetech.mizu.data.UpdateKind
 import com.devinetech.mizu.data.legendPerks
+import com.devinetech.mizu.data.startStep
 import com.devinetech.mizu.data.todayBuddy
 import com.devinetech.mizu.data.todayLog
 import com.devinetech.mizu.data.updates
@@ -53,6 +55,7 @@ import com.devinetech.mizu.ui.screens.AddWaterSheet
 import com.devinetech.mizu.ui.screens.BuddyReveal
 import com.devinetech.mizu.ui.screens.CodeEntry
 import com.devinetech.mizu.ui.screens.CrewScreen
+import com.devinetech.mizu.ui.screens.GuideScreen
 import com.devinetech.mizu.ui.screens.HistoryScreen
 import com.devinetech.mizu.ui.screens.HomeActions
 import com.devinetech.mizu.ui.screens.HomeScreen
@@ -71,6 +74,7 @@ import com.devinetech.mizu.ui.screens.SettingsScreen
 import com.devinetech.mizu.ui.screens.SplashOverlay
 import com.devinetech.mizu.ui.screens.UpdatesSheet
 import com.devinetech.mizu.ui.screens.WaterPromptDialog
+import com.devinetech.mizu.ui.screens.WelcomeFlow
 import com.devinetech.mizu.ui.screens.rememberNotificationAccess
 import com.devinetech.mizu.ui.theme.MizuColors
 import java.time.Duration
@@ -88,10 +92,11 @@ fun MizuApp(vm: MizuViewModel, showSplash: Boolean = false) {
     CompositionLocalProvider(LocalGoldenSkins provides (state?.premium?.legendPerks == true)) {
         Surface(Modifier.fillMaxSize().mizuBackdrop(), color = Color.Transparent, contentColor = MizuColors.Text) {
             val d = state
-            when {
-                d == null -> HomeSkeleton(Modifier.systemBarsPadding())
-                d.profile == null -> OnboardingScreen(initial = null, onSave = { vm.saveProfile(it) })
-                else -> MainShell(d, vm, onPro = { paywall = true }, onCode = { codeEntry = true })
+            if (d == null) HomeSkeleton(Modifier.systemBarsPadding())
+            else when (d.startStep) {
+                StartStep.WELCOME -> WelcomeFlow(onDone = vm::introDone)
+                StartStep.PROFILE -> OnboardingScreen(initial = null, onSave = { vm.saveProfile(it) })
+                StartStep.HOME -> MainShell(d, vm, onPro = { paywall = true }, onCode = { codeEntry = true })
             }
             AnimatedVisibility(
                 visible = splash,
@@ -292,5 +297,6 @@ private fun PageContent(
         )
         Page.PREMIUM -> PremiumScreen(d.premium, vm.usesCodes, onCode, onPro, onBack)
         Page.SETTINGS -> SettingsScreen(d, vm, onBack, onPage, onPro)
+        Page.GUIDE -> GuideScreen("Close", "Done", onClose = onBack)
     }
 }

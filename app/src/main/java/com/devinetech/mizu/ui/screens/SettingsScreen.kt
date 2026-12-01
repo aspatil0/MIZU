@@ -228,6 +228,8 @@ private fun SettingsMain(
                     if (data.premium == Premium.NONE) "Unlock more buddies, themes and extras"
                     else "${data.premium.label} is active"
                 ) { onPage(Page.PREMIUM) }
+                HorizontalDivider(Modifier.padding(horizontal = Space.l), color = MizuColors.Line)
+                MenuRow(Page.GUIDE.icon, Page.GUIDE.title, "See the welcome guide again") { onPage(Page.GUIDE) }
             }
         }
 

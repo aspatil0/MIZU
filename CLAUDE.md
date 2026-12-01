@@ -42,7 +42,7 @@ package `com.devinetech.mizu`. minSdk 26, compileSdk/targetSdk 35. Light theme b
 | Content | `data/Buddies.kt`, `data/Drinks.kt`, `data/Facts.kt`, `res/values/strings.xml` | The buddy list, the drinks (water content and sizes), the facts and the reminder lines. |
 | Storage | `data/MizuRepository.kt` | The only class that touches DataStore. `update {}` is atomic and keeps a copy of any save it can't read. |
 | State | `ui/MizuViewModel.kt` | Exposes `StateFlow<AppData?>` (`null` = still loading). Screens call its methods and never write to storage themselves. |
-| Shell | `ui/MizuApp.kt` | Splash, onboarding or the main app (four tabs, the + button, the menu, and a stack of `Page`s on top), plus the reminder intro, paywall and celebrations. |
+| Shell | `ui/MizuApp.kt` | Splash, then the welcome guide, profile setup or the main app, as `AppData.startStep` says (four tabs, the + button, the menu, and a stack of `Page`s on top), plus the reminder intro, paywall and celebrations. |
 | Screens | `ui/screens/*` | Take `AppData` and callbacks. |
 | Fill engine | `ui/fill/*` | `LiquidSim` (physics) and `FillState` (frames, splashes, milestones) are shared by every theme. `LiquidFill` and `TreeFill` draw, and `ThemedFill` picks one. |
 | Buddy art | `res/drawable/buddy_*.xml`, `res/drawable-nodpi/char_*`, `ui/characters/*` | `BuddyVectors` switches expressions by showing named groups. `BuddyImages` uses a picture instead if there is one. `tools/art` draws the vectors and converts pictures. |
@@ -55,6 +55,8 @@ package `com.devinetech.mizu`. minSdk 26, compileSdk/targetSdk 35. Light theme b
 - **A day is done when `DayLog.isDone` says so** (its water goal was reached), and `Streaks.kt` is the
   only place streaks are worked out. Never write another version of either check.
 - Users add water through `tryLogWater`, inside `repo.update`. All limits live in `WaterLimits`.
+- **Welcome guide:** nothing people try in it is saved. Never add made-up reviews or user numbers, health
+  claims, trials, countdowns or prices. It comes before we know the user's age, so no calories or buying.
 - **Drinks:** use `Drink.waterIn(ml)` for the water in a drink, and never work it out anywhere else.
   `waterPercent` is by volume and needs a source, or must be called an estimate. `WaterEntry.ml` is the
   whole drink (the daily cap and burst check use it), and `hydrationMl` is its water (the goal and the
