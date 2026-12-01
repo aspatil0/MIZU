@@ -19,6 +19,14 @@ jobs:
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v5
 
+      # Robolectric downloads Android itself while the tests run, outside Gradle's own cache.
+      - name: Cache Robolectric's Android files
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('app/build.gradle.kts', 'app/src/test/resources/robolectric.properties') }}
+          restore-keys: robolectric-
+
       # Logic tests + every screen rendered on the JVM, so crashes and unreadable
       # drawables fail the build instead of showing up on a phone.
       - name: Run unit tests and render screens
@@ -26,7 +34,14 @@ jobs:
         timeout-minutes: 15 # a stuck test shouldn't hold up CI for hours
         run: |
           chmod +x gradlew
-          ./gradlew testDebugUnitTest --stacktrace 2>&1 | tee test.log
+          # Tries again only if Robolectric's download failed. Other failures stop the build at once.
+          for try in 1 2 3; do
+            if ./gradlew testDebugUnitTest --stacktrace 2>&1 | tee test.log; then exit 0; fi
+            grep -q 'Failed to fetch maven artifact' test.log || exit 1
+            echo "::warning title=Download failed::Robolectric's Android files didn't download (try $try of 3)."
+            if [ "$try" -lt 3 ]; then sleep 20; fi
+          done
+          exit 1
 
       - name: Build APKs
         shell: bash
