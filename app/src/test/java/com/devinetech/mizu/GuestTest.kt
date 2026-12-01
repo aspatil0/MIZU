@@ -28,6 +28,7 @@ import com.devinetech.mizu.data.nextNudge
 import com.devinetech.mizu.data.nudgeText
 import com.devinetech.mizu.data.points
 import com.devinetech.mizu.data.startStep
+import com.devinetech.mizu.data.streak
 import com.devinetech.mizu.data.todayKey
 import com.devinetech.mizu.data.todayLog
 import com.devinetech.mizu.data.undoWater
@@ -224,6 +225,32 @@ class GuestTest {
         assertEquals(before.premium, after.premium)
         assertEquals(StartStep.BACKED_UP, after.startStep)
         assertEquals(StartStep.HOME, after.copy(showBackedUp = false).startStep)
+    }
+
+    @Test
+    fun `after creating an account, a guest gets everything back on a new phone`() {
+        save(
+            guestWith(days = 5).copy(premium = Premium.STARTER, fillTheme = FillTheme.TREE)
+                .logWater(water, 250, 1_000L).logMeal(MealType.LUNCH, "Dal", 180, 9, 2_000L)
+        )
+        assertNull(upgrade())
+        val before = saved()
+
+        // A new phone: nothing saved, and not signed in.
+        save(AppData(introSeen = true))
+        cloud.user = null
+        assertNull(runBlocking { accounts.logIn(email, "river-Lotus42") })
+        val after = saved()
+        assertEquals(AppMode.ACCOUNT, after.mode)
+        assertEquals(6, after.days.size)
+        assertEquals(before.days, after.days)
+        assertEquals(before.profile, after.profile)
+        assertEquals(before.collected, after.collected)
+        assertEquals(before.buddyDates, after.buddyDates)
+        assertEquals(before.badgeDates, after.badgeDates)
+        assertEquals(Premium.STARTER, after.premium)
+        assertEquals(FillTheme.TREE, after.fillTheme)
+        assertEquals(5, after.streak().days)
     }
 
     @Test

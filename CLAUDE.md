@@ -155,6 +155,9 @@ separate CI job, so check that both jobs pass. `RulesMatchAppTest` checks that t
 
 ## Tests (`app/src/test`)
 
+Only `docs/testing.md`, which the owner follows by hand, tests the real Firebase project and a real phone.
+Keep its steps and wording the same as the app.
+
 `AppLaunchTest` opens the real app and visits every tab, page and menu. Keep it passing: the screenshot tests draw
 screens on their own, so they can't catch a crash at startup.
 

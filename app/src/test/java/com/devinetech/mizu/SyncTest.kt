@@ -442,6 +442,36 @@ class SyncTest {
     }
 
     @Test
+    fun `a restored streak carries on, and ends after a missed day`() {
+        val end = LocalDate.parse(today)
+        // The last 3 days, a missed day, then 5 more.
+        val past = listOf(1L, 2L, 3L, 5L, 6L, 7L, 8L, 9L).associate { ago ->
+            val date = end.minusDays(ago).toString()
+            date to DayLog(
+                date, "mizu", 2000, 1900, water = listOf(WaterEntry(ago, ago, "water", 2000, 2000)),
+                goalReachedAt = 100L - ago, rewarded = true
+            )
+        }
+        change { it.copy(days = past + it.days) }
+        assertNull(sync())
+        change { AppData(introSeen = true) }
+        cloud.user = null
+        assertNull(logIn())
+        assertEquals(3, saved().streak().days)
+        assertEquals(5, saved().bestStreak())
+
+        change { it.logWater(water, it.todayLog()!!.waterGoalMl, 3_000_000L) }
+        assertEquals(4, saved().streak().days)
+        assertTrue(saved().streak().doneToday)
+        assertEquals(5, saved().bestStreak())
+        assertNull(sync())
+        assertEquals(4L, (cloud.states.getValue(uid)["stats"] as Map<*, *>)["currentStreak"])
+
+        assertEquals("tomorrow, until it's done", 4, saved().streak(end.plusDays(1)).days)
+        assertEquals("after a missed day", 0, saved().streak(end.plusDays(2)).days)
+    }
+
+    @Test
     fun `if the restore fails partway, nothing changes on the phone`() {
         useForAWhile()
         sync()

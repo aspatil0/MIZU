@@ -208,6 +208,8 @@ python tools/art/build.py icons                         # launcher icon and spla
 
 > **Get legal advice before you allow accounts for anyone under 18.** Children's data has stricter rules in India (the DPDP Act) and many other countries. This includes checking with a parent. Until then, keep the 18+ limit in both the app and `firestore.rules`. The age is only what people enter, so it isn't proof.
 
+**Test it on a real phone** with the steps in [`docs/testing.md`](docs/testing.md). The automatic tests never use the real Firebase project.
+
 ## Firebase setup
 
 Mizu uses the free **Spark plan**: Authentication (email and password), Cloud Firestore and Crashlytics. Without `app/google-services.json`, the app still builds and works for guests, and accounts say "Cloud not configured". That file isn't a secret. It's in every APK, and the security rules protect the data. **Never add a service-account key to this repository.**
