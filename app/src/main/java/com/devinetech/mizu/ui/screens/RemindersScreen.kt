@@ -56,9 +56,11 @@ import androidx.compose.ui.unit.sp
 import com.devinetech.mizu.data.Buddy
 import com.devinetech.mizu.data.MAX_REMINDER_INTERVAL
 import com.devinetech.mizu.data.MIN_REMINDER_INTERVAL
+import com.devinetech.mizu.data.Premium
 import com.devinetech.mizu.data.REMINDER_INTERVALS
 import com.devinetech.mizu.data.ReminderSettings
 import com.devinetech.mizu.data.STREAK_SAVER_MINUTE
+import com.devinetech.mizu.data.customReminders
 import com.devinetech.mizu.data.formatInterval
 import com.devinetech.mizu.data.intervalFor
 import com.devinetech.mizu.data.isActiveMinute
@@ -79,7 +81,7 @@ import java.util.Locale
 fun RemindersScreen(
     settings: ReminderSettings,
     buddy: Buddy,
-    isPro: Boolean,
+    plan: Premium,
     onPro: () -> Unit,
     onChange: (ReminderSettings) -> Unit,
     onTest: () -> Unit,
@@ -128,7 +130,7 @@ fun RemindersScreen(
 
         AnimatedVisibility(visible = settings.enabled) {
             Column(verticalArrangement = Arrangement.spacedBy(Space.l)) {
-                IntervalCard(settings, isPro, onPro, onChange)
+                IntervalCard(settings, plan, onPro, onChange)
                 HoursCard(settings, onChange)
                 MealsCard(settings, onChange)
                 MizuCard {
@@ -168,12 +170,12 @@ fun RemindersScreen(
 @Composable
 private fun IntervalCard(
     settings: ReminderSettings,
-    isPro: Boolean,
+    plan: Premium,
     onPro: () -> Unit,
     onChange: (ReminderSettings) -> Unit
 ) {
     var editing by rememberSaveable { mutableStateOf(false) }
-    val interval = settings.intervalFor(isPro)
+    val interval = settings.intervalFor(plan)
     val custom = interval !in REMINDER_INTERVALS
     MizuCard {
         SectionLabel("Remind me every")
@@ -188,12 +190,12 @@ private fun IntervalCard(
             }
             Chip(
                 when {
-                    !isPro -> "Custom (Pro)"
+                    !plan.customReminders -> "Custom (${Premium.PRO.label})"
                     custom -> "Custom: ${formatInterval(interval)}"
                     else -> "Custom"
                 },
                 custom
-            ) { if (isPro) editing = true else onPro() }
+            ) { if (plan.customReminders) editing = true else onPro() }
         }
         Text("The timer starts again after every drink.", color = MizuColors.Muted, fontSize = 14.sp)
     }

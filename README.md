@@ -33,7 +33,7 @@ Builds 1 to 12 each used a different random key. If you have one of those instal
 | **Discipline score** with a 7-day trend | `data/Discipline.kt`, `ui/components/DisciplineCard.kt` |
 | **Meals:** a four-part bento box, 22 quick-add foods, calories and protein | `ui/screens/TodayScreen.kt` |
 | **Ranks** (Recruit to Legend) and badges, **History**, and the **Dojo** leaderboard (demo players) | `ui/screens/` |
-| **Mizu Pro:** paywall only, with no payments yet | `billing/`, `data/Pro.kt`, `ui/screens/PaywallScreen.kt` |
+| **Mizu Premium:** three packages, unlocked with codes | `billing/`, `data/PremiumRules.kt`, `ui/screens/PaywallScreen.kt`, `CodeEntryScreen.kt` |
 
 ### Rules
 
@@ -41,24 +41,34 @@ Builds 1 to 12 each used a different random key. If you have one of those instal
 - **Goal changes:** once you reach today's goal, the day stays done. If you change your goals after that, the new water goal starts tomorrow.
 - **Water limits** (all in `data/Water.kt`): taps within 700 ms of the last add are ignored. More than 1,500 ml in 10 minutes needs a "Did you really drink this?". There's a gentle warning at 200 % of the goal, and nothing is logged past 6,000 ml a day. You can undo your last 5 drinks.
 - **Daily buddies:** reach your water goal to collect the day's buddy. The next one appears the following day.
-- **Legendary buddies** unlock only with streaks of 7, 14, 21, 30, 45 and 60 days. They need Pro, but streaks from before an upgrade still count.
-- **Buddies are never taken away**, even if you undo a drink, lose a streak or stop paying for Pro.
+- **Legendary buddies** unlock only with streaks of 7, 14, 21, 30, 45 and 60 days. The package must include them, but streaks from before an upgrade still count.
+- **Buddies are never taken away**, even if you undo a drink or lose a streak.
 - **Reminders** are skipped outside active hours, on quiet days, after the water goal (or that meal) is done, within one interval of your last drink, and if they're more than 100 minutes late. The streak saver comes only if the water goal isn't reached.
 - **Discipline score** (last 7 days): 40 % logging, 30 % main meals logged within 90 minutes of their set times, and 30 % streak. Anything you could still do today doesn't count as missed.
 - **Points:** 10 per drink (up to 12) + 25 per meal (up to 6), doubled on streak days, over the last 7 days.
 - **Goals:** water is 35 ml per kg, plus extra for activity and heat. Calories use the Mifflin–St Jeor formula.
 - **Kid mode** (under 14): water goals based on age, and no calories anywhere.
 
-### Free and Pro
+### Packages
 
-| | Free | Pro |
-|---|---|---|
-| Buddies | The first 20 | All 60, including Legendary |
-| Fill themes | Buddy | Buddy, Tree and Body |
-| Reminders | Standard intervals | Custom intervals too |
-| Discipline score | No | Yes |
+| | Free | Starter | Pro | Legend |
+|---|---|---|---|---|
+| Buddies | 1–20 | 1–40 | All 60 | All 60 |
+| Fill themes | Buddy | Buddy, Tree | All | All |
+| Custom reminders | No | No | Yes | Yes |
+| Discipline score | No | No | Yes | Yes |
+| Golden skins for Legendary buddies, and a Legend badge in the Dojo | No | No | No | Yes |
 
-Everything else is free. To try Pro, turn on **Settings → Testing → Mizu Pro**. That switch works only in debug builds, so a release build can't give Pro away by accident. To add real payments, follow the `TODO(billing)` steps in [`EntitlementRepository.kt`](app/src/main/java/com/devinetech/mizu/billing/EntitlementRepository.kt).
+**How codes work:** "Get Premium" opens the contact page in the browser. The buyer then gets a 4-digit code and enters it under "I have a code" or **Settings › Premium**. The app checks it offline and saves the package with the rest of the data, so it survives restarts, updates and "Reset all data" (but not uninstalling). A bigger code upgrades the package, and a smaller one changes nothing. After 5 wrong codes there's a 60-second wait, even if the app is restarted.
+
+**To change a code,** replace its SHA-256 hash in [`UnlockCodes.kt`](app/src/main/java/com/devinetech/mizu/billing/UnlockCodes.kt). **Never put a real code in this repository.** A test checks for that. In Git Bash, this works out a hash (use your new code instead of `NEWCODE`):
+```
+printf '%s' 'NEWCODE' | sha256sum
+```
+
+**Know the limits:** hashing hides the codes from casual readers, but it doesn't make them secure. There are only 10,000 four-digit codes, so anyone can quickly test them all against the hashes. Everyone who buys a package also gets the same code, so it can be shared. If that becomes a problem, use Google Play Billing or long one-time codes.
+
+**Before publishing on Google Play,** check its payments policy. Digital features in apps on Google Play normally have to use its billing system. The steps for switching are in `TODO(billing)` in [`EntitlementRepository.kt`](app/src/main/java/com/devinetech/mizu/billing/EntitlementRepository.kt).
 
 ## The buddies
 
@@ -84,26 +94,26 @@ Everything else is free. To try Pro, turn on **Settings → Testing → Mizu Pro
 | 18 | Zap | Battery bot | Rare | Free |
 | 19 | Pudding | Flan slime | Common | Free |
 | 20 | Snowpuff | Yeti cub | Epic | Free |
-| 21 | Chai | Teacup dragon | Rare | Pro |
-| 22 | Mango | Orchard parrot | Common | Pro |
-| 23 | Ollie | River otter | Common | Pro |
-| 24 | Pixel | 8-bit ghost | Rare | Pro |
-| 25 | Sprout | Seedling knight | Common | Pro |
-| 26 | Nimbus | Rain wizard | Rare | Pro |
-| 27 | Forge | Armoured inventor | Epic | Pro |
-| 28 | Inspector Ink | Hooded detective | Epic | Pro |
-| 29 | Raiko | Thunder drummer | Epic | Pro |
-| 30 | Kero | Ninja frog | Rare | Pro |
-| 31 | Ponpoko | Trickster tanuki | Common | Pro |
-| 32 | Yuki | Snow fox spirit | Epic | Pro |
-| 33 | Kinmaru | Lucky koi | Rare | Pro |
-| 34 | Daru | Never-give-up daruma | Common | Pro |
-| 35 | Mecha-Kenji | Robot samurai | Legendary | 21-day streak (Pro) |
-| 36 | Astro | Astronaut pup | Rare | Pro |
-| 37 | Glorp | Friendly alien | Common | Pro |
-| 38 | Tsuki | Moon rabbit | Rare | Pro |
-| 39 | Sol | Sun lion | Epic | Pro |
-| 40 | Ember | Dragon whelp | Epic | Pro |
+| 21 | Chai | Teacup dragon | Rare | Starter |
+| 22 | Mango | Orchard parrot | Common | Starter |
+| 23 | Ollie | River otter | Common | Starter |
+| 24 | Pixel | 8-bit ghost | Rare | Starter |
+| 25 | Sprout | Seedling knight | Common | Starter |
+| 26 | Nimbus | Rain wizard | Rare | Starter |
+| 27 | Forge | Armoured inventor | Epic | Starter |
+| 28 | Inspector Ink | Hooded detective | Epic | Starter |
+| 29 | Raiko | Thunder drummer | Epic | Starter |
+| 30 | Kero | Ninja frog | Rare | Starter |
+| 31 | Ponpoko | Trickster tanuki | Common | Starter |
+| 32 | Yuki | Snow fox spirit | Epic | Starter |
+| 33 | Kinmaru | Lucky koi | Rare | Starter |
+| 34 | Daru | Never-give-up daruma | Common | Starter |
+| 35 | Mecha-Kenji | Robot samurai | Legendary | 21-day streak (Starter) |
+| 36 | Astro | Astronaut pup | Rare | Starter |
+| 37 | Glorp | Friendly alien | Common | Starter |
+| 38 | Tsuki | Moon rabbit | Rare | Starter |
+| 39 | Sol | Sun lion | Epic | Starter |
+| 40 | Ember | Dragon whelp | Epic | Starter |
 | 41 | Blaze | Phoenix chick | Legendary | 7-day streak (Pro) |
 | 42 | Marina | Sailor seal | Common | Pro |
 | 43 | Captain Flip | Pirate penguin | Rare | Pro |
@@ -139,7 +149,7 @@ Replace `app/src/main/res/drawable/char_<id>.xml` with your own VectorDrawable. 
 
 1. Add `app/src/main/res/drawable/char_<id>.xml`. Use lowercase letters, numbers and underscores in the id.
 2. Add one line to the list in [`Buddies.kt`](app/src/main/java/com/devinetech/mizu/data/Buddies.kt). **Never change an id after it ships**, because it's saved in users' data.
-3. To add a daily buddy, put the line at the end of the list: anything placed in the first 20 changes which buddies are free. For a Legendary buddy, also set `streakDays`.
+3. To add a daily buddy, put the line at the end of the list: a buddy's place in the list decides its package (1–20 Free, 21–40 Starter, the rest Pro). For a Legendary buddy, also set `streakDays`.
 4. Update the number of buddies and streak milestones in `UnlockTest`, and the table above.
 
 ### Drawing with the art tools

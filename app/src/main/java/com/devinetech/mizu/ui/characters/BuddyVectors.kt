@@ -10,6 +10,8 @@ import androidx.compose.ui.graphics.vector.VectorNode
 import androidx.compose.ui.graphics.vector.VectorPath
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.res.vectorResource
+import com.devinetech.mizu.data.Buddy
+import com.devinetech.mizu.data.Rarity
 
 /**
  * A buddy's expressions. Each one shows some of the named groups in its drawing:
@@ -24,6 +26,14 @@ enum class Mood(internal val shown: Set<String>) {
 }
 
 private val FACE_GROUPS = setOf("eyes", "eyes_closed", "eyes_happy", "mouth", "mouth_happy")
+
+/** A buddy's art, in gold if it's Legendary and the user has golden skins. */
+@Composable
+fun rememberBuddyPainter(buddy: Buddy, mood: Mood = Mood.NORMAL): Painter {
+    val painter = rememberBuddyPainter(buddy.art, mood)
+    val golden = LocalGoldenSkins.current && buddy.rarity == Rarity.LEGENDARY
+    return remember(painter, golden) { if (golden) FilteredPainter(painter, GoldenSkin) else painter }
+}
 
 @Composable
 fun rememberBuddyPainter(@DrawableRes art: Int, mood: Mood = Mood.NORMAL): Painter {

@@ -49,21 +49,27 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.devinetech.mizu.BuildConfig
 import com.devinetech.mizu.data.AppData
+import com.devinetech.mizu.data.Buddies
 import com.devinetech.mizu.data.Buddy
 import com.devinetech.mizu.data.FillTheme
+import com.devinetech.mizu.data.Premium
 import com.devinetech.mizu.data.Targets
+import com.devinetech.mizu.data.activeInterval
 import com.devinetech.mizu.data.activeTheme
 import com.devinetech.mizu.data.formatInterval
-import com.devinetech.mizu.data.intervalFor
+import com.devinetech.mizu.data.includes
 import com.devinetech.mizu.data.isKid
+import com.devinetech.mizu.data.neededPlan
 import com.devinetech.mizu.data.today
 import com.devinetech.mizu.data.todayBuddy
 import com.devinetech.mizu.ui.MizuViewModel
+import com.devinetech.mizu.ui.characters.CharacterCanvas
 import com.devinetech.mizu.ui.components.GlassSurface
+import com.devinetech.mizu.ui.components.GoldTag
 import com.devinetech.mizu.ui.components.MizuCard
-import com.devinetech.mizu.ui.components.ProBadge
-import com.devinetech.mizu.ui.components.ProBanner
+import com.devinetech.mizu.ui.components.ProGradient
 import com.devinetech.mizu.ui.components.SectionLabel
 import com.devinetech.mizu.ui.components.slidePage
 import com.devinetech.mizu.ui.fill.ThemedFill
@@ -78,7 +84,7 @@ import java.util.Locale
 private fun FillThemePicker(
     selected: FillTheme,
     buddy: Buddy,
-    isPro: Boolean,
+    plan: Premium,
     onSelect: (FillTheme) -> Unit
 ) {
     Row(
@@ -104,7 +110,7 @@ private fun FillThemePicker(
                         ThemedFill(theme, buddy, progress = 0.72f, bumpKey = 0)
                     }
                     Text(theme.label, color = MizuColors.Text, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                    if (!isPro && theme != FillTheme.BUDDY) ProBadge()
+                    if (!plan.includes(theme)) GoldTag(theme.neededPlan().label)
                     Text(
                         theme.sub, color = MizuColors.Muted, fontSize = 12.sp, lineHeight = 15.sp,
                         textAlign = TextAlign.Center
@@ -115,10 +121,44 @@ private fun FillThemePicker(
     }
 }
 
-private enum class SettingsPage { MAIN, PROFILE, REMINDERS }
+@Composable
+private fun PremiumRow(plan: Premium, onOpen: () -> Unit) {
+    GlassSurface(border = BorderStroke(1.5.dp, ProGradient), onClick = onOpen) {
+        Row(
+            Modifier.padding(Space.l),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Space.m)
+        ) {
+            CharacterCanvas(Buddies.byId("mizu_legend"), 1f, Modifier.height(60.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    "Premium", color = MizuColors.Text, fontSize = 20.sp,
+                    fontFamily = HeadingFont, fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    if (plan == Premium.NONE) "Free. Unlock more buddies, themes and extras"
+                    else "${plan.label} is active",
+                    color = MizuColors.Muted, fontSize = 14.sp
+                )
+            }
+            Icon(
+                Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null, tint = MizuColors.Muted
+            )
+        }
+    }
+}
+
+private enum class SettingsPage { MAIN, PROFILE, REMINDERS, PREMIUM }
 
 @Composable
-fun SettingsScreen(data: AppData, vm: MizuViewModel, onBack: () -> Unit, onPro: () -> Unit) {
+fun SettingsScreen(
+    data: AppData,
+    vm: MizuViewModel,
+    onBack: () -> Unit,
+    onPro: () -> Unit,
+    onCode: () -> Unit
+) {
     var page by rememberSaveable { mutableStateOf(SettingsPage.MAIN) }
     val scroll = rememberScrollState() // kept here, so going back returns to the same place
     val toMain = { page = SettingsPage.MAIN }
@@ -139,10 +179,17 @@ fun SettingsScreen(data: AppData, vm: MizuViewModel, onBack: () -> Unit, onPro: 
             shown == SettingsPage.REMINDERS -> RemindersScreen(
                 settings = data.reminders,
                 buddy = data.todayBuddy(),
-                isPro = data.proUnlocked,
+                plan = data.premium,
                 onPro = onPro,
                 onChange = vm::setReminders,
                 onTest = vm::sendTestReminder,
+                onBack = toMain
+            )
+            shown == SettingsPage.PREMIUM -> PremiumScreen(
+                plan = data.premium,
+                usesCodes = vm.usesCodes,
+                onCode = onCode,
+                onPlans = onPro,
                 onBack = toMain
             )
             else -> SettingsMain(
@@ -150,6 +197,7 @@ fun SettingsScreen(data: AppData, vm: MizuViewModel, onBack: () -> Unit, onPro: 
                 onBack = onBack,
                 onEdit = { page = SettingsPage.PROFILE },
                 onReminders = { page = SettingsPage.REMINDERS },
+                onPremium = { page = SettingsPage.PREMIUM },
                 onPro = onPro
             )
         }
@@ -164,6 +212,7 @@ private fun SettingsMain(
     onBack: () -> Unit,
     onEdit: () -> Unit,
     onReminders: () -> Unit,
+    onPremium: () -> Unit,
     onPro: () -> Unit
 ) {
     var confirmReset by remember { mutableStateOf(false) }
@@ -185,7 +234,7 @@ private fun SettingsMain(
             Text("Settings", color = MizuColors.Text, fontSize = 24.sp, fontFamily = HeadingFont, fontWeight = FontWeight.Bold)
         }
 
-        ProBanner(data.proUnlocked, onPro)
+        PremiumRow(data.premium, onPremium)
 
         if (profile != null) {
             MizuCard {
@@ -221,8 +270,8 @@ private fun SettingsMain(
             FillThemePicker(
                 selected = data.activeTheme,
                 buddy = data.todayBuddy(),
-                isPro = data.proUnlocked,
-                onSelect = { if (data.proUnlocked || it == FillTheme.BUDDY) vm.setFillTheme(it) else onPro() }
+                plan = data.premium,
+                onSelect = { if (data.premium.includes(it)) vm.setFillTheme(it) else onPro() }
             )
         }
 
@@ -236,7 +285,7 @@ private fun SettingsMain(
                 Column(Modifier.weight(1f)) {
                     Text("Reminders", color = MizuColors.Text, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                     Text(
-                        if (data.reminders.enabled) "On, every ${formatInterval(data.reminders.intervalFor(data.proUnlocked))}" else "Off",
+                        if (data.reminders.enabled) "On, every ${formatInterval(data.activeInterval)}" else "Off",
                         color = MizuColors.Muted, fontSize = 14.sp
                     )
                 }
@@ -247,7 +296,9 @@ private fun SettingsMain(
             }
         }
 
-        MizuCard {
+        // Jumping ahead would let anyone fake a streak, so it's only in debug builds. Someone who
+        // already jumped can still get back to the real date in any build.
+        if (BuildConfig.DEBUG || data.dayOffset > 0) MizuCard {
             SectionLabel("Testing")
             val appDate = data.today().format(DateTimeFormatter.ofPattern("d MMM yyyy", Locale.getDefault()))
             val shift = if (data.dayOffset > 0) " (+${data.dayOffset} days)" else ""
@@ -255,13 +306,10 @@ private fun SettingsMain(
                 "Try streaks, ranks and new buddies without waiting a day. App date: $appDate$shift",
                 color = MizuColors.Muted, fontSize = 14.sp
             )
-            if (vm.canTestPro) {
-                SwitchRow(
-                    "Mizu Pro", "For testing only. Nothing is charged.", data.proUnlocked, vm::setTestPro
-                )
-            }
-            OutlinedButton(onClick = { vm.nextDay() }, modifier = Modifier.fillMaxWidth()) {
-                Text("Jump to next day", color = MizuColors.Aqua)
+            if (BuildConfig.DEBUG) {
+                OutlinedButton(onClick = { vm.nextDay() }, modifier = Modifier.fillMaxWidth()) {
+                    Text("Jump to next day", color = MizuColors.Aqua)
+                }
             }
             if (data.dayOffset > 0) {
                 TextButton(onClick = { vm.backToRealDate() }, modifier = Modifier.fillMaxWidth()) {

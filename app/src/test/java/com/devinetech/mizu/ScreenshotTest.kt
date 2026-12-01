@@ -9,14 +9,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
-import com.devinetech.mizu.billing.ProOffer
-import com.devinetech.mizu.billing.ProPlan
 import com.devinetech.mizu.data.Activity
 import com.devinetech.mizu.data.AppData
 import com.devinetech.mizu.data.Buddies
@@ -25,7 +24,9 @@ import com.devinetech.mizu.data.FillTheme
 import com.devinetech.mizu.data.Goal
 import com.devinetech.mizu.data.MealEntry
 import com.devinetech.mizu.data.MealType
+import com.devinetech.mizu.data.Premium
 import com.devinetech.mizu.data.Profile
+import com.devinetech.mizu.data.RedeemResult
 import com.devinetech.mizu.data.ReminderSettings
 import com.devinetech.mizu.data.Sex
 import com.devinetech.mizu.data.WaterEntry
@@ -34,18 +35,22 @@ import com.devinetech.mizu.data.todayLog
 import com.devinetech.mizu.data.withToday
 import com.devinetech.mizu.ui.MizuViewModel
 import com.devinetech.mizu.ui.characters.CharacterCanvas
+import com.devinetech.mizu.ui.characters.LocalGoldenSkins
 import com.devinetech.mizu.ui.characters.Mood
 import com.devinetech.mizu.ui.components.BottomBar
 import com.devinetech.mizu.ui.components.BottomTab
 import com.devinetech.mizu.ui.components.TodaySkeleton
 import com.devinetech.mizu.ui.components.mizuBackdrop
 import com.devinetech.mizu.ui.screens.CardReveal
+import com.devinetech.mizu.ui.screens.CodeEntryContent
 import com.devinetech.mizu.ui.screens.CrewScreen
 import com.devinetech.mizu.ui.screens.HistoryScreen
 import com.devinetech.mizu.ui.screens.LeaderboardScreen
 import com.devinetech.mizu.ui.screens.LegendaryReveal
 import com.devinetech.mizu.ui.screens.OnboardingScreen
 import com.devinetech.mizu.ui.screens.PaywallContent
+import com.devinetech.mizu.ui.screens.PremiumCelebration
+import com.devinetech.mizu.ui.screens.PremiumScreen
 import com.devinetech.mizu.ui.screens.RanksScreen
 import com.devinetech.mizu.ui.screens.ReminderIntroContent
 import com.devinetech.mizu.ui.screens.RemindersScreen
@@ -116,7 +121,7 @@ class ScreenshotTest {
     @Test fun reminders() = shot("reminders") {
         RemindersScreen(
             ReminderSettings(enabled = true, intervalMin = 45, quietDays = listOf(7), endMin = 18 * 60),
-            Buddies.byId("rexi"), isPro = true, onPro = {}, onChange = {}, onTest = {}, onBack = {}
+            Buddies.byId("rexi"), plan = Premium.PRO, onPro = {}, onChange = {}, onTest = {}, onBack = {}
         )
     }
 
@@ -144,22 +149,51 @@ class ScreenshotTest {
         shot("small_large_text_ranks") { RanksScreen(sampleData(1f), {}) }
     }
 
-    private val freeUser get() = sampleData(0.4f).copy(proUnlocked = false)
+    private val freeUser get() = sampleData(0.4f).copy(premium = Premium.NONE)
 
-    @Test fun paywall() = shot("paywall") { Offers(isKid = false) }
     @Test fun ranksFree() = shot("ranks_free") { RanksScreen(freeUser, {}) }
-    @Test fun settingsFree() = shot("settings_free") { SettingsScreen(freeUser, vm, onBack = {}, onPro = {}) }
+    @Test fun settingsFree() = shot("settings_free") { SettingsScreen(freeUser, vm, onBack = {}, onPro = {}, onCode = {}) }
     @Test fun crewFree() = shot("crew_free_detail") { CrewScreen(freeUser, {}, initialDetailId = "blaze") }
 
-    @Test @Config(qualifiers = "w411dp-h1500dp-xhdpi")
-    fun paywallWholePage() = shot("paywall_whole_page") { Offers(isKid = true) }
+    @Test @Config(qualifiers = "w411dp-h1700dp-xhdpi")
+    fun paywall() = shot("paywall") {
+        PaywallContent(
+            current = Premium.STARTER, usesCodes = true, isKid = true, message = null,
+            onBuy = {}, onCode = {}, onClose = {}
+        )
+    }
 
-    @Composable
-    private fun Offers(isKid: Boolean) = PaywallContent(
-        offers = ProPlan.entries.map { ProOffer(it, null) },
-        isKid = isKid, testMode = true, busy = false, message = null,
-        onBuy = {}, onRestore = {}, onClose = {}
-    )
+    private fun code(name: String, result: RedeemResult?, failures: Int = 0, waitMs: Long = 0) =
+        shot(name) { CodeEntryContent(result, failures, waitMs, enabled = true, onCode = {}, onClose = {}) }
+
+    @Test fun codeEmpty() = code("code_empty", null)
+    @Test fun codeInvalid() = code("code_invalid", RedeemResult.Invalid(3), failures = 2)
+    @Test fun codeLocked() = code("code_locked", RedeemResult.Locked(42_000), failures = 5, waitMs = 42_000)
+    @Test fun codeCelebration() = shot("code_celebration", 1500) { PremiumCelebration(Premium.LEGEND) {} }
+
+    @Test fun premiumFree() = shot("premium_free") {
+        PremiumScreen(Premium.NONE, usesCodes = true, onCode = {}, onPlans = {}, onBack = {})
+    }
+    @Test fun premiumPro() = shot("premium_pro") {
+        PremiumScreen(Premium.PRO, usesCodes = true, onCode = {}, onPlans = {}, onBack = {})
+    }
+    @Test fun dojoLegend() = shot("dojo_legend") {
+        LeaderboardScreen(sampleData(1f).copy(premium = Premium.LEGEND))
+    }
+
+    @Test @Config(qualifiers = "w411dp-h300dp-xhdpi")
+    fun goldenSkins() = shot("golden_skins") {
+        CompositionLocalProvider(LocalGoldenSkins provides true) {
+            Row {
+                (Buddies.legendary + Buddies.byId("mizu")).forEach { b ->
+                    Column(Modifier.weight(1f).padding(2.dp)) {
+                        CharacterCanvas(b, 1f)
+                        CharacterCanvas(b, 0.5f)
+                    }
+                }
+            }
+        }
+    }
 
     @Test fun crew() = shot("crew") { CrewScreen(sampleData(0.4f), {}) }
     @Test fun crewOwned() = shot("crew_detail_owned") { CrewScreen(sampleData(0.4f), {}, initialDetailId = "kenji") }
@@ -191,9 +225,9 @@ class ScreenshotTest {
         }
     }
     @Test fun ranks() = shot("ranks") { RanksScreen(sampleData(1f), {}) }
-    @Test fun ranksNewUser() = shot("ranks_new_user") { RanksScreen(AppData(profile = sampleProfile, proUnlocked = true), {}) }
+    @Test fun ranksNewUser() = shot("ranks_new_user") { RanksScreen(AppData(profile = sampleProfile, premium = Premium.PRO), {}) }
     @Test fun history() = shot("history") { HistoryScreen(sampleData(0.4f)) }
-    @Test fun settings() = shot("settings") { SettingsScreen(sampleData(0.4f), vm, onBack = {}, onPro = {}) }
+    @Test fun settings() = shot("settings") { SettingsScreen(sampleData(0.4f), vm, onBack = {}, onPro = {}, onCode = {}) }
     @Test fun onboarding() = shot("onboarding") { OnboardingScreen(initial = null, onSave = {}) }
 }
 
@@ -204,7 +238,7 @@ val sampleProfile = Profile(
 
 /** A user with three finished days, part-way through today. */
 fun sampleData(level: Float): AppData {
-    var d = AppData(profile = sampleProfile, proUnlocked = true, collected = listOf("mizu", "botto", "pipko", "kenji", "hootini", "snowpuff"))
+    var d = AppData(profile = sampleProfile, premium = Premium.PRO, collected = listOf("mizu", "botto", "pipko", "kenji", "hootini", "snowpuff"))
     val ids = listOf("mizu", "botto", "pipko")
     d = d.withToday()
     val today = d.todayLog()!!

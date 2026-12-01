@@ -62,7 +62,7 @@ private fun AppData.updateToday(now: Long, transform: (DayLog) -> DayLog): AppDa
 }
 
 /**
- * Collects today's buddy once the water goal is reached, plus (with Pro) any Legendary buddy
+ * Collects today's buddy once the water goal is reached, plus any Legendary buddy in the user's package that
  * the best streak has earned. New buddies also join [AppData.pendingReveals], so the celebration plays
  * the next time the app is open, even if the goal was finished from a notification.
  *

@@ -4,6 +4,7 @@ import com.devinetech.mizu.data.AppData
 import com.devinetech.mizu.data.Buddies
 import com.devinetech.mizu.data.DRINKS
 import com.devinetech.mizu.data.MealType
+import com.devinetech.mizu.data.Premium
 import com.devinetech.mizu.data.Rarity
 import com.devinetech.mizu.data.logMeal
 import com.devinetech.mizu.data.logWater
@@ -22,7 +23,7 @@ import org.junit.Test
 class UnlockTest {
 
     private val water = DRINKS.first()
-    private val fresh = AppData(profile = sampleProfile, proUnlocked = true).withToday()
+    private val fresh = AppData(profile = sampleProfile, premium = Premium.PRO).withToday()
 
     private fun AppData.drinkGoal() = logWater(water, todayLog()!!.waterGoalMl)
     private fun AppData.twoMeals() =

@@ -107,14 +107,23 @@ class AppLaunchTest {
 
             rule.onNodeWithContentDescription("Settings").performClick()
             waitForText("FILL THEME")
-            // "Mizu Pro" is also the label of the test switch, so find the banner by its description.
-            rule.onNodeWithText("All 60 buddies, Tree and Body themes, and more").performClick()
-            waitForText("Restore purchases")
+            rule.onNodeWithText("Premium").performClick()
+            waitForText("YOUR PACKAGE")
+            rule.onNodeWithText("See packages").performClick()
+            waitForText("Mizu Premium")
             // Not "Not now": it's below the fold here, so a simulated tap wouldn't reach it.
             rule.onNodeWithContentDescription("Close").performClick()
-            waitFor("the paywall to close") {
-                rule.onAllNodesWithText("Restore purchases").fetchSemanticsNodes().isEmpty()
+            waitFor("the packages to close") {
+                rule.onAllNodesWithText("Mizu Premium").fetchSemanticsNodes().isEmpty()
             }
+            rule.onNodeWithText("I have a code").performClick()
+            waitForText("Enter your code")
+            rule.onNodeWithContentDescription("Close").performClick()
+            waitFor("the code screen to close") {
+                rule.onAllNodesWithText("Enter your code").fetchSemanticsNodes().isEmpty()
+            }
+            rule.onNodeWithContentDescription("Back").performClick()
+            waitForText("FILL THEME")
             rule.onNodeWithText("Reminders").performClick()
             waitForText("Remind me")
         }

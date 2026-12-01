@@ -3,6 +3,7 @@ package com.devinetech.mizu
 import com.devinetech.mizu.data.AppData
 import com.devinetech.mizu.data.FillTheme
 import com.devinetech.mizu.data.MizuJson
+import com.devinetech.mizu.data.Premium
 import com.devinetech.mizu.data.hydrationMl
 import com.devinetech.mizu.data.isDone
 import org.junit.Assert.assertEquals
@@ -37,7 +38,7 @@ class SavedDataTest {
         assertEquals(2, day.meals.size)
         assertTrue(day.isDone)
         // Fields added since then start at their defaults.
-        assertFalse(d.proUnlocked)
+        assertEquals(Premium.NONE, d.premium)
         assertFalse(d.reminders.enabled)
         assertTrue(d.pendingReveals.isEmpty())
     }
@@ -53,6 +54,14 @@ class SavedDataTest {
         val d = MizuJson.decodeOrNull("""{"collected":["mizu"],"fillTheme":"VOLCANO"}""")
         assertEquals(listOf("mizu"), d?.collected)
         assertEquals(FillTheme.BUDDY, d?.fillTheme)
+    }
+
+    @Test
+    fun `a save from the old Pro test switch loads without unlocking a package`() {
+        val d = MizuJson.decodeOrNull("""{"collected":["mizu","chai"],"proUnlocked":true,"fillTheme":"TREE"}""")!!
+        assertEquals(listOf("mizu", "chai"), d.collected)
+        assertEquals(FillTheme.TREE, d.fillTheme)
+        assertEquals(Premium.NONE, d.premium)
     }
 
     @Test

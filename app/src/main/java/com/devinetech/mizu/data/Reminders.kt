@@ -73,7 +73,7 @@ fun AppData.shouldRemindWater(now: LocalDateTime, nowMillis: Long): Boolean {
     if (!canRemind(now)) return false
     if (todayLog()?.isDone == true) return false
     val last = lastDrinkAt() ?: return true
-    return nowMillis - last >= reminders.intervalFor(proUnlocked) * 60_000L
+    return nowMillis - last >= activeInterval * 60_000L
 }
 
 /** Whether a fixed reminder that was due at [due] should still be shown [now]. */

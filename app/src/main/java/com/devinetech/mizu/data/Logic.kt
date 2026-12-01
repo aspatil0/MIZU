@@ -160,7 +160,11 @@ fun AppData.weeklyPoints(): Int {
     return (0..6).sumOf { days[t.minusDays(it.toLong()).toString()]?.points() ?: 0 }
 }
 
-data class Player(val name: String, val points: Int, val rank: String, val streak: Int, val isYou: Boolean)
+/** @property legend shows the Legend badge (a Legend package perk). */
+data class Player(
+    val name: String, val points: Int, val rank: String, val streak: Int,
+    val isYou: Boolean, val legend: Boolean = false
+)
 
 private val DEMO_NAMES = listOf(
     "Kabir", "Riya", "Sneha", "Arjun", "Meera", "Ishaan", "Tanvi", "Rohan",
@@ -184,7 +188,8 @@ fun AppData.leaderboard(scope: Int): List<Player> {
         points = weeklyPoints(),
         rank = rankFor(bestStreak()).name,
         streak = streak().days,
-        isYou = true
+        isYou = true,
+        legend = premium.legendPerks
     )
     return (others + me).sortedByDescending { it.points }
 }

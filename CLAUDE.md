@@ -38,7 +38,7 @@ package `com.devinetech.mizu`. minSdk 26, compileSdk/targetSdk 35. Dark theme on
 | Layer | Where | Notes |
 |---|---|---|
 | Saved model | `data/Models.kt` | `AppData` is the root. Everything serializable lives here. |
-| Rules | `data/Logic.kt`, `Streaks.kt`, `Water.kt`, `Actions.kt`, `Reminders.kt`, `Discipline.kt`, `Pro.kt` | Pure functions on `AppData` / `DayLog`, with no Android classes (`Buddies.kt` only refers to `R.drawable`). |
+| Rules | `data/Logic.kt`, `Streaks.kt`, `Water.kt`, `Actions.kt`, `Reminders.kt`, `Discipline.kt`, `PremiumRules.kt` | Pure functions on `AppData` / `DayLog`, with no Android classes (`Buddies.kt` only refers to `R.drawable`). |
 | Content | `data/Buddies.kt`, `data/Facts.kt`, `res/values/strings.xml` | The buddy list, the facts and the reminder lines. |
 | Storage | `data/MizuRepository.kt` | The only class that touches DataStore. `update {}` is atomic and keeps a copy of any save it can't read. |
 | State | `ui/MizuViewModel.kt` | Exposes `StateFlow<AppData?>` (`null` = still loading). Screens call its methods and never write to storage themselves. |
@@ -47,7 +47,7 @@ package `com.devinetech.mizu`. minSdk 26, compileSdk/targetSdk 35. Dark theme on
 | Fill engine | `ui/fill/*` | `LiquidSim` (physics) and `FillState` (frames, splashes, milestones) are shared by every theme. `LiquidFill` and `TreeFill` draw, and `ThemedFill` picks one. |
 | Buddy art | `res/drawable/char_*.xml`, `ui/characters/*` | `BuddyVectors` switches expressions by showing named groups. `tools/art` draws the vectors. |
 | Reminders | `notifications/*` | `ReminderScheduler` (WorkManager), `Notifier`, and receivers for "+250 ml" and restarts. |
-| Pro | `billing/EntitlementRepository.kt` | Saves the result as `AppData.proUnlocked`. Rules read only that field. Payments are a TODO. |
+| Premium | `billing/*`, `data/PremiumRules.kt` | `CodeEntitlementRepository` checks codes and saves `AppData.premium`. Rules read only that field. Google Play Billing is a TODO. |
 | Shared UI | `ui/components/*`, `ui/theme/*` | Use `MizuColors`, `Space`, `MizuShapes`, `GlassSurface` / `MizuCard` and `HeadingFont`. Don't hard-code new base colours, gaps or card corners. |
 
 ## Conventions
@@ -58,8 +58,11 @@ package `com.devinetech.mizu`. minSdk 26, compileSdk/targetSdk 35. Dark theme on
 - Every change to today's log goes through `data/Actions.kt`, which also handles unlocks.
   Celebrations wait in `pendingReveals` until the app shows them. Never remove anything from
   `collected`.
-- Pro limits change what's *used* (`activeTheme`, `intervalFor`), never what's *saved*. Never show
-  made-up prices, and never let a release build unlock Pro without a purchase.
+- Package limits change what's *used* (`activeTheme`, `activeInterval`), never what's *saved*. Never
+  show made-up prices. `proUnlocked` is the old test switch: keep the field, but don't use it.
+- **Never write a real unlock code anywhere:** not in code, tests, docs or commit messages. Only
+  SHA-256 hashes, in `UnlockCodes.kt`. `PremiumTest` uses made-up codes and checks for leaks.
+- Every build unlocks packages the same way. Don't add a test unlock: the debug APK is public.
 - WorkManager can't repeat more often than every 15 minutes. Check the rules again when a worker
   runs, and queue the next fixed reminder before doing anything that could fail.
 - Reminder lines: use only `{name}`, `{buddy}`, `{left}` and `{streak}`, and escape apostrophes as `\'`.

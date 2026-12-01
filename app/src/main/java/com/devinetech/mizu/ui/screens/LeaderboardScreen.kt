@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -40,6 +41,7 @@ import com.devinetech.mizu.data.AppData
 import com.devinetech.mizu.data.Player
 import com.devinetech.mizu.data.leaderboard
 import com.devinetech.mizu.ui.components.GlassSurface
+import com.devinetech.mizu.ui.components.GoldTag
 import com.devinetech.mizu.ui.components.SegmentedTabs
 import com.devinetech.mizu.ui.theme.HeadingFont
 import com.devinetech.mizu.ui.theme.MizuColors
@@ -131,6 +133,7 @@ private fun PodiumSpot(player: Player, place: Int, height: Dp, modifier: Modifie
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Space.s)) {
         Avatar(player, if (place == 1) 62.dp else 50.dp)
+        if (player.legend) GoldTag("👑 Legend")
         Text(
             if (player.isYou) "You" else player.name,
             color = if (player.isYou) MizuColors.Aqua else MizuColors.Text,
@@ -177,7 +180,18 @@ private fun PlayerRow(place: Int, player: Player) {
             )
             Avatar(player, 38.dp)
             Column(Modifier.weight(1f)) {
-                Text(if (player.isYou) "${player.name} (you)" else player.name, color = MizuColors.Text, fontWeight = FontWeight.ExtraBold)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Space.s)
+                ) {
+                    Text(
+                        if (player.isYou) "${player.name} (you)" else player.name,
+                        color = MizuColors.Text, fontWeight = FontWeight.ExtraBold,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                    if (player.legend) GoldTag("👑 Legend")
+                }
                 Text("${player.rank} · ${player.streak}-day streak", color = MizuColors.Muted, fontSize = 12.sp)
             }
             Text(

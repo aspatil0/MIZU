@@ -19,6 +19,7 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -31,14 +32,17 @@ import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.devinetech.mizu.data.AppData
 import com.devinetech.mizu.data.Buddies
+import com.devinetech.mizu.data.legendPerks
 import com.devinetech.mizu.data.todayBuddy
 import com.devinetech.mizu.data.todayLog
+import com.devinetech.mizu.ui.characters.LocalGoldenSkins
 import com.devinetech.mizu.ui.components.BottomBar
 import com.devinetech.mizu.ui.components.BottomTab
 import com.devinetech.mizu.ui.components.TodaySkeleton
 import com.devinetech.mizu.ui.components.mizuBackdrop
 import com.devinetech.mizu.ui.components.slidePage
 import com.devinetech.mizu.ui.screens.BuddyReveal
+import com.devinetech.mizu.ui.screens.CodeEntry
 import com.devinetech.mizu.ui.screens.CrewScreen
 import com.devinetech.mizu.ui.screens.HistoryScreen
 import com.devinetech.mizu.ui.screens.LeaderboardScreen
@@ -60,51 +64,62 @@ import kotlinx.coroutines.delay
 fun MizuApp(vm: MizuViewModel, showSplash: Boolean = false) {
     var splash by rememberSaveable { mutableStateOf(showSplash) }
     var paywall by rememberSaveable { mutableStateOf(false) }
+    var codeEntry by rememberSaveable { mutableStateOf(false) }
     val state by vm.data.collectAsStateWithLifecycle()
 
-    Surface(Modifier.fillMaxSize().mizuBackdrop(), color = Color.Transparent, contentColor = MizuColors.Text) {
+    CompositionLocalProvider(LocalGoldenSkins provides (state?.premium?.legendPerks == true)) {
+        Surface(Modifier.fillMaxSize().mizuBackdrop(), color = Color.Transparent, contentColor = MizuColors.Text) {
+            val d = state
+            when {
+                d == null -> TodaySkeleton(Modifier.systemBarsPadding())
+                d.profile == null -> OnboardingScreen(initial = null, onSave = { vm.saveProfile(it) })
+                else -> MainShell(d, vm, onPro = { paywall = true }, onCode = { codeEntry = true })
+            }
+            AnimatedVisibility(
+                visible = splash,
+                enter = EnterTransition.None,
+                exit = fadeOut(tween(380)) + scaleOut(tween(380), targetScale = 1.12f)
+            ) { SplashOverlay(onFinished = { splash = false }) }
+        }
+        if (splash) return@CompositionLocalProvider // dialogs would appear on top of it
+
         val d = state
-        when {
-            d == null -> TodaySkeleton(Modifier.systemBarsPadding())
-            d.profile == null -> OnboardingScreen(initial = null, onSave = { vm.saveProfile(it) })
-            else -> MainShell(d, vm, onPro = { paywall = true })
+        if (d?.profile != null && !d.reminderIntroSeen && d.pendingReveals.isEmpty()) {
+            if (d.reminders.enabled) {
+                LaunchedEffect(Unit) { vm.reminderIntroShown() }
+            } else {
+                val access = rememberNotificationAccess()
+                ReminderIntro(
+                    buddy = d.todayBuddy(),
+                    onAccept = {
+                        access.request { granted ->
+                            if (granted) vm.setReminders(d.reminders.copy(enabled = true))
+                            vm.reminderIntroShown()
+                        }
+                    },
+                    onDecline = vm::reminderIntroShown
+                )
+            }
         }
-        AnimatedVisibility(
-            visible = splash,
-            enter = EnterTransition.None,
-            exit = fadeOut(tween(380)) + scaleOut(tween(380), targetScale = 1.12f)
-        ) { SplashOverlay(onFinished = { splash = false }) }
-    }
-    if (splash) return // dialogs would appear on top of it
 
-    val d = state
-    if (d?.profile != null && !d.reminderIntroSeen && d.pendingReveals.isEmpty()) {
-        if (d.reminders.enabled) {
-            LaunchedEffect(Unit) { vm.reminderIntroShown() }
-        } else {
-            val access = rememberNotificationAccess()
-            ReminderIntro(
-                buddy = d.todayBuddy(),
-                onAccept = {
-                    access.request { granted ->
-                        if (granted) vm.setReminders(d.reminders.copy(enabled = true))
-                        vm.reminderIntroShown()
-                    }
-                },
-                onDecline = vm::reminderIntroShown
-            )
+        val waterPrompt by vm.waterPrompt.collectAsStateWithLifecycle()
+        waterPrompt?.let { WaterPromptDialog(it, onYes = vm::confirmWater, onDismiss = vm::dismissWaterPrompt) }
+
+        if (d?.profile != null) {
+            if (paywall) Paywall(d, vm, onCode = { codeEntry = true }, onClose = { paywall = false })
+            if (codeEntry) CodeEntry(d, vm, onClose = {
+                codeEntry = false
+                paywall = false
+            })
         }
-    }
+        // A new package can award buddies. They wait until its own celebration has closed.
+        if (paywall || codeEntry) return@CompositionLocalProvider
 
-    val waterPrompt by vm.waterPrompt.collectAsStateWithLifecycle()
-    waterPrompt?.let { WaterPromptDialog(it, onYes = vm::confirmWater, onDismiss = vm::dismissWaterPrompt) }
-
-    if (paywall && d?.profile != null) Paywall(d, vm, onClose = { paywall = false })
-
-    d?.pendingReveals?.firstOrNull()?.let { id ->
-        // The key restarts the animation when several buddies are waiting.
-        key(id, d.pendingReveals.size) {
-            BuddyReveal(Buddies.byId(id), d, onDismiss = vm::revealShown)
+        d?.pendingReveals?.firstOrNull()?.let { id ->
+            // The key restarts the animation when several buddies are waiting.
+            key(id, d.pendingReveals.size) {
+                BuddyReveal(Buddies.byId(id), d, onDismiss = vm::revealShown)
+            }
         }
     }
 }
@@ -118,7 +133,7 @@ private val TABS = listOf(
 )
 
 @Composable
-private fun MainShell(d: AppData, vm: MizuViewModel, onPro: () -> Unit) {
+private fun MainShell(d: AppData, vm: MizuViewModel, onPro: () -> Unit, onCode: () -> Unit) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var settings by rememberSaveable { mutableStateOf(false) }
     val log = d.todayLog()
@@ -151,7 +166,7 @@ private fun MainShell(d: AppData, vm: MizuViewModel, onPro: () -> Unit) {
         label = "settings"
     ) { inSettings ->
         if (inSettings) {
-            SettingsScreen(d, vm, onBack = { settings = false }, onPro = onPro)
+            SettingsScreen(d, vm, onBack = { settings = false }, onPro = onPro, onCode = onCode)
             return@AnimatedContent
         }
         Scaffold(

@@ -15,9 +15,9 @@ import com.devinetech.mizu.ui.theme.MizuColors
 
 @Composable
 fun rememberFillArt(buddy: Buddy): FillArt {
-    val normal = rememberBuddyPainter(buddy.art, Mood.NORMAL)
-    val happy = rememberBuddyPainter(buddy.art, Mood.HAPPY)
-    val blink = rememberBuddyPainter(buddy.art, Mood.BLINK)
+    val normal = rememberBuddyPainter(buddy, Mood.NORMAL)
+    val happy = rememberBuddyPainter(buddy, Mood.HAPPY)
+    val blink = rememberBuddyPainter(buddy, Mood.BLINK)
     return remember(buddy.id, normal, happy, blink) { FillArt(buddy.id, normal, happy, blink) }
 }
 
@@ -33,7 +33,7 @@ fun CharacterCanvas(
     silhouette: Color = MizuColors.Silhouette,
     mood: Mood = Mood.NORMAL
 ) {
-    val painter = rememberBuddyPainter(buddy.art, mood)
+    val painter = rememberBuddyPainter(buddy, mood)
     val tint = remember(silhouette) { ColorFilter.tint(silhouette) }
     Canvas(modifier.aspectRatio(100f / 120f)) {
         val lvl = level.coerceIn(0f, 1f)

@@ -4,10 +4,7 @@ import android.app.Activity
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.devinetech.mizu.BuildConfig
-import com.devinetech.mizu.billing.LocalEntitlementRepository
-import com.devinetech.mizu.billing.ProOffer
-import com.devinetech.mizu.billing.ProPlan
+import com.devinetech.mizu.billing.CodeRedeemer
 import com.devinetech.mizu.billing.PurchaseResult
 import com.devinetech.mizu.billing.createEntitlements
 import com.devinetech.mizu.data.AppData
@@ -15,7 +12,9 @@ import com.devinetech.mizu.data.Drink
 import com.devinetech.mizu.data.FillTheme
 import com.devinetech.mizu.data.MealType
 import com.devinetech.mizu.data.MizuRepository
+import com.devinetech.mizu.data.Premium
 import com.devinetech.mizu.data.Profile
+import com.devinetech.mizu.data.RedeemResult
 import com.devinetech.mizu.data.ReminderSettings
 import com.devinetech.mizu.data.WaterCheck
 import com.devinetech.mizu.data.WaterResult
@@ -89,41 +88,31 @@ class MizuViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setFillTheme(theme: FillTheme) = update { it.copy(fillTheme = theme) }
 
-    // ---- Mizu Pro ----
+    // ---- Mizu Premium ----
 
-    val proOffers: StateFlow<List<ProOffer>> =
-        entitlements.offers.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    /** False once another EntitlementRepository replaces codes. The code screens then disappear. */
+    val usesCodes: Boolean get() = entitlements is CodeRedeemer
 
-    /** The Pro test switch exists only in debug builds that use the local stand-in. */
-    val canTestPro: Boolean get() = BuildConfig.DEBUG && entitlements is LocalEntitlementRepository
-
-    fun setTestPro(unlocked: Boolean) {
-        viewModelScope.launch {
-            (entitlements as? LocalEntitlementRepository)?.setForTesting(unlocked)
-            applyProToReminders()
-        }
-    }
-
-    fun purchase(activity: Activity, plan: ProPlan, onResult: (PurchaseResult) -> Unit) {
+    fun purchase(activity: Activity, plan: Premium, onResult: (PurchaseResult) -> Unit) {
         viewModelScope.launch {
             val result = runCatching { entitlements.purchase(activity, plan) }
                 .getOrElse { if (it is CancellationException) throw it else PurchaseResult.UNAVAILABLE }
-            if (result == PurchaseResult.SUCCESS) applyProToReminders()
+            if (result == PurchaseResult.SUCCESS) applyPremiumToReminders()
             onResult(result)
         }
     }
 
-    fun restorePurchases(onResult: (PurchaseResult) -> Unit) {
+    fun redeemCode(code: String, onResult: (RedeemResult) -> Unit) {
+        val codes = entitlements as? CodeRedeemer ?: return
         viewModelScope.launch {
-            val result = runCatching { entitlements.restore() }
-                .getOrElse { if (it is CancellationException) throw it else PurchaseResult.UNAVAILABLE }
-            if (result == PurchaseResult.SUCCESS) applyProToReminders()
+            val result = codes.redeem(code)
+            if (result is RedeemResult.Unlocked) applyPremiumToReminders()
             onResult(result)
         }
     }
 
-    /** Custom intervals need Pro, so the water timer may have to change. */
-    private suspend fun applyProToReminders() =
+    /** Custom intervals depend on the package, so the water timer may have to change. */
+    private suspend fun applyPremiumToReminders() =
         ReminderScheduler.sync(getApplication(), repo.data.first(), restartWater = true)
 
     // ---- Reminders ----
@@ -137,7 +126,7 @@ class MizuViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** Checks Pro, and makes sure the scheduled jobs match the settings. Call when the app opens. */
+    /** Checks the package, and makes sure the scheduled jobs match the settings. Call when the app opens. */
     fun onAppOpened() {
         viewModelScope.launch {
             runCatching { entitlements.refresh() }.onFailure { if (it is CancellationException) throw it }
@@ -171,8 +160,11 @@ class MizuViewModel(app: Application) : AndroidViewModel(app) {
 
     fun resetAll() {
         viewModelScope.launch {
-            // Pro is something the user bought, not data they logged, so it survives a reset.
-            val fresh = repo.update { AppData(proUnlocked = it.proUnlocked) }
+            // A package is something the user bought, so it survives a reset. So does the wait
+            // after wrong codes: otherwise a reset would be a way around it.
+            val fresh = repo.update {
+                AppData(premium = it.premium, codeFails = it.codeFails, codeLockedUntil = it.codeLockedUntil)
+            }
             ReminderScheduler.sync(getApplication(), fresh, restartWater = false)
             Notifier(getApplication(), repo).cancelAll()
         }

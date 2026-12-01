@@ -13,7 +13,7 @@ import com.devinetech.mizu.data.AppData
 import com.devinetech.mizu.data.FixedReminder
 import com.devinetech.mizu.data.MIN_REMINDER_INTERVAL
 import com.devinetech.mizu.data.MizuRepository
-import com.devinetech.mizu.data.intervalFor
+import com.devinetech.mizu.data.activeInterval
 import com.devinetech.mizu.data.minuteOf
 import com.devinetech.mizu.data.nextOccurrence
 import com.devinetech.mizu.data.shouldRemindWater
@@ -69,7 +69,7 @@ object ReminderScheduler {
     }
 
     private fun enqueueWater(work: WorkManager, data: AppData, restart: Boolean) {
-        val minutes = data.reminders.intervalFor(data.proUnlocked).coerceAtLeast(MIN_REMINDER_INTERVAL).toLong()
+        val minutes = data.activeInterval.coerceAtLeast(MIN_REMINDER_INTERVAL).toLong()
         work.enqueueUniquePeriodicWork(
             WATER,
             if (restart) ExistingPeriodicWorkPolicy.CANCEL_AND_REENQUEUE else ExistingPeriodicWorkPolicy.KEEP,

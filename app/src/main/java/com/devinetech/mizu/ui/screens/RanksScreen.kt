@@ -46,6 +46,7 @@ import com.devinetech.mizu.data.WeekDay
 import com.devinetech.mizu.data.badges
 import com.devinetech.mizu.data.bestStreak
 import com.devinetech.mizu.data.disciplineOn
+import com.devinetech.mizu.data.disciplineScore
 import com.devinetech.mizu.data.disciplineTrend
 import com.devinetech.mizu.data.nextRank
 import com.devinetech.mizu.data.rankFor
@@ -118,7 +119,7 @@ fun RanksScreen(data: AppData, onPro: () -> Unit) {
             }
         }
 
-        item { if (data.proUnlocked) DisciplineCard(trend, lastWeek) else DisciplineLocked(onPro) }
+        item { if (data.premium.disciplineScore) DisciplineCard(trend, lastWeek) else DisciplineLocked(onPro) }
 
         item {
             MizuCard(color = MizuColors.CardHi, border = rankColor(rank.name)) {

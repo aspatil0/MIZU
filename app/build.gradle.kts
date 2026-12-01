@@ -46,7 +46,7 @@ android {
     }
     buildFeatures {
         compose = true
-        buildConfig = true // BuildConfig.DEBUG guards the Pro test switch
+        buildConfig = true // BuildConfig.DEBUG guards the date-jump tool
     }
 
     testOptions {
