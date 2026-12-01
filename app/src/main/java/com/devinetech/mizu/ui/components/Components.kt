@@ -126,6 +126,7 @@ fun <T> ChoiceRow(options: List<T>, selected: T, label: (T) -> String, onSelect:
                 Box(contentAlignment = Alignment.Center) {
                     Text(
                         label(opt),
+                        modifier = Modifier.padding(Space.xs),
                         color = if (on) MizuColors.OnButton else MizuColors.Text,
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 14.sp,

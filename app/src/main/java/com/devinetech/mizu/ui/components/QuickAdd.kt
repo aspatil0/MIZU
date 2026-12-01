@@ -93,8 +93,8 @@ fun ServingButtons(drink: Drink, onAdd: (ml: Int) -> Unit, modifier: Modifier = 
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
-                        "${formatMl(serving.ml)} ml", color = MizuColors.Text, fontSize = 14.sp,
-                        fontWeight = FontWeight.ExtraBold, maxLines = 1, textAlign = TextAlign.Center
+                        "${formatMl(serving.ml)} ml", color = MizuColors.Text, fontSize = 14.sp, lineHeight = 18.sp,
+                        fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center
                     )
                     Text(
                         serving.label, color = MizuColors.Muted, fontSize = 11.sp, lineHeight = 13.sp,

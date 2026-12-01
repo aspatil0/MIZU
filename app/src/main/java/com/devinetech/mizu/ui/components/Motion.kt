@@ -18,10 +18,10 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -158,21 +158,25 @@ fun HomeSkeleton(modifier: Modifier = Modifier) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Space.l)
     ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.s)) {
-                Shimmer(Modifier.size(width = 110.dp, height = 14.dp))
-                Shimmer(Modifier.size(width = 160.dp, height = 26.dp))
+        // The menu and the bell
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            repeat(2) { Shimmer(Modifier.size(48.dp), CircleShape) }
+        }
+        // The greeting and the character
+        Row(Modifier.fillMaxWidth().height(244.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.m)) {
+                Shimmer(Modifier.size(width = 130.dp, height = 32.dp))
+                Shimmer(Modifier.size(width = 160.dp, height = 40.dp))
+                Shimmer(Modifier.size(width = 120.dp, height = 40.dp))
             }
-            Shimmer(Modifier.size(44.dp), CircleShape)
+            Shimmer(Modifier.size(width = 160.dp, height = 204.dp), MizuShapes.Card)
         }
-        Shimmer(Modifier.fillMaxWidth().height(52.dp))
-        Shimmer(Modifier.size(width = 190.dp, height = 44.dp))
-        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-            Shimmer(Modifier.size(width = 210.dp, height = 240.dp), MizuShapes.Card)
+        // Progress, then quick add
+        Row(Modifier.height(290.dp), horizontalArrangement = Arrangement.spacedBy(Space.m)) {
+            Shimmer(Modifier.weight(1.4f).fillMaxHeight(), MizuShapes.Card)
+            Shimmer(Modifier.weight(1f).fillMaxHeight(), MizuShapes.Card)
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(Space.m)) {
-            repeat(3) { Shimmer(Modifier.weight(1f).height(62.dp)) }
-        }
+        Shimmer(Modifier.fillMaxWidth().weight(1f), MizuShapes.Card)
     }
 }
 

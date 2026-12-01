@@ -96,7 +96,7 @@ data class ReminderSettings(
 )
 
 @Serializable
-enum class AppTheme(val label: String) { LIGHT("Light"), DARK("Dark"), SYSTEM("Same as phone") }
+enum class AppTheme(val label: String) { LIGHT("Light"), DARK("Dark"), SYSTEM("Match phone") }
 
 /**
  * The packages, smallest first. Each one includes everything in the one before.

@@ -1,5 +1,6 @@
 package com.devinetech.mizu.ui.components
 
+import android.os.Build
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -8,12 +9,17 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import com.devinetech.mizu.ui.theme.MizuColors
 import com.devinetech.mizu.ui.theme.MizuShapes
@@ -26,11 +32,24 @@ private val GlassEdge = Brush.verticalGradient(
     listOf(Color.White.copy(alpha = 0.16f), Color.White.copy(alpha = 0.03f))
 )
 
-/** The soft shadow under cards: blue in the light theme. (Before Android 9 it's always grey.) */
+/**
+ * The soft shadow under cards: blue in the light theme. It also clips to [shape].
+ *
+ * Android's own shadows move further down the lower a card is on the screen. On tall screens
+ * that leaves a hard-edged strip under the card, so this draws a shadow that never moves.
+ */
 fun Modifier.softShadow(shape: Shape): Modifier {
-    val color = MizuColors.Shadow
-    return if (MizuColors.isDark) shadow(10.dp, shape, ambientColor = color, spotColor = color)
-    else shadow(10.dp, shape, ambientColor = color.copy(alpha = 0.35f), spotColor = color.copy(alpha = 0.55f))
+    // Before Android 9, shadow layers only work on text. Android's own shadows are grey there.
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return shadow(8.dp, shape)
+    return drawWithCache {
+        val outline = shape.createOutline(size, layoutDirection, this)
+        val color = MizuColors.Shadow.copy(alpha = if (MizuColors.isDark) 0.5f else 0.18f)
+        val paint = Paint().apply {
+            this.color = MizuColors.Card // hidden by the card, but a shadow needs a solid shape
+            asFrameworkPaint().setShadowLayer(14.dp.toPx(), 0f, 5.dp.toPx(), color.toArgb())
+        }
+        onDrawBehind { drawIntoCanvas { it.drawOutline(outline, paint) } }
+    }.clip(shape)
 }
 
 /**

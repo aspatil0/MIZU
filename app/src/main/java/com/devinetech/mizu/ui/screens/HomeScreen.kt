@@ -423,6 +423,7 @@ private fun EncouragementCard(log: DayLog, buddy: Buddy, modifier: Modifier) {
     GlassSurface(modifier, color = MizuColors.CardHi) {
         Column(
             Modifier
+                .align(Alignment.Center)
                 .fillMaxWidth()
                 .padding(Space.m)
                 .semantics(mergeDescendants = true) {},
@@ -463,7 +464,8 @@ private fun StreakCard(streak: Streak, week: List<WeekDay>, buddy: Buddy, onClic
                     )
                     if (streak.needsToday) {
                         Text(
-                            streak.hint, color = MizuColors.AmberText, fontSize = 13.sp, fontWeight = FontWeight.Bold
+                            streak.hint, color = MizuColors.AmberText, fontSize = 13.sp, lineHeight = 18.sp,
+                            fontWeight = FontWeight.Bold
                         )
                     }
                 }
