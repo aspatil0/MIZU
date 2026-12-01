@@ -29,7 +29,10 @@ import com.devinetech.mizu.data.Goal
 import com.devinetech.mizu.data.GuidePage
 import com.devinetech.mizu.data.MizuRepository
 import com.devinetech.mizu.data.PendingSignUp
+import com.devinetech.mizu.data.Premium
+import com.devinetech.mizu.data.ReminderSettings
 import com.devinetech.mizu.data.WaterLimits
+import com.devinetech.mizu.data.formatInterval
 import com.devinetech.mizu.data.hydrationMl
 import com.devinetech.mizu.data.todayLog
 import com.devinetech.mizu.data.withToday
@@ -361,6 +364,24 @@ class AppLaunchTest {
             tapText("Delete for good")
             waitForText(TAGLINE)
             assertTrue(cloud.profiles.isEmpty() && cloud.passwords.isEmpty())
+        }
+    }
+
+    @Test
+    fun `a custom reminder time can be set`() {
+        save(
+            ready.copy(premium = Premium.PRO, reminders = ReminderSettings(enabled = true, intervalMin = 60))
+        )
+        launch().use {
+            waitForText("Hi Asha!")
+            waitForSplashToEnd()
+            tapText("Profile")
+            tapText("On, every ${formatInterval(60)}")
+            waitForText("REMIND ME EVERY")
+            tapText("Custom")
+            type("Minutes", "45")
+            tapText("Save")
+            waitFor("the new time to be saved") { saved().reminders.intervalMin == 45 }
         }
     }
 
