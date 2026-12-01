@@ -52,6 +52,8 @@ class SavedDataTest {
         assertFalse(d.deletingAccount)
         assertTrue(d.buddyDates.isEmpty() && d.badgeDates.isEmpty())
         assertFalse(d.showBackedUp)
+        assertTrue(d.dirtyDays.isEmpty() && !d.dirtyState)
+        assertTrue(day.removed.isEmpty())
         assertEquals("the welcome guide is only for new users", StartStep.HOME, d.startStep)
     }
 

@@ -1,12 +1,14 @@
 package com.devinetech.mizu.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -22,21 +24,28 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.devinetech.mizu.data.Buddies
 import com.devinetech.mizu.data.Field
 import com.devinetech.mizu.data.emailError
 import com.devinetech.mizu.data.loginErrors
 import com.devinetech.mizu.ui.AccountWork
+import com.devinetech.mizu.ui.characters.FillingCharacter
 import com.devinetech.mizu.ui.components.FormField
 import com.devinetech.mizu.ui.components.MizuCard
 import com.devinetech.mizu.ui.components.PasswordField
 import com.devinetech.mizu.ui.components.RoundIconButton
+import com.devinetech.mizu.ui.isBusy
+import com.devinetech.mizu.ui.theme.HeadingFont
 import com.devinetech.mizu.ui.theme.MizuColors
 import com.devinetech.mizu.ui.theme.Space
 
@@ -58,9 +67,15 @@ fun LoginScreen(
     var email by rememberSaveable { mutableStateOf(startEmail) }
     var password by remember { mutableStateOf("") } // never saved
     var errors by remember { mutableStateOf(emptyMap<Field, String>()) }
-    val working = work == AccountWork.Working
+    val working = work.isBusy
     val goBack = { if (!working) onClose() }
     BackHandler(onBack = goBack)
+
+    // Shown from here, so if it fails, the email they typed is still filled in.
+    if (work is AccountWork.Restoring) {
+        RestoringScreen(work.days)
+        return
+    }
 
     Column(Modifier.fillMaxSize().systemBarsPadding().imePadding()) {
         Column(Modifier.padding(horizontal = Space.screen, vertical = Space.m)) {
@@ -137,6 +152,39 @@ internal fun AccountResult(work: AccountWork) {
                 color = MizuColors.Text, fontSize = 15.sp, lineHeight = 21.sp, fontWeight = FontWeight.Bold
             )
         }
-        AccountWork.Idle, AccountWork.Working -> Unit
+        AccountWork.Idle, AccountWork.Working, is AccountWork.Restoring -> Unit
+    }
+}
+
+/** Shown while everything is downloaded. The app opens only once it's all there. */
+@Composable
+internal fun RestoringScreen(days: Int) {
+    Column(
+        Modifier.fillMaxSize().systemBarsPadding().padding(Space.screen),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Space.l, Alignment.CenterVertically)
+    ) {
+        FillingCharacter(
+            // How many days there are in total isn't known, so this keeps rising without getting full.
+            Buddies.byId("mizu"), 0.95f - 0.8f / (1f + days / 100f), bumpKey = 0,
+            Modifier.size(width = 180.dp, height = 216.dp).clearAndSetSemantics {}
+        )
+        Text(
+            "Restoring your progress…",
+            modifier = Modifier.semantics {
+                heading()
+                liveRegion = LiveRegionMode.Polite
+            },
+            color = MizuColors.Text, fontSize = 28.sp, lineHeight = 34.sp,
+            fontFamily = HeadingFont, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center
+        )
+        Text(
+            when (days) {
+                0 -> "This only takes a moment."
+                1 -> "1 day so far"
+                else -> "$days days so far"
+            },
+            color = MizuColors.Muted, fontSize = 16.sp, textAlign = TextAlign.Center
+        )
     }
 }

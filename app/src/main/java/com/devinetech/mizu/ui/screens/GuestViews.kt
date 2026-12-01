@@ -53,6 +53,7 @@ import com.devinetech.mizu.ui.components.LightRays
 import com.devinetech.mizu.ui.components.MizuCard
 import com.devinetech.mizu.ui.components.RoundIconButton
 import com.devinetech.mizu.ui.components.ScreenHeader
+import com.devinetech.mizu.ui.isBusy
 import com.devinetech.mizu.ui.theme.HeadingFont
 import com.devinetech.mizu.ui.theme.MizuColors
 import com.devinetech.mizu.ui.theme.MizuShapes
@@ -224,7 +225,7 @@ fun UpgradeFlow(
     var password by remember { mutableStateOf("") }
     var confirm by remember { mutableStateOf("") }
 
-    val working = work == AccountWork.Working
+    val working = work.isBusy
     val errors = accountErrors(name, email, password, confirm, agreed)
     val goBack: () -> Unit = { if (!working) onClose() }
     BackHandler(onBack = goBack)

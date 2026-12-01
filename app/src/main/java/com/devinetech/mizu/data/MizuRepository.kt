@@ -29,8 +29,8 @@ object MizuJson {
 }
 
 /**
- * Local-only storage. The whole app state is one JSON document in DataStore,
- * so it survives app restarts. Swap this class for a server/Room later.
+ * Where everything is saved first, with or without an account. The whole app state is one JSON
+ * document in DataStore, so it survives app restarts.
  */
 class MizuRepository(context: Context) {
 
@@ -41,8 +41,17 @@ class MizuRepository(context: Context) {
         prefs[key]?.let(MizuJson::decodeOrNull) ?: AppData()
     }
 
-    /** Atomically changes the saved state and returns the new value. */
-    suspend fun update(transform: (AppData) -> AppData): AppData {
+    /**
+     * Atomically changes the saved state and returns the new value. For an account, it also
+     * notes what changed, so it gets uploaded.
+     */
+    suspend fun update(transform: (AppData) -> AppData): AppData =
+        edit { before -> transform(before).withChangesSince(before, System.currentTimeMillis()) }
+
+    /** Only for changes that are already in the cloud, so they aren't uploaded again. */
+    internal suspend fun updateSynced(transform: (AppData) -> AppData): AppData = edit(transform)
+
+    private suspend fun edit(transform: (AppData) -> AppData): AppData {
         var result = AppData()
         store.edit { prefs ->
             val raw = prefs[key]

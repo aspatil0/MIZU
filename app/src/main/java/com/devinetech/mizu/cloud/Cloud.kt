@@ -1,6 +1,8 @@
 package com.devinetech.mizu.cloud
 
 import android.content.Context
+import com.devinetech.mizu.data.AppData
+import com.devinetech.mizu.data.DayLog
 import com.devinetech.mizu.data.Profile
 
 /** Everything that can go wrong, with a friendly message for each. */
@@ -17,6 +19,8 @@ enum class CloudError(val message: String) {
     TOO_MANY_TRIES("Too many tries. Please wait a few minutes, then try again."),
     NOT_ALLOWED("The cloud couldn't save this. Please try again later."),
     SIGNED_OUT("You're no longer signed in. Please log in again."),
+    UNSAVED("Some progress isn't in the cloud yet. Connect to the internet and try again, or you'll lose it."),
+    UPDATE_NEEDED("Your progress was saved by a newer version of Mizu. Please update the app."),
     NOT_CONFIGURED("Cloud not configured"),
     UNKNOWN("Something went wrong. Please try again.")
 }
@@ -37,9 +41,13 @@ interface Cloud {
     /** False if the app was built without Firebase's file. Checking this doesn't start Firebase. */
     val isConfigured: Boolean
 
+    /** Whether the phone seems to have internet. Checking this doesn't start Firebase. */
+    val isOnline: Boolean
+
     /** Who's signed in on this phone. Works offline. */
     suspend fun currentUser(): CloudUser?
 
+    /** Also clears any cloud data kept on this phone. */
     suspend fun signOut()
 
     /** Creates an account and signs in to it. Always follow it with [createProfile]. */
@@ -63,10 +71,22 @@ interface Cloud {
     suspend fun createProfile(user: CloudUser, profile: Profile, createdAt: Long)
 
     /**
-     * The account's profile, or null if the server says it has none. It never uses a copy on
-     * the phone, so being offline can't look like a missing profile.
+     * Everything in users/{uid}, or null if the server says there's nothing there. Like
+     * [loadDays], it never uses a copy on the phone, so being offline can't look like missing data.
      */
-    suspend fun loadProfile(uid: String): CloudProfile?
+    suspend fun loadUser(uid: String): Map<String, Any?>?
+
+    /** The next page of days after the date [after], oldest first. It's empty after the last page. */
+    suspend fun loadDays(uid: String, after: String?): List<Pair<String, Map<String, Any?>>>
+
+    /**
+     * Joins each day with its cloud copy and saves it, in one transaction, using [mergeDay].
+     * Returns the saved days once the server has confirmed them.
+     */
+    suspend fun syncDays(uid: String, days: Map<String, DayLog>): Map<String, DayLog>
+
+    /** The same for users/{uid}, using [mergeUser]. Returns what was saved. */
+    suspend fun syncState(uid: String, data: AppData, now: Long): Map<String, Any?>
 
     /** Deletes all the account's data, then the account itself. It's safe to try again. */
     suspend fun deleteEverything(uid: String)

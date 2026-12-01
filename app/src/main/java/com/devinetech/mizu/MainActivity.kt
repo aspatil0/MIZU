@@ -57,6 +57,11 @@ class MainActivity : ComponentActivity() {
         vm.ensureToday() // starts a new day (and a new buddy) after midnight
     }
 
+    override fun onStop() {
+        super.onStop()
+        vm.onBackground() // saves anything that's waiting
+    }
+
     /** A notification's "+ Meal" button says which meal to open. */
     private fun openRequestedMeal(intent: Intent) {
         val name = intent.getStringExtra(EXTRA_MEAL) ?: return

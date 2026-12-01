@@ -3,8 +3,14 @@ package com.devinetech.mizu
 import com.devinetech.mizu.cloud.Cloud
 import com.devinetech.mizu.cloud.CloudError
 import com.devinetech.mizu.cloud.CloudException
-import com.devinetech.mizu.cloud.CloudProfile
 import com.devinetech.mizu.cloud.CloudUser
+import com.devinetech.mizu.cloud.mergeDay
+import com.devinetech.mizu.cloud.mergeUser
+import com.devinetech.mizu.cloud.newUserDoc
+import com.devinetech.mizu.cloud.profileFromCloud
+import com.devinetech.mizu.cloud.toCloud
+import com.devinetech.mizu.data.AppData
+import com.devinetech.mizu.data.DayLog
 import com.devinetech.mizu.data.Profile
 
 /** A cloud that lives in memory. Tests must never use the real one. */
@@ -34,7 +40,11 @@ class FakeCloud : Cloud {
     /** Like a connection that drops after the server has done the work. */
     var loseSignUpReply = false
 
+    /** Makes [loadDays] fail once it has been called this many times. */
+    var failLoadAfter: Int? = null
+
     override var isConfigured = true
+    override var isOnline = true
 
     private fun call(name: String) {
         calls += name
@@ -82,9 +92,37 @@ class FakeCloud : Cloud {
         if (passwords[signedIn().email.lowercase()] != password) throw CloudException(CloudError.WRONG_LOGIN)
     }
 
-    override suspend fun loadProfile(uid: String): CloudProfile? {
-        call("loadProfile")
-        return profiles[uid]?.let { CloudProfile(it, 1L) }
+    /** users/{uid}, as Firestore would return it. */
+    private fun userDoc(uid: String): Map<String, Any?>? = profiles[uid]?.let { profile ->
+        newUserDoc(CloudUser(uid, uid.removePrefix("uid-")), profile, 1L) + states[uid].orEmpty()
+    }
+
+    override suspend fun loadUser(uid: String): Map<String, Any?>? {
+        call("loadUser")
+        return userDoc(uid)
+    }
+
+    override suspend fun loadDays(uid: String, after: String?): List<Pair<String, Map<String, Any?>>> {
+        call("loadDays")
+        val pages = calls.count { it == "loadDays" }
+        failLoadAfter?.let { if (pages > it) throw CloudException(CloudError.NO_INTERNET) }
+        return days[uid].orEmpty().toList().sortedBy { it.first }.filter { after == null || it.first > after }.take(100)
+    }
+
+    override suspend fun syncDays(uid: String, days: Map<String, DayLog>): Map<String, DayLog> {
+        call("syncDays")
+        val merged = days.mapValues { (date, day) -> mergeDay(date, day, this.days[uid]?.get(date)) }
+        this.days[uid] = this.days[uid].orEmpty() + merged.mapValues { it.value.toCloud() }
+        duringUpload()
+        return merged
+    }
+
+    override suspend fun syncState(uid: String, data: AppData, now: Long): Map<String, Any?> {
+        call("syncState")
+        val merged = mergeUser(data, userDoc(uid), now)
+        profileFromCloud(merged)?.let { profiles[uid] = it.profile }
+        states[uid] = merged - "profile"
+        return merged
     }
 
     override suspend fun deleteEverything(uid: String) {

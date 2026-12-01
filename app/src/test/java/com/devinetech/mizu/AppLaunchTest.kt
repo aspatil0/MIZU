@@ -21,10 +21,14 @@ import androidx.work.testing.WorkManagerTestInitHelper
 import com.devinetech.mizu.cloud.CloudError
 import com.devinetech.mizu.cloud.CloudUser
 import com.devinetech.mizu.cloud.Clouds
+import com.devinetech.mizu.cloud.SyncStatus
+import com.devinetech.mizu.cloud.toCloud
+import com.devinetech.mizu.cloud.toCloudState
 import com.devinetech.mizu.data.Account
 import com.devinetech.mizu.data.AppData
 import com.devinetech.mizu.data.AppMode
 import com.devinetech.mizu.data.AppTheme
+import com.devinetech.mizu.data.DRINKS
 import com.devinetech.mizu.data.Goal
 import com.devinetech.mizu.data.GuidePage
 import com.devinetech.mizu.data.MizuRepository
@@ -36,6 +40,7 @@ import com.devinetech.mizu.data.WaterLimits
 import com.devinetech.mizu.data.formatInterval
 import com.devinetech.mizu.data.guestWarning
 import com.devinetech.mizu.data.hydrationMl
+import com.devinetech.mizu.data.logWater
 import com.devinetech.mizu.data.todayLog
 import com.devinetech.mizu.data.withToday
 import com.devinetech.mizu.ui.theme.MizuColors
@@ -374,6 +379,47 @@ class AppLaunchTest {
             assertEquals(AppMode.NONE, saved().mode)
             waitFor("crash reports to stop") { "setCrashReports false" in cloud.calls }
             assertEquals(sampleProfile, cloud.profiles["uid-$email"])
+        }
+    }
+
+    @Test
+    fun `logging in restores everything before Home opens`() {
+        withAccount(signedIn = false)
+        val today = AppData(profile = sampleProfile).withToday().logWater(DRINKS.first(), 750, 1L)
+        cloud.days["uid-$email"] = today.days.mapValues { it.value.toCloud() }
+        cloud.states["uid-$email"] = today.toCloudState(1L)
+        launch().use {
+            waitForText(TAGLINE)
+            waitForSplashToEnd()
+            tapText("Log in")
+            type("Email", email)
+            type("Password", password)
+            tapText("Log in")
+            waitForText("Hi Asha!")
+            assertEquals(750, saved().todayLog()!!.hydrationMl)
+            openAccount()
+            waitForText(SyncStatus.SAVED.label)
+        }
+    }
+
+    @Test
+    fun `logging out warns first if something isn't in the cloud`() {
+        withAccount(signedIn = true)
+        cloud.isOnline = false
+        launch().use {
+            waitForText("Hi Asha!")
+            waitForSplashToEnd()
+            tapLabel("Add 250 millilitres of water")
+            waitFor("the drink to be saved") { saved().todayLog()?.hydrationMl == 250 }
+            openAccount()
+            tapText("Log out")
+            rule.onAllNodesWithText("Log out").onLast().tap()
+            waitForText("Not everything is saved")
+            assertEquals(250, saved().todayLog()!!.hydrationMl)
+            cloud.isOnline = true
+            tapText("Try again")
+            waitForText(TAGLINE)
+            assertEquals(250L, cloud.states.getValue("uid-$email").let { (it["stats"] as Map<*, *>)["totalMl"] })
         }
     }
 

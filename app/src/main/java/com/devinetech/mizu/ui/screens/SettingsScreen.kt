@@ -48,6 +48,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.devinetech.mizu.BuildConfig
+import com.devinetech.mizu.cloud.SyncStatus
 import com.devinetech.mizu.data.AppData
 import com.devinetech.mizu.data.AppMode
 import com.devinetech.mizu.data.AppTheme
@@ -133,7 +134,8 @@ fun SettingsScreen(
     onBack: () -> Unit,
     onPage: (Page) -> Unit,
     onPlans: () -> Unit,
-    onBackUp: () -> Unit = {}
+    onBackUp: () -> Unit = {},
+    sync: SyncStatus? = null
 ) {
     var editing by rememberSaveable { mutableStateOf(false) }
     val scroll = rememberScrollState() // kept here, so going back returns to the same place
@@ -153,7 +155,7 @@ fun SettingsScreen(
                 minAge = data.profileMinAge
             )
         } else {
-            SettingsMain(data, vm, scroll, onBack, onEdit = { editing = true }, onPage = onPage, onPlans = onPlans, onBackUp = onBackUp)
+            SettingsMain(data, vm, scroll, onBack, onEdit = { editing = true }, onPage = onPage, onPlans = onPlans, onBackUp = onBackUp, sync = sync)
         }
     }
 }
@@ -167,7 +169,8 @@ private fun SettingsMain(
     onEdit: () -> Unit,
     onPage: (Page) -> Unit,
     onPlans: () -> Unit,
-    onBackUp: () -> Unit = {}
+    onBackUp: () -> Unit = {},
+    sync: SyncStatus? = null
 ) {
     var confirmReset by remember { mutableStateOf(false) }
     val profile = data.profile
@@ -231,7 +234,7 @@ private fun SettingsMain(
         GlassSurface {
             Column {
                 MenuRow(
-                    Page.ACCOUNT.icon, Page.ACCOUNT.title, data.account?.email ?: "Saved only on this phone"
+                    Page.ACCOUNT.icon, Page.ACCOUNT.title, sync?.label ?: data.account?.email ?: "Saved only on this phone"
                 ) { onPage(Page.ACCOUNT) }
                 HorizontalDivider(Modifier.padding(horizontal = Space.l), color = MizuColors.Line)
                 MenuRow(

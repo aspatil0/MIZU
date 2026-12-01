@@ -8,6 +8,7 @@ import com.devinetech.mizu.data.Profile
 import com.devinetech.mizu.data.afterLogOut
 import com.devinetech.mizu.data.asGuest
 import com.devinetech.mizu.data.canHaveAccount
+import com.devinetech.mizu.data.needsSync
 import com.devinetech.mizu.data.withAccount
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
@@ -32,6 +33,8 @@ class AccountManager(
     private val cloud: Cloud,
     private val now: () -> Long = System::currentTimeMillis
 ) {
+    private val sync = SyncEngine(repo, cloud, now)
+
     /** Only one thing at a time, so a double tap can't create two accounts. */
     private val lock = Mutex()
 
@@ -149,7 +152,14 @@ class AccountManager(
             var switched = false
             repo.update { d ->
                 switched = d.days == local.days
-                if (switched) d.withAccount(account, profile, now()).copy(showBackedUp = d.profile != null) else d
+                if (!switched) return@update d
+                val next = d.withAccount(account, profile, now())
+                next.copy(
+                    showBackedUp = d.profile != null,
+                    // Switching can change today, for example if it's just gone midnight.
+                    dirtyDays = next.days.filter { (date, day) -> d.days[date] != day }.keys,
+                    dirtyState = true
+                )
             }
             if (switched) return
         }
@@ -173,17 +183,32 @@ class AccountManager(
     // ---------- Logging in ----------
 
     /**
-     * The app opens only once the profile has been loaded. If that fails, the login is undone,
-     * so nobody is left half logged in. An account without a profile has to finish it first.
+     * Downloads everything, then opens the app. If anything fails, the login is undone and
+     * nothing on the phone changes, so nobody is left half logged in. An account without a
+     * profile has to finish it first.
+     *
+     * @param onRestoring how many days have been downloaded so far.
      */
-    suspend fun logIn(email: String, password: String): CloudError? = lock.withLock {
+    suspend fun logIn(
+        email: String, password: String, onRestoring: (days: Int) -> Unit = {}
+    ): CloudError? = lock.withLock {
         if (!cloud.isConfigured) return@withLock CloudError.NOT_CONFIGURED
+        // Their progress would be added to an account, and those are 18+.
+        if (repo.data.first().profile?.canHaveAccount == false) return@withLock CloudError.UNDER_AGE
+
         var signedIn: CloudUser? = null
-        var found: CloudProfile? = null
+        var doc: Map<String, Any?>? = null
+        val days = mutableMapOf<String, DayLog>()
         attempt {
             val user = cloud.signIn(email.trim(), password)
-            found = try {
-                cloud.loadProfile(user.uid)
+            try {
+                doc = cloud.loadUser(user.uid)
+                doc?.let {
+                    checkSchema(it)
+                    // A profile that's there but can't be read must never be treated as missing.
+                    if (profileFromCloud(it) == null) throw CloudException(CloudError.UNKNOWN)
+                    loadAllDays(user.uid, days, onRestoring)
+                }
             } catch (e: CloudException) {
                 cloud.signOut()
                 throw e
@@ -192,9 +217,12 @@ class AccountManager(
         }?.let { return@withLock it }
 
         val user = signedIn ?: return@withLock CloudError.UNKNOWN
-        val profile = found
-        if (profile != null) {
-            repo.update { it.withAccount(Account(user.uid, user.email, profile.createdAt), profile.profile, now()) }
+        val found = doc
+        if (found != null) {
+            val account = Account(user.uid, user.email, profileFromCloud(found)?.createdAt ?: 0L)
+            // All at once, so the app can't open with only some of it. This uses whatever is on
+            // the phone right now, in case a drink was logged during the download.
+            repo.update { it.restored(account, found, days, now()) }
             return@withLock null
         }
         val kept = pending()?.takeIf { it.email.equals(user.email, ignoreCase = true) }
@@ -206,6 +234,24 @@ class AccountManager(
                 it.copy(pendingSignUp = null, unfinishedAccount = Account(user.uid, user.email, now()))
             }
             null
+        }
+    }
+
+    /** Downloads every day, a page at a time, from oldest to newest. */
+    private suspend fun loadAllDays(
+        uid: String, into: MutableMap<String, DayLog>, onRestoring: (days: Int) -> Unit
+    ) {
+        onRestoring(0)
+        var last: String? = null
+        while (true) {
+            val page = cloud.loadDays(uid, after = last)
+            if (page.isEmpty()) return
+            page.forEach { (date, doc) ->
+                // One that can't be read stays safe in the cloud: mergeDay never replaces it.
+                dayFromCloud(date, doc)?.let { into[date] = it }
+            }
+            last = page.last().first
+            onRestoring(into.size)
         }
     }
 
@@ -254,11 +300,22 @@ class AccountManager(
         confirm(current) ?: attempt { cloud.setPassword(new) }
     }
 
-    /** Clears this phone. The cloud copy stays. */
-    suspend fun logOut(): CloudError? = lock.withLock {
-        attempt { cloud.signOut() }?.let { return@withLock it }
-        repo.update { it.afterLogOut() }
-        null
+    /**
+     * Clears this phone. The cloud copy stays. Anything that's waiting is uploaded first. If it
+     * can't be, this stops with [CloudError.UNSAVED], unless the user chose to lose it with [force].
+     */
+    suspend fun logOut(force: Boolean = false): CloudError? = lock.withLock {
+        if (!force) sync.sync()
+        SyncEngine.exclusive {
+            when {
+                // Checked again here, because something could have changed since the upload.
+                !force && repo.data.first().needsSync -> CloudError.UNSAVED
+                else -> attempt { cloud.signOut() } ?: run {
+                    repo.update { it.afterLogOut() }
+                    null
+                }
+            }
+        }
     }
 
     /**
@@ -270,8 +327,12 @@ class AccountManager(
         val uid = repo.data.first().account?.uid ?: return@withLock CloudError.SIGNED_OUT
         confirm(password)?.let { return@withLock it }
         repo.update { it.copy(deletingAccount = true) }
-        attempt { cloud.deleteEverything(uid) }?.let { return@withLock it }
-        repo.update { it.afterLogOut() }
-        null
+        // Waits for any upload to finish. No new one can start, so nothing is brought back.
+        SyncEngine.exclusive {
+            attempt { cloud.deleteEverything(uid) } ?: run {
+                repo.update { it.afterLogOut() }
+                null
+            }
+        }
     }
 }

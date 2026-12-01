@@ -84,6 +84,7 @@ import com.devinetech.mizu.ui.components.SectionLabel
 import com.devinetech.mizu.ui.components.StrengthMeter
 import com.devinetech.mizu.ui.components.rememberHaptics
 import com.devinetech.mizu.ui.components.slidePage
+import com.devinetech.mizu.ui.isBusy
 import com.devinetech.mizu.ui.theme.HeadingFont
 import com.devinetech.mizu.ui.theme.MizuColors
 import com.devinetech.mizu.ui.theme.MizuShapes
@@ -138,7 +139,7 @@ fun SignUpFlow(
     var password by remember { mutableStateOf("") }
     var confirm by remember { mutableStateOf("") }
 
-    val working = work == AccountWork.Working
+    val working = work.isBusy
     val failure = (work as? AccountWork.Failed)?.error
     val accountProblems = accountErrors(draft.name, email, password, confirm, agreed)
 
@@ -266,7 +267,7 @@ fun ProfileFlow(
     var triedStep by rememberSaveable { mutableIntStateOf(-1) }
     var draft by rememberSaveable(stateSaver = DraftSaver) { mutableStateOf(ProfileDraft()) }
     var tooYoung by rememberSaveable { mutableStateOf(false) }
-    val working = work == AccountWork.Working
+    val working = work.isBusy
     val errors = draft.bodyErrors()
     val nameProblem = nameError(draft.name)
 

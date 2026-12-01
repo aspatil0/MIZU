@@ -19,6 +19,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import com.devinetech.mizu.cloud.CloudError
+import com.devinetech.mizu.cloud.SyncStatus
 import com.devinetech.mizu.data.Account
 import com.devinetech.mizu.data.Activity
 import com.devinetech.mizu.data.AppData
@@ -90,9 +91,11 @@ import com.devinetech.mizu.ui.screens.ProfileScreen
 import com.devinetech.mizu.ui.screens.RanksScreen
 import com.devinetech.mizu.ui.screens.ReminderIntroContent
 import com.devinetech.mizu.ui.screens.RemindersScreen
+import com.devinetech.mizu.ui.screens.RestoringScreen
 import com.devinetech.mizu.ui.screens.SettingsScreen
 import com.devinetech.mizu.ui.screens.SignUpFlow
 import com.devinetech.mizu.ui.screens.SplashOverlay
+import com.devinetech.mizu.ui.screens.SyncRow
 import com.devinetech.mizu.ui.screens.UpdatesContent
 import com.devinetech.mizu.ui.screens.UpgradeFlow
 import com.devinetech.mizu.ui.screens.WelcomeScreen
@@ -450,7 +453,7 @@ class ScreenshotTest {
         val d = sampleData(0.4f).copy(
             mode = AppMode.ACCOUNT, account = Account("uid", "asha@example.com", 1L), deletingAccount = deleting
         )
-        AccountScreen(d, AccountWork.Idle, AccountActions(), {})
+        AccountScreen(d, AccountWork.Idle, AccountActions(), {}, if (deleting) null else SyncStatus.SAVED)
     }
 
     @Test fun accountPage() = account("account")
@@ -495,6 +498,15 @@ class ScreenshotTest {
     @Test fun backedUp() = shot("backed_up") { BackedUpScreen {} }
     @Test fun finishUpgradeFailed() = shot("finish_upgrade_failed", 4000) {
         FinishSignUpScreen(AccountWork.Failed(CloudError.NO_INTERNET), {}, {}, hasProgress = true)
+    }
+
+    @Test fun restoring() = shot("restoring", 4000) { RestoringScreen(120) }
+    @Test fun restoringDark() = shot("restoring_dark", 4000, dark = true) { RestoringScreen(0) }
+    @Test fun syncStatuses() = shot("sync_statuses") {
+        Column(Modifier.padding(16.dp)) { SyncStatus.entries.forEach { SyncRow(it) {} } }
+    }
+    @Test fun syncStatusesDark() = shot("sync_statuses_dark", dark = true) {
+        Column(Modifier.padding(16.dp)) { SyncStatus.entries.forEach { SyncRow(it) {} } }
     }
 
     @Test fun strengthMeters() = shot("strength_meters") {

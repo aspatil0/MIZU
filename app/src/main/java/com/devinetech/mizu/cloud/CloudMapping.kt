@@ -1,19 +1,25 @@
 package com.devinetech.mizu.cloud
 
+import com.devinetech.mizu.data.Account
 import com.devinetech.mizu.data.Activity
 import com.devinetech.mizu.data.AppData
 import com.devinetech.mizu.data.Climate
 import com.devinetech.mizu.data.DayLog
 import com.devinetech.mizu.data.Goal
+import com.devinetech.mizu.data.Premium
 import com.devinetech.mizu.data.Profile
 import com.devinetech.mizu.data.ReminderSettings
 import com.devinetech.mizu.data.Sex
 import com.devinetech.mizu.data.bestStreak
 import com.devinetech.mizu.data.hydrationMl
 import com.devinetech.mizu.data.isDone
+import com.devinetech.mizu.data.mergeDates
+import com.devinetech.mizu.data.mergedWith
 import com.devinetech.mizu.data.points
 import com.devinetech.mizu.data.streak
 import com.devinetech.mizu.data.todayBuddy
+import com.devinetech.mizu.data.withAccount
+import kotlin.math.abs
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -120,3 +126,113 @@ internal fun AppData.toCloudState(now: Long): Map<String, Any?> = mapOf(
     "currentBuddy" to todayBuddy().id,
     "lastSyncAt" to now
 )
+
+/** All of users/{uid}. */
+internal fun AppData.toUserDoc(account: Account, now: Long): Map<String, Any?> = mapOf(
+    "schema" to CLOUD_SCHEMA.toLong(),
+    "profile" to requireNotNull(profile) { "Account users always have a profile" }
+        .toCloud(account.email, account.createdAt),
+    "profileAt" to profileAt,
+    "settingsAt" to settingsAt
+) + toCloudState(now)
+
+// ---------- Reading it back ----------
+
+private val lenientJson = Json {
+    ignoreUnknownKeys = true
+    coerceInputValues = true
+}
+
+private fun Any?.toJson(): JsonElement = when (this) {
+    null -> JsonNull
+    is String -> JsonPrimitive(this)
+    is Boolean -> JsonPrimitive(this)
+    // Firestore can return a whole number as a double, for example if it was edited by hand.
+    is Double -> if (this % 1.0 == 0.0 && abs(this) < 1e15) JsonPrimitive(toLong()) else JsonPrimitive(this)
+    is Number -> JsonPrimitive(this)
+    is Map<*, *> -> JsonObject(entries.associate { (key, value) -> key.toString() to value.toJson() })
+    is List<*> -> JsonArray(map { it.toJson() })
+    else -> JsonNull
+}
+
+private fun <T> fromCloud(serializer: KSerializer<T>, value: Any?): T? =
+    runCatching { lenientJson.decodeFromJsonElement(serializer, value.toJson()) }.getOrNull()
+
+/** Null if it can't be read, or isn't for [date]. */
+internal fun dayFromCloud(date: String, doc: Map<String, Any?>): DayLog? =
+    fromCloud(DayLog.serializer(), doc)?.takeIf { it.date == date }
+
+private fun Map<String, Any?>.number(key: String): Long = (this[key] as? Number)?.toLong() ?: 0L
+
+private fun datesFromCloud(value: Any?): Map<String, Long> {
+    if (value !is Map<*, *>) return emptyMap()
+    val dates = mutableMapOf<String, Long>()
+    for ((id, at) in value) if (id is String && at is Number) dates[id] = at.toLong()
+    return dates
+}
+
+/** Stops an older app from reading or changing a format it doesn't understand. */
+internal fun checkSchema(doc: Map<String, Any?>) {
+    if (doc.number("schema") > CLOUD_SCHEMA) throw CloudException(CloudError.UPDATE_NEEDED)
+}
+
+/**
+ * Adds what's in users/{uid} to this data. Buddies, dates and packages are joined, so none is
+ * ever lost. For the profile and settings, the newest wins. When restoring, [preferCloud] always
+ * uses the cloud's instead.
+ */
+internal fun AppData.mergedWithCloud(doc: Map<String, Any?>, preferCloud: Boolean): AppData {
+    val cloudProfile = profileFromCloud(doc)?.profile
+    val cloudProfileAt = doc.number("profileAt")
+    val newerProfile = cloudProfile?.takeIf { preferCloud || cloudProfileAt > profileAt }
+    val cloudSettingsAt = doc.number("settingsAt")
+    val newerSettings = (doc["settings"] as? Map<*, *>)?.takeIf { preferCloud || cloudSettingsAt > settingsAt }
+    return copy(
+        profile = newerProfile ?: profile,
+        profileAt = if (newerProfile != null) cloudProfileAt else profileAt,
+        reminders = newerSettings?.get("reminders")?.let { fromCloud(ReminderSettings.serializer(), it) } ?: reminders,
+        fillTheme = if (newerSettings != null) choice(newerSettings["fillTheme"], fillTheme) else fillTheme,
+        appTheme = if (newerSettings != null) choice(newerSettings["appTheme"], appTheme) else appTheme,
+        settingsAt = if (newerSettings != null) cloudSettingsAt else settingsAt,
+        premium = maxOf(premium, choice(doc["premium"], Premium.NONE)),
+        collected = ((doc["collected"] as? List<*>).orEmpty().filterIsInstance<String>() + collected).distinct(),
+        buddyDates = mergeDates(buddyDates, datesFromCloud(doc["buddyDates"])),
+        badgeDates = mergeDates(badgeDates, datesFromCloud(doc["badges"])),
+        datesKept = true
+    )
+}
+
+/** What to save for a day. If the cloud copy can't be read, it fails rather than replacing it. */
+internal fun mergeDay(date: String, local: DayLog, cloud: Map<String, Any?>?): DayLog {
+    if (cloud == null) return local
+    val other = dayFromCloud(date, cloud) ?: throw CloudException(CloudError.UNKNOWN)
+    return local.mergedWith(other)
+}
+
+/** What to save in users/{uid}. */
+internal fun mergeUser(local: AppData, cloud: Map<String, Any?>?, now: Long): Map<String, Any?> {
+    val account = local.account ?: throw CloudException(CloudError.SIGNED_OUT)
+    if (cloud == null) return local.toUserDoc(account, now)
+    checkSchema(cloud)
+    return local.mergedWithCloud(cloud, preferCloud = false).toUserDoc(account, now)
+}
+
+/**
+ * Rebuilds everything from the cloud after logging in. Anything already on the phone is joined
+ * with it, then marked to be uploaded.
+ */
+internal fun AppData.restored(
+    account: Account, doc: Map<String, Any?>, cloudDays: Map<String, DayLog>, now: Long
+): AppData {
+    val profile = profileFromCloud(doc)?.profile ?: throw CloudException(CloudError.UNKNOWN)
+    val joined = cloudDays + days.mapValues { (date, day) -> cloudDays[date]?.let { day.mergedWith(it) } ?: day }
+    val merged = copy(days = joined).mergedWithCloud(doc, preferCloud = true)
+    val next = merged.withAccount(account, profile, now)
+    // Opening the account can earn something new, which has to be uploaded too.
+    val earned = next.collected != merged.collected || next.buddyDates != merged.buddyDates ||
+        next.badgeDates != merged.badgeDates
+    return next.copy(
+        dirtyDays = next.days.filter { (date, day) -> cloudDays[date] != day }.keys,
+        dirtyState = earned || this.profile != null
+    )
+}

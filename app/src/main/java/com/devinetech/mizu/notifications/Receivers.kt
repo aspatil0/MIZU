@@ -3,6 +3,7 @@ package com.devinetech.mizu.notifications
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import com.devinetech.mizu.cloud.SyncScheduler
 import com.devinetech.mizu.data.DRINKS
 import com.devinetech.mizu.data.MizuRepository
 import com.devinetech.mizu.data.WaterCheck
@@ -48,6 +49,7 @@ class AddWaterReceiver : BroadcastReceiver() {
                 d.tryLogWater(DRINKS.first(), AMOUNT_ML, confirmed = confirmed).also { result = it }.data
             }
             if (data.profile == null) return // everything was reset while the notification was showing
+            SyncScheduler.schedule(app, data) // the app may be closed, and this does nothing for guests
             val notifier = Notifier(app, repo)
             when (result?.check) {
                 WaterCheck.OK -> {

@@ -94,7 +94,7 @@ class LoginTest {
 
     @Test
     fun `nobody is left half logged in if their profile can't be loaded`() {
-        cloud.failures["loadProfile"] = CloudError.NO_INTERNET
+        cloud.failures["loadUser"] = CloudError.NO_INTERNET
         assertEquals(CloudError.NO_INTERNET, logIn())
         assertNull(cloud.user)
         assertEquals(AppData(introSeen = true), saved())

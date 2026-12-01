@@ -27,7 +27,11 @@ fun AppData.logWater(drink: Drink, ml: Int, now: Long = System.currentTimeMillis
 fun AppData.undoWater(now: Long = System.currentTimeMillis()): AppData =
     updateToday(now) { log ->
         if (log.undosLeft() == 0) return@updateToday log
-        val fewer = log.copy(water = log.water.dropLast(1), undosUsed = log.undosUsed + 1)
+        val fewer = log.copy(
+            water = log.water.dropLast(1),
+            undosUsed = log.undosUsed + 1,
+            removed = log.removed + log.water.last().id
+        )
         if (fewer.goalReachedAt != null && fewer.hydrationMl < fewer.waterGoalMl) {
             fewer.copy(goalReachedAt = null, rewarded = true)
         } else fewer
@@ -49,7 +53,10 @@ fun AppData.logMeal(
 }
 
 fun AppData.removeMeal(id: Long, now: Long = System.currentTimeMillis()): AppData =
-    updateToday(now) { log -> log.copy(meals = log.meals.filterNot { it.id == id }) }
+    updateToday(now) { log ->
+        if (log.meals.none { it.id == id }) log
+        else log.copy(meals = log.meals.filterNot { it.id == id }, removed = log.removed + id)
+    }
 
 private fun AppData.updateToday(now: Long, transform: (DayLog) -> DayLog): AppData {
     // A notification can be the first thing to touch a new day, so create the day if needed.

@@ -69,7 +69,9 @@ data class DayLog(
     /** The day's buddy has been awarded, so reaching the goal again doesn't celebrate twice. */
     val rewarded: Boolean = false,
     /** Drinks undone in a row since the last one was added. */
-    val undosUsed: Int = 0
+    val undosUsed: Int = 0,
+    /** Ids of drinks and meals that were undone or removed, so joining copies can't bring them back. */
+    val removed: List<Long> = emptyList()
 )
 
 /** What fills up on the Today screen. */
@@ -185,7 +187,17 @@ data class AppData(
     /** The names of the [Nudge]s already shown. */
     val nudgesSeen: List<String> = emptyList(),
     /** A guest's progress has just been backed up, so say so. */
-    val showBackedUp: Boolean = false
+    val showBackedUp: Boolean = false,
+    /** What still has to be uploaded. See Sync.kt. */
+    val dirtyDays: Set<String> = emptySet(),
+    val dirtyState: Boolean = false,
+    /** Goes up with every change that has to be uploaded. */
+    val changeCount: Long = 0,
+    /** When the profile and settings last changed on any phone. The newest ones win. */
+    val profileAt: Long = 0,
+    val settingsAt: Long = 0,
+    /** When this phone last finished an upload. */
+    val lastSyncAt: Long = 0
 )
 
 data class Food(val name: String, val kcal: Int, val proteinG: Int)

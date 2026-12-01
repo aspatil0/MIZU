@@ -1,6 +1,10 @@
 package com.devinetech.mizu.cloud
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import com.devinetech.mizu.data.AppData
+import com.devinetech.mizu.data.DayLog
 import com.devinetech.mizu.data.Profile
 import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseNetworkException
@@ -11,6 +15,7 @@ import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.auth.FirebaseAuthInvalidUserException
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.crashlytics.FirebaseCrashlytics
+import com.google.firebase.firestore.FieldPath
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.FirebaseFirestoreException.Code
@@ -29,6 +34,14 @@ class FirebaseCloud(context: Context) : Cloud {
     private val context = context.applicationContext
 
     override val isConfigured: Boolean get() = CloudSetup.isConfigured(context)
+
+    override val isOnline: Boolean
+        get() {
+            val manager = context.getSystemService(ConnectivityManager::class.java) ?: return true
+            val network = manager.activeNetwork ?: return false
+            return manager.getNetworkCapabilities(network)
+                ?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
+        }
 
     private fun app(): FirebaseApp =
         CloudSetup.start(context) ?: throw CloudException(CloudError.NOT_CONFIGURED)
@@ -58,7 +71,14 @@ class FirebaseCloud(context: Context) : Cloud {
     override suspend fun currentUser(): CloudUser? = call { auth().currentUser?.toCloudUser() }
 
     override suspend fun signOut() {
-        call { auth().signOut() }
+        call {
+            auth().signOut()
+            // Firestore keeps copies of what it reads on the phone. Its data can only be cleared
+            // once it's been stopped, and it starts again the next time it's needed.
+            val firestore = db()
+            firestore.terminate().await()
+            firestore.clearPersistence().await()
+        }
     }
 
     override suspend fun signUp(email: String, password: String): CloudUser = call {
@@ -106,11 +126,37 @@ class FirebaseCloud(context: Context) : Cloud {
         }
     }
 
-    override suspend fun loadProfile(uid: String): CloudProfile? = call {
+    override suspend fun loadUser(uid: String): Map<String, Any?>? = call {
         val doc = userDoc(uid).get(Source.SERVER).await()
-        val data = if (doc.exists()) doc.data else null
-        // A profile that's there but can't be read must never be treated as missing.
-        data?.let { profileFromCloud(it) ?: throw CloudException(CloudError.UNKNOWN) }
+        if (doc.exists()) doc.data else null
+    }
+
+    override suspend fun loadDays(uid: String, after: String?): List<Pair<String, Map<String, Any?>>> = call {
+        val first = userDoc(uid).collection("days").orderBy(FieldPath.documentId()).limit(PAGE)
+        val page = (if (after == null) first else first.startAfter(after)).get(Source.SERVER).await()
+        page.documents.map { it.id to it.data.orEmpty() }
+    }
+
+    override suspend fun syncDays(uid: String, days: Map<String, DayLog>): Map<String, DayLog> = call {
+        val refs = days.keys.associateWith { userDoc(uid).collection("days").document(it) }
+        db().runTransaction { transaction ->
+            // Firestore needs every read to come before the first write. It can also run this
+            // more than once, so it must not change anything else.
+            val merged = days.mapValues { (date, day) ->
+                mergeDay(date, day, transaction.get(refs.getValue(date)).data)
+            }
+            merged.forEach { (date, day) -> transaction.set(refs.getValue(date), day.toCloud()) }
+            merged
+        }.await()
+    }
+
+    override suspend fun syncState(uid: String, data: AppData, now: Long): Map<String, Any?> = call {
+        val ref = userDoc(uid)
+        db().runTransaction { transaction ->
+            val merged = mergeUser(data, transaction.get(ref).data, now)
+            transaction.set(ref, merged, SetOptions.merge())
+            merged
+        }.await()
     }
 
     override suspend fun deleteEverything(uid: String) {
@@ -183,10 +229,12 @@ class FirebaseCloud(context: Context) : Cloud {
 }
 
 internal fun Throwable.toCloudError(): CloudError = when (this) {
+    is CloudException -> error // thrown inside a transaction
     is FirebaseNetworkException -> CloudError.NO_INTERNET
     is FirebaseTooManyRequestsException -> CloudError.TOO_MANY_TRIES
     is FirebaseAuthException -> authError(errorCode) ?: CloudError.UNKNOWN
-    is FirebaseFirestoreException -> when (code) {
+    // A transaction wraps whatever stopped it.
+    is FirebaseFirestoreException -> (cause as? CloudException)?.error ?: when (code) {
         Code.UNAVAILABLE, Code.DEADLINE_EXCEEDED -> CloudError.NO_INTERNET
         Code.PERMISSION_DENIED, Code.RESOURCE_EXHAUSTED -> CloudError.NOT_ALLOWED
         Code.UNAUTHENTICATED -> CloudError.SIGNED_OUT

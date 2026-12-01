@@ -34,10 +34,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.devinetech.mizu.cloud.CloudError
+import com.devinetech.mizu.cloud.SyncStatus
 import com.devinetech.mizu.data.AppData
 import com.devinetech.mizu.data.AppMode
 import com.devinetech.mizu.data.Field
@@ -57,6 +62,7 @@ import com.devinetech.mizu.ui.components.ScreenHeader
 import com.devinetech.mizu.ui.components.SectionLabel
 import com.devinetech.mizu.ui.components.StrengthMeter
 import com.devinetech.mizu.ui.components.slidePage
+import com.devinetech.mizu.ui.isBusy
 import com.devinetech.mizu.ui.theme.HeadingFont
 import com.devinetech.mizu.ui.theme.MizuColors
 import com.devinetech.mizu.ui.theme.MizuShapes
@@ -66,10 +72,11 @@ import com.devinetech.mizu.ui.theme.Space
 class AccountActions(
     val saveProfile: (Profile) -> Unit = {},
     val changePassword: (current: String, new: String) -> Unit = { _, _ -> },
-    val logOut: () -> Unit = {},
+    val logOut: (force: Boolean) -> Unit = {},
     val delete: (password: String) -> Unit = {},
     val clearResult: () -> Unit = {},
-    val createAccount: () -> Unit = {}
+    val createAccount: () -> Unit = {},
+    val syncNow: () -> Unit = {}
 )
 
 private enum class AccountPage { MAIN, EDIT, PASSWORD, DELETE }
@@ -79,12 +86,14 @@ private enum class AccountPage { MAIN, EDIT, PASSWORD, DELETE }
  * inside an AlertDialog never settles in tests, and pages work better with the keyboard open.
  */
 @Composable
-fun AccountScreen(data: AppData, work: AccountWork, actions: AccountActions, onBack: () -> Unit) {
+fun AccountScreen(
+    data: AppData, work: AccountWork, actions: AccountActions, onBack: () -> Unit, sync: SyncStatus? = null
+) {
     var page by rememberSaveable { mutableStateOf(AccountPage.MAIN) }
     var loggingOut by rememberSaveable { mutableStateOf(false) }
 
     fun open(next: AccountPage) {
-        if (work == AccountWork.Working) return
+        if (work.isBusy) return
         actions.clearResult()
         page = next
     }
@@ -118,7 +127,7 @@ fun AccountScreen(data: AppData, work: AccountWork, actions: AccountActions, onB
                 work, actions.delete, actions.clearResult, onBack = { open(AccountPage.MAIN) }
             )
             else -> AccountMain(
-                data, work,
+                data, work, sync, actions.syncNow,
                 onPage = { open(it) },
                 onLogOut = {
                     actions.clearResult()
@@ -131,13 +140,13 @@ fun AccountScreen(data: AppData, work: AccountWork, actions: AccountActions, onB
     }
 
     if (loggingOut) {
-        LogOutDialog(work, actions.logOut, onClose = { if (work != AccountWork.Working) loggingOut = false })
+        LogOutDialog(work, actions.logOut, onClose = { if (!work.isBusy) loggingOut = false })
     }
 }
 
 @Composable
 private fun AccountMain(
-    data: AppData, work: AccountWork,
+    data: AppData, work: AccountWork, sync: SyncStatus?, onSync: () -> Unit,
     onPage: (AccountPage) -> Unit, onLogOut: () -> Unit, onCreate: () -> Unit, onBack: () -> Unit
 ) {
     Column(
@@ -158,6 +167,7 @@ private fun AccountMain(
                 data.account?.email ?: "No account. Your progress is saved only on this phone.",
                 color = MizuColors.Muted, fontSize = 15.sp, lineHeight = 21.sp
             )
+            if (sync != null) SyncRow(sync, onSync)
         }
         if (data.deletingAccount) {
             ErrorCard("Your account isn't fully deleted yet. Choose “Delete my account” to finish.")
@@ -185,6 +195,20 @@ private fun AccountMain(
                 ) { onPage(AccountPage.DELETE) }
             }
         }
+    }
+}
+
+/** Whether everything is safely in the cloud. TalkBack reads it out when it changes. */
+@Composable
+internal fun SyncRow(status: SyncStatus, onSync: () -> Unit) {
+    Text(
+        status.label,
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        color = if (status == SyncStatus.SAVED || status == SyncStatus.SAVING) MizuColors.Link else MizuColors.AmberText,
+        fontSize = 15.sp, lineHeight = 21.sp, fontWeight = FontWeight.Bold
+    )
+    if (status == SyncStatus.OFFLINE || status == SyncStatus.FAILED) {
+        TextButton(onClick = onSync) { Text("Try now", color = MizuColors.Link, fontWeight = FontWeight.Bold) }
     }
 }
 
@@ -216,7 +240,7 @@ internal fun ChangePasswordPage(
     var new by remember { mutableStateOf("") }
     var confirm by remember { mutableStateOf("") }
     var errors by remember { mutableStateOf(emptyMap<Field, String>()) }
-    val working = work == AccountWork.Working
+    val working = work.isBusy
 
     FormPage(
         "Change password", onBack,
@@ -263,7 +287,7 @@ internal fun DeleteAccountPage(
 ) {
     var password by remember { mutableStateOf("") } // never saved
     var error by remember { mutableStateOf<String?>(null) }
-    val working = work == AccountWork.Working
+    val working = work.isBusy
 
     FormPage(
         "Delete your account?", onBack,
@@ -306,30 +330,38 @@ internal fun DeleteAccountPage(
     }
 }
 
+/** If something isn't in the cloud yet, logging out anyway is a separate, clearly marked choice. */
 @Composable
-private fun LogOutDialog(work: AccountWork, onLogOut: () -> Unit, onClose: () -> Unit) {
-    val working = work == AccountWork.Working
+private fun LogOutDialog(work: AccountWork, onLogOut: (force: Boolean) -> Unit, onClose: () -> Unit) {
+    val failure = (work as? AccountWork.Failed)?.error
+    val unsaved = failure == CloudError.UNSAVED
     AlertDialog(
         onDismissRequest = onClose,
         containerColor = MizuColors.Card,
-        title = { Text("Log out?") },
+        title = { Text(if (unsaved) "Not everything is saved" else "Log out?") },
         text = {
             Text(
-                if (work is AccountWork.Failed) work.error.message
-                else "This removes your progress from this phone. The copy in the cloud stays. " +
-                    "Log in again with the same email and password to get it back."
+                failure?.message ?: ("This removes your progress from this phone. The copy in the cloud stays. " +
+                    "Log in again with the same email and password to get it back.")
             )
         },
         confirmButton = {
-            TextButton(onClick = onLogOut, enabled = !working) {
+            TextButton(onClick = { onLogOut(false) }, enabled = !work.isBusy) {
                 Text(
-                    if (working) "Please wait…" else "Log out",
-                    color = if (working) MizuColors.Muted else MizuColors.Link, fontWeight = FontWeight.Bold
+                    when {
+                        work.isBusy -> "Please wait…"
+                        unsaved -> "Try again"
+                        else -> "Log out"
+                    },
+                    color = if (work.isBusy) MizuColors.Muted else MizuColors.Link, fontWeight = FontWeight.Bold
                 )
             }
         },
         dismissButton = {
-            TextButton(onClick = onClose, enabled = !working) { Text("Cancel", color = MizuColors.Muted) }
+            if (unsaved) {
+                TextButton(onClick = { onLogOut(true) }) { Text("Log out and lose it", color = MizuColors.Red) }
+            }
+            TextButton(onClick = onClose, enabled = !work.isBusy) { Text("Cancel", color = MizuColors.Muted) }
         }
     )
 }

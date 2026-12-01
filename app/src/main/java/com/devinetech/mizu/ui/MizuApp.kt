@@ -194,10 +194,11 @@ fun MizuApp(vm: MizuViewModel, showSplash: Boolean = false) {
 
         val d = state
         if (d?.profile != null && !d.reminderIntroSeen && d.pendingReveals.isEmpty()) {
-            if (d.reminders.enabled) {
+            val access = rememberNotificationAccess()
+            // After a restore, reminders can be on before this phone has permission to show them.
+            if (d.reminders.enabled && access.granted) {
                 LaunchedEffect(Unit) { vm.reminderIntroShown() }
             } else {
-                val access = rememberNotificationAccess()
                 ReminderIntro(
                     buddy = d.todayBuddy(),
                     onAccept = {
@@ -487,14 +488,19 @@ private fun PageContent(
             onBack = onBack
         )
         Page.PREMIUM -> PremiumScreen(d.premium, vm.usesCodes, onCode, onPro, onBack)
-        Page.SETTINGS -> SettingsScreen(d, vm, onBack, onPage, onPro, onBackUp)
+        Page.SETTINGS -> {
+            val sync by vm.syncStatus.collectAsStateWithLifecycle()
+            SettingsScreen(d, vm, onBack, onPage, onPro, onBackUp, sync)
+        }
         Page.GUIDE -> GuideScreen("Close", "Done", onClose = onBack)
         Page.ACCOUNT -> {
             val work by vm.accountWork.collectAsStateWithLifecycle()
+            val sync by vm.syncStatus.collectAsStateWithLifecycle()
             val actions = AccountActions(
-                vm::saveProfile, vm::changePassword, vm::logOut, vm::deleteAccount, vm::clearAccountResult, onBackUp
+                vm::saveProfile, vm::changePassword, vm::logOut, vm::deleteAccount, vm::clearAccountResult, onBackUp,
+                vm::syncNow
             )
-            AccountScreen(d, work, actions, onBack)
+            AccountScreen(d, work, actions, onBack, sync)
         }
     }
 }

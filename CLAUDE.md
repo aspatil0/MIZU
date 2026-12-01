@@ -58,14 +58,15 @@ package `com.devinetech.mizu`. minSdk 26, compileSdk/targetSdk 35. Light theme b
 | Saved model | `data/Models.kt` | `AppData` is the root. Everything serializable lives here. |
 | Rules | `data/Logic.kt`, `Streaks.kt`, `Water.kt`, `Actions.kt`, `Reminders.kt`, `Discipline.kt`, `PremiumRules.kt` | Pure functions on `AppData` / `DayLog`, with no Android classes (`Buddies.kt` only refers to `R.drawable`). |
 | Content | `data/Buddies.kt`, `data/Drinks.kt`, `data/Facts.kt`, `res/values/strings.xml` | The buddy list, the drinks (water content and sizes), the facts and the reminder lines. |
-| Storage | `data/MizuRepository.kt` | The only class that touches DataStore. `update {}` is atomic and keeps a copy of any save it can't read. |
+| Storage | `data/MizuRepository.kt` | The only class that touches DataStore. `update {}` is atomic, notes what has to be uploaded, and keeps a copy of any save it can't read. |
 | State | `ui/MizuViewModel.kt` | Exposes `StateFlow<AppData?>` (`null` = still loading). Screens call its methods and never write to storage themselves. |
 | Shell | `ui/MizuApp.kt` | Splash, then the welcome guide, profile setup or the main app, as `AppData.startStep` says (four tabs, the + button, the menu, and a stack of `Page`s on top), plus the reminder intro, paywall and celebrations. |
 | Screens | `ui/screens/*` | Take `AppData` and callbacks. |
 | Fill engine | `ui/fill/*` | `LiquidSim` (physics) and `FillState` (frames, splashes, milestones) are shared by every theme. `LiquidFill` and `TreeFill` draw, and `ThemedFill` picks one. |
 | Buddy art | `res/drawable/buddy_*.xml`, `res/drawable-nodpi/char_*`, `ui/characters/*` | `BuddyVectors` switches expressions by showing named groups. `BuddyImages` uses a picture instead if there is one. `tools/art` draws the vectors and converts pictures. |
 | Reminders | `notifications/*` | `ReminderScheduler` (WorkManager), `Notifier`, and receivers for "+250 ml" and restarts. |
-| Cloud | `cloud/*`, `data/AccountRules.kt` | `Cloud` is the interface, `FirebaseCloud` uses Firebase, and tests use `FakeCloud`. `AccountManager` runs sign-up, login, logout and deletion in a safe order, `CloudMapping` sets the Firestore format, and `CloudSetup` starts Firebase only when an account needs it. |
+| Cloud | `cloud/*`, `data/AccountRules.kt`, `data/Sync.kt` | `SyncEngine` uploads changes, and `SyncWorker` does it when the app is closed. `Sync.kt` joins copies. |
+| Accounts | `cloud/*`, `data/AccountRules.kt` | `Cloud` is the interface, `FirebaseCloud` uses Firebase, and tests use `FakeCloud`. `AccountManager` runs sign-up, login, logout and deletion in a safe order, `CloudMapping` sets the Firestore format, and `CloudSetup` starts Firebase only when an account needs it. |
 | Premium | `billing/*`, `data/PremiumRules.kt` | `CodeEntitlementRepository` checks codes and saves `AppData.premium`. Rules read only that field. Google Play Billing is a TODO. |
 | Shared UI | `ui/components/*`, `ui/theme/*` | Use `MizuColors`, `Space`, `MizuShapes`, `GlassSurface` / `MizuCard` and `HeadingFont`. Don't hard-code new base colours, gaps or card corners. |
 
@@ -79,6 +80,15 @@ package `com.devinetech.mizu`. minSdk 26, compileSdk/targetSdk 35. Light theme b
 - **Guest mode** (`data/Guest.kt`): always show `guestWarning` before it starts. Suggest an account only
   if `canCreateAccount` is true, never to anyone under 18, and show each `Nudge` at most once. Check
   `hasAccount` before the leaderboard, buying a package or entering a code.
+- **Sync:**
+  - Upload only through `SyncEngine`. It joins the phone's copy with the cloud's in one transaction, and
+    never replaces it. Don't use Firestore's offline queue: it can overwrite another phone's entries.
+  - Use `repo.updateSynced` only for data that's already in the cloud. Use `repo.update` for everything else.
+  - Anything that removes an entry must add its id to `DayLog.removed`, or a merge will bring it back.
+  - To back up a new field in users/{uid}, add it to `stateParts`, `toCloudState` and `mergedWithCloud`.
+    New `DayLog` fields are included automatically, but `mergedWith` must join them.
+  - Logging out and deleting an account run inside `SyncEngine.exclusive`. Never call `sync` inside it.
+  - Never replace a cloud copy that can't be read or is in a newer format.
 - **Guest to account:** switch only when what's on the phone is exactly what was uploaded (`uploadAndSwitch`).
 - Keep Android's own backup off (`allowBackup="false"` and `data_extraction_rules.xml`). Guests are told
   that their data stays on the phone.
