@@ -13,7 +13,7 @@ const val MIN_ACCOUNT_AGE = 18
 /** The policy in docs/privacy.html, once it's on the website. */
 const val PRIVACY_URL = "https://patiladityaraj.netlify.app/privacy.html"
 
-enum class Field { NAME, EMAIL, PASSWORD, CONFIRM, POLICY, AGE, HEIGHT, WEIGHT, TARGET }
+enum class Field { NAME, EMAIL, CURRENT_PASSWORD, PASSWORD, CONFIRM, POLICY, AGE, HEIGHT, WEIGHT, TARGET }
 
 // ---------- Email and password ----------
 
@@ -66,6 +66,20 @@ fun accountErrors(
     passwordError(password)?.let { put(Field.PASSWORD, it) }
     if (confirm != password) put(Field.CONFIRM, "The passwords don't match yet.")
     if (!agreed) put(Field.POLICY, "Please read and agree to the Privacy Policy.")
+}
+
+/** Only checks that both are filled in: an older password may not follow today's rules. */
+fun loginErrors(email: String, password: String): Map<Field, String> = buildMap {
+    emailError(email)?.let { put(Field.EMAIL, it) }
+    if (password.isEmpty()) put(Field.PASSWORD, "Please enter your password.")
+}
+
+fun newPasswordErrors(current: String, new: String, confirm: String): Map<Field, String> = buildMap {
+    if (current.isEmpty()) put(Field.CURRENT_PASSWORD, "Please enter your current password.")
+    val problem = passwordError(new)
+    if (problem != null) put(Field.PASSWORD, problem)
+    else if (new == current) put(Field.PASSWORD, "Choose a password you aren't using now.")
+    if (confirm != new) put(Field.CONFIRM, "The passwords don't match yet.")
 }
 
 // ---------- Profile ----------
@@ -138,11 +152,23 @@ data class ProfileDraft(
 /** True if this profile may have an account. Anyone younger can only use guest mode. */
 val Profile.canHaveAccount: Boolean get() = age >= MIN_ACCOUNT_AGE
 
-/** Opens the app in account mode. Call it only after the profile is safely in the cloud. */
-fun AppData.withNewAccount(uid: String, pending: PendingSignUp, now: Long = System.currentTimeMillis()): AppData =
+/** The youngest age this user can choose. Account users can't change theirs to under 18. */
+val AppData.profileMinAge: Int
+    get() = if (mode == AppMode.ACCOUNT) MIN_ACCOUNT_AGE else ProfileDraft.AGES.first
+
+/** Opens the app in account mode. Call it only once the profile is known to be in the cloud. */
+fun AppData.withAccount(account: Account, profile: Profile, now: Long = System.currentTimeMillis()): AppData =
     copy(
         mode = AppMode.ACCOUNT,
-        account = Account(uid, pending.email, pending.createdAt),
+        account = account,
         pendingSignUp = null,
+        unfinishedAccount = null,
         introSeen = true
-    ).withProfile(pending.profile, now)
+    ).withProfile(profile, now)
+
+/**
+ * What's left on the phone after logging out or deleting the account. Only the wait after wrong
+ * codes stays: otherwise logging out would be a way around it.
+ */
+fun AppData.afterLogOut() =
+    AppData(codeFails = codeFails, codeLockedUntil = codeLockedUntil, introSeen = true)

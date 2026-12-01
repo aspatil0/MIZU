@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.devinetech.mizu.BuildConfig
 import com.devinetech.mizu.data.AppData
+import com.devinetech.mizu.data.AppMode
 import com.devinetech.mizu.data.AppTheme
 import com.devinetech.mizu.data.Buddy
 import com.devinetech.mizu.data.FillTheme
@@ -57,6 +58,7 @@ import com.devinetech.mizu.data.formatInterval
 import com.devinetech.mizu.data.includes
 import com.devinetech.mizu.data.isKid
 import com.devinetech.mizu.data.neededPlan
+import com.devinetech.mizu.data.profileMinAge
 import com.devinetech.mizu.data.today
 import com.devinetech.mizu.data.todayBuddy
 import com.devinetech.mizu.ui.MizuViewModel
@@ -140,7 +142,8 @@ fun SettingsScreen(
             OnboardingScreen(
                 initial = profile,
                 onSave = { vm.saveProfile(it); editing = false },
-                onCancel = { editing = false }
+                onCancel = { editing = false },
+                minAge = data.profileMinAge
             )
         } else {
             SettingsMain(data, vm, scroll, onBack, onEdit = { editing = true }, onPage = onPage, onPlans = onPlans)
@@ -219,6 +222,10 @@ private fun SettingsMain(
         GlassSurface {
             Column {
                 MenuRow(
+                    Page.ACCOUNT.icon, Page.ACCOUNT.title, data.account?.email ?: "Saved only on this phone"
+                ) { onPage(Page.ACCOUNT) }
+                HorizontalDivider(Modifier.padding(horizontal = Space.l), color = MizuColors.Line)
+                MenuRow(
                     Page.REMINDERS.icon, "Reminders",
                     if (data.reminders.enabled) "On, every ${formatInterval(data.activeInterval)}" else "Off"
                 ) { onPage(Page.REMINDERS) }
@@ -255,7 +262,8 @@ private fun SettingsMain(
             }
         }
 
-        MizuCard {
+        // Account users can log out or delete their account instead.
+        if (data.mode != AppMode.ACCOUNT) MizuCard {
             SectionLabel("Your data")
             Text(
                 "Everything is stored only on this phone. No account, no server.",

@@ -1,6 +1,10 @@
 package com.devinetech.mizu.cloud
 
+import com.devinetech.mizu.data.Activity
+import com.devinetech.mizu.data.Climate
+import com.devinetech.mizu.data.Goal
 import com.devinetech.mizu.data.Profile
+import com.devinetech.mizu.data.Sex
 
 /*
  * How data looks in Firestore. Like saved data, it has to keep loading in every later version:
@@ -30,3 +34,25 @@ internal fun Profile.toCloud(email: String, createdAt: Long): Map<String, Any> =
     "climate" to climate.name,
     "createdAt" to createdAt
 )
+
+/** Null if the basics are missing. Numbers can come back from Firestore as Long or Double. */
+internal fun profileFromCloud(doc: Map<String, Any?>): CloudProfile? {
+    val p = doc["profile"] as? Map<*, *> ?: return null
+    val weight = (p["weightKg"] as? Number)?.toFloat() ?: return null
+    val profile = Profile(
+        name = p["name"] as? String ?: return null,
+        age = (p["age"] as? Number)?.toInt() ?: return null,
+        sex = choice(p["sex"], Sex.MALE),
+        heightCm = (p["heightCm"] as? Number)?.toInt() ?: return null,
+        weightKg = weight,
+        targetWeightKg = (p["targetWeightKg"] as? Number)?.toFloat() ?: weight,
+        goal = choice(p["goal"], Goal.MAINTAIN),
+        activity = choice(p["activity"], Activity.MODERATE),
+        climate = choice(p["climate"], Climate.HOT)
+    )
+    return CloudProfile(profile, (p["createdAt"] as? Number)?.toLong() ?: 0L)
+}
+
+/** A choice this version doesn't know becomes [default], like in saved data. */
+internal inline fun <reified T : Enum<T>> choice(value: Any?, default: T): T =
+    enumValues<T>().firstOrNull { it.name == value } ?: default

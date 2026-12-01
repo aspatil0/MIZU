@@ -172,7 +172,11 @@ data class AppData(
     /** Set only when [mode] is ACCOUNT. */
     val account: Account? = null,
     /** See AccountManager. */
-    val pendingSignUp: PendingSignUp? = null
+    val pendingSignUp: PendingSignUp? = null,
+    /** Signed in to an account that has no profile yet. It has to be filled in first. */
+    val unfinishedAccount: Account? = null,
+    /** Deleting the account has started but isn't finished, so nothing may be uploaded again. */
+    val deletingAccount: Boolean = false
 )
 
 data class Food(val name: String, val kcal: Int, val proteinG: Int)

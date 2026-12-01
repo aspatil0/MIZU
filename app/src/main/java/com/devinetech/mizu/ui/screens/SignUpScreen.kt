@@ -67,6 +67,7 @@ import com.devinetech.mizu.data.Profile
 import com.devinetech.mizu.data.ProfileDraft
 import com.devinetech.mizu.data.Sex
 import com.devinetech.mizu.data.accountErrors
+import com.devinetech.mizu.data.nameError
 import com.devinetech.mizu.data.passwordStrength
 import com.devinetech.mizu.ui.AccountWork
 import com.devinetech.mizu.ui.characters.CharacterCanvas
@@ -119,7 +120,7 @@ fun SignUpFlow(
     work: AccountWork,
     onSubmit: (email: String, password: String, profile: Profile) -> Unit,
     onEdit: () -> Unit,
-    onLogin: () -> Unit,
+    onLogin: (email: String) -> Unit,
     onGuest: () -> Unit,
     onClose: () -> Unit,
     startStep: Int = ACCOUNT,
@@ -163,11 +164,64 @@ fun SignUpFlow(
         }
     }
 
-    BackHandler {
-        if (!working) {
-            if (step > ACCOUNT) step-- else onClose()
+    StepsFrame(
+        step = step, steps = STEPS, working = working,
+        button = when {
+            working -> "Creating your account…"
+            step == GOAL -> "Create account"
+            else -> "Next"
+        },
+        onBack = { if (step > ACCOUNT) step-- else onClose() },
+        onNext = ::next
+    ) { shown ->
+        val tried = triedStep == shown
+        StepPage(TITLES[shown], CHEERS[shown]) {
+            when (shown) {
+                ACCOUNT -> AccountFields(
+                    name = draft.name, onName = { draft = draft.copy(name = it.take(20)) },
+                    email = email,
+                    onEmail = {
+                        email = it
+                        onEdit()
+                    },
+                    password = password,
+                    onPassword = {
+                        password = it
+                        onEdit()
+                    },
+                    confirm = confirm, onConfirm = { confirm = it },
+                    agreed = agreed, onAgreed = { agreed = it },
+                    errors = if (tried) accountProblems else emptyMap()
+                )
+                BODY -> BodyFields(draft, { draft = it }, if (tried) draft.bodyErrors() else emptyMap())
+                else -> GoalFields(draft, { draft = it })
+            }
+            if (failure != null) {
+                ErrorCard(failure.message) {
+                    if (failure == CloudError.EMAIL_IN_USE) {
+                        TextButton(onClick = { onLogin(email) }) {
+                            Text("Log in", color = MizuColors.Link, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
         }
     }
+
+    if (tooYoung) TooYoungDialog(onGuest = onGuest, onDismiss = { tooYoung = false })
+}
+
+/**
+ * The back button and progress bar, the current step, and the main button. Nothing can be
+ * changed while [working].
+ */
+@Composable
+internal fun StepsFrame(
+    step: Int, steps: Int, working: Boolean, button: String,
+    onBack: () -> Unit, onNext: () -> Unit, content: @Composable (shown: Int) -> Unit
+) {
+    val goBack = { if (!working) onBack() }
+    BackHandler(onBack = goBack)
 
     Column(Modifier.fillMaxSize().systemBarsPadding().imePadding()) {
         Row(
@@ -175,77 +229,96 @@ fun SignUpFlow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Space.l)
         ) {
-            RoundIconButton(
-                Icons.AutoMirrored.Filled.ArrowBack, "Back",
-                onClick = {
-                    if (!working) {
-                        if (step > ACCOUNT) step-- else onClose()
-                    }
-                }
-            )
+            RoundIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", goBack)
             Row(
-                Modifier.weight(1f).clearAndSetSemantics { contentDescription = "Step ${step + 1} of $STEPS" },
+                Modifier.weight(1f).clearAndSetSemantics { contentDescription = "Step ${step + 1} of $steps" },
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Space.m)
             ) {
-                ProgressBar((step + 1f) / STEPS, MizuColors.Accent, Modifier.weight(1f), height = 10)
-                Text("${step + 1} of $STEPS", color = MizuColors.Muted, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                ProgressBar((step + 1f) / steps, MizuColors.Accent, Modifier.weight(1f), height = 10)
+                Text("${step + 1} of $steps", color = MizuColors.Muted, fontSize = 14.sp, fontWeight = FontWeight.Bold)
             }
         }
-
         AnimatedContent(
             targetState = step,
             transitionSpec = { slidePage(forward = targetState > initialState) },
             modifier = Modifier.weight(1f),
-            label = "signUp"
-        ) { shown ->
-            val tried = triedStep == shown
-            StepPage(TITLES[shown], CHEERS[shown]) {
-                when (shown) {
-                    ACCOUNT -> AccountFields(
-                        name = draft.name, onName = { draft = draft.copy(name = it.take(20)) },
-                        email = email,
-                        onEmail = {
-                            email = it
-                            onEdit()
-                        },
-                        password = password,
-                        onPassword = {
-                            password = it
-                            onEdit()
-                        },
-                        confirm = confirm, onConfirm = { confirm = it },
-                        agreed = agreed, onAgreed = { agreed = it },
-                        errors = if (tried) accountProblems else emptyMap()
-                    )
-                    BODY -> BodyFields(draft, { draft = it }, if (tried) draft.bodyErrors() else emptyMap())
-                    else -> GoalFields(draft, { draft = it })
-                }
-                if (failure != null) {
-                    ErrorCard(failure.message) {
-                        if (failure == CloudError.EMAIL_IN_USE) {
-                            TextButton(onClick = onLogin) {
-                                Text("Log in", color = MizuColors.Link, fontWeight = FontWeight.Bold)
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
+            label = "steps"
+        ) { shown -> content(shown) }
         MainButton(
-            when {
-                working -> "Creating your account…"
-                step == GOAL -> "Create account"
-                else -> "Next"
-            },
-            onClick = ::next,
-            modifier = Modifier.padding(horizontal = Space.screen, vertical = Space.m),
-            enabled = !working
+            button, onNext, Modifier.padding(horizontal = Space.screen, vertical = Space.m), enabled = !working
         )
     }
+}
 
-    if (tooYoung) TooYoungDialog(onGuest = onGuest, onDismiss = { tooYoung = false })
+/**
+ * Just the profile, in two steps: for an account that doesn't have one yet.
+ *
+ * @param onTooYoung what "Continue as guest" does for someone under 18.
+ */
+@Composable
+fun CompleteProfileFlow(
+    work: AccountWork, onSubmit: (Profile) -> Unit, onTooYoung: () -> Unit, onClose: () -> Unit
+) {
+    var step by rememberSaveable { mutableIntStateOf(0) }
+    var triedStep by rememberSaveable { mutableIntStateOf(-1) }
+    var draft by rememberSaveable(stateSaver = DraftSaver) { mutableStateOf(ProfileDraft()) }
+    var tooYoung by rememberSaveable { mutableStateOf(false) }
+    val working = work == AccountWork.Working
+    val errors = draft.bodyErrors()
+    val nameProblem = nameError(draft.name)
+
+    fun next() {
+        triedStep = step
+        val profile = draft.toProfile()
+        when {
+            draft.isTooYoungForAccount -> tooYoung = true
+            profile == null -> {
+                triedStep = 0
+                step = 0
+            }
+            step == 0 -> step = 1
+            else -> onSubmit(profile)
+        }
+    }
+
+    StepsFrame(
+        step = step, steps = 2, working = working,
+        button = when {
+            working -> "Please wait…"
+            step == 0 -> "Next"
+            else -> "Save my profile"
+        },
+        onBack = { if (step > 0) step-- else onClose() },
+        onNext = ::next
+    ) { shown ->
+        if (shown == 0) {
+            StepPage(TITLES[BODY], "Let's finish your profile!") {
+                val tried = triedStep == 0
+                FormField(
+                    "Your name", draft.name, { draft = draft.copy(name = it.take(20)) }, Modifier.fillMaxWidth(),
+                    if (tried) nameProblem else null, capitalization = KeyboardCapitalization.Words
+                )
+                BodyFields(draft, { draft = it }, if (tried) errors else emptyMap())
+                AccountResult(work)
+            }
+        } else {
+            StepPage(TITLES[GOAL], CHEERS[GOAL]) {
+                GoalFields(draft, { draft = it })
+                AccountResult(work)
+            }
+        }
+    }
+
+    if (tooYoung) {
+        TooYoungDialog(
+            onGuest = {
+                tooYoung = false
+                onTooYoung()
+            },
+            onDismiss = { tooYoung = false }
+        )
+    }
 }
 
 @Composable

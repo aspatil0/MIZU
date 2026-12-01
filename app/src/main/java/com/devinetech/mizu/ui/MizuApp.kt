@@ -30,6 +30,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -55,9 +56,12 @@ import com.devinetech.mizu.ui.components.BottomTab
 import com.devinetech.mizu.ui.components.HomeSkeleton
 import com.devinetech.mizu.ui.components.mizuBackdrop
 import com.devinetech.mizu.ui.components.slidePage
+import com.devinetech.mizu.ui.screens.AccountActions
+import com.devinetech.mizu.ui.screens.AccountScreen
 import com.devinetech.mizu.ui.screens.AddWaterSheet
 import com.devinetech.mizu.ui.screens.BuddyReveal
 import com.devinetech.mizu.ui.screens.CodeEntry
+import com.devinetech.mizu.ui.screens.CompleteProfileFlow
 import com.devinetech.mizu.ui.screens.CrewScreen
 import com.devinetech.mizu.ui.screens.FinishSignUpScreen
 import com.devinetech.mizu.ui.screens.GuideScreen
@@ -65,6 +69,7 @@ import com.devinetech.mizu.ui.screens.HistoryScreen
 import com.devinetech.mizu.ui.screens.HomeActions
 import com.devinetech.mizu.ui.screens.HomeScreen
 import com.devinetech.mizu.ui.screens.LeaderboardScreen
+import com.devinetech.mizu.ui.screens.LoginScreen
 import com.devinetech.mizu.ui.screens.MealsScreen
 import com.devinetech.mizu.ui.screens.MenuDrawer
 import com.devinetech.mizu.ui.screens.OnboardingScreen
@@ -106,6 +111,10 @@ fun MizuApp(vm: MizuViewModel, showSplash: Boolean = false) {
                     val work by vm.accountWork.collectAsStateWithLifecycle()
                     FinishSignUpScreen(work, vm::retryProfile, vm::cancelSignUp)
                 }
+                StartStep.COMPLETE_PROFILE -> {
+                    val work by vm.accountWork.collectAsStateWithLifecycle()
+                    CompleteProfileFlow(work, vm::completeProfile, vm::deleteUnfinished, vm::leaveUnfinished)
+                }
                 StartStep.PROFILE -> {
                     BackHandler(onBack = vm::backToWelcome)
                     OnboardingScreen(null, onSave = { vm.saveProfile(it) }, onCancel = vm::backToWelcome)
@@ -120,7 +129,7 @@ fun MizuApp(vm: MizuViewModel, showSplash: Boolean = false) {
         }
         if (splash) return@CompositionLocalProvider // dialogs would appear on top of it
 
-        if (accountInfo) AccountUnavailable(vm.cloudConfigured) { accountInfo = false }
+        if (accountInfo) CloudNotConfigured { accountInfo = false }
 
         val d = state
         if (d?.profile != null && !d.reminderIntroSeen && d.pendingReveals.isEmpty()) {
@@ -163,53 +172,68 @@ fun MizuApp(vm: MizuViewModel, showSplash: Boolean = false) {
     }
 }
 
-/** The guide and the Welcome screen, or sign-up on top of them. */
+private enum class NewUserPage { WELCOME, LOGIN, SIGN_UP }
+
+/** The guide and the Welcome screen, with login or sign-up on top of them. */
 @Composable
 private fun NewUser(introSeen: Boolean, vm: MizuViewModel, onUnavailable: () -> Unit) {
-    var signingUp by rememberSaveable { mutableStateOf(false) }
+    var page by rememberSaveable { mutableStateOf(NewUserPage.WELCOME) }
+    // Carried over when sign-up finds that the email already has an account.
+    var email by rememberSaveable { mutableStateOf("") }
     val work by vm.accountWork.collectAsStateWithLifecycle()
 
+    fun open(next: NewUserPage) {
+        vm.clearAccountResult()
+        if (next == NewUserPage.WELCOME || vm.cloudConfigured) page = next else onUnavailable()
+    }
+
     AnimatedContent(
-        targetState = signingUp,
-        transitionSpec = { slidePage(forward = targetState) },
+        targetState = page,
+        transitionSpec = { slidePage(forward = targetState > initialState) },
         label = "newUser"
-    ) { form ->
-        if (form) {
-            SignUpFlow(
+    ) { shown ->
+        when (shown) {
+            NewUserPage.SIGN_UP -> SignUpFlow(
                 work = work,
                 onSubmit = vm::signUp,
-                onEdit = vm::clearAccountError,
-                onLogin = onUnavailable,
+                onEdit = vm::clearAccountResult,
+                onLogin = {
+                    email = it
+                    open(NewUserPage.LOGIN)
+                },
                 onGuest = vm::startGuest,
-                onClose = { signingUp = false }
+                onClose = { open(NewUserPage.WELCOME) }
             )
-        } else {
-            WelcomeFlow(
+            NewUserPage.LOGIN -> LoginScreen(
+                work = work,
+                startEmail = email,
+                onLogin = vm::logIn,
+                onForgot = vm::resetPassword,
+                onEdit = vm::clearAccountResult,
+                onSignUp = { open(NewUserPage.SIGN_UP) },
+                onClose = { open(NewUserPage.WELCOME) }
+            )
+            NewUserPage.WELCOME -> WelcomeFlow(
                 introSeen = introSeen,
                 onIntroDone = vm::introDone,
-                onCreate = {
-                    vm.clearAccountError()
-                    if (vm.cloudConfigured) signingUp = true else onUnavailable()
+                onCreate = { open(NewUserPage.SIGN_UP) },
+                onLogin = {
+                    email = ""
+                    open(NewUserPage.LOGIN)
                 },
-                onLogin = onUnavailable,
                 onGuest = vm::startGuest
             )
         }
     }
 }
 
-/** TODO(accounts): only until login is added. "Cloud not configured" stays. */
+/** Shown if the app was built without Firebase's file. */
 @Composable
-private fun AccountUnavailable(configured: Boolean, onClose: () -> Unit) = AlertDialog(
+private fun CloudNotConfigured(onClose: () -> Unit) = AlertDialog(
     onDismissRequest = onClose,
     containerColor = MizuColors.Card,
-    title = { Text(if (configured) "Login is coming soon" else "Cloud not configured") },
-    text = {
-        Text(
-            if (configured) "You can create an account or continue as a guest for now."
-            else "Accounts aren't available in this version. You can still use Mizu as a guest."
-        )
-    },
+    title = { Text("Cloud not configured") },
+    text = { Text("Accounts aren't available in this version. You can still use Mizu as a guest.") },
     confirmButton = { TextButton(onClick = onClose) { Text("Got it", fontWeight = FontWeight.Bold) } }
 )
 
@@ -364,5 +388,14 @@ private fun PageContent(
         Page.PREMIUM -> PremiumScreen(d.premium, vm.usesCodes, onCode, onPro, onBack)
         Page.SETTINGS -> SettingsScreen(d, vm, onBack, onPage, onPro)
         Page.GUIDE -> GuideScreen("Close", "Done", onClose = onBack)
+        Page.ACCOUNT -> {
+            val work by vm.accountWork.collectAsStateWithLifecycle()
+            val actions = remember(vm) {
+                AccountActions(
+                    vm::saveProfile, vm::changePassword, vm::logOut, vm::deleteAccount, vm::clearAccountResult
+                )
+            }
+            AccountScreen(d, work, actions, onBack)
+        }
     }
 }

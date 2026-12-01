@@ -5,16 +5,16 @@ import com.devinetech.mizu.data.Profile
 import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.FirebaseTooManyRequestsException
+import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
+import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.auth.FirebaseAuthInvalidUserException
-import com.google.firebase.auth.FirebaseAuthRecentLoginRequiredException
-import com.google.firebase.auth.FirebaseAuthUserCollisionException
-import com.google.firebase.auth.FirebaseAuthWeakPasswordException
 import com.google.firebase.auth.FirebaseUser
+import com.google.firebase.crashlytics.FirebaseCrashlytics
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.FirebaseFirestoreException.Code
+import com.google.firebase.firestore.Source
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.TimeoutCancellationException
@@ -65,6 +65,29 @@ class FirebaseCloud(context: Context) : Cloud {
         (result.user ?: throw CloudException(CloudError.UNKNOWN)).toCloudUser(email)
     }
 
+    override suspend fun signIn(email: String, password: String): CloudUser = call {
+        val result = auth().signInWithEmailAndPassword(email, password).await()
+        (result.user ?: throw CloudException(CloudError.UNKNOWN)).toCloudUser(email)
+    }
+
+    override suspend fun sendPasswordReset(email: String) {
+        call {
+            try {
+                auth().sendPasswordResetEmail(email).await()
+            } catch (_: FirebaseAuthInvalidUserException) {
+                // Looks the same as success, so nobody can check who has an account.
+            }
+        }
+    }
+
+    override suspend fun confirmPassword(password: String) {
+        call {
+            val user = signedIn()
+            val email = user.email ?: throw CloudException(CloudError.SIGNED_OUT)
+            user.reauthenticate(EmailAuthProvider.getCredential(email, password)).await()
+        }
+    }
+
     override suspend fun setPassword(password: String) {
         call { signedIn().updatePassword(password).await() }
     }
@@ -79,6 +102,45 @@ class FirebaseCloud(context: Context) : Cloud {
                 if (!transaction.get(doc).exists()) transaction.set(doc, newUserDoc(user, profile, createdAt))
                 true
             }.await()
+        }
+    }
+
+    override suspend fun loadProfile(uid: String): CloudProfile? = call {
+        val doc = userDoc(uid).get(Source.SERVER).await()
+        val data = if (doc.exists()) doc.data else null
+        // A profile that's there but can't be read must never be treated as missing.
+        data?.let { profileFromCloud(it) ?: throw CloudException(CloudError.UNKNOWN) }
+    }
+
+    override suspend fun deleteEverything(uid: String) {
+        val user = call { signedIn() }
+        if (user.uid != uid) throw CloudException(CloudError.SIGNED_OUT)
+        // Each page has its own time limit, so a long history can't run out of time.
+        do {
+            val page = call { userDoc(uid).collection("days").limit(PAGE).get(Source.SERVER).await() }
+            call {
+                db().runTransaction { transaction ->
+                    page.documents.forEach { transaction.delete(it.reference) }
+                    true
+                }.await()
+            }
+        } while (page.size() >= PAGE)
+        call {
+            db().runTransaction { transaction ->
+                transaction.delete(db().collection("leaderboard").document(uid))
+                transaction.delete(userDoc(uid))
+                true
+            }.await()
+        }
+        // Last: without the login, nothing that was left could be deleted.
+        call { user.delete().await() }
+    }
+
+    override suspend fun setCrashReports(on: Boolean) {
+        call {
+            app()
+            FirebaseCrashlytics.getInstance().setCrashlyticsCollectionEnabled(on)
+            if (!on) FirebaseCrashlytics.getInstance().deleteUnsentReports()
         }
     }
 
@@ -102,18 +164,14 @@ class FirebaseCloud(context: Context) : Cloud {
 
     private companion object {
         const val TIMEOUT_MS = 20_000L
+        const val PAGE = 200L
     }
 }
 
-/** The order matters: some of these are subclasses of others. */
 internal fun Throwable.toCloudError(): CloudError = when (this) {
     is FirebaseNetworkException -> CloudError.NO_INTERNET
     is FirebaseTooManyRequestsException -> CloudError.TOO_MANY_TRIES
-    is FirebaseAuthUserCollisionException -> CloudError.EMAIL_IN_USE
-    is FirebaseAuthWeakPasswordException -> CloudError.WEAK_PASSWORD
-    is FirebaseAuthRecentLoginRequiredException -> CloudError.SIGNED_OUT
-    is FirebaseAuthInvalidUserException -> CloudError.SIGNED_OUT
-    is FirebaseAuthInvalidCredentialsException -> CloudError.INVALID_EMAIL
+    is FirebaseAuthException -> authError(errorCode) ?: CloudError.UNKNOWN
     is FirebaseFirestoreException -> when (code) {
         Code.UNAVAILABLE, Code.DEADLINE_EXCEEDED -> CloudError.NO_INTERNET
         Code.PERMISSION_DENIED, Code.RESOURCE_EXHAUSTED -> CloudError.NOT_ALLOWED
@@ -122,4 +180,22 @@ internal fun Throwable.toCloudError(): CloudError = when (this) {
     }
     // Transactions can wrap the real reason.
     else -> cause?.takeIf { it !== this }?.toCloudError() ?: CloudError.UNKNOWN
+}
+
+/**
+ * Firebase Auth's error codes. Projects that hide which emails have accounts use
+ * ERROR_INVALID_CREDENTIAL for both a wrong password and an unknown email.
+ */
+internal fun authError(code: String): CloudError? = when (code) {
+    "ERROR_EMAIL_ALREADY_IN_USE" -> CloudError.EMAIL_IN_USE
+    "ERROR_INVALID_EMAIL" -> CloudError.INVALID_EMAIL
+    "ERROR_WEAK_PASSWORD" -> CloudError.WEAK_PASSWORD
+    "ERROR_WRONG_PASSWORD" -> CloudError.WRONG_PASSWORD
+    "ERROR_USER_NOT_FOUND" -> CloudError.NO_ACCOUNT
+    "ERROR_INVALID_CREDENTIAL", "ERROR_INVALID_LOGIN_CREDENTIALS" -> CloudError.WRONG_LOGIN
+    "ERROR_USER_DISABLED" -> CloudError.DISABLED
+    "ERROR_TOO_MANY_REQUESTS" -> CloudError.TOO_MANY_TRIES
+    "ERROR_USER_TOKEN_EXPIRED", "ERROR_INVALID_USER_TOKEN", "ERROR_USER_MISMATCH",
+    "ERROR_REQUIRES_RECENT_LOGIN" -> CloudError.SIGNED_OUT
+    else -> null
 }

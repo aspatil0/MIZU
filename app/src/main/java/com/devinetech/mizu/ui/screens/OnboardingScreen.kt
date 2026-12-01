@@ -37,7 +37,9 @@ import com.devinetech.mizu.data.Activity
 import com.devinetech.mizu.data.Buddies
 import com.devinetech.mizu.data.Climate
 import com.devinetech.mizu.data.Goal
+import com.devinetech.mizu.data.MIN_ACCOUNT_AGE
 import com.devinetech.mizu.data.Profile
+import com.devinetech.mizu.data.ProfileDraft
 import com.devinetech.mizu.data.Sex
 import com.devinetech.mizu.ui.characters.CharacterCanvas
 import com.devinetech.mizu.ui.components.ChoiceRow
@@ -53,7 +55,8 @@ import com.devinetech.mizu.ui.theme.Space
 fun OnboardingScreen(
     initial: Profile?,
     onSave: (Profile) -> Unit,
-    onCancel: (() -> Unit)? = null
+    onCancel: (() -> Unit)? = null,
+    minAge: Int = ProfileDraft.AGES.first
 ) {
     var name by rememberSaveable { mutableStateOf(initial?.name ?: "") }
     var age by rememberSaveable { mutableStateOf(initial?.age?.toString() ?: "") }
@@ -69,7 +72,7 @@ fun OnboardingScreen(
     val heightI = height.toIntOrNull() ?: 0
     val weightF = weight.replace(',', '.').toFloatOrNull() ?: 0f
     val targetF = target.replace(',', '.').toFloatOrNull() ?: weightF
-    val valid = name.isNotBlank() && ageI in 5..100 && heightI in 90..230 && weightF in 15f..250f
+    val valid = name.isNotBlank() && ageI in minAge..100 && heightI in 90..230 && weightF in 15f..250f
 
     val preview = if (valid) Profile(
         name = name.trim(), age = ageI, sex = sex, heightCm = heightI,
@@ -112,6 +115,13 @@ fun OnboardingScreen(
             if (!kid) {
                 MizuField("Target (kg)", target, { target = it.take(5) }, Modifier.weight(1f), KeyboardType.Decimal)
             }
+        }
+
+        if (minAge >= MIN_ACCOUNT_AGE && ageI in ProfileDraft.AGES && ageI < minAge) {
+            Text(
+                "Accounts are only for people aged $MIN_ACCOUNT_AGE or over.",
+                color = MizuColors.Red, fontSize = 14.sp
+            )
         }
 
         SectionLabel("Sex")

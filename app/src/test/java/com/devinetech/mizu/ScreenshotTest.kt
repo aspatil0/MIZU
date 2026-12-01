@@ -19,12 +19,15 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import com.devinetech.mizu.cloud.CloudError
+import com.devinetech.mizu.data.Account
 import com.devinetech.mizu.data.Activity
 import com.devinetech.mizu.data.AppData
+import com.devinetech.mizu.data.AppMode
 import com.devinetech.mizu.data.Buddies
 import com.devinetech.mizu.data.Buddy
 import com.devinetech.mizu.data.Climate
 import com.devinetech.mizu.data.DRINKS
+import com.devinetech.mizu.data.Field
 import com.devinetech.mizu.data.FillTheme
 import com.devinetech.mizu.data.Goal
 import com.devinetech.mizu.data.MealEntry
@@ -59,9 +62,12 @@ import com.devinetech.mizu.ui.components.QuickAddCard
 import com.devinetech.mizu.ui.components.StrengthMeter
 import com.devinetech.mizu.ui.components.mizuBackdrop
 import com.devinetech.mizu.ui.fill.ThemedFill
+import com.devinetech.mizu.ui.screens.AccountActions
+import com.devinetech.mizu.ui.screens.AccountScreen
 import com.devinetech.mizu.ui.screens.AddWaterContent
 import com.devinetech.mizu.ui.screens.CardReveal
 import com.devinetech.mizu.ui.screens.CodeEntryContent
+import com.devinetech.mizu.ui.screens.CompleteProfileFlow
 import com.devinetech.mizu.ui.screens.CrewScreen
 import com.devinetech.mizu.ui.screens.FinishSignUpScreen
 import com.devinetech.mizu.ui.screens.GuideScreen
@@ -70,9 +76,11 @@ import com.devinetech.mizu.ui.screens.HomeActions
 import com.devinetech.mizu.ui.screens.HomeScreen
 import com.devinetech.mizu.ui.screens.LeaderboardScreen
 import com.devinetech.mizu.ui.screens.LegendaryReveal
+import com.devinetech.mizu.ui.screens.LoginScreen
 import com.devinetech.mizu.ui.screens.MealsScreen
 import com.devinetech.mizu.ui.screens.MenuDrawer
 import com.devinetech.mizu.ui.screens.OnboardingScreen
+import com.devinetech.mizu.ui.screens.PasswordFields
 import com.devinetech.mizu.ui.screens.PaywallContent
 import com.devinetech.mizu.ui.screens.PremiumCelebration
 import com.devinetech.mizu.ui.screens.PremiumScreen
@@ -419,8 +427,40 @@ class ScreenshotTest {
         name: String, step: Int, draft: ProfileDraft = filledIn, dark: Boolean = false,
         showErrors: Boolean = false, work: AccountWork = AccountWork.Idle
     ) = shot(name, dark = dark) {
-        SignUpFlow(work, { _, _, _ -> }, {}, {}, {}, {}, step, draft, showErrors)
+        SignUpFlow(work, { _, _, _ -> }, {}, { _ -> }, {}, {}, step, draft, showErrors)
     }
+
+    private fun login(name: String, work: AccountWork, dark: Boolean = false) = shot(name, dark = dark) {
+        LoginScreen(work, "asha@example.com", { _, _ -> }, {}, {}, {}, {})
+    }
+
+    @Test fun loginEmpty() = login("login", AccountWork.Idle)
+    @Test fun loginWrong() = login("login_wrong", AccountWork.Failed(CloudError.WRONG_LOGIN))
+    @Test fun loginReset() = login("login_reset_dark", AccountWork.Done("Check your inbox!"), dark = true)
+    @Test @Config(qualifiers = "w360dp-h900dp-xhdpi")
+    fun loginLargeText() {
+        RuntimeEnvironment.setFontScale(1.3f)
+        login("login_large_text", AccountWork.Failed(CloudError.WRONG_LOGIN))
+    }
+
+    private fun account(name: String, dark: Boolean = false, deleting: Boolean = false) = shot(name, dark = dark) {
+        val d = sampleData(0.4f).copy(
+            mode = AppMode.ACCOUNT, account = Account("uid", "asha@example.com", 1L), deletingAccount = deleting
+        )
+        AccountScreen(d, AccountWork.Idle, AccountActions(), {})
+    }
+
+    @Test fun accountPage() = account("account")
+    @Test fun accountPageDark() = account("account_dark", dark = true)
+    @Test fun accountDeleting() = account("account_deleting", deleting = true)
+    @Test fun accountPasswords() = shot("account_passwords") {
+        MizuCard(Modifier.padding(16.dp)) {
+            PasswordFields(
+                "a", {}, "tulip7rain", {}, "x", {}, mapOf(Field.CONFIRM to "The passwords don't match yet.")
+            )
+        }
+    }
+    @Test fun completeProfile() = shot("complete_profile") { CompleteProfileFlow(AccountWork.Idle, {}, {}, {}) }
 
     @Test fun strengthMeters() = shot("strength_meters") {
         Column(Modifier.padding(16.dp)) {

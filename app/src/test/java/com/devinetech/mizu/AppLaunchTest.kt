@@ -9,6 +9,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -266,6 +267,69 @@ class AppLaunchTest {
             assertEquals(sampleProfile, cloud.profiles["uid"])
             assertEquals("uid", saved().account?.uid)
         }
+    }
+
+    @Test
+    fun `someone can log in, change their password, log out and delete their account`() {
+        val email = "asha@example.com"
+        cloud.passwords[email] = "river-Lotus42"
+        cloud.profiles["uid-$email"] = sampleProfile
+        save(AppData(introSeen = true, reminderIntroSeen = true))
+        launch().use {
+            waitForText(TAGLINE)
+            waitForSplashToEnd()
+            logIn(email, "wrong-Password1")
+            waitForText(CloudError.WRONG_LOGIN.message)
+            tapText("Forgot password?")
+            waitFor("the reset email") { cloud.resets == listOf(email) }
+            type("Password", "river-Lotus42")
+            tapText("Log in")
+            waitForText("Hi Asha!")
+            assertEquals(AppMode.ACCOUNT, saved().mode)
+            waitFor("crash reports to start") { "setCrashReports true" in cloud.calls }
+
+            openAccount()
+            tapText("Change password")
+            type("Current password", "river-Lotus42")
+            type("New password", "cloud-Maple77")
+            type("Confirm new password", "cloud-Maple77")
+            tapText("Change")
+            waitForText("Your password has been changed ✓")
+            assertEquals("cloud-Maple77", cloud.passwords[email])
+
+            tapText("Log out")
+            waitForText("Log out?")
+            rule.onAllNodesWithText("Log out").onLast().tap()
+            waitForText(TAGLINE)
+            assertEquals(AppMode.NONE, saved().mode)
+            waitFor("crash reports to stop") { "setCrashReports false" in cloud.calls }
+            assertEquals("the cloud copy stays", sampleProfile, cloud.profiles["uid-$email"])
+
+            save(saved().copy(reminderIntroSeen = true))
+            logIn(email, "cloud-Maple77")
+            waitForText("Hi Asha!")
+            openAccount()
+            tapText("Delete my account")
+            waitForText("Delete your account?")
+            type("Password", "cloud-Maple77")
+            tapText("Delete for good")
+            waitForText(TAGLINE)
+            assertTrue(cloud.profiles.isEmpty() && cloud.passwords.isEmpty())
+        }
+    }
+
+    private fun logIn(email: String, password: String) {
+        tapText("Log in")
+        waitForText("Welcome back!")
+        type("Email", email)
+        type("Password", password)
+        tapText("Log in")
+    }
+
+    private fun openAccount() {
+        tapText("Profile")
+        tapText("asha@example.com")
+        waitForText("Change password")
     }
 
     private fun pressBack(app: ActivityScenario<MainActivity>) {

@@ -8,6 +8,10 @@ enum class CloudError(val message: String) {
     EMAIL_IN_USE("This email already has an account. Log in instead?"),
     INVALID_EMAIL("That email doesn't look right. Please check it."),
     WEAK_PASSWORD("Please choose a stronger password."),
+    WRONG_PASSWORD("That password isn't right. Please try again."),
+    NO_ACCOUNT("We couldn't find an account with that email."),
+    WRONG_LOGIN("That email and password don't match. Check them, or reset your password."),
+    DISABLED("This account has been turned off."),
     UNDER_AGE("Accounts are only for people aged 18 or over."),
     NO_INTERNET("We couldn't connect. Check your internet and try again."),
     TOO_MANY_TRIES("Too many tries. Please wait a few minutes, then try again."),
@@ -20,6 +24,9 @@ enum class CloudError(val message: String) {
 class CloudException(val error: CloudError, cause: Throwable? = null) : Exception(error.message, cause)
 
 data class CloudUser(val uid: String, val email: String)
+
+/** An account's profile, as saved in the cloud. */
+data class CloudProfile(val profile: Profile, val createdAt: Long)
 
 /**
  * Accounts and cloud storage. [FirebaseCloud] is the real one, and tests use a fake one. Every
@@ -38,6 +45,14 @@ interface Cloud {
     /** Creates an account and signs in to it. Always follow it with [createProfile]. */
     suspend fun signUp(email: String, password: String): CloudUser
 
+    suspend fun signIn(email: String, password: String): CloudUser
+
+    /** Never reveals whether the email has an account. */
+    suspend fun sendPasswordReset(email: String)
+
+    /** Checks the password of the account that's signed in. Needed before changing or deleting it. */
+    suspend fun confirmPassword(password: String)
+
     /** Changes the password of the account that's signed in. */
     suspend fun setPassword(password: String)
 
@@ -46,6 +61,18 @@ interface Cloud {
      * nothing if the account already has one, so it's safe to try again.
      */
     suspend fun createProfile(user: CloudUser, profile: Profile, createdAt: Long)
+
+    /**
+     * The account's profile, or null if the server says it has none. It never uses a copy on
+     * the phone, so being offline can't look like a missing profile.
+     */
+    suspend fun loadProfile(uid: String): CloudProfile?
+
+    /** Deletes all the account's data, then the account itself. It's safe to try again. */
+    suspend fun deleteEverything(uid: String)
+
+    /** Crash reports are only for account users. */
+    suspend fun setCrashReports(on: Boolean)
 
     /** Deletes an unfinished sign-up: its profile, if that was saved, then the account. */
     suspend fun cancelSignUp(uid: String)

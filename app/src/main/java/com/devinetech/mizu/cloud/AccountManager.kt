@@ -1,17 +1,21 @@
 package com.devinetech.mizu.cloud
 
+import com.devinetech.mizu.data.Account
 import com.devinetech.mizu.data.MizuRepository
 import com.devinetech.mizu.data.PendingSignUp
 import com.devinetech.mizu.data.Profile
+import com.devinetech.mizu.data.afterLogOut
+import com.devinetech.mizu.data.asGuest
 import com.devinetech.mizu.data.canHaveAccount
-import com.devinetech.mizu.data.withNewAccount
+import com.devinetech.mizu.data.withAccount
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /**
- * Signing up, in an order that never leaves an account without a profile:
+ * Everything to do with the account. Signing up saves things in an order that never leaves an
+ * account without a profile:
  *
  *  1. Save the details on this phone as a [PendingSignUp]. The password is never saved.
  *  2. Create the account, and note its uid.
@@ -115,7 +119,7 @@ class AccountManager(
             val user = cloud.currentUser()?.takeIf { it.uid == uid } ?: throw CloudException(CloudError.SIGNED_OUT)
             cloud.createProfile(user, pending.profile, pending.createdAt)
         }?.let { return it }
-        repo.update { it.withNewAccount(uid, pending, now()) }
+        repo.update { it.withAccount(Account(uid, pending.email, pending.createdAt), pending.profile, now()) }
         // Nice to have: it doesn't matter if this fails, and login doesn't need it.
         try {
             cloud.sendVerificationEmail()
@@ -135,9 +139,114 @@ class AccountManager(
         val uid = pending()?.uid
         if (uid != null) {
             val error = attempt { cloud.cancelSignUp(uid) }
-            if (error != null && error != CloudError.SIGNED_OUT) return@withLock error
+            if (error != null && error != CloudError.SIGNED_OUT && error != CloudError.NO_ACCOUNT) return@withLock error
         }
         clearPending()
+        null
+    }
+
+    // ---------- Logging in ----------
+
+    /**
+     * The app opens only once the profile has been loaded. If that fails, the login is undone,
+     * so nobody is left half logged in. An account without a profile has to finish it first.
+     */
+    suspend fun logIn(email: String, password: String): CloudError? = lock.withLock {
+        if (!cloud.isConfigured) return@withLock CloudError.NOT_CONFIGURED
+        var signedIn: CloudUser? = null
+        var found: CloudProfile? = null
+        attempt {
+            val user = cloud.signIn(email.trim(), password)
+            found = try {
+                cloud.loadProfile(user.uid)
+            } catch (e: CloudException) {
+                cloud.signOut()
+                throw e
+            }
+            signedIn = user
+        }?.let { return@withLock it }
+
+        val user = signedIn ?: return@withLock CloudError.UNKNOWN
+        val profile = found
+        if (profile != null) {
+            repo.update { it.withAccount(Account(user.uid, user.email, profile.createdAt), profile.profile, now()) }
+            return@withLock null
+        }
+        val kept = pending()?.takeIf { it.email.equals(user.email, ignoreCase = true) }
+        if (kept != null) {
+            repo.update { it.copy(pendingSignUp = kept.copy(uid = user.uid)) }
+            saveProfile()
+        } else {
+            repo.update {
+                it.copy(pendingSignUp = null, unfinishedAccount = Account(user.uid, user.email, now()))
+            }
+            null
+        }
+    }
+
+    /** Fills in the profile of an account that doesn't have one. */
+    suspend fun completeProfile(profile: Profile): CloudError? = lock.withLock {
+        if (!profile.canHaveAccount) return@withLock CloudError.UNDER_AGE
+        val account = repo.data.first().unfinishedAccount ?: return@withLock CloudError.SIGNED_OUT
+        repo.update {
+            it.copy(
+                pendingSignUp = PendingSignUp(account.email, profile, account.createdAt, account.uid),
+                unfinishedAccount = null
+            )
+        }
+        saveProfile()
+    }
+
+    /** Leaves an account that has no profile. It can be finished by logging in again. */
+    suspend fun leaveUnfinished(): CloudError? = lock.withLock {
+        attempt { cloud.signOut() }?.let { return@withLock it }
+        repo.update { it.copy(unfinishedAccount = null) }
+        null
+    }
+
+    /** For someone under 18: deletes the account that has no profile, then starts guest mode. */
+    suspend fun deleteUnfinished(): CloudError? = lock.withLock {
+        val account = repo.data.first().unfinishedAccount ?: return@withLock null
+        attempt { cloud.cancelSignUp(account.uid) }?.let { return@withLock it }
+        repo.update { it.copy(unfinishedAccount = null).asGuest() }
+        null
+    }
+
+    // ---------- Managing the account ----------
+
+    suspend fun resetPassword(email: String): CloudError? = lock.withLock {
+        if (!cloud.isConfigured) return@withLock CloudError.NOT_CONFIGURED
+        attempt { cloud.sendPasswordReset(email.trim()) }
+    }
+
+    /** The email is already known here, so it can only be the password that's wrong. */
+    private suspend fun confirm(password: String): CloudError? {
+        val error = attempt { cloud.confirmPassword(password) }
+        return if (error == CloudError.WRONG_LOGIN) CloudError.WRONG_PASSWORD else error
+    }
+
+    suspend fun changePassword(current: String, new: String): CloudError? = lock.withLock {
+        confirm(current) ?: attempt { cloud.setPassword(new) }
+    }
+
+    /** Clears this phone. The cloud copy stays. */
+    suspend fun logOut(): CloudError? = lock.withLock {
+        attempt { cloud.signOut() }?.let { return@withLock it }
+        repo.update { it.afterLogOut() }
+        null
+    }
+
+    /**
+     * Deletes everything in the cloud, then on this phone. If it fails partway,
+     * [com.devinetech.mizu.data.AppData.deletingAccount] stays on, so nothing is uploaded again
+     * and the user can finish it later.
+     */
+    suspend fun deleteAccount(password: String): CloudError? = lock.withLock {
+        val uid = repo.data.first().account?.uid ?: return@withLock CloudError.SIGNED_OUT
+        confirm(password)?.let { return@withLock it }
+        repo.update { it.copy(deletingAccount = true) }
+        attempt { cloud.deleteEverything(uid) }?.let { return@withLock it }
+        repo.update { it.afterLogOut() }
         null
     }
 }

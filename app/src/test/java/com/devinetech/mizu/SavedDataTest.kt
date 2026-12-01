@@ -48,6 +48,8 @@ class SavedDataTest {
         assertEquals(AppMode.NONE, d.mode)
         assertNull(d.account)
         assertNull(d.pendingSignUp)
+        assertNull(d.unfinishedAccount)
+        assertFalse(d.deletingAccount)
         assertEquals("the welcome guide is only for new users", StartStep.HOME, d.startStep)
     }
 

@@ -34,6 +34,9 @@ package `com.devinetech.mizu`. minSdk 26, compileSdk/targetSdk 35. Light theme b
    - **Never save a password,** not even with `rememberSaveable`: use `remember`.
    - Never open the app in account mode before the profile is in the cloud. Use a transaction for
      anything that must be confirmed. Normal offline writes wait in a queue and never report a failure.
+   - Read from the server (`Source.SERVER`) before deciding that something doesn't exist.
+   - Never reveal whether an email has an account, except at sign-up. Delete data first and the login
+     last, and upload nothing while `deletingAccount` is on.
    - The Firestore format works like saved data: only add fields, and never rename, remove or change one.
 5. **Original art only.** No copyrighted or trademarked characters, or close lookalikes. Sharing an
    archetype is fine; sharing a recognisable look, colour scheme or name is not.
@@ -62,7 +65,7 @@ package `com.devinetech.mizu`. minSdk 26, compileSdk/targetSdk 35. Light theme b
 | Fill engine | `ui/fill/*` | `LiquidSim` (physics) and `FillState` (frames, splashes, milestones) are shared by every theme. `LiquidFill` and `TreeFill` draw, and `ThemedFill` picks one. |
 | Buddy art | `res/drawable/buddy_*.xml`, `res/drawable-nodpi/char_*`, `ui/characters/*` | `BuddyVectors` switches expressions by showing named groups. `BuddyImages` uses a picture instead if there is one. `tools/art` draws the vectors and converts pictures. |
 | Reminders | `notifications/*` | `ReminderScheduler` (WorkManager), `Notifier`, and receivers for "+250 ml" and restarts. |
-| Cloud | `cloud/*`, `data/AccountRules.kt` | `Cloud` is the interface, `FirebaseCloud` uses Firebase, and tests use `FakeCloud`. `AccountManager` runs sign-up in order, `CloudMapping` sets the Firestore format, and `CloudSetup` starts Firebase only when an account needs it. |
+| Cloud | `cloud/*`, `data/AccountRules.kt` | `Cloud` is the interface, `FirebaseCloud` uses Firebase, and tests use `FakeCloud`. `AccountManager` runs sign-up, login, logout and deletion in a safe order, `CloudMapping` sets the Firestore format, and `CloudSetup` starts Firebase only when an account needs it. |
 | Premium | `billing/*`, `data/PremiumRules.kt` | `CodeEntitlementRepository` checks codes and saves `AppData.premium`. Rules read only that field. Google Play Billing is a TODO. |
 | Shared UI | `ui/components/*`, `ui/theme/*` | Use `MizuColors`, `Space`, `MizuShapes`, `GlassSurface` / `MizuCard` and `HeadingFont`. Don't hard-code new base colours, gaps or card corners. |
 

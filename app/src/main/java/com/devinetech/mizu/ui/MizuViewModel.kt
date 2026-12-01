@@ -9,8 +9,10 @@ import com.devinetech.mizu.billing.PurchaseResult
 import com.devinetech.mizu.billing.createEntitlements
 import com.devinetech.mizu.cloud.AccountManager
 import com.devinetech.mizu.cloud.CloudError
+import com.devinetech.mizu.cloud.CloudException
 import com.devinetech.mizu.cloud.Clouds
 import com.devinetech.mizu.data.AppData
+import com.devinetech.mizu.data.AppMode
 import com.devinetech.mizu.data.AppTheme
 import com.devinetech.mizu.data.Drink
 import com.devinetech.mizu.data.FillTheme
@@ -39,15 +41,18 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-/** What's happening with the account, for the sign-up screens. */
+/** What's happening with the account, for the screens that use it. */
 sealed interface AccountWork {
     data object Idle : AccountWork
     data object Working : AccountWork
     data class Failed(val error: CloudError) : AccountWork
+    data class Done(val message: String) : AccountWork
 }
 
 class MizuViewModel(app: Application) : AndroidViewModel(app) {
@@ -79,13 +84,21 @@ class MizuViewModel(app: Application) : AndroidViewModel(app) {
     private val _accountWork = MutableStateFlow<AccountWork>(AccountWork.Idle)
     val accountWork: StateFlow<AccountWork> = _accountWork
 
-    /** Runs one thing at a time, and ignores extra taps. */
-    private fun account(work: suspend () -> CloudError?) {
+    /**
+     * Runs one thing at a time, and ignores extra taps.
+     *
+     * @param done shown if it works.
+     */
+    private fun account(done: String? = null, work: suspend () -> CloudError?) {
         if (_accountWork.value == AccountWork.Working) return
         _accountWork.value = AccountWork.Working
         viewModelScope.launch {
             val error = work()
-            _accountWork.value = if (error == null) AccountWork.Idle else AccountWork.Failed(error)
+            _accountWork.value = when {
+                error != null -> AccountWork.Failed(error)
+                done != null -> AccountWork.Done(done)
+                else -> AccountWork.Idle
+            }
         }
     }
 
@@ -103,8 +116,52 @@ class MizuViewModel(app: Application) : AndroidViewModel(app) {
 
     fun cancelSignUp() = account { accounts.cancelSignUp() }
 
-    fun clearAccountError() {
-        if (_accountWork.value is AccountWork.Failed) _accountWork.value = AccountWork.Idle
+    fun logIn(email: String, password: String) = account { accounts.logIn(email, password) }
+
+    fun completeProfile(profile: Profile) = account { accounts.completeProfile(profile) }
+
+    fun leaveUnfinished() = account { accounts.leaveUnfinished() }
+
+    fun deleteUnfinished() = account { accounts.deleteUnfinished() }
+
+    fun resetPassword(email: String) = account(
+        "Check your inbox! If that email has an account, we've sent a link to reset its password."
+    ) { accounts.resetPassword(email) }
+
+    fun changePassword(current: String, new: String) =
+        account("Your password has been changed ✓") { accounts.changePassword(current, new) }
+
+    fun logOut() = account { accounts.logOut().also { if (it == null) stopReminders() } }
+
+    fun deleteAccount(password: String) =
+        account { accounts.deleteAccount(password).also { if (it == null) stopReminders() } }
+
+    /** Forgets the last result, because it no longer applies. */
+    fun clearAccountResult() {
+        if (_accountWork.value != AccountWork.Working) _accountWork.value = AccountWork.Idle
+    }
+
+    private suspend fun stopReminders() {
+        ReminderScheduler.sync(getApplication(), repo.data.first(), restartWater = false)
+        Notifier(getApplication(), repo).cancelAll()
+    }
+
+    // Crash reports are on only while someone uses an account. This never touches the cloud for
+    // guests, because it does nothing until there's been an account.
+    init {
+        viewModelScope.launch {
+            var wasAccount = false
+            repo.data.map { it.mode == AppMode.ACCOUNT }.distinctUntilChanged().collect { isAccount ->
+                if (isAccount || wasAccount) {
+                    try {
+                        cloud.setCrashReports(isAccount)
+                    } catch (_: CloudException) {
+                        // Reports just stay as they were.
+                    }
+                }
+                wasAccount = isAccount
+            }
+        }
     }
 
     fun saveProfile(p: Profile) = update { it.withProfile(p) }
@@ -220,9 +277,8 @@ class MizuViewModel(app: Application) : AndroidViewModel(app) {
 
     fun resetAll() {
         viewModelScope.launch {
-            val fresh = repo.update { it.afterReset() }
-            ReminderScheduler.sync(getApplication(), fresh, restartWater = false)
-            Notifier(getApplication(), repo).cancelAll()
+            repo.update { it.afterReset() }
+            stopReminders()
         }
     }
 

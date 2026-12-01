@@ -3,6 +3,7 @@ package com.devinetech.mizu
 import com.devinetech.mizu.cloud.Cloud
 import com.devinetech.mizu.cloud.CloudError
 import com.devinetech.mizu.cloud.CloudException
+import com.devinetech.mizu.cloud.CloudProfile
 import com.devinetech.mizu.cloud.CloudUser
 import com.devinetech.mizu.data.Profile
 
@@ -16,6 +17,9 @@ class FakeCloud : Cloud {
     val passwords = mutableMapOf<String, String>()
     val profiles = mutableMapOf<String, Profile>()
     var user: CloudUser? = null
+
+    /** Addresses that were sent a reset email. */
+    val resets = mutableListOf<String>()
 
     /** Makes a call fail every time, by its name, until it's removed. */
     val failures = mutableMapOf<String, CloudError>()
@@ -52,6 +56,39 @@ class FakeCloud : Cloud {
         if (loseSignUpReply) throw CloudException(CloudError.NO_INTERNET)
         return created
     }
+
+    /** Like a project that hides which emails have accounts. */
+    override suspend fun signIn(email: String, password: String): CloudUser {
+        call("signIn")
+        val key = email.lowercase()
+        if (passwords[key] != password) throw CloudException(CloudError.WRONG_LOGIN)
+        return CloudUser("uid-$key", email).also { user = it }
+    }
+
+    override suspend fun sendPasswordReset(email: String) {
+        call("sendPasswordReset")
+        resets += email
+    }
+
+    override suspend fun confirmPassword(password: String) {
+        call("confirmPassword")
+        if (passwords[signedIn().email.lowercase()] != password) throw CloudException(CloudError.WRONG_LOGIN)
+    }
+
+    override suspend fun loadProfile(uid: String): CloudProfile? {
+        call("loadProfile")
+        return profiles[uid]?.let { CloudProfile(it, 1L) }
+    }
+
+    override suspend fun deleteEverything(uid: String) {
+        call("deleteEverything")
+        val current = signedIn()
+        profiles -= uid
+        passwords -= current.email.lowercase()
+        user = null
+    }
+
+    override suspend fun setCrashReports(on: Boolean) = call("setCrashReports $on")
 
     override suspend fun setPassword(password: String) {
         call("setPassword")
