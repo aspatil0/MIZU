@@ -89,4 +89,5 @@ screens on their own, so they can't catch a crash at startup.
 
 JVM tests with Robolectric (`sdk=34`, native graphics). Screen tests save PNGs to `app/build/screens`.
 Each successful build attaches them to its GitHub release as `mizu-screens.zip`; look at them
-after changing any UI. Screens that animate forever need `mainClock.autoAdvance = false`.
+after changing any UI. Screens that animate forever need `mainClock.autoAdvance = false`. With that set, never call
+`performScrollTo()`: it waits forever. Use a taller screen in `@Config` instead.

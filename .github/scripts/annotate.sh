@@ -16,6 +16,11 @@ for log in "$@"; do
     echo "::error file=${rel},line=${num:-1}::$(echo "$line" | escape)"
   done
 
+  # If the tests were cut off, one of the last to start is probably stuck.
+  if grep -q ' STARTED$' "$log" && ! grep -qE 'BUILD (SUCCESSFUL|FAILED)|FAILURE: Build failed' "$log"; then
+    echo "::error title=The tests ran out of time. The last ones to start were::$(grep ' STARTED$' "$log" | tail -3 | escape)"
+  fi
+
   # Everything else worth reading, as one annotation.
   summary=$(
     { grep -E '^e: ' "$log" | sort -u | head -40

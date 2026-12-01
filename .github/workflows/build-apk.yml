@@ -10,6 +10,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
@@ -22,6 +23,7 @@ jobs:
       # drawables fail the build instead of showing up on a phone.
       - name: Run unit tests and render screens
         shell: bash
+        timeout-minutes: 15 # a stuck test shouldn't hold up CI for hours
         run: |
           chmod +x gradlew
           ./gradlew testDebugUnitTest --stacktrace 2>&1 | tee test.log

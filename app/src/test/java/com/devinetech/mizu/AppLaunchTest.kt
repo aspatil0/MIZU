@@ -11,7 +11,6 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -40,7 +39,9 @@ import org.robolectric.annotation.Config
  * tests draw each screen on its own, so they can't catch a crash when the app starts.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34], qualifiers = "w411dp-h891dp-xhdpi")
+// Tall enough that nothing needs scrolling. performScrollTo() would never finish here: it waits
+// for the scroll to move, but these tests move the clock themselves.
+@Config(sdk = [34], qualifiers = "w411dp-h2400dp-xhdpi")
 class AppLaunchTest {
 
     @get:Rule
@@ -89,9 +90,8 @@ class AppLaunchTest {
         }
     }
 
-    /** Scrolls to a node if it can be scrolled to, then taps it. */
+    /** Lets any animation finish first, so the tap lands where the node ends up. */
     private fun SemanticsNodeInteraction.tap() {
-        runCatching { performScrollTo() }
         rule.mainClock.advanceTimeBy(1200)
         performClick()
     }
@@ -148,7 +148,6 @@ class AppLaunchTest {
             waitForText("YOUR PACKAGE")
             tapText("See packages")
             waitForText("Mizu Premium")
-            // Not "Not now": it's below the fold here, so a simulated tap wouldn't reach it.
             tapLabel("Close")
             waitFor("the packages to close") {
                 rule.onAllNodesWithText("Mizu Premium").fetchSemanticsNodes().isEmpty()
