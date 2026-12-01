@@ -1,13 +1,16 @@
 package com.devinetech.mizu
 
 import com.devinetech.mizu.data.AppData
-import com.devinetech.mizu.data.FREE_FEATURES
+import com.devinetech.mizu.data.AppMode
 import com.devinetech.mizu.data.GuidePage
 import com.devinetech.mizu.data.MizuJson
 import com.devinetech.mizu.data.Premium
 import com.devinetech.mizu.data.StartStep
 import com.devinetech.mizu.data.afterReset
+import com.devinetech.mizu.data.asGuest
+import com.devinetech.mizu.data.backToWelcome
 import com.devinetech.mizu.data.startStep
+import com.devinetech.mizu.data.withToday
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -17,12 +20,30 @@ import org.junit.Test
 class WelcomeTest {
 
     @Test
-    fun `a new user sees the guide, then sets up a profile, then Home`() {
+    fun `a new user chooses on the Welcome screen, and a guest then sets up a profile`() {
         val new = AppData()
         assertEquals(StartStep.WELCOME, new.startStep)
-        val ready = new.copy(introSeen = true)
-        assertEquals(StartStep.PROFILE, ready.startStep)
-        assertEquals(StartStep.HOME, ready.copy(profile = sampleProfile).startStep)
+        assertEquals("the guide alone isn't a choice", StartStep.WELCOME, new.copy(introSeen = true).startStep)
+
+        val guest = new.copy(introSeen = true).asGuest()
+        assertEquals(AppMode.GUEST, guest.mode)
+        assertEquals(StartStep.PROFILE, guest.startStep)
+        assertEquals(StartStep.HOME, guest.copy(profile = sampleProfile).startStep)
+    }
+
+    @Test
+    fun `going back to the Welcome screen never touches existing data`() {
+        assertEquals(StartStep.WELCOME, AppData().asGuest().backToWelcome().startStep)
+        val used = AppData(profile = sampleProfile, collected = listOf("mizu")).withToday().asGuest()
+        assertEquals(used, used.backToWelcome())
+    }
+
+    @Test
+    fun `users from before accounts keep everything and go straight Home`() {
+        val used = AppData(profile = sampleProfile, collected = listOf("mizu")).withToday()
+        assertEquals(AppMode.NONE, used.mode)
+        assertEquals(StartStep.HOME, used.startStep)
+        assertEquals("choosing guest changes nothing else", used, used.asGuest().copy(mode = AppMode.NONE))
     }
 
     @Test
@@ -37,25 +58,24 @@ class WelcomeTest {
 
     @Test
     fun `finishing the guide is remembered`() {
-        val saved = MizuJson.encode(AppData(introSeen = true))
-        assertEquals(StartStep.PROFILE, MizuJson.decodeOrNull(saved)!!.startStep)
+        val saved = MizuJson.encode(AppData(introSeen = true).asGuest())
+        val loaded = MizuJson.decodeOrNull(saved)!!
+        assertTrue(loaded.introSeen)
+        assertEquals(StartStep.PROFILE, loaded.startStep)
     }
 
     @Test
-    fun `after a reset, only free users see the guide again`() {
-        val used = AppData(profile = sampleProfile, introSeen = true, collected = listOf("mizu"))
-        assertEquals(AppData(), used.afterReset())
+    fun `a reset goes to the Welcome screen and keeps a package`() {
+        val used = AppData(profile = sampleProfile, collected = listOf("mizu")).asGuest()
+        assertEquals(AppData(introSeen = true), used.afterReset())
         assertEquals(StartStep.WELCOME, used.afterReset().startStep)
 
         val paid = used.copy(premium = Premium.PRO, codeFails = 2, codeLockedUntil = 99).afterReset()
         assertEquals(AppData(premium = Premium.PRO, codeFails = 2, codeLockedUntil = 99, introSeen = true), paid)
-        assertEquals(StartStep.PROFILE, paid.startStep)
     }
 
     @Test
-    fun `the free page lists everything in the Free package`() {
-        assertTrue(FREE_FEATURES.containsAll(Premium.NONE.perks))
-        assertEquals(FREE_FEATURES.distinct(), FREE_FEATURES)
+    fun `the guide says how many buddies are free`() {
         assertTrue("${Premium.NONE.buddies} buddies are free" in GuidePage.STREAKS.text)
     }
 
@@ -63,7 +83,7 @@ class WelcomeTest {
     @Test
     fun `the guide never mentions calories, weight, trials, prices or health`() {
         val words = listOf("calorie", "kcal", "weight", "trial", "₹", "$", "kidney", "disease", "cure", "doctor")
-        val text = (GuidePage.entries.flatMap { listOf(it.title, it.text) } + FREE_FEATURES).joinToString(" ").lowercase()
+        val text = GuidePage.entries.joinToString(" ") { it.title + " " + it.text }.lowercase()
         words.forEach { assertFalse("mentions $it", it in text) }
     }
 }

@@ -199,7 +199,7 @@ fun OnboardingScreen(
         }
         if (onCancel != null) {
             TextButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) {
-                Text("Cancel", color = MizuColors.Muted)
+                Text(if (initial == null) "Back" else "Cancel", color = MizuColors.Muted)
             }
         }
         Spacer(Modifier.height(8.dp))

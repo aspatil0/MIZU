@@ -15,10 +15,13 @@ import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -33,6 +36,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.devinetech.mizu.data.AppData
 import com.devinetech.mizu.data.Buddies
@@ -87,6 +91,7 @@ fun MizuApp(vm: MizuViewModel, showSplash: Boolean = false) {
     var splash by rememberSaveable { mutableStateOf(showSplash) }
     var paywall by rememberSaveable { mutableStateOf(false) }
     var codeEntry by rememberSaveable { mutableStateOf(false) }
+    var accountInfo by rememberSaveable { mutableStateOf(false) }
     val state by vm.data.collectAsStateWithLifecycle()
 
     CompositionLocalProvider(LocalGoldenSkins provides (state?.premium?.legendPerks == true)) {
@@ -94,8 +99,17 @@ fun MizuApp(vm: MizuViewModel, showSplash: Boolean = false) {
             val d = state
             if (d == null) HomeSkeleton(Modifier.systemBarsPadding())
             else when (d.startStep) {
-                StartStep.WELCOME -> WelcomeFlow(onDone = vm::introDone)
-                StartStep.PROFILE -> OnboardingScreen(initial = null, onSave = { vm.saveProfile(it) })
+                StartStep.WELCOME -> WelcomeFlow(
+                    introSeen = d.introSeen,
+                    onIntroDone = vm::introDone,
+                    onCreate = { accountInfo = true },
+                    onLogin = { accountInfo = true },
+                    onGuest = vm::startGuest
+                )
+                StartStep.PROFILE -> {
+                    BackHandler(onBack = vm::backToWelcome)
+                    OnboardingScreen(null, onSave = { vm.saveProfile(it) }, onCancel = vm::backToWelcome)
+                }
                 StartStep.HOME -> MainShell(d, vm, onPro = { paywall = true }, onCode = { codeEntry = true })
             }
             AnimatedVisibility(
@@ -105,6 +119,8 @@ fun MizuApp(vm: MizuViewModel, showSplash: Boolean = false) {
             ) { SplashOverlay(onFinished = { splash = false }) }
         }
         if (splash) return@CompositionLocalProvider // dialogs would appear on top of it
+
+        if (accountInfo) AccountUnavailable(vm.cloudConfigured) { accountInfo = false }
 
         val d = state
         if (d?.profile != null && !d.reminderIntroSeen && d.pendingReveals.isEmpty()) {
@@ -146,6 +162,21 @@ fun MizuApp(vm: MizuViewModel, showSplash: Boolean = false) {
         }
     }
 }
+
+/** TODO(accounts): only until sign-up and login are added. "Cloud not configured" stays. */
+@Composable
+private fun AccountUnavailable(configured: Boolean, onClose: () -> Unit) = AlertDialog(
+    onDismissRequest = onClose,
+    containerColor = MizuColors.Card,
+    title = { Text(if (configured) "Accounts are coming soon" else "Cloud not configured") },
+    text = {
+        Text(
+            if (configured) "You can continue as a guest for now."
+            else "Accounts aren't available in this version. You can still use Mizu as a guest."
+        )
+    },
+    confirmButton = { TextButton(onClick = onClose) { Text("Got it", fontWeight = FontWeight.Bold) } }
+)
 
 private val TABS = listOf(
     BottomTab("Home", Icons.Filled.Home),

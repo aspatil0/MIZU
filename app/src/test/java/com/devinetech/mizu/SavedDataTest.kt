@@ -1,6 +1,7 @@
 package com.devinetech.mizu
 
 import com.devinetech.mizu.data.AppData
+import com.devinetech.mizu.data.AppMode
 import com.devinetech.mizu.data.FillTheme
 import com.devinetech.mizu.data.MizuJson
 import com.devinetech.mizu.data.Premium
@@ -44,6 +45,7 @@ class SavedDataTest {
         assertFalse(d.reminders.enabled)
         assertTrue(d.pendingReveals.isEmpty())
         assertFalse(d.introSeen)
+        assertEquals(AppMode.NONE, d.mode)
         assertEquals("the welcome guide is only for new users", StartStep.HOME, d.startStep)
     }
 

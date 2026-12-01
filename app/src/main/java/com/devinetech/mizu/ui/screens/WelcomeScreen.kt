@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
@@ -23,12 +22,15 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -50,7 +52,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.devinetech.mizu.data.Buddies
 import com.devinetech.mizu.data.DRINKS
-import com.devinetech.mizu.data.FREE_FEATURES
 import com.devinetech.mizu.data.GuidePage
 import com.devinetech.mizu.data.MealType
 import com.devinetech.mizu.data.WeekDay
@@ -63,8 +64,6 @@ import com.devinetech.mizu.ui.components.DrinkPicker
 import com.devinetech.mizu.ui.components.Drop
 import com.devinetech.mizu.ui.components.GlassSurface
 import com.devinetech.mizu.ui.components.LightRays
-import com.devinetech.mizu.ui.components.MizuCard
-import com.devinetech.mizu.ui.components.PerkList
 import com.devinetech.mizu.ui.components.ProgressBar
 import com.devinetech.mizu.ui.components.ServingIcon
 import com.devinetech.mizu.ui.components.WeekDrops
@@ -75,37 +74,51 @@ import com.devinetech.mizu.ui.theme.MizuColors
 import com.devinetech.mizu.ui.theme.MizuShapes
 import com.devinetech.mizu.ui.theme.Space
 import java.time.LocalDate
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @Composable
 internal fun rememberGuidePager(initialPage: Int = 0): PagerState =
     rememberPagerState(initialPage) { GuidePage.entries.size }
 
-/** What a new user sees first: the guide, which can be skipped, then "Start for free". */
+/**
+ * What a new user sees first: the guide, which can be skipped, then the Welcome screen.
+ *
+ * @param introSeen true once the guide is finished, so it doesn't open again by itself.
+ */
 @Composable
-fun WelcomeFlow(onDone: () -> Unit) {
-    var ready by rememberSaveable { mutableStateOf(false) }
+fun WelcomeFlow(
+    introSeen: Boolean, onIntroDone: () -> Unit,
+    onCreate: () -> Unit, onLogin: () -> Unit, onGuest: () -> Unit
+) {
+    var showGuide by rememberSaveable { mutableStateOf(!introSeen) }
     var tour by rememberSaveable { mutableIntStateOf(0) }
-    // Kept here so going back from "Start for free" returns to the same page. A new tour starts
-    // again from the first one.
-    val pager = key(tour) { rememberGuidePager() }
+    val pager = key(tour) { rememberGuidePager() } // each tour starts on the first page
 
     AnimatedContent(
-        targetState = ready,
-        transitionSpec = { slidePage(forward = targetState) },
+        targetState = showGuide,
+        transitionSpec = { slidePage(forward = !targetState) },
         label = "welcome"
-    ) { showStart ->
-        if (showStart) {
-            BackHandler { ready = false }
-            StartFreeScreen(
-                onStart = onDone,
-                onGuide = {
-                    tour++
-                    ready = false
-                }
+    ) { guide ->
+        if (guide) {
+            // On the guide's first page. On the others, GuideScreen goes back a page first.
+            BackHandler(enabled = introSeen) { showGuide = false }
+            GuideScreen(
+                "Skip", "Get started",
+                onClose = {
+                    onIntroDone()
+                    showGuide = false
+                },
+                pager = pager
             )
         } else {
-            GuideScreen("Skip", "Get started", onClose = { ready = true }, pager = pager)
+            WelcomeScreen(
+                onCreate, onLogin, onGuest,
+                onGuide = {
+                    tour++
+                    showGuide = true
+                }
+            )
         }
     }
 }
@@ -332,53 +345,69 @@ private fun MealsDemo() {
 }
 
 // ---------------------------------------------------------------------------
-// Start for free
+// The Welcome screen
 // ---------------------------------------------------------------------------
 
-/**
- * What Free includes. There's no trial, payment or account, so never add a countdown or a price.
- * Packages are sold only once we know the user's age, so this just says where to find them.
- */
+/** Create an account, log in, or carry on as a guest. Mizu fills with water as it opens. */
 @Composable
-fun StartFreeScreen(onStart: () -> Unit, onGuide: () -> Unit) {
+fun WelcomeScreen(onCreate: () -> Unit, onLogin: () -> Unit, onGuest: () -> Unit, onGuide: () -> Unit) {
     val mizu = remember { Buddies.byId("mizu") }
-    Column(
-        Modifier
-            .fillMaxSize()
-            .systemBarsPadding()
-            .verticalScroll(rememberScrollState())
-            .padding(Space.screen),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(Space.l, Alignment.CenterVertically)
-    ) {
-        Box(Modifier.size(width = 230.dp, height = 190.dp), contentAlignment = Alignment.Center) {
-            LightRays(Color(mizu.accent), Modifier.fillMaxSize())
-            CharacterCanvas(mizu, 1f, Modifier.width(140.dp), mood = Mood.HAPPY)
-        }
-        Text(
-            "Start for free", modifier = Modifier.semantics { heading() },
-            color = MizuColors.Text, fontSize = 32.sp, lineHeight = 38.sp, fontFamily = HeadingFont,
-            fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center
-        )
-        Text(
-            "No account or payment needed. Everything stays on this phone.",
-            color = MizuColors.Muted, fontSize = 16.sp, lineHeight = 22.sp, textAlign = TextAlign.Center
-        )
-        MizuCard {
+    var progress by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(Unit) {
+        delay(300)
+        progress = 0.72f // not full: a full buddy means the day's goal is reached
+    }
+
+    Column(Modifier.fillMaxSize().systemBarsPadding()) {
+        TextButton(
+            onClick = onGuide,
+            modifier = Modifier.align(Alignment.End).padding(end = Space.s, top = Space.s).heightIn(min = 48.dp)
+        ) { Text("How Mizu works", color = MizuColors.Link, fontSize = 15.sp, fontWeight = FontWeight.Bold) }
+
+        Column(
+            Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = Space.screen),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(Space.m, Alignment.CenterVertically)
+        ) {
+            Box(Modifier.size(width = 280.dp, height = 270.dp), contentAlignment = Alignment.Center) {
+                LightRays(Color(mizu.accent), Modifier.fillMaxSize())
+                // Decorative: TalkBack would read it as someone's progress.
+                FillingCharacter(
+                    mizu, progress, bumpKey = 0,
+                    Modifier.size(width = 200.dp, height = 240.dp).clearAndSetSemantics {}
+                )
+            }
             Text(
-                "What you get", color = MizuColors.Text, fontSize = 19.sp,
+                "Mizu", modifier = Modifier.semantics { heading() },
+                color = MizuColors.Text, fontSize = 48.sp, lineHeight = 54.sp,
                 fontFamily = HeadingFont, fontWeight = FontWeight.SemiBold
             )
-            PerkList(FREE_FEATURES)
+            Text(
+                "Drink. Fill your buddy. Build your streak.",
+                color = MizuColors.Muted, fontSize = 18.sp, lineHeight = 25.sp, textAlign = TextAlign.Center
+            )
         }
-        Text(
-            "You can see all the packages later in Profile › Premium.",
-            color = MizuColors.Muted, fontSize = 14.sp, lineHeight = 19.sp, textAlign = TextAlign.Center
-        )
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
-            MainButton("Start free", onStart)
-            TextButton(onClick = onGuide, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                Text("See how it works", color = MizuColors.Link, fontSize = 15.sp)
+
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = Space.screen, vertical = Space.l),
+            verticalArrangement = Arrangement.spacedBy(Space.s)
+        ) {
+            MainButton("Create account", onCreate)
+            OutlinedButton(
+                onClick = onLogin,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                shape = MizuShapes.Control,
+                border = BorderStroke(2.dp, MizuColors.Accent),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    containerColor = MizuColors.Card, contentColor = MizuColors.Link
+                )
+            ) { Text("Log in", fontWeight = FontWeight.Bold, fontSize = 17.sp) }
+            TextButton(onClick = onGuest, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                Text("Continue as guest", color = MizuColors.Muted, fontSize = 16.sp, fontWeight = FontWeight.Bold)
             }
         }
     }

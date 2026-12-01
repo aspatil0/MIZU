@@ -15,7 +15,9 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.testing.WorkManagerTestInitHelper
+import com.devinetech.mizu.cloud.CloudSetup
 import com.devinetech.mizu.data.AppData
+import com.devinetech.mizu.data.AppMode
 import com.devinetech.mizu.data.AppTheme
 import com.devinetech.mizu.data.GuidePage
 import com.devinetech.mizu.data.MizuRepository
@@ -24,9 +26,10 @@ import com.devinetech.mizu.data.hydrationMl
 import com.devinetech.mizu.data.todayLog
 import com.devinetech.mizu.data.withToday
 import com.devinetech.mizu.ui.theme.MizuColors
+import com.google.firebase.FirebaseApp
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
-import org.junit.Assert.assertFalse
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -103,7 +106,7 @@ class AppLaunchTest {
     private fun goBack() = tapLabel("Back")
 
     @Test
-    fun `a new user tries the guide, starts free and sets up a profile`() {
+    fun `a new user tries the guide, then continues as a guest`() {
         save(AppData())
         launch().use {
             waitForText(GuidePage.FILL.title)
@@ -122,38 +125,67 @@ class AppLaunchTest {
             waitForText(GuidePage.MEALS.title)
             tapText("Lunch")
             tapText("Get started")
-            waitForText("Start for free")
-            assertFalse(saved().introSeen)
-            tapText("Start free")
+            waitForText(TAGLINE)
+            waitFor("the guide to be finished") { saved().introSeen }
+            assertEquals(AppMode.NONE, saved().mode)
+
+            tapText("Continue as guest")
             waitForText("Welcome to Mizu")
-            assertTrue(saved().introSeen)
+            assertEquals(AppMode.GUEST, saved().mode)
         }
+        assertTrue("guests never start Firebase", FirebaseApp.getApps(app).isEmpty())
+        // Closing the app before making a profile carries on from the same place.
+        launch().use { waitForText("Welcome to Mizu") }
     }
 
     @Test
-    fun `the guide can be skipped, reopened and goes back with the Back button`() {
+    fun `the guide can be skipped and reopened, and Back works`() {
         save(AppData())
-        launch().use { app ->
+        launch().use { activity ->
             waitForText(GuidePage.FILL.title)
             waitForSplashToEnd()
             tapText("Next")
             waitForText(GuidePage.DRINKS.title)
-            pressBack(app)
+            pressBack(activity)
             waitForText(GuidePage.FILL.title)
             tapText("Skip")
-            waitForText("Start for free")
-            tapText("See how it works")
+            waitForText(TAGLINE)
+
+            tapText("How Mizu works")
             waitForText(GuidePage.FILL.title)
-            tapText("Skip")
-            waitForText("Start for free")
-            pressBack(app)
+            tapText("Next")
+            waitForText(GuidePage.DRINKS.title)
+            pressBack(activity)
             waitForText(GuidePage.FILL.title)
-            tapText("Skip")
-            tapText("Start free")
+            pressBack(activity)
+            waitForText(TAGLINE)
+
+            // Back from profile setup returns to the three choices.
+            tapText("Continue as guest")
             waitForText("Welcome to Mizu")
+            pressBack(activity)
+            waitForText(TAGLINE)
+            assertEquals(AppMode.NONE, saved().mode)
         }
-        // Closing the app before making a profile doesn't bring the guide back.
-        launch().use { waitForText("Welcome to Mizu") }
+        // The guide doesn't open by itself again.
+        launch().use { waitForText(TAGLINE) }
+    }
+
+    @Test
+    fun `account buttons explain what's happening and don't start Firebase`() {
+        save(AppData(introSeen = true))
+        val title = if (CloudSetup.isConfigured(app)) "Accounts are coming soon" else "Cloud not configured"
+        launch().use {
+            waitForText(TAGLINE)
+            waitForSplashToEnd()
+            listOf("Create account", "Log in").forEach { button ->
+                tapText(button)
+                waitForText(title)
+                tapText("Got it")
+                waitFor("the message to close") { rule.onAllNodesWithText(title).fetchSemanticsNodes().isEmpty() }
+            }
+        }
+        assertTrue(FirebaseApp.getApps(app).isEmpty())
     }
 
     private fun pressBack(app: ActivityScenario<MainActivity>) {
@@ -256,5 +288,9 @@ class AppLaunchTest {
             waitForText("QUICK ADD")
             assertTrue(rule.onAllNodesWithText("Add to Lunch").fetchSemanticsNodes().isNotEmpty())
         }
+    }
+
+    private companion object {
+        const val TAGLINE = "Drink. Fill your buddy. Build your streak."
     }
 }

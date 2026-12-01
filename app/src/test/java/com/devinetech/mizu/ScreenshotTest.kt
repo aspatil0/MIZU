@@ -76,8 +76,8 @@ import com.devinetech.mizu.ui.screens.ReminderIntroContent
 import com.devinetech.mizu.ui.screens.RemindersScreen
 import com.devinetech.mizu.ui.screens.SettingsScreen
 import com.devinetech.mizu.ui.screens.SplashOverlay
-import com.devinetech.mizu.ui.screens.StartFreeScreen
 import com.devinetech.mizu.ui.screens.UpdatesContent
+import com.devinetech.mizu.ui.screens.WelcomeScreen
 import com.devinetech.mizu.ui.screens.rememberGuidePager
 import com.devinetech.mizu.ui.theme.MizuColors
 import com.devinetech.mizu.ui.theme.MizuTheme
@@ -379,13 +379,17 @@ class ScreenshotTest {
         GuideScreen("Skip", "Get started", onClose = {}, pager = rememberGuidePager(page))
     }
 
-    @Test fun startFree() = shot("start_free") { StartFreeScreen({}, {}) }
-    @Test fun startFreeDark() = shot("start_free_dark", dark = true) { StartFreeScreen({}, {}) }
-    @Test @Config(qualifiers = "w360dp-h1100dp-xhdpi")
-    fun startFreeLargeText() {
+    @Test fun welcome() = welcome("welcome")
+    @Test fun welcomeDark() = welcome("welcome_dark", dark = true)
+    @Test @Config(qualifiers = "w360dp-h640dp-xhdpi") fun welcomeSmallPhone() = welcome("welcome_small_phone")
+    @Test @Config(qualifiers = "w360dp-h800dp-xhdpi")
+    fun welcomeLargeText() {
         RuntimeEnvironment.setFontScale(1.3f)
-        shot("start_free_large_text") { StartFreeScreen({}, {}) }
+        welcome("welcome_large_text")
     }
+
+    private fun welcome(name: String, dark: Boolean = false) =
+        shot(name, 4000, dark) { WelcomeScreen({}, {}, {}, {}) }
 
     @Test fun onboarding() = shot("onboarding") { OnboardingScreen(initial = null, onSave = {}) }
 }

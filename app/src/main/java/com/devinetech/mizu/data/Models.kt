@@ -118,6 +118,13 @@ enum class Premium(val label: String, val buddies: Int, val mascot: String, val 
     )
 }
 
+/**
+ * How this phone's data is kept. NONE means nobody has chosen yet, which includes everyone who
+ * used Mizu before accounts existed. They may still have data, so never treat NONE as empty.
+ */
+@Serializable
+enum class AppMode { NONE, GUEST, ACCOUNT }
+
 /** Everything the app stores, saved as one JSON blob on the device. */
 @Serializable
 data class AppData(
@@ -145,7 +152,8 @@ data class AppData(
     val codeLockedUntil: Long = 0,
     val appTheme: AppTheme = AppTheme.LIGHT,
     /** Whether a new user has finished the welcome guide. See [startStep]. */
-    val introSeen: Boolean = false
+    val introSeen: Boolean = false,
+    val mode: AppMode = AppMode.NONE
 )
 
 data class Food(val name: String, val kcal: Int, val proteinG: Int)

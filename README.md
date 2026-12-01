@@ -31,7 +31,7 @@ Builds 1 to 12 each used a different random key. If you have one of those instal
 | **Reminders:** water, meals and a 20:00 streak saver, with **+250 ml** and **+ Meal** buttons and 68 playful lines | `notifications/`, `data/Reminders.kt`, `res/values/strings.xml` |
 | **Did you know?** 120 facts: one a day on Home, and some in reminders | `data/Facts.kt`, `ui/components/FactCard.kt` |
 | **Discipline score** with a 7-day trend | `data/Discipline.kt`, `ui/components/DisciplineCard.kt` |
-| **Welcome guide:** four pages for new users, which can be skipped, then a "Start for free" page. Reopen it from Settings, Profile or the menu | `data/Welcome.kt`, `ui/screens/WelcomeScreen.kt` |
+| **Welcome guide:** four pages for new users, which can be skipped, then the Welcome screen: create an account, log in or continue as a guest. Reopen it from Settings, Profile or the menu | `data/Welcome.kt`, `ui/screens/WelcomeScreen.kt` |
 | **Home:** the filling buddy with a speech bubble, a progress ring, quick add, the streak card and updates from the bell | `ui/screens/HomeScreen.kt`, `HomeSheets.kt`, `data/HomeText.kt` |
 | **Meals:** a four-part bento box, 22 quick-add foods, calories and protein | `ui/screens/MealsScreen.kt` |
 | **Light and dark looks:** light by default. Change it in Settings › Look | `ui/theme/Theme.kt` |

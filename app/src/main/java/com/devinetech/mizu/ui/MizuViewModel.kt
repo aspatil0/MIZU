@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.devinetech.mizu.billing.CodeRedeemer
 import com.devinetech.mizu.billing.PurchaseResult
 import com.devinetech.mizu.billing.createEntitlements
+import com.devinetech.mizu.cloud.CloudSetup
 import com.devinetech.mizu.data.AppData
 import com.devinetech.mizu.data.AppTheme
 import com.devinetech.mizu.data.Drink
@@ -20,6 +21,8 @@ import com.devinetech.mizu.data.ReminderSettings
 import com.devinetech.mizu.data.WaterCheck
 import com.devinetech.mizu.data.WaterResult
 import com.devinetech.mizu.data.afterReset
+import com.devinetech.mizu.data.asGuest
+import com.devinetech.mizu.data.backToWelcome
 import com.devinetech.mizu.data.logMeal
 import com.devinetech.mizu.data.removeMeal
 import com.devinetech.mizu.data.tryLogWater
@@ -52,6 +55,13 @@ class MizuViewModel(app: Application) : AndroidViewModel(app) {
     fun ensureToday() = update { it.withToday().withUnlocks() }
 
     fun introDone() = update { it.copy(introSeen = true) }
+
+    fun startGuest() = update { it.asGuest() }
+
+    fun backToWelcome() = update { it.backToWelcome() }
+
+    /** False if the app was built without Firebase's file. Checking doesn't start Firebase. */
+    val cloudConfigured: Boolean by lazy { CloudSetup.isConfigured(getApplication()) }
 
     fun saveProfile(p: Profile) = update { it.withProfile(p) }
 

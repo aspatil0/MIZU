@@ -1,15 +1,21 @@
 package com.devinetech.mizu.data
 
-/** What the app opens with. */
+/** What the app opens with. WELCOME starts with the guide if [AppData.introSeen] is false. */
 enum class StartStep { WELCOME, PROFILE, HOME }
 
-/** Anyone with a profile already knows the app, including users from before the guide existed. */
+/** Anyone with a profile goes straight to their data, whether or not they've chosen a mode. */
 val AppData.startStep: StartStep
     get() = when {
         profile != null -> StartStep.HOME
-        introSeen -> StartStep.PROFILE
+        mode == AppMode.GUEST -> StartStep.PROFILE
         else -> StartStep.WELCOME
     }
+
+/** "Continue as guest". Any data already on the phone stays. */
+fun AppData.asGuest(): AppData = copy(mode = AppMode.GUEST)
+
+/** Goes back to the Welcome screen from a guest's profile setup, before there's anything to lose. */
+fun AppData.backToWelcome(): AppData = if (profile == null) copy(mode = AppMode.NONE) else this
 
 /**
  * The welcome guide, in order. Keep it true to the app: no made-up reviews or user numbers,
@@ -34,7 +40,3 @@ enum class GuidePage(val title: String, val text: String) {
         "Tap a meal to fill the bento box. Reminders stay off until you turn them on, and you choose the hours."
     )
 }
-
-/** What the "Start for free" page lists: what everyone gets, then the Free package. */
-val FREE_FEATURES: List<String> =
-    listOf("Water and meal tracking", "Streaks, ranks and badges") + Premium.NONE.perks
