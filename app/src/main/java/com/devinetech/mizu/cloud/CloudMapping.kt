@@ -95,9 +95,11 @@ private fun JsonElement.toCloudValue(): Any? = when (this) {
     is JsonPrimitive -> if (isString) content else booleanOrNull ?: longOrNull ?: doubleOrNull
 }
 
+// Whole numbers are always Long here, because that's how Firestore returns them.
+
 /** One day, with every drink and meal. `goalReached` and `points` are only there to be read. */
 internal fun DayLog.toCloud(): Map<String, Any?> =
-    toCloudMap(DayLog.serializer(), this) + mapOf("goalReached" to isDone, "points" to points())
+    toCloudMap(DayLog.serializer(), this) + mapOf("goalReached" to isDone, "points" to points().toLong())
 
 /** Everything in users/{uid} except the profile. */
 internal fun AppData.toCloudState(now: Long): Map<String, Any?> = mapOf(
@@ -108,8 +110,8 @@ internal fun AppData.toCloudState(now: Long): Map<String, Any?> = mapOf(
     ),
     "premium" to premium.name,
     "stats" to mapOf(
-        "currentStreak" to streak().days,
-        "bestStreak" to bestStreak(),
+        "currentStreak" to streak().days.toLong(),
+        "bestStreak" to bestStreak().toLong(),
         "totalMl" to days.values.sumOf { it.hydrationMl.toLong() }
     ),
     "collected" to collected,

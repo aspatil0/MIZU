@@ -181,7 +181,7 @@ class GuestTest {
         assertEquals(day.kcalGoal.toLong(), doc["kcalGoal"])
         assertEquals(day.characterId, doc["characterId"])
         assertEquals(false, doc["goalReached"])
-        assertEquals(day.points(), doc["points"])
+        assertEquals(day.points().toLong(), doc["points"])
         assertTrue(doc.containsKey("goalReachedAt") && doc["goalReachedAt"] == null)
     }
 
@@ -195,7 +195,7 @@ class GuestTest {
         assertEquals(listOf("mizu"), state["collected"])
         assertEquals(d.buddyDates, state["buddyDates"])
         assertEquals(d.badgeDates, state["badges"])
-        assertEquals(mapOf("currentStreak" to 3, "bestStreak" to 3, "totalMl" to 6000L), state["stats"])
+        assertEquals(mapOf("currentStreak" to 3L, "bestStreak" to 3L, "totalMl" to 6000L), state["stats"])
         assertEquals(d.todayLog()!!.characterId, state["currentBuddy"])
         assertEquals(7L, state["lastSyncAt"])
         val settings = state["settings"] as Map<*, *>
