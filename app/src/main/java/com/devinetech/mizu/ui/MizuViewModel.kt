@@ -18,6 +18,7 @@ import com.devinetech.mizu.data.Drink
 import com.devinetech.mizu.data.FillTheme
 import com.devinetech.mizu.data.MealType
 import com.devinetech.mizu.data.MizuRepository
+import com.devinetech.mizu.data.Nudge
 import com.devinetech.mizu.data.Premium
 import com.devinetech.mizu.data.Profile
 import com.devinetech.mizu.data.RedeemResult
@@ -31,6 +32,7 @@ import com.devinetech.mizu.data.logMeal
 import com.devinetech.mizu.data.removeMeal
 import com.devinetech.mizu.data.tryLogWater
 import com.devinetech.mizu.data.undoWater
+import com.devinetech.mizu.data.withNudgeSeen
 import com.devinetech.mizu.data.withProfile
 import com.devinetech.mizu.data.withToday
 import com.devinetech.mizu.data.withUnlocks
@@ -75,6 +77,10 @@ class MizuViewModel(app: Application) : AndroidViewModel(app) {
     fun startGuest() = update { it.asGuest() }
 
     fun backToWelcome() = update { it.backToWelcome() }
+
+    fun nudgeSeen(nudge: Nudge) = update { it.withNudgeSeen(nudge) }
+
+    fun backedUpSeen() = update { it.copy(showBackedUp = false) }
 
     /** False if the app was built without Firebase's file. Checking doesn't start Firebase. */
     val cloudConfigured: Boolean by lazy { cloud.isConfigured }

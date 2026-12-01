@@ -14,6 +14,7 @@ import com.google.firebase.crashlytics.FirebaseCrashlytics
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.FirebaseFirestoreException.Code
+import com.google.firebase.firestore.SetOptions
 import com.google.firebase.firestore.Source
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -144,19 +145,31 @@ class FirebaseCloud(context: Context) : Cloud {
         }
     }
 
-    override suspend fun cancelSignUp(uid: String) {
+    override suspend fun saveProgress(
+        uid: String, days: Map<String, Map<String, Any?>>, state: Map<String, Any?>
+    ) {
+        if (call { signedIn() }.uid != uid) throw CloudException(CloudError.SIGNED_OUT)
+        // In small groups, each with its own time limit, so a long history can't run out of time.
+        days.entries.sortedBy { it.key }.chunked(DAYS_AT_ONCE).forEach { group ->
+            call {
+                db().runTransaction { transaction ->
+                    group.forEach { (date, day) ->
+                        transaction.set(userDoc(uid).collection("days").document(date), day)
+                    }
+                    true
+                }.await()
+            }
+        }
         call {
-            val user = signedIn()
-            // Never delete an account other than the unfinished one.
-            if (user.uid != uid) throw CloudException(CloudError.SIGNED_OUT)
-            val doc = userDoc(uid)
             db().runTransaction { transaction ->
-                transaction.delete(doc)
+                transaction.set(userDoc(uid), state, SetOptions.merge())
                 true
             }.await()
-            user.delete().await()
         }
     }
+
+    /** It also checks the uid, so it can't delete any account except the unfinished one. */
+    override suspend fun cancelSignUp(uid: String) = deleteEverything(uid)
 
     override suspend fun sendVerificationEmail() {
         call { signedIn().sendEmailVerification().await() }
@@ -165,6 +178,7 @@ class FirebaseCloud(context: Context) : Cloud {
     private companion object {
         const val TIMEOUT_MS = 20_000L
         const val PAGE = 200L
+        const val DAYS_AT_ONCE = 50
     }
 }
 

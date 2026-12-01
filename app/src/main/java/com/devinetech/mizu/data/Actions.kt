@@ -81,8 +81,10 @@ fun AppData.withUnlocks(now: Long = System.currentTimeMillis()): AppData {
     val earned = Buddies.legendary
         .filter { best >= (it.streakDays ?: Int.MAX_VALUE) && it.id !in d.collected && d.canCollect(it) }
         .map { it.id }
-    return if (earned.isEmpty()) d
-    else d.copy(collected = d.collected + earned, pendingReveals = d.pendingReveals + earned)
+    if (earned.isNotEmpty()) {
+        d = d.copy(collected = d.collected + earned, pendingReveals = d.pendingReveals + earned)
+    }
+    return d.withDates(now)
 }
 
 /**

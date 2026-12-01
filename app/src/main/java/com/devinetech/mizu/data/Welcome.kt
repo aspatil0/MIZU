@@ -1,7 +1,7 @@
 package com.devinetech.mizu.data
 
 /** What the app opens with. WELCOME starts with the guide if [AppData.introSeen] is false. */
-enum class StartStep { WELCOME, FINISH_SIGN_UP, COMPLETE_PROFILE, PROFILE, HOME }
+enum class StartStep { WELCOME, FINISH_SIGN_UP, COMPLETE_PROFILE, BACKED_UP, PROFILE, HOME }
 
 /**
  * A new account's profile has to be saved before anything else. After that, anyone with a
@@ -11,6 +11,7 @@ val AppData.startStep: StartStep
     get() = when {
         pendingSignUp?.uid != null -> StartStep.FINISH_SIGN_UP
         unfinishedAccount != null -> StartStep.COMPLETE_PROFILE
+        showBackedUp -> StartStep.BACKED_UP
         profile != null -> StartStep.HOME
         mode == AppMode.GUEST -> StartStep.PROFILE
         else -> StartStep.WELCOME

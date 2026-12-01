@@ -64,10 +64,10 @@ import com.devinetech.mizu.ui.fill.ThemedFill
 import com.devinetech.mizu.ui.screens.AccountActions
 import com.devinetech.mizu.ui.screens.AccountScreen
 import com.devinetech.mizu.ui.screens.AddWaterContent
+import com.devinetech.mizu.ui.screens.BackedUpScreen
 import com.devinetech.mizu.ui.screens.CardReveal
 import com.devinetech.mizu.ui.screens.ChangePasswordPage
 import com.devinetech.mizu.ui.screens.CodeEntryContent
-import com.devinetech.mizu.ui.screens.CompleteProfileFlow
 import com.devinetech.mizu.ui.screens.CrewScreen
 import com.devinetech.mizu.ui.screens.DeleteAccountPage
 import com.devinetech.mizu.ui.screens.FinishSignUpScreen
@@ -77,6 +77,7 @@ import com.devinetech.mizu.ui.screens.HomeActions
 import com.devinetech.mizu.ui.screens.HomeScreen
 import com.devinetech.mizu.ui.screens.LeaderboardScreen
 import com.devinetech.mizu.ui.screens.LegendaryReveal
+import com.devinetech.mizu.ui.screens.LockedDojo
 import com.devinetech.mizu.ui.screens.LoginScreen
 import com.devinetech.mizu.ui.screens.MealsScreen
 import com.devinetech.mizu.ui.screens.MenuDrawer
@@ -84,6 +85,7 @@ import com.devinetech.mizu.ui.screens.OnboardingScreen
 import com.devinetech.mizu.ui.screens.PaywallContent
 import com.devinetech.mizu.ui.screens.PremiumCelebration
 import com.devinetech.mizu.ui.screens.PremiumScreen
+import com.devinetech.mizu.ui.screens.ProfileFlow
 import com.devinetech.mizu.ui.screens.ProfileScreen
 import com.devinetech.mizu.ui.screens.RanksScreen
 import com.devinetech.mizu.ui.screens.ReminderIntroContent
@@ -92,6 +94,7 @@ import com.devinetech.mizu.ui.screens.SettingsScreen
 import com.devinetech.mizu.ui.screens.SignUpFlow
 import com.devinetech.mizu.ui.screens.SplashOverlay
 import com.devinetech.mizu.ui.screens.UpdatesContent
+import com.devinetech.mizu.ui.screens.UpgradeFlow
 import com.devinetech.mizu.ui.screens.WelcomeScreen
 import com.devinetech.mizu.ui.screens.rememberGuidePager
 import com.devinetech.mizu.ui.theme.MizuColors
@@ -465,7 +468,34 @@ class ScreenshotTest {
         RuntimeEnvironment.setFontScale(1.3f)
         shot("delete_account_large_text") { DeleteAccountPage(AccountWork.Idle, {}, {}, {}) }
     }
-    @Test fun completeProfile() = shot("complete_profile") { CompleteProfileFlow(AccountWork.Idle, {}, {}, {}) }
+    @Test fun completeProfile() = shot("complete_profile") { ProfileFlow(AccountWork.Idle, true, {}, {}, {}) }
+
+    private fun guestData(age: Int = 24) =
+        sampleData(0.56f).let { it.copy(mode = AppMode.GUEST, profile = it.profile!!.copy(age = age)) }
+
+    @Test fun guestProfile() = shot("guest_profile") { ProfileFlow(AccountWork.Idle, false, {}, {}, {}) }
+    @Test fun guestHome() = home("guest_home", guestData())
+    @Test fun guestHomeDark() = home("guest_home_dark", guestData(), dark = true)
+    @Test @Config(qualifiers = "w360dp-h800dp-xhdpi")
+    fun guestHomeLargeText() {
+        RuntimeEnvironment.setFontScale(1.3f)
+        home("guest_home_large_text", guestData())
+    }
+
+    private fun guestSettings(name: String, age: Int = 24, dark: Boolean = false) = shot(name, dark = dark) {
+        SettingsScreen(guestData(age), vm, onBack = {}, onPage = {}, onPlans = {})
+    }
+
+    @Test fun guestSettings() = guestSettings("guest_settings")
+    @Test fun guestSettingsDark() = guestSettings("guest_settings_dark", dark = true)
+    @Test fun guestSettingsYoung() = guestSettings("guest_settings_young", age = 12)
+    @Test fun lockedDojo() = shot("dojo_locked") { LockedDojo(true, {}, {}) }
+    @Test fun lockedDojoYoung() = shot("dojo_locked_young_dark", dark = true) { LockedDojo(false, {}, {}) }
+    @Test fun upgrade() = shot("upgrade") { UpgradeFlow(sampleProfile, AccountWork.Idle, { _, _, _ -> }, {}, {}) }
+    @Test fun backedUp() = shot("backed_up") { BackedUpScreen {} }
+    @Test fun finishUpgradeFailed() = shot("finish_upgrade_failed", 4000) {
+        FinishSignUpScreen(AccountWork.Failed(CloudError.NO_INTERNET), {}, {}, hasProgress = true)
+    }
 
     @Test fun strengthMeters() = shot("strength_meters") {
         Column(Modifier.padding(16.dp)) {

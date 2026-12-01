@@ -208,7 +208,7 @@ fun SignUpFlow(
         }
     }
 
-    if (tooYoung) TooYoungDialog(onGuest = onGuest, onDismiss = { tooYoung = false })
+    if (tooYoung) TooYoungPrompts(onGuest = onGuest, onDismiss = { tooYoung = false })
 }
 
 /**
@@ -252,13 +252,15 @@ internal fun StepsFrame(
 }
 
 /**
- * Just the profile, in two steps: for an account that doesn't have one yet.
+ * Just the profile, in two steps: for a guest, or an account that doesn't have one yet.
  *
- * @param onTooYoung what "Continue as guest" does for someone under 18.
+ * @param forAccount accounts are 18+, and guests can be any age.
+ * @param onTooYoung what "Continue as guest" does for someone under 18. Only used for accounts.
  */
 @Composable
-fun CompleteProfileFlow(
-    work: AccountWork, onSubmit: (Profile) -> Unit, onTooYoung: () -> Unit, onClose: () -> Unit
+fun ProfileFlow(
+    work: AccountWork, forAccount: Boolean,
+    onSubmit: (Profile) -> Unit, onTooYoung: () -> Unit, onClose: () -> Unit
 ) {
     var step by rememberSaveable { mutableIntStateOf(0) }
     var triedStep by rememberSaveable { mutableIntStateOf(-1) }
@@ -272,7 +274,7 @@ fun CompleteProfileFlow(
         triedStep = step
         val profile = draft.toProfile()
         when {
-            draft.isTooYoungForAccount -> tooYoung = true
+            forAccount && draft.isTooYoungForAccount -> tooYoung = true
             profile == null -> {
                 triedStep = 0
                 step = 0
@@ -287,13 +289,14 @@ fun CompleteProfileFlow(
         button = when {
             working -> "Please wait…"
             step == 0 -> "Next"
-            else -> "Save my profile"
+            forAccount -> "Save my profile"
+            else -> "Start my journey"
         },
         onBack = { if (step > 0) step-- else onClose() },
         onNext = ::next
     ) { shown ->
         if (shown == 0) {
-            StepPage(TITLES[BODY], "Let's finish your profile!") {
+            StepPage(TITLES[BODY], if (forAccount) "Let's finish your profile!" else "Nice to meet you!") {
                 val tried = triedStep == 0
                 FormField(
                     "Your name", draft.name, { draft = draft.copy(name = it.take(20)) }, Modifier.fillMaxWidth(),
@@ -311,7 +314,7 @@ fun CompleteProfileFlow(
     }
 
     if (tooYoung) {
-        TooYoungDialog(
+        TooYoungPrompts(
             onGuest = {
                 tooYoung = false
                 onTooYoung()
@@ -374,7 +377,7 @@ internal fun StepPage(title: String, cheer: String, content: @Composable ColumnS
 }
 
 @Composable
-private fun ColumnScope.AccountFields(
+internal fun ColumnScope.AccountFields(
     name: String, onName: (String) -> Unit,
     email: String, onEmail: (String) -> Unit,
     password: String, onPassword: (String) -> Unit,
@@ -532,11 +535,13 @@ internal fun ErrorCard(message: String, action: @Composable ColumnScope.() -> Un
 // ---------------------------------------------------------------------------
 
 /**
- * Shown from when the account exists until its profile is safely in the cloud. The app can't be
+ * Shown from when the account exists until its profile, and any progress a guest had, is safely in the cloud. The app can't be
  * used until then, so no account is left without a profile.
  */
 @Composable
-fun FinishSignUpScreen(work: AccountWork, onRetry: () -> Unit, onCancel: () -> Unit) {
+fun FinishSignUpScreen(
+    work: AccountWork, onRetry: () -> Unit, onCancel: () -> Unit, hasProgress: Boolean = false
+) {
     val failure = (work as? AccountWork.Failed)?.error
     var progress by remember { mutableFloatStateOf(0.1f) }
     LaunchedEffect(failure) {
@@ -560,7 +565,11 @@ fun FinishSignUpScreen(work: AccountWork, onRetry: () -> Unit, onCancel: () -> U
             Modifier.size(width = 180.dp, height = 216.dp).clearAndSetSemantics {}
         )
         Text(
-            if (failure == null) "Saving your profile…" else "Almost there!",
+            when {
+                failure != null -> "Almost there!"
+                hasProgress -> "Saving your progress…"
+                else -> "Saving your profile…"
+            },
             modifier = Modifier.semantics {
                 heading()
                 liveRegion = LiveRegionMode.Polite
@@ -575,13 +584,17 @@ fun FinishSignUpScreen(work: AccountWork, onRetry: () -> Unit, onCancel: () -> U
             )
         } else {
             Text(
-                "Your account is ready, but your profile isn't saved yet.",
+                if (hasProgress) "Your progress isn't all in the cloud yet, but it's still safe on this phone."
+                else "Your account is ready, but your profile isn't saved yet.",
                 color = MizuColors.Muted, fontSize = 16.sp, lineHeight = 22.sp, textAlign = TextAlign.Center
             )
             ErrorCard(failure.message)
             MainButton("Try again", onRetry)
             TextButton(onClick = onCancel, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text("Cancel sign-up", color = MizuColors.Muted, fontSize = 15.sp)
+                Text(
+                    if (hasProgress) "Cancel and stay a guest" else "Cancel sign-up",
+                    color = MizuColors.Muted, fontSize = 15.sp
+                )
             }
         }
     }

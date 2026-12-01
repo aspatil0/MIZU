@@ -176,7 +176,16 @@ data class AppData(
     /** Signed in to an account that has no profile yet. It has to be filled in first. */
     val unfinishedAccount: Account? = null,
     /** Deleting the account has started but isn't finished, so nothing may be uploaded again. */
-    val deletingAccount: Boolean = false
+    val deletingAccount: Boolean = false,
+    /** When each buddy and badge was earned, by id. 0 means it isn't known. See withDates. */
+    val buddyDates: Map<String, Long> = emptyMap(),
+    val badgeDates: Map<String, Long> = emptyMap(),
+    /** Whether dates are being kept yet. Anything earned before that has no real date. */
+    val datesKept: Boolean = false,
+    /** The names of the [Nudge]s already shown. */
+    val nudgesSeen: List<String> = emptyList(),
+    /** A guest's progress has just been backed up, so say so. */
+    val showBackedUp: Boolean = false
 )
 
 data class Food(val name: String, val kcal: Int, val proteinG: Int)

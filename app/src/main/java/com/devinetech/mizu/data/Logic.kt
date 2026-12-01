@@ -134,7 +134,11 @@ data class Badge(val id: String, val name: String, val desc: String, val earned:
 
 private fun hourOf(millis: Long): Int = Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).hour
 
-fun AppData.badges(): List<Badge> {
+/** Like buddies, badges are never taken away: [AppData.badgeDates] remembers each one. */
+fun AppData.badges(): List<Badge> =
+    badgesFromHistory().map { if (it.id in badgeDates) it.copy(earned = true) else it }
+
+private fun AppData.badgesFromHistory(): List<Badge> {
     val logs = days.values
     val waterDays = logs.count { it.goalReachedAt != null }
     return listOf(

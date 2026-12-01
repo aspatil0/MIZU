@@ -20,10 +20,13 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -54,8 +57,11 @@ import com.devinetech.mizu.data.Premium
 import com.devinetech.mizu.data.Targets
 import com.devinetech.mizu.data.activeInterval
 import com.devinetech.mizu.data.activeTheme
+import com.devinetech.mizu.data.canCreateAccount
 import com.devinetech.mizu.data.formatInterval
+import com.devinetech.mizu.data.hasAccount
 import com.devinetech.mizu.data.includes
+import com.devinetech.mizu.data.isGuest
 import com.devinetech.mizu.data.isKid
 import com.devinetech.mizu.data.neededPlan
 import com.devinetech.mizu.data.profileMinAge
@@ -126,7 +132,8 @@ fun SettingsScreen(
     vm: MizuViewModel,
     onBack: () -> Unit,
     onPage: (Page) -> Unit,
-    onPlans: () -> Unit
+    onPlans: () -> Unit,
+    onBackUp: () -> Unit = {}
 ) {
     var editing by rememberSaveable { mutableStateOf(false) }
     val scroll = rememberScrollState() // kept here, so going back returns to the same place
@@ -146,7 +153,7 @@ fun SettingsScreen(
                 minAge = data.profileMinAge
             )
         } else {
-            SettingsMain(data, vm, scroll, onBack, onEdit = { editing = true }, onPage = onPage, onPlans = onPlans)
+            SettingsMain(data, vm, scroll, onBack, onEdit = { editing = true }, onPage = onPage, onPlans = onPlans, onBackUp = onBackUp)
         }
     }
 }
@@ -159,7 +166,8 @@ private fun SettingsMain(
     onBack: () -> Unit,
     onEdit: () -> Unit,
     onPage: (Page) -> Unit,
-    onPlans: () -> Unit
+    onPlans: () -> Unit,
+    onBackUp: () -> Unit = {}
 ) {
     var confirmReset by remember { mutableStateOf(false) }
     val profile = data.profile
@@ -173,7 +181,8 @@ private fun SettingsMain(
             .navigationBarsPadding(),
         verticalArrangement = Arrangement.spacedBy(Space.l)
     ) {
-        ScreenHeader("Settings", onBack)
+        ScreenHeader("Settings", onBack) { if (data.isGuest) GuestChip() }
+        if (!data.hasAccount) BackUpCard(data.canCreateAccount, onBackUp)
 
         if (profile != null) {
             MizuCard {
@@ -266,11 +275,11 @@ private fun SettingsMain(
         if (data.mode != AppMode.ACCOUNT) MizuCard {
             SectionLabel("Your data")
             Text(
-                "Everything is stored only on this phone. No account, no server.",
+                "Everything is saved only on this phone.",
                 color = MizuColors.Muted, fontSize = 14.sp
             )
             OutlinedButton(onClick = { confirmReset = true }, modifier = Modifier.fillMaxWidth()) {
-                Text("Reset all data", color = MizuColors.Red)
+                Text(if (data.isGuest) "Leave guest mode" else "Reset all data", color = MizuColors.Red)
             }
         }
     }
@@ -278,11 +287,18 @@ private fun SettingsMain(
     if (confirmReset) {
         AlertDialog(
             onDismissRequest = { confirmReset = false },
-            title = { Text("Reset everything?") },
-            text = { Text("This deletes your goals, history, streaks and collected buddies. It can't be undone.") },
+            icon = { Icon(Icons.Filled.Warning, contentDescription = "Warning", tint = MizuColors.Red) },
+            title = { Text("Delete all your progress?") },
+            text = {
+                Text(
+                    "This permanently deletes your goals, water history, meals, streaks, badges and buddies. " +
+                        "There's no backup, so nobody can get them back." +
+                        if (data.premium != Premium.NONE) " Your ${data.premium.label} package stays." else ""
+                )
+            },
             confirmButton = {
                 TextButton(onClick = { confirmReset = false; vm.resetAll() }) {
-                    Text("Reset", color = MizuColors.Red)
+                    Text("Delete everything", color = MizuColors.Red)
                 }
             },
             dismissButton = {

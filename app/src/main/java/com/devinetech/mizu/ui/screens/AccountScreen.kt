@@ -42,6 +42,9 @@ import com.devinetech.mizu.data.AppData
 import com.devinetech.mizu.data.AppMode
 import com.devinetech.mizu.data.Field
 import com.devinetech.mizu.data.Profile
+import com.devinetech.mizu.data.canCreateAccount
+import com.devinetech.mizu.data.hasAccount
+import com.devinetech.mizu.data.isGuest
 import com.devinetech.mizu.data.newPasswordErrors
 import com.devinetech.mizu.data.passwordStrength
 import com.devinetech.mizu.data.profileMinAge
@@ -65,7 +68,8 @@ class AccountActions(
     val changePassword: (current: String, new: String) -> Unit = { _, _ -> },
     val logOut: () -> Unit = {},
     val delete: (password: String) -> Unit = {},
-    val clearResult: () -> Unit = {}
+    val clearResult: () -> Unit = {},
+    val createAccount: () -> Unit = {}
 )
 
 private enum class AccountPage { MAIN, EDIT, PASSWORD, DELETE }
@@ -120,6 +124,7 @@ fun AccountScreen(data: AppData, work: AccountWork, actions: AccountActions, onB
                     actions.clearResult()
                     loggingOut = true
                 },
+                onCreate = actions.createAccount,
                 onBack = onBack
             )
         }
@@ -133,7 +138,7 @@ fun AccountScreen(data: AppData, work: AccountWork, actions: AccountActions, onB
 @Composable
 private fun AccountMain(
     data: AppData, work: AccountWork,
-    onPage: (AccountPage) -> Unit, onLogOut: () -> Unit, onBack: () -> Unit
+    onPage: (AccountPage) -> Unit, onLogOut: () -> Unit, onCreate: () -> Unit, onBack: () -> Unit
 ) {
     Column(
         Modifier
@@ -143,7 +148,7 @@ private fun AccountMain(
             .padding(Space.screen),
         verticalArrangement = Arrangement.spacedBy(Space.l)
     ) {
-        ScreenHeader("Account", onBack)
+        ScreenHeader("Account", onBack) { if (data.isGuest) GuestChip() }
         MizuCard {
             Text(
                 data.profile?.name.orEmpty(), color = MizuColors.Text, fontSize = 22.sp,
@@ -158,6 +163,7 @@ private fun AccountMain(
             ErrorCard("Your account isn't fully deleted yet. Choose “Delete my account” to finish.")
         }
         AccountResult(work)
+        if (!data.hasAccount) BackUpCard(data.canCreateAccount, onCreate)
         GlassSurface {
             Column {
                 MenuRow(Icons.Filled.Edit, "Edit profile", "Your daily targets update too") {

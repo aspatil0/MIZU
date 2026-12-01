@@ -1,6 +1,7 @@
 package com.devinetech.mizu
 
 import android.app.Application
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import androidx.test.core.app.ApplicationProvider
 import com.devinetech.mizu.cloud.CloudSetup
@@ -31,6 +32,11 @@ class CloudSetupTest {
         val info = app.packageManager.getApplicationInfo(app.packageName, PackageManager.GET_META_DATA)
         assertTrue(info.metaData.containsKey("firebase_crashlytics_collection_enabled"))
         assertFalse(info.metaData.getBoolean("firebase_crashlytics_collection_enabled", true))
+    }
+
+    @Test
+    fun `Android never backs the app up by itself`() {
+        assertEquals(0, app.applicationInfo.flags and ApplicationInfo.FLAG_ALLOW_BACKUP)
     }
 
     /** Tests run in the app folder. Checking must not start Firebase either. */

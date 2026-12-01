@@ -74,7 +74,13 @@ interface Cloud {
     /** Crash reports are only for account users. */
     suspend fun setCrashReports(on: Boolean)
 
-    /** Deletes an unfinished sign-up: its profile, if that was saved, then the account. */
+    /**
+     * Saves [days], by date, then [state], which is everything else. It returns only once the
+     * server has saved it all. Saving the same days again replaces them, so it's safe to retry.
+     */
+    suspend fun saveProgress(uid: String, days: Map<String, Map<String, Any?>>, state: Map<String, Any?>)
+
+    /** Deletes an unfinished sign-up: anything that was saved, then the account. */
     suspend fun cancelSignUp(uid: String)
 
     suspend fun sendVerificationEmail()

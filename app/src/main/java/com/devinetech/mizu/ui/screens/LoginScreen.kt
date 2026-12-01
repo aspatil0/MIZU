@@ -95,7 +95,12 @@ fun LoginScreen(
                     },
                     enabled = !working,
                     modifier = Modifier.align(Alignment.End).heightIn(min = 48.dp)
-                ) { Text("Forgot password?", fontWeight = FontWeight.Bold) }
+                ) {
+                    Text(
+                        "Forgot password?", fontWeight = FontWeight.Bold,
+                        color = if (working) MizuColors.Muted else MizuColors.Link
+                    )
+                }
                 AccountResult(work)
             }
         }
@@ -111,7 +116,12 @@ fun LoginScreen(
             TextButton(
                 onClick = onSignUp, enabled = !working,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-            ) { Text("New here? Create an account", fontSize = 15.sp, fontWeight = FontWeight.Bold) }
+            ) {
+                Text(
+                    "New here? Create an account", fontSize = 15.sp, fontWeight = FontWeight.Bold,
+                    color = if (working) MizuColors.Muted else MizuColors.Link
+                )
+            }
         }
     }
 }

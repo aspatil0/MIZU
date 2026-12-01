@@ -28,11 +28,13 @@ import com.devinetech.mizu.data.AppTheme
 import com.devinetech.mizu.data.Goal
 import com.devinetech.mizu.data.GuidePage
 import com.devinetech.mizu.data.MizuRepository
+import com.devinetech.mizu.data.Nudge
 import com.devinetech.mizu.data.PendingSignUp
 import com.devinetech.mizu.data.Premium
 import com.devinetech.mizu.data.ReminderSettings
 import com.devinetech.mizu.data.WaterLimits
 import com.devinetech.mizu.data.formatInterval
+import com.devinetech.mizu.data.guestWarning
 import com.devinetech.mizu.data.hydrationMl
 import com.devinetech.mizu.data.todayLog
 import com.devinetech.mizu.data.withToday
@@ -83,7 +85,10 @@ class AppLaunchTest {
 
     private fun save(data: AppData) = runBlocking { repo.update { data } }
     private fun saved() = runBlocking { repo.data.first() }
-    private val ready = AppData(profile = sampleProfile, reminderIntroSeen = true).withToday()
+    private val ready = AppData(
+        profile = sampleProfile, reminderIntroSeen = true, mode = AppMode.ACCOUNT,
+        account = Account("uid", "asha@example.com", 1L)
+    ).withToday()
 
     private fun launch(intent: Intent = Intent(app, MainActivity::class.java)) =
         ActivityScenario.launch<MainActivity>(intent)
@@ -149,13 +154,26 @@ class AppLaunchTest {
             waitFor("the guide to be finished") { saved().introSeen }
             assertEquals(AppMode.NONE, saved().mode)
 
-            tapText("Continue as guest")
-            waitForText("Welcome to Mizu")
+            continueAsGuest()
             assertEquals(AppMode.GUEST, saved().mode)
         }
-        assertTrue("guests never start Firebase", FirebaseApp.getApps(app).isEmpty())
         // Closing the app before making a profile carries on from the same place.
-        launch().use { waitForText("Welcome to Mizu") }
+        launch().use {
+            waitForText("About you")
+            waitForSplashToEnd()
+            type("Your name", "Asha")
+            type("Age", "12") // guests can be any age
+            type("Height (cm)", "150")
+            type("Weight (kg)", "40")
+            tapText("Next")
+            waitForText("Your goal")
+            assertTrue("no weight goals in kid mode", rule.onAllNodesWithText("Lose fat").fetchSemanticsNodes().isEmpty())
+            tapText("Start my journey")
+            waitForText("Hi Asha!")
+            waitForText("Guest")
+        }
+        assertTrue("guests never use the cloud", cloud.calls.isEmpty())
+        assertTrue(FirebaseApp.getApps(app).isEmpty())
     }
 
     @Test
@@ -181,10 +199,16 @@ class AppLaunchTest {
             waitForText(TAGLINE)
 
             // Back from profile setup returns to the three choices.
-            tapText("Continue as guest")
-            waitForText("Welcome to Mizu")
+            continueAsGuest()
             pressBack(activity)
             waitForText(TAGLINE)
+            assertEquals(AppMode.NONE, saved().mode)
+
+            // The warning offers an account instead.
+            tapText("Continue as guest")
+            waitForText(guestWarning(canCreateAccount = true))
+            tapText("Create account instead")
+            waitForText("Create your account")
             assertEquals(AppMode.NONE, saved().mode)
         }
         // The guide doesn't open by itself again.
@@ -382,6 +406,121 @@ class AppLaunchTest {
             type("Minutes", "45")
             tapText("Save")
             waitFor("the new time to be saved") { saved().reminders.intervalMin == 45 }
+        }
+    }
+
+    /** Reads the warning, then starts guest mode. */
+    private fun continueAsGuest() {
+        tapText("Continue as guest")
+        waitForText(guestWarning(canCreateAccount = true))
+        assertEquals("not before the warning", AppMode.NONE, saved().mode)
+        rule.onAllNodesWithText("Continue as guest").onLast().tap()
+        waitForText("About you")
+    }
+
+    private fun guest(age: Int = 24) = AppData(
+        profile = sampleProfile.copy(age = age), introSeen = true, reminderIntroSeen = true, mode = AppMode.GUEST
+    ).withToday()
+
+    @Test
+    fun `a guest can back up everything from the locked Dojo`() {
+        save(guest())
+        launch().use {
+            waitForText("Hi Asha!")
+            waitForSplashToEnd()
+            tapText("Profile")
+            tapText("This week's leaderboard")
+            waitForText("Create an account to join the leaderboard")
+            tapText("Create account")
+            waitForText("Back up my progress")
+            type("Email", email)
+            type("Password", password)
+            type("Confirm password", password)
+            tapText("I agree to the Privacy Policy")
+            tapText("Create account")
+            waitForText("All your progress is now safe in the cloud ✓")
+            assertEquals(AppMode.ACCOUNT, saved().mode)
+            assertEquals(saved().days.keys, cloud.days.getValue("uid-$email").keys)
+            tapText("Continue")
+            waitFor("the success screen to be finished") { !saved().showBackedUp }
+        }
+    }
+
+    @Test
+    fun `a guest needs an account for Premium`() {
+        save(guest())
+        launch().use {
+            waitForText("Hi Asha!")
+            waitForSplashToEnd()
+            tapText("Profile")
+            tapText("Packages and codes")
+            waitForText("YOUR PACKAGE")
+            tapText("I have a code")
+            waitForText("Premium needs an account")
+            tapText("Not now")
+            tapText("See packages")
+            waitForText("Mizu Premium")
+            tapText("Get Premium")
+            waitForText("Premium needs an account")
+            tapText("Create account")
+            waitForText("Back up my progress")
+        }
+        assertTrue(cloud.calls.isEmpty())
+    }
+
+    @Test
+    fun `a guest under 18 is never offered an account`() {
+        save(guest(age = 17).copy(collected = listOf("mizu")))
+        launch().use {
+            waitForText("Hi Asha!")
+            waitForSplashToEnd()
+            tapText("Profile")
+            tapText("This week's leaderboard")
+            waitForText("The leaderboard needs an account")
+            assertTrue(rule.onAllNodesWithText("Create account").fetchSemanticsNodes().isEmpty())
+            goBack()
+            tapText("Goals, look, fill theme and data")
+            waitForText(guestWarning(canCreateAccount = false))
+            assertTrue(rule.onAllNodesWithText("Create a free account").fetchSemanticsNodes().isEmpty())
+        }
+        assertTrue(cloud.calls.isEmpty())
+    }
+
+    @Test
+    fun `a guest gets one reminder after their first buddy, and only once`() {
+        save(guest().copy(collected = listOf("mizu")))
+        val text = "Don't lose Mizu! Create an account to keep your crew safe."
+        launch().use {
+            waitForText(text)
+            waitFor("it to be remembered") { Nudge.FIRST_BUDDY.name in saved().nudgesSeen }
+            tapText("Not now")
+        }
+        launch().use {
+            waitForText("Hi Asha!")
+            waitForSplashToEnd()
+            settle()
+            assertTrue(rule.onAllNodesWithText(text).fetchSemanticsNodes().isEmpty())
+        }
+    }
+
+    @Test
+    fun `leaving guest mode warns first, then deletes everything`() {
+        save(guest())
+        launch().use {
+            waitForText("Hi Asha!")
+            waitForSplashToEnd()
+            tapText("Profile")
+            tapText("Goals, look, fill theme and data")
+            waitForText("Back up my progress")
+            tapText("Leave guest mode")
+            waitForText("Delete all your progress?")
+            tapText("Cancel")
+            assertEquals(sampleProfile, saved().profile)
+            tapText("Leave guest mode")
+            tapText("Delete everything")
+            waitForText(TAGLINE)
+            assertTrue(saved().days.isEmpty())
+            assertEquals(AppMode.NONE, saved().mode)
         }
     }
 

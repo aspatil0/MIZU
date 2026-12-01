@@ -18,6 +18,13 @@ class FakeCloud : Cloud {
     val profiles = mutableMapOf<String, Profile>()
     var user: CloudUser? = null
 
+    /** Uploaded progress, by uid. */
+    val days = mutableMapOf<String, Map<String, Map<String, Any?>>>()
+    val states = mutableMapOf<String, Map<String, Any?>>()
+
+    /** Runs partway through each upload. */
+    var duringUpload: suspend () -> Unit = {}
+
     /** Addresses that were sent a reset email. */
     val resets = mutableListOf<String>()
 
@@ -82,10 +89,27 @@ class FakeCloud : Cloud {
 
     override suspend fun deleteEverything(uid: String) {
         call("deleteEverything")
+        erase(uid)
+    }
+
+    private fun erase(uid: String) {
         val current = signedIn()
+        if (current.uid != uid) throw CloudException(CloudError.SIGNED_OUT)
+        days -= uid
+        states -= uid
         profiles -= uid
         passwords -= current.email.lowercase()
         user = null
+    }
+
+    override suspend fun saveProgress(
+        uid: String, days: Map<String, Map<String, Any?>>, state: Map<String, Any?>
+    ) {
+        call("saveProgress")
+        this.days[uid] = this.days[uid].orEmpty() + days
+        duringUpload()
+        failures["sendProgressState"]?.let { throw CloudException(it) }
+        states[uid] = states[uid].orEmpty() + state
     }
 
     override suspend fun setCrashReports(on: Boolean) = call("setCrashReports $on")
@@ -102,11 +126,7 @@ class FakeCloud : Cloud {
 
     override suspend fun cancelSignUp(uid: String) {
         call("cancelSignUp")
-        val current = signedIn()
-        if (current.uid != uid) throw CloudException(CloudError.SIGNED_OUT)
-        profiles -= uid
-        passwords -= current.email.lowercase()
-        user = null
+        erase(uid)
     }
 
     override suspend fun sendVerificationEmail() = call("sendVerificationEmail")

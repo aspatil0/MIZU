@@ -50,6 +50,7 @@ import com.devinetech.mizu.billing.PurchaseResult
 import com.devinetech.mizu.data.AppData
 import com.devinetech.mizu.data.Buddies
 import com.devinetech.mizu.data.Premium
+import com.devinetech.mizu.data.hasAccount
 import com.devinetech.mizu.data.isKid
 import com.devinetech.mizu.ui.MizuViewModel
 import com.devinetech.mizu.ui.characters.CharacterCanvas
@@ -70,7 +71,9 @@ import com.devinetech.mizu.ui.theme.Space
 
 /** Full-screen list of packages. */
 @Composable
-fun Paywall(data: AppData, vm: MizuViewModel, onCode: () -> Unit, onClose: () -> Unit) {
+fun Paywall(
+    data: AppData, vm: MizuViewModel, onCode: () -> Unit, onClose: () -> Unit, onAccountNeeded: () -> Unit
+) {
     val activity = LocalActivity.current
     var message by remember { mutableStateOf<String?>(null) }
 
@@ -84,7 +87,8 @@ fun Paywall(data: AppData, vm: MizuViewModel, onCode: () -> Unit, onClose: () ->
             isKid = data.profile?.isKid == true,
             message = message,
             onBuy = { plan ->
-                if (activity != null) vm.purchase(activity, plan) { result ->
+                if (!data.hasAccount) onAccountNeeded()
+                else if (activity != null) vm.purchase(activity, plan) { result ->
                     message = when (result) {
                         PurchaseResult.UNAVAILABLE ->
                             "Couldn't open the page. Check that this phone has a web browser."

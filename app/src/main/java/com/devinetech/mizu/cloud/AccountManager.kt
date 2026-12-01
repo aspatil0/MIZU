@@ -1,6 +1,7 @@
 package com.devinetech.mizu.cloud
 
 import com.devinetech.mizu.data.Account
+import com.devinetech.mizu.data.DayLog
 import com.devinetech.mizu.data.MizuRepository
 import com.devinetech.mizu.data.PendingSignUp
 import com.devinetech.mizu.data.Profile
@@ -19,7 +20,8 @@ import kotlinx.coroutines.sync.withLock
  *
  *  1. Save the details on this phone as a [PendingSignUp]. The password is never saved.
  *  2. Create the account, and note its uid.
- *  3. Save the profile in the cloud, and wait for the server to confirm it.
+ *  3. Save the profile in the cloud, and wait for the server to confirm it. If a guest is
+ *     signing up, upload all their progress too.
  *  4. Only then open the app in account mode.
  *
  * If the app closes partway through, [resumeSignUp] carries on the next time it opens. Every
@@ -118,8 +120,8 @@ class AccountManager(
         attempt {
             val user = cloud.currentUser()?.takeIf { it.uid == uid } ?: throw CloudException(CloudError.SIGNED_OUT)
             cloud.createProfile(user, pending.profile, pending.createdAt)
+            uploadAndSwitch(Account(uid, pending.email, pending.createdAt), pending.profile)
         }?.let { return it }
-        repo.update { it.withAccount(Account(uid, pending.email, pending.createdAt), pending.profile, now()) }
         // Nice to have: it doesn't matter if this fails, and login doesn't need it.
         try {
             cloud.sendVerificationEmail()
@@ -131,7 +133,30 @@ class AccountManager(
     }
 
     /**
-     * Gives up on an unfinished sign-up. Its details stay until the account has been deleted,
+     * Uploads everything a guest has, then switches to account mode. A drink can be logged
+     * during the upload, for example from a reminder. So the switch only happens if what's on
+     * the phone is exactly what was uploaded. Otherwise, the changed days are uploaded first.
+     */
+    private suspend fun uploadAndSwitch(account: Account, profile: Profile) {
+        var uploaded = emptyMap<String, DayLog>()
+        while (true) {
+            val local = repo.data.first()
+            if (local.profile != null) {
+                val changed = local.days.filter { (date, day) -> uploaded[date] != day }
+                cloud.saveProgress(account.uid, changed.mapValues { it.value.toCloud() }, local.toCloudState(now()))
+            }
+            uploaded = local.days
+            var switched = false
+            repo.update { d ->
+                switched = d.days == local.days
+                if (switched) d.withAccount(account, profile, now()).copy(showBackedUp = d.profile != null) else d
+            }
+            if (switched) return
+        }
+    }
+
+    /**
+     * Gives up on an unfinished sign-up. A guest's data stays on the phone. Its details stay until the account has been deleted,
      * unless the login no longer works. Nothing more can be done from here then, so nobody gets
      * stuck: logging in later asks for the missing profile.
      */

@@ -1,10 +1,30 @@
 package com.devinetech.mizu.cloud
 
 import com.devinetech.mizu.data.Activity
+import com.devinetech.mizu.data.AppData
 import com.devinetech.mizu.data.Climate
+import com.devinetech.mizu.data.DayLog
 import com.devinetech.mizu.data.Goal
 import com.devinetech.mizu.data.Profile
+import com.devinetech.mizu.data.ReminderSettings
 import com.devinetech.mizu.data.Sex
+import com.devinetech.mizu.data.bestStreak
+import com.devinetech.mizu.data.hydrationMl
+import com.devinetech.mizu.data.isDone
+import com.devinetech.mizu.data.points
+import com.devinetech.mizu.data.streak
+import com.devinetech.mizu.data.todayBuddy
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.longOrNull
 
 /*
  * How data looks in Firestore. Like saved data, it has to keep loading in every later version:
@@ -56,3 +76,45 @@ internal fun profileFromCloud(doc: Map<String, Any?>): CloudProfile? {
 /** A choice this version doesn't know becomes [default], like in saved data. */
 internal inline fun <reified T : Enum<T>> choice(value: Any?, default: T): T =
     enumValues<T>().firstOrNull { it.name == value } ?: default
+
+// ---------- Progress ----------
+
+private val json = Json { encodeDefaults = true }
+
+/**
+ * Turns saved data into what Firestore stores. Using the same serializers as the phone means
+ * that nothing can be left out, including fields added later.
+ */
+private fun <T> toCloudMap(serializer: KSerializer<T>, value: T): Map<String, Any?> =
+    json.encodeToJsonElement(serializer, value).jsonObject.mapValues { it.value.toCloudValue() }
+
+private fun JsonElement.toCloudValue(): Any? = when (this) {
+    is JsonNull -> null // must come before JsonPrimitive, which it also is
+    is JsonObject -> mapValues { it.value.toCloudValue() }
+    is JsonArray -> map { it.toCloudValue() }
+    is JsonPrimitive -> if (isString) content else booleanOrNull ?: longOrNull ?: doubleOrNull
+}
+
+/** One day, with every drink and meal. `goalReached` and `points` are only there to be read. */
+internal fun DayLog.toCloud(): Map<String, Any?> =
+    toCloudMap(DayLog.serializer(), this) + mapOf("goalReached" to isDone, "points" to points())
+
+/** Everything in users/{uid} except the profile. */
+internal fun AppData.toCloudState(now: Long): Map<String, Any?> = mapOf(
+    "settings" to mapOf(
+        "reminders" to toCloudMap(ReminderSettings.serializer(), reminders),
+        "fillTheme" to fillTheme.name,
+        "appTheme" to appTheme.name
+    ),
+    "premium" to premium.name,
+    "stats" to mapOf(
+        "currentStreak" to streak().days,
+        "bestStreak" to bestStreak(),
+        "totalMl" to days.values.sumOf { it.hydrationMl.toLong() }
+    ),
+    "collected" to collected,
+    "buddyDates" to buddyDates,
+    "badges" to badgeDates,
+    "currentBuddy" to todayBuddy().id,
+    "lastSyncAt" to now
+)

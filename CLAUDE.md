@@ -76,6 +76,13 @@ package `com.devinetech.mizu`. minSdk 26, compileSdk/targetSdk 35. Light theme b
 - Users add water through `tryLogWater`, inside `repo.update`. All limits live in `WaterLimits`.
 - **Welcome guide:** nothing people try in it is saved. Never add made-up reviews or user numbers, health
   claims, trials, countdowns or prices. It comes before we know the user's age, so no calories or buying.
+- **Guest mode** (`data/Guest.kt`): always show `guestWarning` before it starts. Suggest an account only
+  if `canCreateAccount` is true, never to anyone under 18, and show each `Nudge` at most once. Check
+  `hasAccount` before the leaderboard, buying a package or entering a code.
+- **Guest to account:** switch only when what's on the phone is exactly what was uploaded (`uploadAndSwitch`).
+- Keep Android's own backup off (`allowBackup="false"` and `data_extraction_rules.xml`). Guests are told
+  that their data stays on the phone.
+- `buddyDates` and `badgeDates` are real dates, or 0 if unknown. Never make one up.
 - **Drinks:** use `Drink.waterIn(ml)` for the water in a drink, and never work it out anywhere else.
   `waterPercent` is by volume and needs a source, or must be called an estimate. `WaterEntry.ml` is the
   whole drink (the daily cap and burst check use it), and `hydrationMl` is its water (the goal and the
