@@ -63,9 +63,11 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -86,11 +88,14 @@ import com.devinetech.mizu.data.Profile
 import com.devinetech.mizu.data.Targets
 import com.devinetech.mizu.data.activeTheme
 import com.devinetech.mizu.data.currentStreak
-import com.devinetech.mizu.data.hydrationMl
+import com.devinetech.mizu.data.extraMl
+import com.devinetech.mizu.data.isDone
 import com.devinetech.mizu.data.isKid
 import com.devinetech.mizu.data.kcal
 import com.devinetech.mizu.data.proteinG
+import com.devinetech.mizu.data.shownMl
 import com.devinetech.mizu.data.today
+import com.devinetech.mizu.data.undosLeft
 import com.devinetech.mizu.data.waterProgress
 import com.devinetech.mizu.ui.MizuViewModel
 import com.devinetech.mizu.ui.characters.CharacterCanvas
@@ -175,6 +180,7 @@ private fun StreakChip(streak: Int) {
 
 private val CONTROLS_HEIGHT = 366.dp
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun WaterPanel(
     log: DayLog,
@@ -197,12 +203,33 @@ private fun WaterPanel(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Spacer(Modifier.height(16.dp))
-            Row(verticalAlignment = Alignment.Bottom) {
-                RollingNumber(log.hydrationMl, MizuColors.Aqua, 46.sp)
-                Text(" / ${fmtInt(log.waterGoalMl)} ml", color = MizuColors.Muted, fontSize = 17.sp,
-                    modifier = Modifier.padding(bottom = 8.dp))
+            FlowRow(
+                horizontalArrangement = Arrangement.Center,
+                verticalArrangement = Arrangement.Center
+            ) {
+                RollingNumber(
+                    log.shownMl, if (log.isDone) MizuColors.Amber else MizuColors.Aqua, 46.sp
+                )
+                Text(
+                    " / ${fmtInt(log.waterGoalMl)} ml", color = MizuColors.Muted, fontSize = 17.sp,
+                    modifier = Modifier.align(Alignment.Bottom).padding(bottom = 8.dp)
+                )
+                if (log.extraMl > 0) {
+                    Text(
+                        " · +${fmtInt(log.extraMl)} extra", color = MizuColors.Amber, fontSize = 17.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.align(Alignment.Bottom).padding(bottom = 8.dp)
+                    )
+                }
             }
-            Text(moodLine(theme, progress, character.name), color = MizuColors.Muted, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            if (log.isDone) {
+                GoalAchievedBadge()
+            } else {
+                Text(
+                    moodLine(theme, progress, character.name),
+                    color = MizuColors.Muted, fontSize = 14.sp, fontWeight = FontWeight.Bold
+                )
+            }
 
             Box(Modifier.height(heroHeight).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 ThemedFill(
@@ -295,14 +322,42 @@ private fun WaterPanel(
                     haptics.tick()
                     vm.undoWater()
                 },
-                enabled = log.water.isNotEmpty()
+                enabled = log.undosLeft() > 0
             ) {
-                Text("Undo last drink", color = MizuColors.Muted, fontWeight = FontWeight.Bold)
+                Text(undoLabel(log), color = MizuColors.Muted, fontWeight = FontWeight.Bold)
             }
             FactCard(epochDay)
             Spacer(Modifier.height(20.dp))
         }
     }
+}
+
+/** "Undo +500 ml · 4 more after that" */
+private fun undoLabel(log: DayLog): String {
+    val left = log.undosLeft()
+    val last = log.water.lastOrNull()
+    return when {
+        last == null -> "Nothing to undo"
+        left == 0 -> "No more undos until your next drink"
+        left == 1 -> "Undo +${fmtInt(last.ml)} ml"
+        else -> "Undo +${fmtInt(last.ml)} ml · ${left - 1} more after that"
+    }
+}
+
+@Composable
+private fun GoalAchievedBadge() {
+    val pop = remember { Animatable(0.6f) }
+    LaunchedEffect(Unit) { pop.animateTo(1f, spring(dampingRatio = 0.4f, stiffness = 260f)) }
+    Text(
+        "Goal achieved ✓",
+        modifier = Modifier
+            .scale(pop.value)
+            .clip(MizuShapes.Pill)
+            .background(MizuColors.Amber)
+            .padding(horizontal = 16.dp, vertical = 5.dp)
+            .semantics { liveRegion = LiveRegionMode.Polite },
+        color = MizuColors.AmberInk, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold
+    )
 }
 
 private fun moodLine(theme: FillTheme, p: Float, name: String): String = when (theme) {

@@ -11,6 +11,13 @@
     <string name="channel_updates">Logged from notifications</string>
     <string name="channel_updates_desc">A quiet confirmation after you tap +250 ml</string>
     <string name="action_add_water">+250 ml</string>
+    <string name="action_confirm_water">Yes, I drank it</string>
+    <string name="burst_title">That\'s a lot of water at once</string>
+    <string name="burst_text">Did you really drink another 250 ml? If it was an extra tap, just ignore this.</string>
+    <string name="too_much_title">You\'ve had plenty today 💙</string>
+    <string name="too_much_text">Drinking too much water quickly can be harmful. Take a break and sip slowly if you\'re thirsty.</string>
+    <string name="cap_title">That\'s it for today 💙</string>
+    <string name="cap_text">Mizu logs up to 6 litres a day, and {buddy} thinks you\'ve earned a rest. See you tomorrow!</string>
     <string name="action_add_meal">+ Meal</string>
     <string name="logged_title">+250 ml for {buddy} 💧</string>
     <string name="logged_text">{left} ml to go today. Nice sip, {name}!</string>

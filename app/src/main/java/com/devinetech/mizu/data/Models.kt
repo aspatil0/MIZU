@@ -64,7 +64,12 @@ data class DayLog(
     val kcalGoal: Int,
     val water: List<WaterEntry> = emptyList(),
     val meals: List<MealEntry> = emptyList(),
-    val goalReachedAt: Long? = null
+    /** When the water goal was reached. Cleared if undoing takes the day back below the goal. */
+    val goalReachedAt: Long? = null,
+    /** The day's buddy has been awarded, so reaching the goal again doesn't celebrate twice. */
+    val rewarded: Boolean = false,
+    /** Drinks undone in a row since the last one was added. */
+    val undosUsed: Int = 0
 )
 
 /** What fills up on the Today screen. */
@@ -107,7 +112,9 @@ data class AppData(
     /** The last line used for each kind of reminder, so none repeats twice in a row. */
     val lastReminderLines: Map<String, String> = emptyMap(),
     /** The last known Mizu Pro status. Only an EntitlementRepository changes it. */
-    val proUnlocked: Boolean = false
+    val proUnlocked: Boolean = false,
+    /** When the user last answered Yes to "Did you really drink this?". */
+    val burstConfirmedAt: Long = 0
 )
 
 data class Drink(val id: String, val name: String, val factor: Double, val color: Long)

@@ -12,6 +12,7 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.os.Build
 import androidx.annotation.ArrayRes
+import androidx.annotation.StringRes
 import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -105,18 +106,37 @@ class Notifier(
     }
 
     /** Swaps the reminder for a quiet confirmation after "+250 ml", so the tap feels answered. */
-    fun showLogged(data: AppData) {
+    fun showLogged(data: AppData, tooMuch: Boolean = false) {
         manager.cancel(ID_STREAK)
         val values = data.lineValues()
         val done = values.leftMl == 0
-        val builder = base(
-            data, CHANNEL_UPDATES,
-            values.fill(app.getString(if (done) R.string.goal_title else R.string.logged_title)),
-            values.fill(app.getString(if (done) R.string.goal_text else R.string.logged_text))
-        ).withWaterProgress(data).setSilent(true)
-        // A finished goal has a celebration waiting in the app, so that one stays put.
-        if (!done) builder.setTimeoutAfter(6_000)
+        val (title, text) = when {
+            tooMuch -> R.string.too_much_title to R.string.too_much_text
+            done -> R.string.goal_title to R.string.goal_text
+            else -> R.string.logged_title to R.string.logged_text
+        }
+        val builder = update(data, title, text)
+        // A finished goal has a celebration waiting in the app, and a warning needs time to read.
+        if (!done && !tooMuch) builder.setTimeoutAfter(6_000)
         post(ID_WATER, builder.build())
+    }
+
+    /** A notification can't show a dialog, so its own button is the "Yes". Ignoring it means no. */
+    fun askIfReallyDrunk(data: AppData) = post(
+        ID_WATER,
+        update(data, R.string.burst_title, R.string.burst_text)
+            .addAction(addWaterAction(confirmed = true))
+            .build()
+    )
+
+    fun showDailyCap(data: AppData) =
+        post(ID_WATER, update(data, R.string.cap_title, R.string.cap_text).build())
+
+    private fun update(data: AppData, @StringRes title: Int, @StringRes text: Int): NotificationCompat.Builder {
+        val values = data.lineValues()
+        return base(
+            data, CHANNEL_UPDATES, values.fill(app.getString(title)), values.fill(app.getString(text))
+        ).withWaterProgress(data).setSilent(true)
     }
 
     fun cancelAll() = manager.cancelAll()
@@ -152,12 +172,15 @@ class Notifier(
         return setProgress(log.waterGoalMl, log.hydrationMl.coerceAtMost(log.waterGoalMl), false)
     }
 
-    private fun addWaterAction() = NotificationCompat.Action.Builder(
+    private fun addWaterAction(confirmed: Boolean = false) = NotificationCompat.Action.Builder(
         R.drawable.ic_stat_drop,
-        app.getString(R.string.action_add_water),
+        app.getString(if (confirmed) R.string.action_confirm_water else R.string.action_add_water),
         PendingIntent.getBroadcast(
-            app, 0,
-            Intent(app, AddWaterReceiver::class.java).setAction(AddWaterReceiver.ACTION),
+            // Different request codes, so the plain button never inherits the confirmation.
+            app, if (confirmed) 1 else 0,
+            Intent(app, AddWaterReceiver::class.java)
+                .setAction(AddWaterReceiver.ACTION)
+                .putExtra(AddWaterReceiver.EXTRA_CONFIRMED, confirmed),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
     ).build()

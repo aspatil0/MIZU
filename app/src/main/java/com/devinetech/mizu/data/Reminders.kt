@@ -71,8 +71,7 @@ fun AppData.lastDrinkAt(): Long? = days.values.maxOfOrNull { log -> log.water.ma
 /** Skipped outside active hours, once the goal is done, or if the user drank within the interval. */
 fun AppData.shouldRemindWater(now: LocalDateTime, nowMillis: Long): Boolean {
     if (!canRemind(now)) return false
-    val log = todayLog()
-    if (log != null && log.hydrationMl >= log.waterGoalMl) return false
+    if (todayLog()?.isDone == true) return false
     val last = lastDrinkAt() ?: return true
     return nowMillis - last >= reminders.intervalFor(proUnlocked) * 60_000L
 }
@@ -125,7 +124,7 @@ fun AppData.lineValues(): LineValues {
     return LineValues(
         name = profile?.name?.trim().orEmpty().ifEmpty { "friend" },
         buddy = todayBuddy().name,
-        leftMl = log?.let { (it.waterGoalMl - it.hydrationMl).coerceAtLeast(0) } ?: 0,
+        leftMl = log?.takeUnless { it.isDone }?.let { it.waterGoalMl - it.hydrationMl } ?: 0,
         streak = currentStreak()
     )
 }

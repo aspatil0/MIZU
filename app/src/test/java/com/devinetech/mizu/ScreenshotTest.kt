@@ -98,6 +98,7 @@ class ScreenshotTest {
     @Test fun todayEmpty() = today(0f)
     @Test fun todayHalf() = today(0.55f)
     @Test fun todayFull() = today(1f)
+    @Test fun todayExtra() = today(1.17f)
 
     @Test fun treeSprout() = themed("tree_5", FillTheme.TREE, 0.05f)
     @Test fun treeHalf() = themed("tree_50", FillTheme.TREE, 0.5f)

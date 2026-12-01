@@ -51,8 +51,21 @@ object Targets {
 val DayLog.hydrationMl: Int get() = water.sumOf { it.hydrationMl }
 val DayLog.kcal: Int get() = meals.sumOf { it.kcal }
 val DayLog.proteinG: Int get() = meals.sumOf { it.proteinG }
+
+/**
+ * The one test for "is this day done?": its water goal was reached. Streaks, week dots, History
+ * ticks and reminders all use it. [DayLog.goalReachedAt] keeps the result, so changing the goal
+ * later can't undo a finished day.
+ */
+val DayLog.isDone: Boolean get() = goalReachedAt != null || (waterGoalMl > 0 && hydrationMl >= waterGoalMl)
+
+/** How full the buddy is, from 0 to 1. A finished day is always full. */
 val DayLog.waterProgress: Float
-    get() = if (waterGoalMl <= 0) 0f else (hydrationMl.toFloat() / waterGoalMl).coerceIn(0f, 1f)
+    get() = when {
+        isDone -> 1f
+        waterGoalMl <= 0 -> 0f
+        else -> (hydrationMl.toFloat() / waterGoalMl).coerceIn(0f, 1f)
+    }
 
 /** A streak day = water goal hit AND at least two meals logged. */
 val DayLog.isComplete: Boolean get() = hydrationMl >= waterGoalMl && meals.size >= 2
@@ -86,6 +99,20 @@ fun AppData.withToday(): AppData {
         kcalGoal = Targets.kcal(p)
     )
     return copy(days = days + (key to log))
+}
+
+/**
+ * Saves the profile and updates today's goals. Once today's goal is reached, its water goal
+ * stays as it was, and the new one starts tomorrow.
+ */
+fun AppData.withProfile(p: Profile, now: Long = System.currentTimeMillis()): AppData {
+    val d = copy(profile = p).withToday()
+    val log = d.todayLog() ?: return d
+    val updated = log.copy(
+        waterGoalMl = if (log.isDone) log.waterGoalMl else Targets.waterMl(p),
+        kcalGoal = Targets.kcal(p)
+    )
+    return d.copy(days = d.days + (log.date to updated)).withUnlocks(now)
 }
 
 // ---------- Streaks ----------

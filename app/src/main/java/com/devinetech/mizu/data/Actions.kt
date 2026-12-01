@@ -7,6 +7,7 @@ import kotlin.math.roundToInt
  * so the rules (including unlocks) are the same everywhere.
  */
 
+/** Logs a drink without checking any limits. The app and notifications use [tryLogWater]. */
 fun AppData.logWater(drink: Drink, ml: Int, now: Long = System.currentTimeMillis()): AppData =
     updateToday(now) {
         it.copy(
@@ -16,12 +17,23 @@ fun AppData.logWater(drink: Drink, ml: Int, now: Long = System.currentTimeMillis
                 drinkId = drink.id,
                 ml = ml,
                 hydrationMl = (ml * drink.factor).roundToInt()
-            )
+            ),
+            undosUsed = 0
         )
     }
 
+/**
+ * Removes the last drink, up to [WaterLimits.UNDO_STEPS] in a row. If that takes the day below
+ * its goal, the day is open again. Its buddy stays.
+ */
 fun AppData.undoWater(now: Long = System.currentTimeMillis()): AppData =
-    updateToday(now) { it.copy(water = it.water.dropLast(1)) }
+    updateToday(now) { log ->
+        if (log.undosLeft() == 0) return@updateToday log
+        val fewer = log.copy(water = log.water.dropLast(1), undosUsed = log.undosUsed + 1)
+        if (fewer.goalReachedAt != null && fewer.hydrationMl < fewer.waterGoalMl) {
+            fewer.copy(goalReachedAt = null, rewarded = true)
+        } else fewer
+    }
 
 fun AppData.logMeal(
     type: MealType, name: String, kcal: Int, proteinG: Int, now: Long = System.currentTimeMillis()
@@ -61,8 +73,8 @@ fun AppData.withUnlocks(now: Long = System.currentTimeMillis()): AppData {
     val key = todayKey()
     val log = days[key]
     if (log != null && log.goalReachedAt == null && log.hydrationMl >= log.waterGoalMl) {
-        d = d.copy(
-            days = d.days + (key to log.copy(goalReachedAt = now)),
+        d = d.copy(days = d.days + (key to log.copy(goalReachedAt = now, rewarded = true)))
+        if (!log.rewarded) d = d.copy(
             collected = (d.collected + log.characterId).distinct(),
             pendingReveals = d.pendingReveals + log.characterId
         )

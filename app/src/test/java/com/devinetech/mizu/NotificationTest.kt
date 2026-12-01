@@ -12,10 +12,13 @@ import androidx.work.WorkManager
 import androidx.work.testing.SynchronousExecutor
 import androidx.work.testing.WorkManagerTestInitHelper
 import com.devinetech.mizu.data.AppData
+import com.devinetech.mizu.data.DRINKS
 import com.devinetech.mizu.data.FixedReminder
 import com.devinetech.mizu.data.MizuRepository
 import com.devinetech.mizu.data.ReminderSettings
+import com.devinetech.mizu.data.WaterLimits
 import com.devinetech.mizu.data.hydrationMl
+import com.devinetech.mizu.data.logWater
 import com.devinetech.mizu.data.todayLog
 import com.devinetech.mizu.data.withToday
 import com.devinetech.mizu.notifications.AddWaterReceiver
@@ -27,6 +30,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -138,10 +142,38 @@ class NotificationTest {
     @Test
     fun `finishing the goal from a notification queues the celebration`() = runBlocking {
         val goal = saved().todayLog()!!.waterGoalMl
-        repeat((goal + 249) / 250) { AddWaterReceiver.addWater(app) }
+        repo.update { it.logWater(DRINKS.first(), goal - 100, now = System.currentTimeMillis() - 3_600_000) }
+        AddWaterReceiver.addWater(app)
         assertEquals(listOf("mizu"), saved().collected)
         assertEquals(listOf("mizu"), saved().pendingReveals)
         assertEquals(app.getString(R.string.goal_title), shown(Notifier.ID_WATER)!!.title())
+    }
+
+    @Test
+    fun `a double tap on the +250 ml button counts once`() = runBlocking {
+        val start = System.currentTimeMillis()
+        repeat(2) { AddWaterReceiver.addWater(app) }
+        // On a very slow machine these really are two separate taps, so there's nothing to check.
+        assumeTrue(System.currentTimeMillis() - start < WaterLimits.DEBOUNCE_MS)
+        assertEquals(250, saved().todayLog()!!.hydrationMl)
+    }
+
+    @Test
+    fun `a burst from the notification asks first, and Yes saves it`() = runBlocking {
+        repo.update { it.logWater(DRINKS.first(), 1500, now = System.currentTimeMillis() - 60_000) }
+        AddWaterReceiver.addWater(app)
+        assertEquals(1500, saved().todayLog()!!.hydrationMl)
+        assertEquals(listOf("Yes, I drank it"), shown(Notifier.ID_WATER)!!.actions.map { it.title.toString() })
+        AddWaterReceiver.addWater(app, confirmed = true)
+        assertEquals(1750, saved().todayLog()!!.hydrationMl)
+    }
+
+    @Test
+    fun `the notification can't go past the daily limit either`() = runBlocking {
+        repo.update { it.logWater(DRINKS.first(), 5900, now = System.currentTimeMillis() - 3_600_000) }
+        AddWaterReceiver.addWater(app, confirmed = true)
+        assertEquals(5900, saved().todayLog()!!.hydrationMl)
+        assertEquals(app.getString(R.string.cap_title), shown(Notifier.ID_WATER)!!.title())
     }
 
     // ---- Scheduling ----

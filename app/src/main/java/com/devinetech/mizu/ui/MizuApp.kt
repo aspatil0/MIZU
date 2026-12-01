@@ -49,6 +49,7 @@ import com.devinetech.mizu.ui.screens.ReminderIntro
 import com.devinetech.mizu.ui.screens.SettingsScreen
 import com.devinetech.mizu.ui.screens.SplashOverlay
 import com.devinetech.mizu.ui.screens.TodayScreen
+import com.devinetech.mizu.ui.screens.WaterPromptDialog
 import com.devinetech.mizu.ui.screens.rememberNotificationAccess
 import com.devinetech.mizu.ui.theme.MizuColors
 
@@ -91,6 +92,9 @@ fun MizuApp(vm: MizuViewModel, showSplash: Boolean = false) {
             )
         }
     }
+
+    val waterPrompt by vm.waterPrompt.collectAsStateWithLifecycle()
+    waterPrompt?.let { WaterPromptDialog(it, onYes = vm::confirmWater, onDismiss = vm::dismissWaterPrompt) }
 
     if (paywall && d?.profile != null) Paywall(d, vm, onClose = { paywall = false })
 

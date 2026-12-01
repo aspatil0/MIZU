@@ -17,16 +17,18 @@ import com.devinetech.mizu.data.MealType
 import com.devinetech.mizu.data.MizuRepository
 import com.devinetech.mizu.data.Profile
 import com.devinetech.mizu.data.ReminderSettings
-import com.devinetech.mizu.data.Targets
+import com.devinetech.mizu.data.WaterCheck
+import com.devinetech.mizu.data.WaterResult
 import com.devinetech.mizu.data.logMeal
-import com.devinetech.mizu.data.logWater
 import com.devinetech.mizu.data.removeMeal
-import com.devinetech.mizu.data.todayKey
+import com.devinetech.mizu.data.tryLogWater
 import com.devinetech.mizu.data.undoWater
+import com.devinetech.mizu.data.withProfile
 import com.devinetech.mizu.data.withToday
 import com.devinetech.mizu.data.withUnlocks
 import com.devinetech.mizu.notifications.Notifier
 import com.devinetech.mizu.notifications.ReminderScheduler
+import com.devinetech.mizu.ui.screens.WaterPrompt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -48,23 +50,35 @@ class MizuViewModel(app: Application) : AndroidViewModel(app) {
     /** Call on resume too, so a new day starts after midnight. */
     fun ensureToday() = update { it.withToday().withUnlocks() }
 
-    fun saveProfile(p: Profile) = update { d ->
-        val withProfile = d.copy(profile = p)
-        val key = withProfile.todayKey()
-        val log = withProfile.days[key]
-        val refreshed = if (log != null) {
-            val goals = log.copy(waterGoalMl = Targets.waterMl(p), kcalGoal = Targets.kcal(p))
-            withProfile.copy(days = withProfile.days + (key to goals))
-        } else withProfile
-        refreshed.withToday().withUnlocks()
-    }
+    fun saveProfile(p: Profile) = update { it.withProfile(p) }
 
-    fun addWater(drink: Drink, ml: Int) {
+    private val _waterPrompt = MutableStateFlow<WaterPrompt?>(null)
+
+    /** A question or message about the last add, shown over any screen. */
+    val waterPrompt: StateFlow<WaterPrompt?> = _waterPrompt
+
+    fun addWater(drink: Drink, ml: Int, confirmed: Boolean = false) {
         viewModelScope.launch {
-            val data = repo.update { it.logWater(drink, ml) }
-            ReminderScheduler.restartWaterTimer(getApplication(), data)
+            var result: WaterResult? = null
+            val data = repo.update { d -> d.tryLogWater(drink, ml, confirmed = confirmed).also { result = it }.data }
+            when (result?.check) {
+                WaterCheck.OK -> {
+                    if (result?.crossedWarning == true) _waterPrompt.value = WaterPrompt.TooMuch
+                    ReminderScheduler.restartWaterTimer(getApplication(), data)
+                }
+                WaterCheck.CONFIRM_BURST -> _waterPrompt.value = WaterPrompt.ConfirmBurst(drink, ml)
+                WaterCheck.DAILY_CAP -> _waterPrompt.value = WaterPrompt.DailyCap
+                WaterCheck.TOO_FAST, null -> Unit // an accidental double tap
+            }
         }
     }
+
+    fun confirmWater(prompt: WaterPrompt.ConfirmBurst) {
+        _waterPrompt.value = null
+        addWater(prompt.drink, prompt.ml, confirmed = true)
+    }
+
+    fun dismissWaterPrompt() { _waterPrompt.value = null }
 
     fun undoWater() = update { it.undoWater() }
 

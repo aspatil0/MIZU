@@ -47,7 +47,7 @@ import com.devinetech.mizu.data.bestStreak
 import com.devinetech.mizu.data.currentStreak
 import com.devinetech.mizu.data.disciplineOn
 import com.devinetech.mizu.data.disciplineTrend
-import com.devinetech.mizu.data.isComplete
+import com.devinetech.mizu.data.isDone
 import com.devinetech.mizu.data.nextRank
 import com.devinetech.mizu.data.rankFor
 import com.devinetech.mizu.data.today
@@ -105,7 +105,7 @@ fun RanksScreen(data: AppData, onPro: () -> Unit) {
                     (6 downTo 0).forEach { back ->
                         val day = today.minusDays(back.toLong())
                         val log = data.days[day.toString()]
-                        val done = log?.isComplete == true
+                        val done = log?.isDone == true
                         val isToday = back == 0
                         val dayName = day.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.getDefault())
                         Column(
