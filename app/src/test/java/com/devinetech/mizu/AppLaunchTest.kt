@@ -90,20 +90,24 @@ class AppLaunchTest {
         }
     }
 
-    /** Lets any animation finish first, so the tap lands where the node ends up. */
+    /**
+     * Lets taps and animations finish. The clock alone isn't enough: state changes are also
+     * delivered through the main thread's queue.
+     */
+    private fun settle() = repeat(15) {
+        rule.mainClock.advanceTimeBy(100)
+        shadowOf(Looper.getMainLooper()).idle()
+    }
+
     private fun SemanticsNodeInteraction.tap() {
-        rule.mainClock.advanceTimeBy(1200)
+        settle() // so the tap lands where the node ends up
         performClick()
+        settle()
     }
 
     private fun tapText(text: String) = rule.onNodeWithText(text).tap()
     private fun tapLabel(label: String) = rule.onNodeWithContentDescription(label).tap()
-
-    /** Goes back, and waits until the page has finished sliding away. */
-    private fun goBack() {
-        tapLabel("Back")
-        rule.mainClock.advanceTimeBy(1200)
-    }
+    private fun goBack() = tapLabel("Back")
 
     @Test
     fun `every tab, page and menu opens, and drinks are saved`() {
@@ -119,7 +123,6 @@ class AppLaunchTest {
             tapLabel("Add water")
             waitForText("ANOTHER AMOUNT")
             rule.onNode(hasSetTextAction()).performTextInput("300")
-            rule.mainClock.advanceTimeBy(500)
             tapText("Add")
             waitFor("the second drink to be saved") { saved().todayLog()?.hydrationMl == 550 }
 
@@ -166,8 +169,7 @@ class AppLaunchTest {
             tapText("Home")
             waitForText("Hi Asha!")
             tapLabel("Menu")
-            rule.mainClock.advanceTimeBy(1500)
-            rule.onNodeWithText("Meals").performClick()
+            tapText("Meals")
             waitForText("Tap a box to log that meal and fill your bento")
             goBack()
             waitForText("Hi Asha!")
