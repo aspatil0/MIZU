@@ -91,6 +91,7 @@ class DrinksTest {
             assertEquals(drink.id, 4, sizes.size)
             assertEquals(drink.id, sizes.distinct().sorted(), sizes)
             assertEquals(drink.id, 4, drink.servings.map { it.label }.distinct().size)
+            assertEquals(drink.id, 4, drink.servings.map { it.container }.distinct().size)
             assertTrue(drink.id, drink.waterPercent in 1..100)
         }
         assertEquals(listOf("Cutting chai", "Cup", "Big cup", "Mug"), tea.servings.map { it.label })

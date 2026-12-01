@@ -2,7 +2,8 @@ package com.devinetech.mizu.data
 
 /** What a serving comes in. `ServingIcon.kt` has a picture for each. */
 enum class Container {
-    GLASS, LARGE_GLASS, BOTTLE, LARGE_BOTTLE, TEA_GLASS, CUP, LARGE_CUP, MUG, COCONUT, CARTON
+    SMALL_GLASS, GLASS, LARGE_GLASS, BOTTLE, LARGE_BOTTLE,
+    TEA_GLASS, SMALL_CUP, CUP, LARGE_CUP, MUG, COCONUT, CARTON
 }
 
 class Serving(val ml: Int, val label: String, val container: Container)
@@ -15,6 +16,7 @@ class Serving(val ml: Int, val label: String, val container: Container)
  * @param title its name in "How drinks count".
  * @param waterPercent how much of its **volume** is water. Food tables list water by weight, but
  * drinks are logged in ml. Multiply the table's figure by the drink's weight in grams per ml.
+ * @param color must show up inside a white cup, so milk is a warm cream.
  * @param detail more about its water. Say what's in the drink, and never make health claims.
  * @param servings the four quick-add sizes, smallest first.
  */
@@ -53,7 +55,7 @@ val DRINKS = listOf(
         "coconut", "Coconut", "coconut water", "Coconut water", 96, 0xFFB8E986,
         "The rest is mostly natural sugar and minerals.",
         listOf(
-            Serving(150, "Small glass", Container.GLASS),
+            Serving(150, "Small glass", Container.SMALL_GLASS),
             Serving(200, "1 coconut", Container.COCONUT),
             Serving(250, "Glass", Container.GLASS),
             Serving(500, "Large glass", Container.LARGE_GLASS)
@@ -70,11 +72,11 @@ val DRINKS = listOf(
         )
     ),
     Drink(
-        "milk", "Milk", "milk", "Milk", 91, 0xFFF2EEE6,
+        "milk", "Milk", "milk", "Milk", 91, 0xFFF0DDB5,
         "The rest is milk sugar, fat and protein.",
         listOf(
             Serving(150, "Cup", Container.CUP),
-            Serving(200, "Small glass", Container.GLASS),
+            Serving(200, "Small glass", Container.SMALL_GLASS),
             Serving(250, "Glass", Container.GLASS),
             Serving(500, "Large glass", Container.LARGE_GLASS)
         )
@@ -83,7 +85,7 @@ val DRINKS = listOf(
         "juice", "Juice", "juice", "Fruit juice", 93, 0xFFFFA94D,
         "The rest is mostly natural sugar.",
         listOf(
-            Serving(150, "Small glass", Container.GLASS),
+            Serving(150, "Small glass", Container.SMALL_GLASS),
             Serving(200, "Juice box", Container.CARTON),
             Serving(250, "Glass", Container.GLASS),
             Serving(500, "Large glass", Container.LARGE_GLASS)
@@ -93,7 +95,7 @@ val DRINKS = listOf(
         "coffee", "Coffee", "coffee", "Coffee with milk and sugar", 90, 0xFF8A5A3C,
         "An estimate for coffee with milk and sugar.",
         listOf(
-            Serving(100, "Small cup", Container.CUP),
+            Serving(100, "Small cup", Container.SMALL_CUP),
             Serving(150, "Cup", Container.CUP),
             Serving(200, "Big cup", Container.LARGE_CUP),
             Serving(300, "Mug", Container.MUG)
