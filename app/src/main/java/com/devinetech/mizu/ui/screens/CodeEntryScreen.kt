@@ -73,7 +73,7 @@ import com.devinetech.mizu.ui.components.LightRays
 import com.devinetech.mizu.ui.components.PerkList
 import com.devinetech.mizu.ui.components.ProButton
 import com.devinetech.mizu.ui.components.ProGold
-import com.devinetech.mizu.ui.components.ProGradient
+import com.devinetech.mizu.ui.components.ProTextBrush
 import com.devinetech.mizu.ui.components.rememberHaptics
 import com.devinetech.mizu.ui.theme.HeadingFont
 import com.devinetech.mizu.ui.theme.MizuColors
@@ -263,8 +263,8 @@ private fun PinBox(digit: Char?, active: Boolean, enabled: Boolean, error: Boole
     }
     val edge = when {
         error -> MizuColors.Red
-        active && enabled -> MizuColors.Aqua
-        digit != null -> ProGold
+        active && enabled -> MizuColors.Accent
+        digit != null -> MizuColors.Amber
         else -> MizuColors.Line
     }
     Surface(
@@ -326,7 +326,7 @@ internal fun PremiumCelebration(plan: Premium, onClose: () -> Unit) {
                     heading()
                     liveRegion = LiveRegionMode.Polite
                 },
-                style = TextStyle(brush = ProGradient),
+                style = TextStyle(brush = ProTextBrush),
                 fontSize = 32.sp, lineHeight = 38.sp, fontFamily = HeadingFont,
                 fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center
             )

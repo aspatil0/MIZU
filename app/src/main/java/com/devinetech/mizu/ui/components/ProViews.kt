@@ -40,6 +40,11 @@ import com.devinetech.mizu.ui.theme.Space
 val ProGold = Color(0xFFFFD35C)
 val ProGradient: Brush = Brush.linearGradient(listOf(Color(0xFFFFC94D), Color(0xFFFFA63D), Color(0xFFFF8A4D)))
 
+/** Like [ProGradient], but dark enough for large text on a light background. */
+val ProTextBrush: Brush
+    get() = if (MizuColors.isDark) ProGradient
+    else Brush.linearGradient(listOf(Color(0xFFB86A00), Color(0xFFD0501C)))
+
 /** A small gold tag, such as the package something needs. */
 @Composable
 fun GoldTag(text: String, modifier: Modifier = Modifier) {
@@ -81,7 +86,7 @@ fun PerkList(plan: Premium, modifier: Modifier = Modifier) {
         plan.perks.forEach { perk ->
             Row(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
                 Icon(
-                    Icons.Filled.Check, contentDescription = null, tint = ProGold,
+                    Icons.Filled.Check, contentDescription = null, tint = MizuColors.AmberText,
                     modifier = Modifier.padding(top = 2.dp).size(18.dp)
                 )
                 Text(perk, color = MizuColors.Text, fontSize = 15.sp, modifier = Modifier.weight(1f))
@@ -115,7 +120,7 @@ fun DisciplineLocked(onPlans: () -> Unit) {
                         style = Stroke(stroke)
                     )
                 }
-                Icon(Icons.Filled.Lock, contentDescription = null, tint = ProGold, modifier = Modifier.size(28.dp))
+                Icon(Icons.Filled.Lock, contentDescription = null, tint = MizuColors.AmberText, modifier = Modifier.size(28.dp))
             }
             Text(
                 "See how steady your routine is: logging, meals on time and streak in one score, with a 7-day trend.",

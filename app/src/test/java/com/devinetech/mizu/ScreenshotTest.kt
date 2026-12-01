@@ -1,6 +1,7 @@
 package com.devinetech.mizu
 
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -10,6 +11,7 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -32,6 +34,7 @@ import com.devinetech.mizu.data.Sex
 import com.devinetech.mizu.data.WaterEntry
 import com.devinetech.mizu.data.todayKey
 import com.devinetech.mizu.data.todayLog
+import com.devinetech.mizu.data.updates
 import com.devinetech.mizu.data.withToday
 import com.devinetech.mizu.ui.MizuViewModel
 import com.devinetech.mizu.ui.characters.CharacterCanvas
@@ -39,24 +42,32 @@ import com.devinetech.mizu.ui.characters.LocalGoldenSkins
 import com.devinetech.mizu.ui.characters.Mood
 import com.devinetech.mizu.ui.components.BottomBar
 import com.devinetech.mizu.ui.components.BottomTab
-import com.devinetech.mizu.ui.components.TodaySkeleton
+import com.devinetech.mizu.ui.components.HomeSkeleton
+import com.devinetech.mizu.ui.components.MizuCard
 import com.devinetech.mizu.ui.components.mizuBackdrop
+import com.devinetech.mizu.ui.fill.ThemedFill
+import com.devinetech.mizu.ui.screens.AddWaterContent
 import com.devinetech.mizu.ui.screens.CardReveal
 import com.devinetech.mizu.ui.screens.CodeEntryContent
 import com.devinetech.mizu.ui.screens.CrewScreen
 import com.devinetech.mizu.ui.screens.HistoryScreen
+import com.devinetech.mizu.ui.screens.HomeActions
+import com.devinetech.mizu.ui.screens.HomeScreen
 import com.devinetech.mizu.ui.screens.LeaderboardScreen
 import com.devinetech.mizu.ui.screens.LegendaryReveal
+import com.devinetech.mizu.ui.screens.MealsScreen
+import com.devinetech.mizu.ui.screens.MenuDrawer
 import com.devinetech.mizu.ui.screens.OnboardingScreen
 import com.devinetech.mizu.ui.screens.PaywallContent
 import com.devinetech.mizu.ui.screens.PremiumCelebration
 import com.devinetech.mizu.ui.screens.PremiumScreen
+import com.devinetech.mizu.ui.screens.ProfileScreen
 import com.devinetech.mizu.ui.screens.RanksScreen
 import com.devinetech.mizu.ui.screens.ReminderIntroContent
 import com.devinetech.mizu.ui.screens.RemindersScreen
 import com.devinetech.mizu.ui.screens.SettingsScreen
 import com.devinetech.mizu.ui.screens.SplashOverlay
-import com.devinetech.mizu.ui.screens.TodayScreen
+import com.devinetech.mizu.ui.screens.UpdatesContent
 import com.devinetech.mizu.ui.theme.MizuColors
 import com.devinetech.mizu.ui.theme.MizuTheme
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -81,10 +92,12 @@ class ScreenshotTest {
     private val vm by lazy { MizuViewModel(ApplicationProvider.getApplicationContext()) }
 
     /** Runs the animations for [millis], then saves build/screens/[name].png. */
-    private fun shot(name: String, millis: Long = 2500, content: @Composable () -> Unit) {
+    private fun shot(
+        name: String, millis: Long = 2500, dark: Boolean = false, content: @Composable () -> Unit
+    ) {
         rule.mainClock.autoAdvance = false // some screens animate forever
         rule.setContent {
-            MizuTheme {
+            MizuTheme(dark) {
                 Surface(
                     Modifier.fillMaxSize().mizuBackdrop(),
                     color = Color.Transparent, contentColor = MizuColors.Text, content = content
@@ -95,26 +108,55 @@ class ScreenshotTest {
         rule.onRoot().captureRoboImage("build/screens/$name.png")
     }
 
-    private fun today(level: Float, name: String = "today_${(level * 100).toInt()}") {
-        val d = sampleData(level)
-        shot(name) { TodayScreen(d, d.todayLog()!!, vm, onSettings = {}) }
+    private fun home(name: String, d: AppData, dark: Boolean = false) =
+        shot(name, 4000, dark) { HomeScreen(d, d.todayLog()!!, HomeActions()) }
+
+    @Test fun homeHalf() = home("home_55", sampleData(0.56f))
+    @Test fun homeTree() = home("home_tree", sampleData(0.8f).copy(fillTheme = FillTheme.TREE))
+    @Test fun homeBody() = home("home_body", sampleData(0.6f).copy(fillTheme = FillTheme.BODY))
+
+    // Tall enough to show the whole scrolling page.
+    @Test @Config(qualifiers = "w411dp-h1560dp-xhdpi")
+    fun homeWholeEmpty() = home("home_whole_0", sampleData(0f))
+    @Test @Config(qualifiers = "w411dp-h1560dp-xhdpi")
+    fun homeWhole() = home("home_whole_55", sampleData(0.56f))
+    @Test @Config(qualifiers = "w411dp-h1660dp-xhdpi")
+    fun homeWholeDone() = home("home_whole_done", sampleData(1.17f))
+    @Test @Config(qualifiers = "w411dp-h1560dp-xhdpi")
+    fun homeWholeDark() = home("home_whole_dark", sampleData(0.56f), dark = true)
+
+    // Large text on a small phone: nothing may be cut off.
+    @Test @Config(qualifiers = "w360dp-h2100dp-xhdpi")
+    fun homeSmallLargeText() {
+        RuntimeEnvironment.setFontScale(1.3f)
+        home("home_small_large_text", sampleData(1.17f))
     }
 
-    @Test fun todayEmpty() = today(0f)
-    @Test fun todayHalf() = today(0.55f)
-    @Test fun todayFull() = today(1f)
-    @Test fun todayExtra() = today(1.17f)
+    @Test fun profile() = shot("profile") { ProfileScreen(sampleData(0.4f)) {} }
+    @Test fun profileDark() = shot("profile_dark", dark = true) { ProfileScreen(sampleData(0.4f)) {} }
+    @Test fun meals() = meals("meals", dark = false)
+    @Test fun mealsDark() = meals("meals_dark", dark = true)
 
-    @Test fun treeSprout() = themed("tree_5", FillTheme.TREE, 0.05f)
-    @Test fun treeHalf() = themed("tree_50", FillTheme.TREE, 0.5f)
-    @Test fun treeLeafy() = themed("tree_80", FillTheme.TREE, 0.8f)
-    @Test fun treeFull() = themed("tree_100", FillTheme.TREE, 1f)
-    @Test fun body() = themed("body_60", FillTheme.BODY, 0.6f)
-
-    private fun themed(name: String, theme: FillTheme, level: Float) {
-        val d = sampleData(level).copy(fillTheme = theme)
-        shot(name, 4000) { TodayScreen(d, d.todayLog()!!, vm, onSettings = {}) }
+    private fun meals(name: String, dark: Boolean) {
+        val d = sampleData(0.4f)
+        shot(name, dark = dark) { MealsScreen(sampleProfile, d.todayLog()!!, vm, null, {}, {}) }
     }
+
+    @Test fun addWater() = shot("add_water") {
+        MizuCard(Modifier.padding(16.dp)) { AddWaterContent({ _, _ -> }, {}) }
+    }
+    @Test fun updates() = shot("updates") {
+        MizuCard(Modifier.padding(16.dp)) { UpdatesContent(sampleData(0.4f).updates()) {} }
+    }
+    @Test fun menu() = shot("menu") { MenuDrawer(sampleData(0.4f)) {} }
+
+    @Test fun treeSprout() = tree("tree_5", 0.05f)
+    @Test fun treeHalf() = tree("tree_50", 0.5f)
+    @Test fun treeLeafy() = tree("tree_80", 0.8f)
+    @Test fun treeFull() = tree("tree_100", 1f)
+
+    private fun tree(name: String, level: Float) =
+        shot(name, 4000) { ThemedFill(FillTheme.TREE, Buddies.byId("rexi"), level, bumpKey = 0) }
 
     @Test fun reminderIntro() =
         shot("reminder_intro") { ReminderIntroContent(Buddies.byId("rexi"), {}, {}) }
@@ -126,22 +168,17 @@ class ScreenshotTest {
     }
 
     @Test fun splash() = shot("splash", 1500) { SplashOverlay {} }
-    @Test fun loading() = shot("loading", 700) { TodaySkeleton() }
+    @Test fun loading() = shot("loading", 700) { HomeSkeleton() }
     @Test fun bottomBar() = shot("bottom_bar") {
-        BottomBar(
-            listOf("Today", "Crew", "Ranks", "Dojo", "History").map { BottomTab(it, Icons.Filled.Star) },
-            selected = 2, onSelect = {}
-        )
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+            BottomBar(
+                listOf("Home", "History", "Goals", "Profile").map { BottomTab(it, Icons.Filled.Star) },
+                selected = 2, onSelect = {}, onAdd = {}
+            )
+        }
     }
     @Test fun historyEmpty() = shot("history_empty") { HistoryScreen(AppData(profile = sampleProfile).withToday()) }
-    @Test fun dojo() = shot("dojo") { LeaderboardScreen(sampleData(1f)) }
-
-    // Large text on a small phone: nothing may be cut off.
-    @Test @Config(qualifiers = "w360dp-h640dp-xhdpi")
-    fun smallPhoneLargeText() {
-        RuntimeEnvironment.setFontScale(1.3f)
-        today(0.7f, "small_large_text")
-    }
+    @Test fun dojo() = shot("dojo") { LeaderboardScreen(sampleData(1f), {}) }
 
     @Test @Config(qualifiers = "w360dp-h640dp-xhdpi")
     fun smallPhoneLargeTextRanks() {
@@ -152,8 +189,8 @@ class ScreenshotTest {
     private val freeUser get() = sampleData(0.4f).copy(premium = Premium.NONE)
 
     @Test fun ranksFree() = shot("ranks_free") { RanksScreen(freeUser, {}) }
-    @Test fun settingsFree() = shot("settings_free") { SettingsScreen(freeUser, vm, onBack = {}, onPro = {}, onCode = {}) }
-    @Test fun crewFree() = shot("crew_free_detail") { CrewScreen(freeUser, {}, initialDetailId = "blaze") }
+    @Test fun settingsFree() = shot("settings_free") { SettingsScreen(freeUser, vm, onBack = {}, onPage = {}, onPlans = {}) }
+    @Test fun crewFree() = shot("crew_free_detail") { CrewScreen(freeUser, {}, {}, initialDetailId = "blaze") }
 
     @Test @Config(qualifiers = "w411dp-h1700dp-xhdpi")
     fun paywall() = shot("paywall") {
@@ -178,7 +215,7 @@ class ScreenshotTest {
         PremiumScreen(Premium.PRO, usesCodes = true, onCode = {}, onPlans = {}, onBack = {})
     }
     @Test fun dojoLegend() = shot("dojo_legend") {
-        LeaderboardScreen(sampleData(1f).copy(premium = Premium.LEGEND))
+        LeaderboardScreen(sampleData(1f).copy(premium = Premium.LEGEND), {})
     }
 
     @Test @Config(qualifiers = "w411dp-h300dp-xhdpi")
@@ -195,9 +232,9 @@ class ScreenshotTest {
         }
     }
 
-    @Test fun crew() = shot("crew") { CrewScreen(sampleData(0.4f), {}) }
-    @Test fun crewOwned() = shot("crew_detail_owned") { CrewScreen(sampleData(0.4f), {}, initialDetailId = "kenji") }
-    @Test fun crewLocked() = shot("crew_detail_locked") { CrewScreen(sampleData(0.4f), {}, initialDetailId = "blaze") }
+    @Test fun crew() = shot("crew") { CrewScreen(sampleData(0.4f), {}, {}) }
+    @Test fun crewOwned() = shot("crew_detail_owned") { CrewScreen(sampleData(0.4f), {}, {}, initialDetailId = "kenji") }
+    @Test fun crewLocked() = shot("crew_detail_locked") { CrewScreen(sampleData(0.4f), {}, {}, initialDetailId = "blaze") }
 
     @Test fun revealCommon() = reveal("mochi")
     @Test fun revealEpic() = reveal("snowpuff")
@@ -226,8 +263,13 @@ class ScreenshotTest {
     }
     @Test fun ranks() = shot("ranks") { RanksScreen(sampleData(1f), {}) }
     @Test fun ranksNewUser() = shot("ranks_new_user") { RanksScreen(AppData(profile = sampleProfile, premium = Premium.PRO), {}) }
+    @Test fun ranksDark() = shot("ranks_dark", dark = true) { RanksScreen(sampleData(1f), {}) }
+    @Test fun crewDark() = shot("crew_dark", dark = true) { CrewScreen(sampleData(0.4f), {}, {}) }
+    @Test fun settingsDark() = shot("settings_dark", dark = true) {
+        SettingsScreen(sampleData(0.4f), vm, onBack = {}, onPage = {}, onPlans = {})
+    }
     @Test fun history() = shot("history") { HistoryScreen(sampleData(0.4f)) }
-    @Test fun settings() = shot("settings") { SettingsScreen(sampleData(0.4f), vm, onBack = {}, onPro = {}, onCode = {}) }
+    @Test fun settings() = shot("settings") { SettingsScreen(sampleData(0.4f), vm, onBack = {}, onPage = {}, onPlans = {}) }
     @Test fun onboarding() = shot("onboarding") { OnboardingScreen(initial = null, onSave = {}) }
 }
 

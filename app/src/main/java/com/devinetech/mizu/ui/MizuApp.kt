@@ -12,12 +12,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.Face
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -25,40 +27,56 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.devinetech.mizu.data.AppData
 import com.devinetech.mizu.data.Buddies
+import com.devinetech.mizu.data.DayLog
+import com.devinetech.mizu.data.MealType
+import com.devinetech.mizu.data.UpdateKind
 import com.devinetech.mizu.data.legendPerks
 import com.devinetech.mizu.data.todayBuddy
 import com.devinetech.mizu.data.todayLog
+import com.devinetech.mizu.data.updates
 import com.devinetech.mizu.ui.characters.LocalGoldenSkins
 import com.devinetech.mizu.ui.components.BottomBar
 import com.devinetech.mizu.ui.components.BottomTab
-import com.devinetech.mizu.ui.components.TodaySkeleton
+import com.devinetech.mizu.ui.components.HomeSkeleton
 import com.devinetech.mizu.ui.components.mizuBackdrop
 import com.devinetech.mizu.ui.components.slidePage
+import com.devinetech.mizu.ui.screens.AddWaterSheet
 import com.devinetech.mizu.ui.screens.BuddyReveal
 import com.devinetech.mizu.ui.screens.CodeEntry
 import com.devinetech.mizu.ui.screens.CrewScreen
 import com.devinetech.mizu.ui.screens.HistoryScreen
+import com.devinetech.mizu.ui.screens.HomeActions
+import com.devinetech.mizu.ui.screens.HomeScreen
 import com.devinetech.mizu.ui.screens.LeaderboardScreen
+import com.devinetech.mizu.ui.screens.MealsScreen
+import com.devinetech.mizu.ui.screens.MenuDrawer
 import com.devinetech.mizu.ui.screens.OnboardingScreen
+import com.devinetech.mizu.ui.screens.Page
 import com.devinetech.mizu.ui.screens.Paywall
+import com.devinetech.mizu.ui.screens.PremiumScreen
+import com.devinetech.mizu.ui.screens.ProfileScreen
 import com.devinetech.mizu.ui.screens.RanksScreen
 import com.devinetech.mizu.ui.screens.ReminderIntro
+import com.devinetech.mizu.ui.screens.RemindersScreen
 import com.devinetech.mizu.ui.screens.SettingsScreen
 import com.devinetech.mizu.ui.screens.SplashOverlay
-import com.devinetech.mizu.ui.screens.TodayScreen
+import com.devinetech.mizu.ui.screens.UpdatesSheet
 import com.devinetech.mizu.ui.screens.WaterPromptDialog
 import com.devinetech.mizu.ui.screens.rememberNotificationAccess
 import com.devinetech.mizu.ui.theme.MizuColors
 import java.time.Duration
 import java.time.LocalDateTime
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 @Composable
 fun MizuApp(vm: MizuViewModel, showSplash: Boolean = false) {
@@ -71,7 +89,7 @@ fun MizuApp(vm: MizuViewModel, showSplash: Boolean = false) {
         Surface(Modifier.fillMaxSize().mizuBackdrop(), color = Color.Transparent, contentColor = MizuColors.Text) {
             val d = state
             when {
-                d == null -> TodaySkeleton(Modifier.systemBarsPadding())
+                d == null -> HomeSkeleton(Modifier.systemBarsPadding())
                 d.profile == null -> OnboardingScreen(initial = null, onSave = { vm.saveProfile(it) })
                 else -> MainShell(d, vm, onPro = { paywall = true }, onCode = { codeEntry = true })
             }
@@ -125,26 +143,32 @@ fun MizuApp(vm: MizuViewModel, showSplash: Boolean = false) {
 }
 
 private val TABS = listOf(
-    BottomTab("Today", Icons.Filled.Home),
-    BottomTab("Crew", Icons.Filled.Face),
-    BottomTab("Ranks", Icons.Filled.Star),
-    BottomTab("Dojo", Icons.Filled.Person),
-    BottomTab("History", Icons.Filled.DateRange)
+    BottomTab("Home", Icons.Filled.Home),
+    BottomTab("History", Icons.Filled.DateRange),
+    BottomTab("Goals", Icons.Filled.Star),
+    BottomTab("Profile", Icons.Filled.Person)
 )
+private const val GOALS_TAB = 2
+
+/** Where the app is: the tabs, or the page on top of them. [depth] decides which way it slides. */
+private data class Place(val page: Page?, val depth: Int)
 
 @Composable
 private fun MainShell(d: AppData, vm: MizuViewModel, onPro: () -> Unit, onCode: () -> Unit) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
-    var settings by rememberSaveable { mutableStateOf(false) }
+    // Pages opened on top of the tabs, newest last. Back closes them one at a time.
+    var pages by rememberSaveable { mutableStateOf(arrayListOf<Page>()) }
+    var adding by rememberSaveable { mutableStateOf(false) }
+    var showUpdates by rememberSaveable { mutableStateOf(false) }
+    val drawer = rememberDrawerState(DrawerValue.Closed)
+    val scope = rememberCoroutineScope()
     val log = d.todayLog()
 
+    val open: (Page) -> Unit = { page -> if (pages.lastOrNull() != page) pages = ArrayList(pages + page) }
+    val back: () -> Unit = { pages = ArrayList(pages.dropLast(1)) }
+
     val mealToOpen by vm.mealToOpen.collectAsStateWithLifecycle()
-    LaunchedEffect(mealToOpen) {
-        if (mealToOpen != null) {
-            settings = false
-            tab = 0
-        }
-    }
+    LaunchedEffect(mealToOpen) { if (mealToOpen != null) open(Page.MEALS) }
 
     LaunchedEffect(Unit) {
         while (true) {
@@ -154,45 +178,119 @@ private fun MainShell(d: AppData, vm: MizuViewModel, onPro: () -> Unit, onCode: 
             vm.ensureToday()
         }
     }
-
     LaunchedEffect(log == null) { if (log == null) vm.ensureToday() }
 
-    BackHandler(enabled = tab != 0 && !settings) { tab = 0 }
-    BackHandler(enabled = settings) { settings = false }
+    BackHandler(enabled = tab != 0 && pages.isEmpty()) { tab = 0 }
+    BackHandler(enabled = pages.isNotEmpty(), onBack = back)
+    BackHandler(enabled = drawer.isOpen) { scope.launch { drawer.close() } }
 
-    AnimatedContent(
-        targetState = settings,
-        transitionSpec = { slidePage(forward = targetState) },
-        label = "settings"
-    ) { inSettings ->
-        if (inSettings) {
-            SettingsScreen(d, vm, onBack = { settings = false }, onPro = onPro, onCode = onCode)
-            return@AnimatedContent
+    ModalNavigationDrawer(
+        drawerState = drawer,
+        // Swiping to open it would get in the way of the rows and cards that scroll sideways.
+        gesturesEnabled = drawer.isOpen,
+        scrimColor = MizuColors.Scrim,
+        drawerContent = {
+            MenuDrawer(d) { page ->
+                scope.launch { drawer.close() }
+                open(page)
+            }
         }
-        Scaffold(
-            containerColor = Color.Transparent,
-            bottomBar = { BottomBar(TABS, tab) { tab = it } }
-        ) { padding ->
-            AnimatedContent(
-                targetState = tab,
-                // Tabs slide the way you move along the bar.
-                transitionSpec = { slidePage(forward = targetState > initialState) },
-                modifier = Modifier.fillMaxSize().padding(padding),
-                label = "tabs"
-            ) { t ->
-                when (t) {
-                    0 -> if (log == null) TodaySkeleton() else TodayScreen(
-                        d, log, vm,
-                        onSettings = { settings = true },
-                        mealToOpen = mealToOpen,
-                        onMealOpened = vm::mealOpened
-                    )
-                    1 -> CrewScreen(d, onPro)
-                    2 -> RanksScreen(d, onPro)
-                    3 -> LeaderboardScreen(d)
-                    else -> HistoryScreen(d)
+    ) {
+        // Remembers each screen's scroll position while another one covers it.
+        val saved = rememberSaveableStateHolder()
+        AnimatedContent(
+            targetState = Place(pages.lastOrNull(), pages.size),
+            transitionSpec = { slidePage(forward = targetState.depth > initialState.depth) },
+            contentKey = { it.page },
+            label = "pages"
+        ) { place ->
+            saved.SaveableStateProvider(place.page?.name ?: "tabs") {
+                if (place.page != null) {
+                    PageContent(place.page, d, log, vm, mealToOpen, open, back, onPro, onCode)
+                } else {
+                    Scaffold(
+                        containerColor = Color.Transparent,
+                        contentColor = MizuColors.Text,
+                        bottomBar = { BottomBar(TABS, tab, { tab = it }, onAdd = { adding = true }) }
+                    ) { padding ->
+                        val actions = HomeActions(
+                            onMenu = { scope.launch { drawer.open() } },
+                            onBell = { showUpdates = true },
+                            onMeals = { open(Page.MEALS) },
+                            onGoals = { tab = GOALS_TAB },
+                            onAdd = { drink, ml -> vm.addWater(drink, ml) },
+                            onUndo = vm::undoWater
+                        )
+                        Tabs(tab, d, log, actions, open, onPro, Modifier.fillMaxSize().padding(padding))
+                    }
                 }
             }
         }
+    }
+
+    if (adding) AddWaterSheet(onAdd = { drink, ml -> vm.addWater(drink, ml) }, onDismiss = { adding = false })
+    if (showUpdates) UpdatesSheet(
+        updates = d.updates(),
+        onOpen = { kind ->
+            showUpdates = false
+            when (kind) {
+                UpdateKind.GOAL -> adding = true
+                UpdateKind.STREAK -> tab = GOALS_TAB
+                UpdateKind.MEALS -> open(Page.MEALS)
+                UpdateKind.REMINDERS -> open(Page.REMINDERS)
+            }
+        },
+        onDismiss = { showUpdates = false }
+    )
+}
+
+@Composable
+private fun Tabs(
+    tab: Int, d: AppData, log: DayLog?, actions: HomeActions,
+    onPage: (Page) -> Unit, onPro: () -> Unit, modifier: Modifier
+) {
+    val saved = rememberSaveableStateHolder()
+    AnimatedContent(
+        targetState = tab,
+        // Tabs slide the way you move along the bar.
+        transitionSpec = { slidePage(forward = targetState > initialState) },
+        modifier = modifier,
+        label = "tabs"
+    ) { shown ->
+        saved.SaveableStateProvider(shown) {
+            when (shown) {
+                0 -> if (log == null) HomeSkeleton() else HomeScreen(d, log, actions)
+                1 -> HistoryScreen(d)
+                GOALS_TAB -> RanksScreen(d, onPro)
+                else -> ProfileScreen(d, onPage)
+            }
+        }
+    }
+}
+
+@Composable
+private fun PageContent(
+    page: Page, d: AppData, log: DayLog?, vm: MizuViewModel, mealToOpen: MealType?,
+    onPage: (Page) -> Unit, onBack: () -> Unit, onPro: () -> Unit, onCode: () -> Unit
+) {
+    when (page) {
+        Page.MEALS -> {
+            val profile = d.profile
+            if (log == null || profile == null) HomeSkeleton(Modifier.systemBarsPadding())
+            else MealsScreen(profile, log, vm, mealToOpen, vm::mealOpened, onBack)
+        }
+        Page.CREW -> CrewScreen(d, onPro, onBack)
+        Page.DOJO -> LeaderboardScreen(d, onBack)
+        Page.REMINDERS -> RemindersScreen(
+            settings = d.reminders,
+            buddy = d.todayBuddy(),
+            plan = d.premium,
+            onPro = onPro,
+            onChange = vm::setReminders,
+            onTest = vm::sendTestReminder,
+            onBack = onBack
+        )
+        Page.PREMIUM -> PremiumScreen(d.premium, vm.usesCodes, onCode, onPro, onBack)
+        Page.SETTINGS -> SettingsScreen(d, vm, onBack, onPage, onPro)
     }
 }

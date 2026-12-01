@@ -20,15 +20,10 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -51,7 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.devinetech.mizu.BuildConfig
 import com.devinetech.mizu.data.AppData
-import com.devinetech.mizu.data.Buddies
+import com.devinetech.mizu.data.AppTheme
 import com.devinetech.mizu.data.Buddy
 import com.devinetech.mizu.data.FillTheme
 import com.devinetech.mizu.data.Premium
@@ -65,11 +60,12 @@ import com.devinetech.mizu.data.neededPlan
 import com.devinetech.mizu.data.today
 import com.devinetech.mizu.data.todayBuddy
 import com.devinetech.mizu.ui.MizuViewModel
-import com.devinetech.mizu.ui.characters.CharacterCanvas
+import com.devinetech.mizu.ui.components.ChoiceRow
 import com.devinetech.mizu.ui.components.GlassSurface
 import com.devinetech.mizu.ui.components.GoldTag
+import com.devinetech.mizu.ui.components.MenuRow
 import com.devinetech.mizu.ui.components.MizuCard
-import com.devinetech.mizu.ui.components.ProGradient
+import com.devinetech.mizu.ui.components.ScreenHeader
 import com.devinetech.mizu.ui.components.SectionLabel
 import com.devinetech.mizu.ui.components.slidePage
 import com.devinetech.mizu.ui.fill.ThemedFill
@@ -98,8 +94,8 @@ private fun FillThemePicker(
                 onClick = { onSelect(theme) },
                 modifier = Modifier.weight(1f).fillMaxHeight().semantics { role = Role.RadioButton },
                 shape = MizuShapes.Card,
-                color = if (on) MizuColors.CardHi else MizuColors.Bg,
-                border = BorderStroke(if (on) 2.dp else 1.dp, if (on) MizuColors.Aqua else MizuColors.Line)
+                color = if (on) MizuColors.CardHi else MizuColors.Inset,
+                border = BorderStroke(if (on) 2.dp else 1.dp, if (on) MizuColors.Accent else MizuColors.Line)
             ) {
                 Column(
                     Modifier.padding(horizontal = 6.dp, vertical = 12.dp),
@@ -121,85 +117,33 @@ private fun FillThemePicker(
     }
 }
 
-@Composable
-private fun PremiumRow(plan: Premium, onOpen: () -> Unit) {
-    GlassSurface(border = BorderStroke(1.5.dp, ProGradient), onClick = onOpen) {
-        Row(
-            Modifier.padding(Space.l),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Space.m)
-        ) {
-            CharacterCanvas(Buddies.byId("mizu_legend"), 1f, Modifier.height(60.dp))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    "Premium", color = MizuColors.Text, fontSize = 20.sp,
-                    fontFamily = HeadingFont, fontWeight = FontWeight.SemiBold
-                )
-                Text(
-                    if (plan == Premium.NONE) "Free. Unlock more buddies, themes and extras"
-                    else "${plan.label} is active",
-                    color = MizuColors.Muted, fontSize = 14.sp
-                )
-            }
-            Icon(
-                Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = null, tint = MizuColors.Muted
-            )
-        }
-    }
-}
-
-private enum class SettingsPage { MAIN, PROFILE, REMINDERS, PREMIUM }
-
+/** Settings, and the profile editor it opens. Reminders and Premium are pages of their own. */
 @Composable
 fun SettingsScreen(
     data: AppData,
     vm: MizuViewModel,
     onBack: () -> Unit,
-    onPro: () -> Unit,
-    onCode: () -> Unit
+    onPage: (Page) -> Unit,
+    onPlans: () -> Unit
 ) {
-    var page by rememberSaveable { mutableStateOf(SettingsPage.MAIN) }
+    var editing by rememberSaveable { mutableStateOf(false) }
     val scroll = rememberScrollState() // kept here, so going back returns to the same place
-    val toMain = { page = SettingsPage.MAIN }
-    BackHandler(enabled = page != SettingsPage.MAIN, onBack = toMain)
+    BackHandler(enabled = editing) { editing = false }
 
     AnimatedContent(
-        targetState = page,
-        transitionSpec = { slidePage(forward = targetState != SettingsPage.MAIN) },
+        targetState = editing,
+        transitionSpec = { slidePage(forward = targetState) },
         label = "settingsPage"
-    ) { shown ->
+    ) { edit ->
         val profile = data.profile
-        when {
-            shown == SettingsPage.PROFILE && profile != null -> OnboardingScreen(
+        if (edit && profile != null) {
+            OnboardingScreen(
                 initial = profile,
-                onSave = { vm.saveProfile(it); toMain() },
-                onCancel = toMain
+                onSave = { vm.saveProfile(it); editing = false },
+                onCancel = { editing = false }
             )
-            shown == SettingsPage.REMINDERS -> RemindersScreen(
-                settings = data.reminders,
-                buddy = data.todayBuddy(),
-                plan = data.premium,
-                onPro = onPro,
-                onChange = vm::setReminders,
-                onTest = vm::sendTestReminder,
-                onBack = toMain
-            )
-            shown == SettingsPage.PREMIUM -> PremiumScreen(
-                plan = data.premium,
-                usesCodes = vm.usesCodes,
-                onCode = onCode,
-                onPlans = onPro,
-                onBack = toMain
-            )
-            else -> SettingsMain(
-                data, vm, scroll,
-                onBack = onBack,
-                onEdit = { page = SettingsPage.PROFILE },
-                onReminders = { page = SettingsPage.REMINDERS },
-                onPremium = { page = SettingsPage.PREMIUM },
-                onPro = onPro
-            )
+        } else {
+            SettingsMain(data, vm, scroll, onBack, onEdit = { editing = true }, onPage = onPage, onPlans = onPlans)
         }
     }
 }
@@ -211,9 +155,8 @@ private fun SettingsMain(
     scroll: ScrollState,
     onBack: () -> Unit,
     onEdit: () -> Unit,
-    onReminders: () -> Unit,
-    onPremium: () -> Unit,
-    onPro: () -> Unit
+    onPage: (Page) -> Unit,
+    onPlans: () -> Unit
 ) {
     var confirmReset by remember { mutableStateOf(false) }
     val profile = data.profile
@@ -227,14 +170,7 @@ private fun SettingsMain(
             .navigationBarsPadding(),
         verticalArrangement = Arrangement.spacedBy(Space.l)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = MizuColors.Text)
-            }
-            Text("Settings", color = MizuColors.Text, fontSize = 24.sp, fontFamily = HeadingFont, fontWeight = FontWeight.Bold)
-        }
-
-        PremiumRow(data.premium, onPremium)
+        ScreenHeader("Settings", onBack)
 
         if (profile != null) {
             MizuCard {
@@ -250,15 +186,20 @@ private fun SettingsMain(
                         if (!profile.isKid) append(" · ${Targets.kcal(profile)} kcal · ${profile.goal.label}")
                         else append(" · Kid mode")
                     },
-                    color = MizuColors.Aqua, fontWeight = FontWeight.Bold
+                    color = MizuColors.Link, fontWeight = FontWeight.Bold
                 )
                 Button(
                     onClick = onEdit,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                     shape = MizuShapes.Control,
-                    colors = ButtonDefaults.buttonColors(containerColor = MizuColors.Aqua, contentColor = MizuColors.Bg)
+                    colors = ButtonDefaults.buttonColors(containerColor = MizuColors.Button, contentColor = MizuColors.OnButton)
                 ) { Text("Edit goals", fontWeight = FontWeight.Bold) }
             }
+        }
+
+        MizuCard {
+            SectionLabel("Look")
+            ChoiceRow(AppTheme.entries, data.appTheme, { it.label }, vm::setAppTheme)
         }
 
         MizuCard {
@@ -271,28 +212,22 @@ private fun SettingsMain(
                 selected = data.activeTheme,
                 buddy = data.todayBuddy(),
                 plan = data.premium,
-                onSelect = { if (data.premium.includes(it)) vm.setFillTheme(it) else onPro() }
+                onSelect = { if (data.premium.includes(it)) vm.setFillTheme(it) else onPlans() }
             )
         }
 
-        GlassSurface(onClick = onReminders) {
-            Row(
-                Modifier.fillMaxWidth().padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Space.m)
-            ) {
-                Icon(Icons.Filled.Notifications, contentDescription = null, tint = MizuColors.Aqua)
-                Column(Modifier.weight(1f)) {
-                    Text("Reminders", color = MizuColors.Text, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                    Text(
-                        if (data.reminders.enabled) "On, every ${formatInterval(data.activeInterval)}" else "Off",
-                        color = MizuColors.Muted, fontSize = 14.sp
-                    )
-                }
-                Icon(
-                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                    contentDescription = null, tint = MizuColors.Muted
-                )
+        GlassSurface {
+            Column {
+                MenuRow(
+                    Page.REMINDERS.icon, "Reminders",
+                    if (data.reminders.enabled) "On, every ${formatInterval(data.activeInterval)}" else "Off"
+                ) { onPage(Page.REMINDERS) }
+                HorizontalDivider(Modifier.padding(horizontal = Space.l), color = MizuColors.Line)
+                MenuRow(
+                    Page.PREMIUM.icon, "Premium",
+                    if (data.premium == Premium.NONE) "Unlock more buddies, themes and extras"
+                    else "${data.premium.label} is active"
+                ) { onPage(Page.PREMIUM) }
             }
         }
 
@@ -308,7 +243,7 @@ private fun SettingsMain(
             )
             if (BuildConfig.DEBUG) {
                 OutlinedButton(onClick = { vm.nextDay() }, modifier = Modifier.fillMaxWidth()) {
-                    Text("Jump to next day", color = MizuColors.Aqua)
+                    Text("Jump to next day", color = MizuColors.Link)
                 }
             }
             if (data.dayOffset > 0) {

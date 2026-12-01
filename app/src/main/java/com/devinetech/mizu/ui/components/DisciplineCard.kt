@@ -30,7 +30,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -53,8 +52,8 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 /** Everything on this card shares one hue: it's all the same score. */
-private val Accent = MizuColors.Aqua
-private val Track = Color(0xFF1F4A5E) // a dark step of the same hue
+private val Accent get() = MizuColors.Accent
+private val Track get() = MizuColors.Track
 
 /**
  * The discipline score: one ring, its three parts, and the last seven days.

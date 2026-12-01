@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -42,8 +43,8 @@ import com.devinetech.mizu.data.Player
 import com.devinetech.mizu.data.leaderboard
 import com.devinetech.mizu.ui.components.GlassSurface
 import com.devinetech.mizu.ui.components.GoldTag
+import com.devinetech.mizu.ui.components.ScreenHeader
 import com.devinetech.mizu.ui.components.SegmentedTabs
-import com.devinetech.mizu.ui.theme.HeadingFont
 import com.devinetech.mizu.ui.theme.MizuColors
 import com.devinetech.mizu.ui.theme.MizuShapes
 import com.devinetech.mizu.ui.theme.Space
@@ -56,25 +57,24 @@ private val AVATAR_COLORS = listOf(
 )
 
 private fun avatarColor(p: Player) =
-    if (p.isYou) MizuColors.Aqua else AVATAR_COLORS[abs(p.name.hashCode()) % AVATAR_COLORS.size]
+    if (p.isYou) MizuColors.Accent2 else AVATAR_COLORS[abs(p.name.hashCode()) % AVATAR_COLORS.size]
 
 private fun pts(n: Int) = String.format(Locale.US, "%,d", n)
 
 @Composable
-fun LeaderboardScreen(data: AppData) {
+fun LeaderboardScreen(data: AppData, onBack: () -> Unit) {
     var scope by rememberSaveable { mutableIntStateOf(0) }
     val players = remember(data, scope) { data.leaderboard(scope) }
     val top = players.take(3)
     val rest = players.drop(3)
 
     LazyColumn(
-        Modifier.fillMaxSize(),
+        Modifier.fillMaxSize().systemBarsPadding(),
         contentPadding = PaddingValues(Space.screen),
         verticalArrangement = Arrangement.spacedBy(Space.m)
     ) {
         item {
-            Row(verticalAlignment = Alignment.Bottom) {
-                Text("The Dojo", color = MizuColors.Text, fontSize = 26.sp, fontFamily = HeadingFont, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            ScreenHeader("The Dojo", onBack) {
                 Text("This week", color = MizuColors.Muted, fontSize = 13.sp, fontWeight = FontWeight.Bold)
             }
         }
@@ -120,7 +120,7 @@ private fun Avatar(player: Player, size: Dp) {
     ) {
         Text(
             player.name.take(1).uppercase(),
-            color = MizuColors.Bg, fontWeight = FontWeight.Bold, fontSize = (size.value * 0.42f).sp
+            color = MizuColors.Ink, fontWeight = FontWeight.Bold, fontSize = (size.value * 0.42f).sp
         )
     }
 }
@@ -136,7 +136,7 @@ private fun PodiumSpot(player: Player, place: Int, height: Dp, modifier: Modifie
         if (player.legend) GoldTag("👑 Legend")
         Text(
             if (player.isYou) "You" else player.name,
-            color = if (player.isYou) MizuColors.Aqua else MizuColors.Text,
+            color = if (player.isYou) MizuColors.Link else MizuColors.Text,
             fontWeight = FontWeight.ExtraBold, fontSize = 14.sp, maxLines = 1
         )
         Box(
@@ -144,13 +144,13 @@ private fun PodiumSpot(player: Player, place: Int, height: Dp, modifier: Modifie
                 .fillMaxWidth()
                 .height(h)
                 .clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
-                .background(if (place == 1) Color(0xFF24405F) else MizuColors.CardHi),
+                .background(if (place == 1) MizuColors.AmberSoft else MizuColors.Card),
             contentAlignment = Alignment.Center
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
                     "$place",
-                    color = when (place) { 1 -> MizuColors.Amber; 2 -> Color(0xFFC9D6E3); else -> Color(0xFFE0A67A) },
+                    color = when (place) { 1 -> MizuColors.AmberText; 2 -> MizuColors.Muted; else -> MizuColors.Bronze },
                     fontSize = if (place == 1) 28.sp else 22.sp, fontWeight = FontWeight.Bold
                 )
                 Text("${pts(player.points)} pts", color = MizuColors.Muted, fontSize = 12.sp, fontWeight = FontWeight.Bold)
@@ -164,7 +164,7 @@ private fun PlayerRow(place: Int, player: Player) {
     GlassSurface(
         shape = MizuShapes.Card,
         color = if (player.isYou) MizuColors.CardHi else MizuColors.Card,
-        border = if (player.isYou) BorderStroke(1.dp, MizuColors.Aqua) else null
+        border = if (player.isYou) BorderStroke(2.dp, MizuColors.Accent) else null
     ) {
         Row(
             Modifier
@@ -175,7 +175,7 @@ private fun PlayerRow(place: Int, player: Player) {
             horizontalArrangement = Arrangement.spacedBy(Space.m)
         ) {
             Text(
-                "$place", color = if (player.isYou) MizuColors.Aqua else MizuColors.Muted,
+                "$place", color = if (player.isYou) MizuColors.Link else MizuColors.Muted,
                 fontWeight = FontWeight.ExtraBold, modifier = Modifier.width(24.dp)
             )
             Avatar(player, 38.dp)
@@ -196,7 +196,7 @@ private fun PlayerRow(place: Int, player: Player) {
             }
             Text(
                 pts(player.points),
-                color = if (player.isYou) MizuColors.Aqua else MizuColors.Text,
+                color = if (player.isYou) MizuColors.Link else MizuColors.Text,
                 fontWeight = FontWeight.ExtraBold
             )
         }

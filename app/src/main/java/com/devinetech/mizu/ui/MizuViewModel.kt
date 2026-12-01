@@ -8,6 +8,7 @@ import com.devinetech.mizu.billing.CodeRedeemer
 import com.devinetech.mizu.billing.PurchaseResult
 import com.devinetech.mizu.billing.createEntitlements
 import com.devinetech.mizu.data.AppData
+import com.devinetech.mizu.data.AppTheme
 import com.devinetech.mizu.data.Drink
 import com.devinetech.mizu.data.FillTheme
 import com.devinetech.mizu.data.MealType
@@ -85,6 +86,8 @@ class MizuViewModel(app: Application) : AndroidViewModel(app) {
         update { it.logMeal(type, name, kcal, proteinG) }
 
     fun removeMeal(id: Long) = update { it.removeMeal(id) }
+
+    fun setAppTheme(theme: AppTheme) = update { it.copy(appTheme = theme) }
 
     fun setFillTheme(theme: FillTheme) = update { it.copy(fillTheme = theme) }
 

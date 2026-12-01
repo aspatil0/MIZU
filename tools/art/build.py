@@ -36,7 +36,7 @@ def draw(buddy_id):
 def preview(path, ids, happy, silhouette):
     cells = []
     for i in ids:
-        inner = draw(i).svg(i, happy, '#2A3B52' if silhouette else None)
+        inner = draw(i).svg(i, happy, '#B9D0EA' if silhouette else None)
         cells.append('<div><svg viewBox="0 0 100 120">%s</svg><p>%s</p></div>' % (inner, i))
     html = ('<!doctype html><meta charset="utf-8"><style>body{margin:0;background:#16263B;color:#EAF2FA;'
             'font:13px sans-serif;display:grid;grid-template-columns:repeat(var(--c,5),1fr);gap:10px;padding:12px}'
@@ -80,7 +80,7 @@ def icons():
     # The splash icon area is 288 dp. Mizu must be 120 x 144 dp there, like in SplashOverlay.kt.
     # Launcher icons are 108 dp, and only the middle 66 dp is never cropped.
     files = {
-        'splash_mizu': mizu.flat('#2A3B52').placed_xml(288, 1.2, 84, 72),
+        'splash_mizu': mizu.flat('#B9D0EA').placed_xml(288, 1.2, 84, 72),
         'ic_launcher_foreground': mizu.placed_xml(108, 0.56, 26, 19.5),
         'ic_launcher_monochrome': mizu.flat('#FFFFFF').placed_xml(108, 0.56, 26, 19.5),
     }

@@ -60,6 +60,7 @@ import com.devinetech.mizu.ui.components.PerkList
 import com.devinetech.mizu.ui.components.ProButton
 import com.devinetech.mizu.ui.components.ProGold
 import com.devinetech.mizu.ui.components.ProGradient
+import com.devinetech.mizu.ui.components.ProTextBrush
 import com.devinetech.mizu.ui.components.mizuBackdrop
 import com.devinetech.mizu.ui.components.rememberHaptics
 import com.devinetech.mizu.ui.theme.HeadingFont
@@ -133,7 +134,7 @@ internal fun PaywallContent(
                 Text(
                     "Mizu Premium",
                     modifier = Modifier.semantics { heading() },
-                    style = TextStyle(brush = ProGradient),
+                    style = TextStyle(brush = ProTextBrush),
                     fontSize = 38.sp, fontFamily = HeadingFont, fontWeight = FontWeight.Bold
                 )
                 Text(
@@ -154,7 +155,7 @@ internal fun PaywallContent(
             if (isKid) {
                 Text(
                     "Please ask a parent or guardian before buying anything.",
-                    color = MizuColors.Amber, fontSize = 15.sp, textAlign = TextAlign.Center,
+                    color = MizuColors.AmberText, fontSize = 15.sp, textAlign = TextAlign.Center,
                     fontWeight = FontWeight.Bold
                 )
             }

@@ -22,7 +22,6 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import com.devinetech.mizu.ui.fill.sparklePath
-import com.devinetech.mizu.ui.theme.MizuColors
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -32,7 +31,7 @@ import kotlin.math.sin
 import kotlin.random.Random
 
 private val confettiColors = listOf(
-    MizuColors.Aqua, MizuColors.Amber, MizuColors.Red, Color(0xFFB79CFF), Color(0xFF7FD99A), Color.White
+    Color(0xFF2F8CFF), Color(0xFFFFB84D), Color(0xFFFF5C6C), Color(0xFFB79CFF), Color(0xFF4FCB7F), Color(0xFF8AD4FF)
 )
 
 private class Piece(

@@ -128,11 +128,15 @@ private fun Shimmer(modifier: Modifier, shape: Shape = MizuShapes.Control) {
         modifier.clip(shape).drawWithCache {
             val band = size.width.coerceAtLeast(1f)
             val light = Brush.linearGradient(
-                listOf(Color.Transparent, Color.White.copy(alpha = 0.09f), Color.Transparent),
+                listOf(
+                    Color.Transparent,
+                    Color.White.copy(alpha = if (MizuColors.isDark) 0.09f else 0.7f),
+                    Color.Transparent
+                ),
                 start = Offset.Zero, end = Offset(band, 0f)
             )
             onDrawBehind {
-                drawRect(MizuColors.CardHi.copy(alpha = 0.6f))
+                drawRect(if (MizuColors.isDark) MizuColors.CardHi.copy(alpha = 0.6f) else MizuColors.Line.copy(alpha = 0.6f))
                 // Move the canvas rather than building a new brush on every frame.
                 val x = (sweep.value * 2f - 1f) * size.width
                 drawContext.transform.translate(x, 0f)
@@ -143,9 +147,9 @@ private fun Shimmer(modifier: Modifier, shape: Shape = MizuShapes.Control) {
     )
 }
 
-/** Shaped like the Today screen, so nothing jumps when the data arrives. */
+/** Shaped like the Home screen, so nothing jumps when the data arrives. */
 @Composable
-fun TodaySkeleton(modifier: Modifier = Modifier) {
+fun HomeSkeleton(modifier: Modifier = Modifier) {
     Column(
         modifier
             .fillMaxSize()

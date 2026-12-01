@@ -23,7 +23,8 @@ val GoldenSkin: ColorFilter = run {
     }
     ColorFilter.colorMatrix(
         ColorMatrix(
-            row(1.42f, 0, 26f) + row(1.08f, 1, 8f) + row(0.30f, 2, 0f) + floatArrayOf(0f, 0f, 0f, 1f, 0f)
+            // The offsets lift the dark tones, which would otherwise turn brown.
+            row(1.22f, 0, 66f) + row(1.00f, 1, 38f) + row(0.34f, 2, 0f) + floatArrayOf(0f, 0f, 0f, 1f, 0f)
         )
     )
 }

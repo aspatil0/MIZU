@@ -148,7 +148,7 @@ internal fun CardReveal(buddy: Buddy, data: AppData, onDismiss: () -> Unit) {
             ) {
                 Text(
                     "GOAL COMPLETE!",
-                    color = MizuColors.Amber, fontWeight = FontWeight.ExtraBold,
+                    color = MizuColors.AmberText, fontWeight = FontWeight.ExtraBold,
                     fontSize = 17.sp, letterSpacing = 1.5.sp, textAlign = TextAlign.Center
                 )
                 Box(Modifier.size(width = 250.dp, height = 226.dp), contentAlignment = Alignment.Center) {
@@ -272,10 +272,10 @@ internal fun LegendaryReveal(buddy: Buddy, onDismiss: () -> Unit) {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(Space.m)
             ) {
-                RevealText(buddy)
+                RevealText(buddy, onDark = true)
                 Text(
                     "Your reward for a ${buddy.streakDays}-day streak. ${buddy.name} is yours to keep.",
-                    color = MizuColors.Text, fontSize = 15.sp, textAlign = TextAlign.Center
+                    color = MizuColors.OnDark, fontSize = 15.sp, textAlign = TextAlign.Center
                 )
                 // Only tappable once it can be seen.
                 RevealButton("Incredible!", style.glow) { if (words.value > 0.5f) onDismiss() }
@@ -289,18 +289,22 @@ internal fun LegendaryReveal(buddy: Buddy, onDismiss: () -> Unit) {
 }
 
 @Composable
-private fun RevealText(buddy: Buddy) {
+private fun RevealText(buddy: Buddy, onDark: Boolean = false) {
+    val color = if (onDark) MizuColors.OnDark else MizuColors.Text
     Column(
         Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Space.s)
     ) {
         Text(
-            buddy.name, color = MizuColors.Text, fontSize = 30.sp, fontFamily = HeadingFont,
+            buddy.name, color = color, fontSize = 30.sp, fontFamily = HeadingFont,
             fontWeight = FontWeight.Bold, textAlign = TextAlign.Center
         )
-        RarityTag(buddy.rarity, fontSize = 12.sp)
-        Text(buddy.story, color = MizuColors.Text, fontSize = 16.sp, textAlign = TextAlign.Center)
+        RarityTag(
+            buddy.rarity, fontSize = 12.sp,
+            color = if (onDark) buddy.rarity.style.glow else buddy.rarity.style.text
+        )
+        Text(buddy.story, color = color, fontSize = 16.sp, textAlign = TextAlign.Center)
     }
 }
 
@@ -310,7 +314,7 @@ private fun RevealButton(text: String, color: Color, onClick: () -> Unit) {
         onClick = onClick,
         modifier = Modifier.fillMaxWidth().widthIn(max = 420.dp).heightIn(min = 54.dp),
         shape = MizuShapes.Control,
-        colors = ButtonDefaults.buttonColors(containerColor = color, contentColor = MizuColors.Bg)
+        colors = ButtonDefaults.buttonColors(containerColor = color, contentColor = MizuColors.Ink)
     ) { Text(text, fontWeight = FontWeight.Bold, fontSize = 17.sp) }
 }
 

@@ -1,0 +1,194 @@
+package com.devinetech.mizu.ui.screens
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Face
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ModalDrawerSheet
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.devinetech.mizu.data.AppData
+import com.devinetech.mizu.data.DRINKS
+import com.devinetech.mizu.data.Drink
+import com.devinetech.mizu.data.Premium
+import com.devinetech.mizu.data.Update
+import com.devinetech.mizu.data.UpdateKind
+import com.devinetech.mizu.data.todayBuddy
+import com.devinetech.mizu.ui.characters.CharacterCanvas
+import com.devinetech.mizu.ui.components.DrinkPicker
+import com.devinetech.mizu.ui.components.MenuRow
+import com.devinetech.mizu.ui.components.MizuField
+import com.devinetech.mizu.ui.components.SectionLabel
+import com.devinetech.mizu.ui.components.ServingButtons
+import com.devinetech.mizu.ui.theme.HeadingFont
+import com.devinetech.mizu.ui.theme.MizuColors
+import com.devinetech.mizu.ui.theme.MizuShapes
+import com.devinetech.mizu.ui.theme.Space
+
+/** Full screens that open on top of the tabs. */
+enum class Page(val title: String, val icon: ImageVector) {
+    MEALS("Meals", Icons.Filled.ShoppingCart),
+    CREW("My crew", Icons.Filled.Face),
+    DOJO("The Dojo", Icons.Filled.Person),
+    REMINDERS("Reminders", Icons.Filled.Notifications),
+    PREMIUM("Premium", Icons.Filled.Star),
+    SETTINGS("Settings", Icons.Filled.Settings)
+}
+
+/** The menu behind the button at the top left of Home. */
+@Composable
+fun MenuDrawer(data: AppData, onPage: (Page) -> Unit) {
+    ModalDrawerSheet(drawerContainerColor = MizuColors.Card, drawerContentColor = MizuColors.Text) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+            Row(
+                Modifier.padding(Space.l),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Space.m)
+            ) {
+                CharacterCanvas(data.todayBuddy(), 1f, Modifier.height(76.dp))
+                Column {
+                    Text(
+                        "Mizu", color = MizuColors.Text, fontSize = 26.sp,
+                        fontFamily = HeadingFont, fontWeight = FontWeight.SemiBold
+                    )
+                    if (data.premium != Premium.NONE) {
+                        Text("${data.premium.label} package", color = MizuColors.AmberText, fontSize = 14.sp)
+                    }
+                }
+            }
+            HorizontalDivider(color = MizuColors.Line)
+            Page.entries.forEach { page -> MenuRow(page.icon, page.title) { onPage(page) } }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun MizuSheet(title: String, onDismiss: () -> Unit, content: @Composable () -> Unit) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = MizuColors.Card,
+        contentColor = MizuColors.Text
+    ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = Space.screen)
+                .padding(bottom = Space.xl)
+                .navigationBarsPadding(),
+            verticalArrangement = Arrangement.spacedBy(Space.l)
+        ) {
+            Text(
+                title, modifier = Modifier.semantics { heading() },
+                color = MizuColors.Text, fontSize = 24.sp, fontFamily = HeadingFont,
+                fontWeight = FontWeight.SemiBold
+            )
+            content()
+        }
+    }
+}
+
+/** The raised + button: the usual servings, or any amount. */
+@Composable
+fun AddWaterSheet(onAdd: (Drink, Int) -> Unit, onDismiss: () -> Unit) {
+    MizuSheet("Add water", onDismiss) { AddWaterContent(onAdd, onDismiss) }
+}
+
+/** The amounts allowed in the "Another amount" box. */
+internal val CUSTOM_ML = 10..2000
+
+@Composable
+internal fun AddWaterContent(onAdd: (Drink, Int) -> Unit, onDismiss: () -> Unit) {
+    var drinkIndex by rememberSaveable { mutableIntStateOf(0) }
+    var amount by rememberSaveable { mutableStateOf("") }
+    val drink = DRINKS[drinkIndex]
+    val ml = amount.toIntOrNull()?.takeIf { it in CUSTOM_ML }
+
+    Column(verticalArrangement = Arrangement.spacedBy(Space.l)) {
+        DrinkPicker(drinkIndex, { drinkIndex = it })
+        ServingButtons(drink, onAdd = {
+            onAdd(drink, it)
+            onDismiss()
+        })
+        SectionLabel("Another amount")
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Space.m)
+        ) {
+            MizuField("ml", amount, { amount = it.filter(Char::isDigit).take(4) }, Modifier.weight(1f))
+            Button(
+                onClick = {
+                    ml?.let { onAdd(drink, it) }
+                    onDismiss()
+                },
+                enabled = ml != null,
+                modifier = Modifier.heightIn(min = 56.dp),
+                shape = MizuShapes.Control,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MizuColors.Button, contentColor = MizuColors.OnButton
+                )
+            ) { Text("Add", fontWeight = FontWeight.SemiBold, fontSize = 17.sp) }
+        }
+        Text(
+            "From ${CUSTOM_ML.first} to ${CUSTOM_ML.last} ml", color = MizuColors.Muted, fontSize = 13.sp
+        )
+    }
+}
+
+/** The bell. */
+@Composable
+fun UpdatesSheet(updates: List<Update>, onOpen: (UpdateKind) -> Unit, onDismiss: () -> Unit) {
+    MizuSheet("Today's updates", onDismiss) { UpdatesContent(updates, onOpen) }
+}
+
+@Composable
+internal fun UpdatesContent(updates: List<Update>, onOpen: (UpdateKind) -> Unit) {
+    Column {
+        updates.forEachIndexed { i, update ->
+            if (i > 0) HorizontalDivider(color = MizuColors.Line)
+            val icon = when (update.kind) {
+                UpdateKind.GOAL -> Icons.Filled.Favorite
+                UpdateKind.STREAK -> Icons.Filled.Star
+                UpdateKind.MEALS -> Icons.Filled.ShoppingCart
+                UpdateKind.REMINDERS -> Icons.Filled.Notifications
+            }
+            MenuRow(icon, update.title, update.text) { onOpen(update.kind) }
+        }
+    }
+}

@@ -38,7 +38,7 @@ import com.devinetech.mizu.ui.characters.CharacterCanvas
 import com.devinetech.mizu.ui.components.EmptyState
 import com.devinetech.mizu.ui.components.GlassSurface
 import com.devinetech.mizu.ui.components.ProgressBar
-import com.devinetech.mizu.ui.theme.HeadingFont
+import com.devinetech.mizu.ui.components.ScreenHeader
 import com.devinetech.mizu.ui.theme.MizuColors
 import com.devinetech.mizu.ui.theme.MizuShapes
 import com.devinetech.mizu.ui.theme.Space
@@ -59,13 +59,13 @@ fun HistoryScreen(data: AppData) {
         contentPadding = PaddingValues(Space.screen),
         verticalArrangement = Arrangement.spacedBy(Space.m)
     ) {
-        item { Text("History", color = MizuColors.Text, fontSize = 26.sp, fontFamily = HeadingFont, fontWeight = FontWeight.Bold) }
+        item { ScreenHeader("History") }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(Space.m)) {
-                Stat(String.format(Locale.US, "%.1f L", totalL), "water drunk", MizuColors.Aqua, Modifier.weight(1f))
-                Stat("${logs.count { it.isDone }}", "streak days", MizuColors.Amber, Modifier.weight(1f))
-                Stat("${data.bestStreak()}", "best streak", Color(0xFFFF8FA3), Modifier.weight(1f))
-                Stat("${data.collected.size}", "buddies", Color(0xFFB79CFF), Modifier.weight(1f))
+                Stat(String.format(Locale.US, "%.1f L", totalL), "water drunk", MizuColors.Link, Modifier.weight(1f))
+                Stat("${logs.count { it.isDone }}", "days done", MizuColors.AmberText, Modifier.weight(1f))
+                Stat("${data.bestStreak()}", "best streak", MizuColors.Pink, Modifier.weight(1f))
+                Stat("${data.collected.size}", "buddies", MizuColors.Violet, Modifier.weight(1f))
             }
         }
         if (logs.none { it.water.isNotEmpty() || it.meals.isNotEmpty() }) {
@@ -82,7 +82,7 @@ fun HistoryScreen(data: AppData) {
             GlassSurface(
                 shape = MizuShapes.Card,
                 color = MizuColors.Card,
-                border = if (log.date == todayKey) BorderStroke(1.dp, MizuColors.Aqua) else null
+                border = if (log.date == todayKey) BorderStroke(2.dp, MizuColors.Accent) else null
             ) {
                 Row(
                     Modifier.fillMaxWidth().padding(12.dp),
@@ -99,10 +99,12 @@ fun HistoryScreen(data: AppData) {
                             if (log.extraMl > 0) String.format(Locale.US, " +%.1f", log.extraMl / 1000f) else ""
                         val food = if (kid) "${log.meals.size} meals" else "${log.kcal} kcal · ${log.meals.size} meals"
                         Text("$water · $food", color = MizuColors.Muted, fontSize = 13.sp)
-                        ProgressBar(log.waterProgress, MizuColors.Aqua, height = 6)
+                        ProgressBar(
+                            log.waterProgress, if (log.isDone) MizuColors.Amber else MizuColors.Accent, height = 6
+                        )
                     }
                     if (log.isDone) {
-                        Icon(Icons.Filled.CheckCircle, contentDescription = "Streak day", tint = MizuColors.Amber)
+                        Icon(Icons.Filled.CheckCircle, contentDescription = "Goal achieved", tint = MizuColors.Amber)
                     }
                 }
             }

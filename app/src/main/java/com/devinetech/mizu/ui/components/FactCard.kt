@@ -39,7 +39,7 @@ fun FactCard(epochDay: Long, modifier: Modifier = Modifier) {
         GlassSurface(modifier) {
             Box(
                 Modifier.background(
-                    Brush.linearGradient(listOf(Color(0x334FD6E8), Color.Transparent, Color(0x22B79CFF)))
+                    Brush.linearGradient(listOf(MizuColors.Accent2.copy(alpha = 0.18f), Color.Transparent, Color(0x1FB79CFF)))
                 )
             ) {
                 HorizontalPager(state = pager, verticalAlignment = Alignment.Top) { page ->
@@ -54,7 +54,7 @@ fun FactCard(epochDay: Long, modifier: Modifier = Modifier) {
                         Row {
                             Text(
                                 "Did you know?", modifier = Modifier.weight(1f),
-                                color = MizuColors.Aqua, fontSize = 14.sp, fontWeight = FontWeight.Bold
+                                color = MizuColors.Link, fontSize = 15.sp, fontWeight = FontWeight.Bold
                             )
                             Text("Swipe for more", color = MizuColors.Muted, fontSize = 12.sp)
                         }

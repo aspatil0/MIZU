@@ -67,9 +67,10 @@ object Space {
 
 object MizuShapes {
     /** Cards, rows and tiles. */
-    val Card = RoundedCornerShape(22.dp)
+    val Card = RoundedCornerShape(24.dp)
 
     /** Buttons and inputs. */
     val Control = RoundedCornerShape(16.dp)
+    val Small = RoundedCornerShape(6.dp)
     val Pill = RoundedCornerShape(50)
 }

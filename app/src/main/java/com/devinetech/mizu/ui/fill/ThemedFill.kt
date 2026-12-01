@@ -3,7 +3,6 @@ package com.devinetech.mizu.ui.fill
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import com.devinetech.mizu.R
 import com.devinetech.mizu.data.Buddy
 import com.devinetech.mizu.data.FillTheme
@@ -31,10 +30,8 @@ fun ThemedFill(
             val art = remember(painter) { FillArt("body", painter) }
             LiquidFill(
                 art, progress, bumpKey, "Hydration level, $percent percent",
-                modifier, splashStrength, BodyPalette
+                modifier, splashStrength
             )
         }
     }
 }
-
-private val BodyPalette = LiquidPalette(silhouette = Color(0xFF27425F))

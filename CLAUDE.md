@@ -1,7 +1,7 @@
 # Mizu (水): working notes
 
 Native Android water + meal tracker. Kotlin + Jetpack Compose, one Gradle module (`app`),
-package `com.devinetech.mizu`. minSdk 26, compileSdk/targetSdk 35. Dark theme only.
+package `com.devinetech.mizu`. minSdk 26, compileSdk/targetSdk 35. Light theme by default, with a dark option.
 
 ## Rules (always follow)
 
@@ -42,7 +42,7 @@ package `com.devinetech.mizu`. minSdk 26, compileSdk/targetSdk 35. Dark theme on
 | Content | `data/Buddies.kt`, `data/Facts.kt`, `res/values/strings.xml` | The buddy list, the facts and the reminder lines. |
 | Storage | `data/MizuRepository.kt` | The only class that touches DataStore. `update {}` is atomic and keeps a copy of any save it can't read. |
 | State | `ui/MizuViewModel.kt` | Exposes `StateFlow<AppData?>` (`null` = still loading). Screens call its methods and never write to storage themselves. |
-| Shell | `ui/MizuApp.kt` | Splash, onboarding or the tab shell, plus the reminder intro, paywall and celebrations. |
+| Shell | `ui/MizuApp.kt` | Splash, onboarding or the main app (four tabs, the + button, the menu, and a stack of `Page`s on top), plus the reminder intro, paywall and celebrations. |
 | Screens | `ui/screens/*` | Take `AppData` and callbacks. |
 | Fill engine | `ui/fill/*` | `LiquidSim` (physics) and `FillState` (frames, splashes, milestones) are shared by every theme. `LiquidFill` and `TreeFill` draw, and `ThemedFill` picks one. |
 | Buddy art | `res/drawable/char_*.xml`, `ui/characters/*` | `BuddyVectors` switches expressions by showing named groups. `tools/art` draws the vectors. |
@@ -69,6 +69,10 @@ package `com.devinetech.mizu`. minSdk 26, compileSdk/targetSdk 35. Dark theme on
   Never put the same line in two lists.
 - `tools/art/build.py export` overwrites the XML files you name. Never use it on hand-made art.
 - The splash icon and `SplashOverlay` must both show Mizu at 120 × 144 dp.
+- **Colours:** use `MizuColors`, which follows the light or dark theme, and check both. Never copy one
+  into a top-level `val`, or it won't change with the theme. Text needs a contrast of at least 4.5, so
+  use `Link` and `AmberText` for coloured text. `Accent` and `Amber` are only for fills, icons and lines.
+- The two halves of the splash are always light. Keep their colours the same.
 - Put every rule in a pure function in `data/` so it can be unit tested.
 - Use `AppData.today()` / `todayKey()`, never `LocalDate.now()`. Settings → Testing can shift the date.
 - Read animation state in the draw or layer phase (`drawWithCache`, `graphicsLayer {}`), not in
@@ -80,7 +84,7 @@ package `com.devinetech.mizu`. minSdk 26, compileSdk/targetSdk 35. Dark theme on
 
 ## Tests (`app/src/test`)
 
-`AppLaunchTest` opens the real app and visits every tab. Keep it passing: the screenshot tests draw
+`AppLaunchTest` opens the real app and visits every tab, page and menu. Keep it passing: the screenshot tests draw
 screens on their own, so they can't catch a crash at startup.
 
 JVM tests with Robolectric (`sdk=34`, native graphics). Screen tests save PNGs to `app/build/screens`.

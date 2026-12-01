@@ -20,14 +20,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -66,8 +62,8 @@ import com.devinetech.mizu.data.intervalFor
 import com.devinetech.mizu.data.isActiveMinute
 import com.devinetech.mizu.ui.components.MizuCard
 import com.devinetech.mizu.ui.components.MizuField
+import com.devinetech.mizu.ui.components.ScreenHeader
 import com.devinetech.mizu.ui.components.SectionLabel
-import com.devinetech.mizu.ui.theme.HeadingFont
 import com.devinetech.mizu.ui.theme.MizuColors
 import com.devinetech.mizu.ui.theme.MizuShapes
 import com.devinetech.mizu.ui.theme.Space
@@ -102,12 +98,7 @@ fun RemindersScreen(
             .navigationBarsPadding(),
         verticalArrangement = Arrangement.spacedBy(Space.l)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = MizuColors.Text)
-            }
-            Text("Reminders", color = MizuColors.Text, fontSize = 24.sp, fontFamily = HeadingFont, fontWeight = FontWeight.Bold)
-        }
+        ScreenHeader("Reminders", onBack)
 
         MizuCard {
             SwitchRow("Remind me", "Little nudges from ${buddy.name}", settings.enabled) { on ->
@@ -120,10 +111,10 @@ fun RemindersScreen(
             if (!access.granted) {
                 Text(
                     "Notifications for Mizu are turned off on this phone.",
-                    color = MizuColors.Amber, fontSize = 14.sp
+                    color = MizuColors.AmberText, fontSize = 14.sp
                 )
                 TextButton(onClick = { context.openNotificationSettings() }) {
-                    Text("Open phone settings", color = MizuColors.Aqua, fontWeight = FontWeight.Bold)
+                    Text("Open phone settings", color = MizuColors.Link, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -146,7 +137,7 @@ fun RemindersScreen(
                     enabled = access.granted,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                 ) {
-                    Text("Send a test reminder", color = MizuColors.Aqua, fontWeight = FontWeight.Bold)
+                    Text("Send a test reminder", color = MizuColors.Link, fontWeight = FontWeight.Bold)
                 }
                 Text(
                     "Android may deliver reminders a few minutes late to save battery.",
@@ -261,7 +252,7 @@ private fun HoursCard(settings: ReminderSettings, onChange: (ReminderSettings) -
                     Surface(
                         modifier = Modifier.size(40.dp).clearAndSetSemantics {},
                         shape = CircleShape,
-                        color = if (quiet) MizuColors.Amber else MizuColors.Bg,
+                        color = if (quiet) MizuColors.Amber else MizuColors.Inset,
                         border = BorderStroke(1.dp, if (quiet) MizuColors.Amber else MizuColors.Line)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
@@ -308,7 +299,7 @@ private fun OutsideHoursNote(settings: ReminderSettings, minute: Int?) {
     if (minute != null && !settings.isActiveMinute(minute)) {
         Text(
             "${timeLabel(minute)} is outside your active hours, so this one won't be sent.",
-            color = MizuColors.Amber, fontSize = 13.sp
+            color = MizuColors.AmberText, fontSize = 13.sp
         )
     }
 }
@@ -320,12 +311,12 @@ private fun Chip(text: String, selected: Boolean, onClick: () -> Unit) {
         onClick = onClick,
         modifier = Modifier.heightIn(min = 44.dp).semantics { role = Role.RadioButton },
         shape = MizuShapes.Pill,
-        color = if (selected) MizuColors.Aqua else MizuColors.Bg,
-        border = BorderStroke(1.dp, if (selected) MizuColors.Aqua else MizuColors.Line)
+        color = if (selected) MizuColors.Button else MizuColors.Inset,
+        border = BorderStroke(1.dp, if (selected) MizuColors.Button else MizuColors.Line)
     ) {
         Box(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), contentAlignment = Alignment.Center) {
             Text(
-                text, color = if (selected) MizuColors.Bg else MizuColors.Text,
+                text, color = if (selected) MizuColors.OnButton else MizuColors.Text,
                 fontWeight = FontWeight.Bold, fontSize = 14.sp
             )
         }
@@ -351,9 +342,9 @@ fun SwitchRow(title: String, sub: String, checked: Boolean, onChange: (Boolean) 
             checked = checked,
             onCheckedChange = null,
             colors = SwitchDefaults.colors(
-                checkedThumbColor = MizuColors.Bg,
-                checkedTrackColor = MizuColors.Aqua,
-                uncheckedTrackColor = MizuColors.Bg,
+                checkedThumbColor = MizuColors.OnButton,
+                checkedTrackColor = MizuColors.Button,
+                uncheckedTrackColor = MizuColors.Inset,
                 uncheckedBorderColor = MizuColors.Line,
                 uncheckedThumbColor = MizuColors.Muted
             )
@@ -369,14 +360,14 @@ private fun TimeRow(label: String, minute: Int, onPick: (Int) -> Unit) {
         onClick = { picking = true },
         modifier = Modifier.fillMaxWidth(),
         shape = MizuShapes.Control,
-        color = MizuColors.Bg
+        color = MizuColors.Inset
     ) {
         Row(
             Modifier.heightIn(min = 50.dp).padding(horizontal = 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(label, color = MizuColors.Text, fontSize = 16.sp, modifier = Modifier.weight(1f))
-            Text(timeLabel(minute), color = MizuColors.Aqua, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            Text(timeLabel(minute), color = MizuColors.Link, fontSize = 17.sp, fontWeight = FontWeight.Bold)
         }
     }
 
@@ -400,7 +391,7 @@ private fun TimeRow(label: String, minute: Int, onPick: (Int) -> Unit) {
                         picking = false
                     },
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = MizuColors.Aqua, contentColor = MizuColors.Bg
+                        containerColor = MizuColors.Button, contentColor = MizuColors.OnButton
                     )
                 ) { Text("Set time", fontWeight = FontWeight.Bold) }
             },

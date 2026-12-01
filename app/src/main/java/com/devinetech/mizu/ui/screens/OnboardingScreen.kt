@@ -99,7 +99,7 @@ fun OnboardingScreen(
                     fontSize = 26.sp, fontFamily = HeadingFont, fontWeight = FontWeight.Bold, color = MizuColors.Text
                 )
                 Text(
-                    "Tell Mizu about you and she'll set your daily water and food targets.",
+                    "Tell Mizu about yourself to get your daily water and food goals.",
                     color = MizuColors.Muted, fontSize = 14.sp
                 )
             }
@@ -135,7 +135,7 @@ fun OnboardingScreen(
                     onClick = { activity = a },
                     shape = MizuShapes.Control,
                     color = if (on) MizuColors.CardHi else MizuColors.Card,
-                    border = BorderStroke(if (on) 2.dp else 1.dp, if (on) MizuColors.Aqua else MizuColors.Line),
+                    border = BorderStroke(if (on) 2.dp else 1.dp, if (on) MizuColors.Accent else MizuColors.Line),
                     modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
                 ) {
                     Row(
@@ -154,13 +154,13 @@ fun OnboardingScreen(
         ChoiceRow(Climate.entries, climate, { it.label }) { climate = it }
 
         if (preview != null) {
-            MizuCard(border = MizuColors.Aqua) {
+            MizuCard(border = MizuColors.Accent) {
                 SectionLabel("Your daily mission")
                 Row(horizontalArrangement = Arrangement.spacedBy(Space.xl)) {
                     Column {
                         Text(
                             String.format(Locale.US, "%.1f L", Targets.waterMl(preview) / 1000f),
-                            color = MizuColors.Aqua, fontSize = 30.sp, fontFamily = HeadingFont, fontWeight = FontWeight.Bold
+                            color = MizuColors.Link, fontSize = 30.sp, fontFamily = HeadingFont, fontWeight = FontWeight.Bold
                         )
                         Text("water", color = MizuColors.Muted, fontSize = 13.sp)
                     }
@@ -168,7 +168,7 @@ fun OnboardingScreen(
                         Column {
                             Text(
                                 String.format(Locale.US, "%,d", Targets.kcal(preview)),
-                                color = MizuColors.Amber, fontSize = 30.sp, fontFamily = HeadingFont, fontWeight = FontWeight.Bold
+                                color = MizuColors.AmberText, fontSize = 30.sp, fontFamily = HeadingFont, fontWeight = FontWeight.Bold
                             )
                             Text("kcal · ${Targets.proteinG(preview)} g protein", color = MizuColors.Muted, fontSize = 13.sp)
                         }
@@ -193,7 +193,7 @@ fun OnboardingScreen(
             enabled = preview != null,
             modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
             shape = MizuShapes.Control,
-            colors = ButtonDefaults.buttonColors(containerColor = MizuColors.Aqua, contentColor = MizuColors.Bg)
+            colors = ButtonDefaults.buttonColors(containerColor = MizuColors.Button, contentColor = MizuColors.OnButton)
         ) {
             Text(if (initial == null) "Start my journey" else "Save goals", fontWeight = FontWeight.Bold, fontSize = 17.sp)
         }

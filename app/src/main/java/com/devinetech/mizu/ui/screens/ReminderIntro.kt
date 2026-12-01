@@ -51,6 +51,7 @@ import com.devinetech.mizu.notifications.Notifier
 import com.devinetech.mizu.ui.characters.CharacterCanvas
 import com.devinetech.mizu.ui.characters.Mood
 import com.devinetech.mizu.ui.components.LightRays
+import com.devinetech.mizu.ui.components.mizuBackdrop
 import com.devinetech.mizu.ui.theme.HeadingFont
 import com.devinetech.mizu.ui.theme.MizuColors
 import com.devinetech.mizu.ui.theme.MizuShapes
@@ -119,7 +120,7 @@ internal fun ReminderIntroContent(buddy: Buddy, onAccept: () -> Unit, onDecline:
     Column(
         Modifier
             .fillMaxSize()
-            .background(MizuColors.Bg)
+            .mizuBackdrop()
             .systemBarsPadding()
             .verticalScroll(rememberScrollState())
             .padding(24.dp),
@@ -139,7 +140,7 @@ internal fun ReminderIntroContent(buddy: Buddy, onAccept: () -> Unit, onDecline:
         // What a reminder looks like
         Surface(
             shape = MizuShapes.Card,
-            color = MizuColors.CardHi,
+            color = MizuColors.Card,
             border = BorderStroke(1.dp, MizuColors.Line)
         ) {
             Row(
@@ -154,7 +155,7 @@ internal fun ReminderIntroContent(buddy: Buddy, onAccept: () -> Unit, onDecline:
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text("${buddy.name} could use a sip", color = MizuColors.Text, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                     Text("Looking a little dry… just one sip? 🥺", color = MizuColors.Muted, fontSize = 14.sp)
-                    Text("+250 ml", color = MizuColors.Aqua, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Text("+250 ml", color = MizuColors.Link, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                 }
             }
         }
@@ -169,7 +170,7 @@ internal fun ReminderIntroContent(buddy: Buddy, onAccept: () -> Unit, onDecline:
             onClick = onAccept,
             modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
             shape = MizuShapes.Control,
-            colors = ButtonDefaults.buttonColors(containerColor = MizuColors.Aqua, contentColor = MizuColors.Bg)
+            colors = ButtonDefaults.buttonColors(containerColor = MizuColors.Button, contentColor = MizuColors.OnButton)
         ) { Text("Yes, remind me", fontWeight = FontWeight.Bold, fontSize = 17.sp) }
         TextButton(onClick = onDecline, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
             Text("Not now", color = MizuColors.Muted, fontSize = 15.sp)

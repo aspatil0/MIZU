@@ -1,3 +1,4 @@
 <resources>
-    <color name="mizu_bg">#FF0E1A2B</color>
+    <!-- The same as SplashBackground in SplashOverlay.kt -->
+    <color name="mizu_splash">#FFE1F1FF</color>
 </resources>

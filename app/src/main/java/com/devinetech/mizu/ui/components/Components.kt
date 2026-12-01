@@ -85,8 +85,8 @@ fun SegmentedTabs(options: List<String>, selected: Int, onSelect: (Int) -> Unit,
         horizontalArrangement = Arrangement.spacedBy(Space.xs)
     ) {
         options.forEachIndexed { i, label ->
-            val bg by animateColorAsState(if (i == selected) MizuColors.Aqua else Color.Transparent, label = "segBg")
-            val fg by animateColorAsState(if (i == selected) MizuColors.Bg else MizuColors.Muted, label = "segFg")
+            val bg by animateColorAsState(if (i == selected) MizuColors.Button else Color.Transparent, label = "segBg")
+            val fg by animateColorAsState(if (i == selected) MizuColors.OnButton else MizuColors.Muted, label = "segFg")
             Surface(
                 selected = i == selected,
                 onClick = {
@@ -120,13 +120,13 @@ fun <T> ChoiceRow(options: List<T>, selected: T, label: (T) -> String, onSelect:
                 },
                 modifier = Modifier.weight(1f).heightIn(min = 48.dp).semantics { role = Role.RadioButton },
                 shape = MizuShapes.Control,
-                color = if (on) MizuColors.Aqua else MizuColors.Card,
-                border = BorderStroke(1.dp, if (on) MizuColors.Aqua else MizuColors.Line)
+                color = if (on) MizuColors.Button else MizuColors.Card,
+                border = BorderStroke(1.dp, if (on) MizuColors.Button else MizuColors.Line)
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Text(
                         label(opt),
-                        color = if (on) MizuColors.Bg else MizuColors.Text,
+                        color = if (on) MizuColors.OnButton else MizuColors.Text,
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 14.sp,
                         textAlign = TextAlign.Center
@@ -154,13 +154,13 @@ fun MizuField(
         keyboardOptions = KeyboardOptions(keyboardType = keyboard),
         shape = MizuShapes.Control,
         colors = OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = MizuColors.Aqua,
+            focusedBorderColor = MizuColors.Accent,
             unfocusedBorderColor = MizuColors.Line,
             focusedContainerColor = MizuColors.Card,
             unfocusedContainerColor = MizuColors.Card,
-            focusedLabelColor = MizuColors.Aqua,
+            focusedLabelColor = MizuColors.Link,
             unfocusedLabelColor = MizuColors.Muted,
-            cursorColor = MizuColors.Aqua
+            cursorColor = MizuColors.Accent
         )
     )
 }
@@ -171,7 +171,7 @@ fun ProgressBar(
     color: Color,
     modifier: Modifier = Modifier,
     height: Int = 8,
-    track: Color = MizuColors.Line
+    track: Color = MizuColors.Track
 ) {
     val p by animateFloatAsState(progress.coerceIn(0f, 1f), tween(700), label = "bar")
     Box(
@@ -205,7 +205,7 @@ fun CupIcon(color: Color, modifier: Modifier = Modifier) {
             moveTo(w * 0.225f, h * 0.38f); lineTo(w * 0.775f, h * 0.38f)
             lineTo(w * 0.72f, h * 0.92f); lineTo(w * 0.28f, h * 0.92f); close()
         }
-        drawPath(cup, Color.White.copy(alpha = 0.18f))
+        drawPath(cup, if (MizuColors.isDark) Color.White.copy(alpha = 0.18f) else Color(0xFFC3DCF5))
         drawPath(liquid, color)
         drawRect(Color.White.copy(alpha = 0.35f), Offset(w * 0.30f, h * 0.44f), Size(w * 0.06f, h * 0.36f))
     }

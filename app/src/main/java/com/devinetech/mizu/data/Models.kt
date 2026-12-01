@@ -95,6 +95,9 @@ data class ReminderSettings(
     val streakSaver: Boolean = true
 )
 
+@Serializable
+enum class AppTheme(val label: String) { LIGHT("Light"), DARK("Dark"), SYSTEM("Same as phone") }
+
 /**
  * The packages, smallest first. Each one includes everything in the one before.
  *
@@ -139,7 +142,8 @@ data class AppData(
     val premium: Premium = Premium.NONE,
     /** Wrong codes in a row, and when the next code can be tried. */
     val codeFails: Int = 0,
-    val codeLockedUntil: Long = 0
+    val codeLockedUntil: Long = 0,
+    val appTheme: AppTheme = AppTheme.LIGHT
 )
 
 data class Drink(val id: String, val name: String, val factor: Double, val color: Long)

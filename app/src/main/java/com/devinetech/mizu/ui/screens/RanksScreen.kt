@@ -2,15 +2,12 @@ package com.devinetech.mizu.ui.screens
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,20 +16,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -42,7 +35,6 @@ import androidx.compose.ui.unit.sp
 import com.devinetech.mizu.data.AppData
 import com.devinetech.mizu.data.Badge
 import com.devinetech.mizu.data.RANKS
-import com.devinetech.mizu.data.WeekDay
 import com.devinetech.mizu.data.badges
 import com.devinetech.mizu.data.bestStreak
 import com.devinetech.mizu.data.disciplineOn
@@ -58,14 +50,14 @@ import com.devinetech.mizu.ui.components.DisciplineLocked
 import com.devinetech.mizu.ui.components.GlassSurface
 import com.devinetech.mizu.ui.components.MizuCard
 import com.devinetech.mizu.ui.components.ProgressBar
+import com.devinetech.mizu.ui.components.ScreenHeader
 import com.devinetech.mizu.ui.components.SectionLabel
 import com.devinetech.mizu.ui.components.StreakFlame
+import com.devinetech.mizu.ui.components.WeekDrops
 import com.devinetech.mizu.ui.theme.HeadingFont
 import com.devinetech.mizu.ui.theme.MizuColors
 import com.devinetech.mizu.ui.theme.MizuShapes
 import com.devinetech.mizu.ui.theme.Space
-import java.time.format.TextStyle
-import java.util.Locale
 
 val RANK_COLORS = listOf(
     Color(0xFF8A9BB0), // Recruit
@@ -94,7 +86,7 @@ fun RanksScreen(data: AppData, onPro: () -> Unit) {
         contentPadding = PaddingValues(Space.screen),
         verticalArrangement = Arrangement.spacedBy(Space.m)
     ) {
-        item { Text("Your path", color = MizuColors.Text, fontSize = 26.sp, fontFamily = HeadingFont, fontWeight = FontWeight.Bold) }
+        item { ScreenHeader("Goals") }
 
         item {
             MizuCard {
@@ -105,15 +97,13 @@ fun RanksScreen(data: AppData, onPro: () -> Unit) {
                     StreakFlame(streak, Modifier.height(44.dp))
                     Column(Modifier.weight(1f)) {
                         Text(
-                            "${streak.days}-day streak", color = MizuColors.Amber, fontSize = 22.sp,
+                            "${streak.days}-day streak", color = MizuColors.AmberText, fontSize = 22.sp,
                             fontFamily = HeadingFont, fontWeight = FontWeight.Bold
                         )
                         Text("Best: ${dayCount(best)}", color = MizuColors.Muted, fontSize = 13.sp)
                     }
                 }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    data.week().forEach { day -> WeekDot(day) }
-                }
+                WeekDrops(data.week())
                 Text(streak.hint, color = MizuColors.Text, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 Text("A day counts when you reach your water goal.", color = MizuColors.Muted, fontSize = 13.sp)
             }
@@ -147,7 +137,7 @@ fun RanksScreen(data: AppData, onPro: () -> Unit) {
             val isCurrent = r == rank
             GlassSurface(
                 shape = MizuShapes.Card,
-                color = if (earned) MizuColors.Card else MizuColors.Bg,
+                color = if (earned) MizuColors.Card else MizuColors.Inset,
                 border = BorderStroke(1.dp, if (isCurrent) rankColor(r.name) else MizuColors.Line)
             ) {
                 Row(
@@ -162,7 +152,7 @@ fun RanksScreen(data: AppData, onPro: () -> Unit) {
                     }
                     Text(
                         when { isCurrent -> "You"; earned -> "Earned"; else -> "Locked" },
-                        color = if (isCurrent) rankColor(r.name) else MizuColors.Muted,
+                        color = if (isCurrent) MizuColors.Link else MizuColors.Muted,
                         fontSize = 12.sp, fontWeight = FontWeight.ExtraBold
                     )
                 }
@@ -182,35 +172,6 @@ fun RanksScreen(data: AppData, onPro: () -> Unit) {
 }
 
 private fun dayCount(n: Int) = if (n == 1) "1 day" else "$n days"
-
-@Composable
-private fun WeekDot(day: WeekDay) {
-    val name = day.date.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.getDefault())
-    val state = when {
-        day.done -> "done"
-        day.isToday -> "today, not done yet"
-        day.isFuture -> "still to come"
-        else -> "missed"
-    }
-    Column(
-        Modifier.clearAndSetSemantics { contentDescription = "$name, $state" },
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text(
-            day.date.dayOfWeek.getDisplayName(TextStyle.NARROW, Locale.getDefault()),
-            color = if (day.isToday) MizuColors.Amber else MizuColors.Muted,
-            fontSize = 12.sp, fontWeight = FontWeight.ExtraBold
-        )
-        Spacer(Modifier.size(6.dp))
-        Box(
-            Modifier
-                .size(32.dp)
-                .clip(CircleShape)
-                .background(if (day.done) MizuColors.Aqua else MizuColors.Line)
-                .then(if (day.isToday && !day.done) Modifier.border(2.dp, MizuColors.Amber, CircleShape) else Modifier)
-        )
-    }
-}
 
 @Composable
 private fun BadgeTile(b: Badge, modifier: Modifier) {

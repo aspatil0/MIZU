@@ -52,7 +52,8 @@ class LiquidPalette(
     val bright: Color = Color(0xFF8DF3FF),
     val mid: Color = Color(0xFF35BFE0),
     val deep: Color = Color(0xFF0B4F9E),
-    val silhouette: Color = MizuColors.Silhouette
+    /** Null follows the theme. */
+    val silhouette: Color? = null
 )
 
 private val DefaultPalette = LiquidPalette()
@@ -129,7 +130,7 @@ private fun CacheDrawScope.liquidLayer(
     val normalBrush = ShaderBrush(ImageShader(normal))
     val happyBrush = if (art.happy === art.normal) normalBrush else ShaderBrush(ImageShader(raster(art.happy, px)))
     val blinkBrush = if (art.blink === art.normal) normalBrush else ShaderBrush(ImageShader(raster(art.blink, px)))
-    val silhouette = ColorFilter.tint(palette.silhouette)
+    val silhouette = ColorFilter.tint(palette.silhouette ?: MizuColors.Silhouette)
 
     val back = Path()
     val front = Path()
@@ -177,7 +178,7 @@ private fun CacheDrawScope.liquidLayer(
 
         // 1. The empty buddy: a solid silhouette (this is also the mask) with a hint of its face.
         drawImage(normal, colorFilter = silhouette)
-        drawImage(normal, alpha = 0.13f)
+        drawImage(normal, alpha = if (MizuColors.isDark) 0.13f else 0.2f)
         if (!visible) return@onDrawBehind
 
         // 2. Back wave: darker, slower and slightly higher, so it peeks out behind the front one.

@@ -3,22 +3,27 @@ package com.devinetech.mizu
 import android.app.Application
 import android.content.Intent
 import android.os.Looper
-import androidx.compose.ui.test.filterToOne
-import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.testing.WorkManagerTestInitHelper
 import com.devinetech.mizu.data.AppData
+import com.devinetech.mizu.data.AppTheme
 import com.devinetech.mizu.data.MizuRepository
+import com.devinetech.mizu.data.WaterLimits
 import com.devinetech.mizu.data.hydrationMl
 import com.devinetech.mizu.data.todayLog
 import com.devinetech.mizu.data.withToday
+import com.devinetech.mizu.ui.theme.MizuColors
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
@@ -84,47 +89,92 @@ class AppLaunchTest {
         }
     }
 
+    /** Scrolls to a node if it can be scrolled to, then taps it. */
+    private fun SemanticsNodeInteraction.tap() {
+        runCatching { performScrollTo() }
+        rule.mainClock.advanceTimeBy(1200)
+        performClick()
+    }
+
+    private fun tapText(text: String) = rule.onNodeWithText(text).tap()
+    private fun tapLabel(label: String) = rule.onNodeWithContentDescription(label).tap()
+
+    /** Goes back, and waits until the page has finished sliding away. */
+    private fun goBack() {
+        tapLabel("Back")
+        rule.mainClock.advanceTimeBy(1200)
+    }
+
     @Test
-    fun `every tab and settings page opens, and drinks are saved`() {
+    fun `every tab, page and menu opens, and drinks are saved`() {
         save(ready)
         launch().use {
-            waitForText("Hi, Asha")
+            waitForText("Hi Asha!")
             waitForSplashToEnd()
 
-            rule.onNodeWithContentDescription("Add 250 millilitres of water").performClick()
+            // Quick add, then the + button with another amount
+            tapLabel("Add 250 millilitres of water")
             waitFor("the drink to be saved") { saved().todayLog()?.hydrationMl == 250 }
+            Thread.sleep(WaterLimits.DEBOUNCE_MS + 100) // so it isn't taken for a double tap
+            tapLabel("Add water")
+            waitForText("ANOTHER AMOUNT")
+            rule.onNode(hasSetTextAction()).performTextInput("300")
+            rule.mainClock.advanceTimeBy(500)
+            tapText("Add")
+            waitFor("the second drink to be saved") { saved().todayLog()?.hydrationMl == 550 }
 
-            rule.onNodeWithText("Crew").performClick()
-            waitForText("Your crew")
-            rule.onNodeWithText("Ranks").performClick()
-            waitForText("Your path")
-            rule.onNodeWithText("Dojo").performClick()
-            waitForText("The Dojo")
-            rule.onNodeWithText("History").performClick()
+            // Tabs
+            tapText("History")
             waitForText("water drunk")
-            rule.onAllNodesWithText("Today").filterToOne(isSelectable()).performClick()
-            waitForText("Hi, Asha")
+            tapText("Goals")
+            waitForText("DISCIPLINE SCORE")
+            tapText("Profile")
+            waitForText("This week's leaderboard")
 
-            rule.onNodeWithContentDescription("Settings").performClick()
-            waitForText("FILL THEME")
-            rule.onNodeWithText("Premium").performClick()
+            // Pages. The subtitles are unique: the closed menu has the same titles.
+            tapText("0 of 60 buddies")
+            waitForText("Reach your water goal to collect today's buddy.")
+            goBack()
+            tapText("This week's leaderboard")
+            waitForText("This week")
+            goBack()
+            tapText("Goals, look, fill theme and data")
+            waitForText("LOOK")
+            tapText("Dark")
+            waitFor("dark mode") { saved().appTheme == AppTheme.DARK && MizuColors.isDark }
+
+            // Packages and codes
+            tapText("Unlock more buddies, themes and extras")
             waitForText("YOUR PACKAGE")
-            rule.onNodeWithText("See packages").performClick()
+            tapText("See packages")
             waitForText("Mizu Premium")
             // Not "Not now": it's below the fold here, so a simulated tap wouldn't reach it.
-            rule.onNodeWithContentDescription("Close").performClick()
+            tapLabel("Close")
             waitFor("the packages to close") {
                 rule.onAllNodesWithText("Mizu Premium").fetchSemanticsNodes().isEmpty()
             }
-            rule.onNodeWithText("I have a code").performClick()
+            tapText("I have a code")
             waitForText("Enter your code")
-            rule.onNodeWithContentDescription("Close").performClick()
+            tapLabel("Close")
             waitFor("the code screen to close") {
                 rule.onAllNodesWithText("Enter your code").fetchSemanticsNodes().isEmpty()
             }
-            rule.onNodeWithContentDescription("Back").performClick()
-            waitForText("FILL THEME")
-            rule.onNodeWithText("Reminders").performClick()
+            goBack() // to Settings
+            waitForText("LOOK")
+            goBack() // to Profile
+
+            // The menu and the bell
+            tapText("Home")
+            waitForText("Hi Asha!")
+            tapLabel("Menu")
+            rule.mainClock.advanceTimeBy(1500)
+            rule.onNodeWithText("Meals").performClick()
+            waitForText("Tap a box to log that meal and fill your bento")
+            goBack()
+            waitForText("Hi Asha!")
+            rule.onNodeWithContentDescription("Updates", substring = true).tap()
+            waitForText("Today's updates")
+            tapText("Reminders are off")
             waitForText("Remind me")
         }
     }

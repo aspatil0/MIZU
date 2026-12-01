@@ -28,8 +28,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -87,6 +89,7 @@ import com.devinetech.mizu.ui.components.LightRays
 import com.devinetech.mizu.ui.components.ProButton
 import com.devinetech.mizu.ui.components.ProgressBar
 import com.devinetech.mizu.ui.components.RarityTag
+import com.devinetech.mizu.ui.components.ScreenHeader
 import com.devinetech.mizu.ui.components.style
 import com.devinetech.mizu.ui.theme.HeadingFont
 import com.devinetech.mizu.ui.theme.MizuColors
@@ -114,7 +117,9 @@ private class CrewEntry(
  */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-fun CrewScreen(data: AppData, onPro: () -> Unit, initialDetailId: String? = null) {
+fun CrewScreen(
+    data: AppData, onPro: () -> Unit, onBack: () -> Unit, initialDetailId: String? = null
+) {
     val todayLog = data.todayLog()
     val entries = remember(data.collected, data.premium, todayLog) {
         Buddies.all.map { b ->
@@ -135,11 +140,12 @@ fun CrewScreen(data: AppData, onPro: () -> Unit, initialDetailId: String? = null
     SharedTransitionLayout(Modifier.fillMaxSize()) {
         LazyVerticalGrid(
             columns = GridCells.Adaptive(minSize = 96.dp),
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().systemBarsPadding(),
             contentPadding = PaddingValues(Space.screen),
             horizontalArrangement = Arrangement.spacedBy(Space.m),
             verticalArrangement = Arrangement.spacedBy(Space.m)
         ) {
+            item(span = { GridItemSpan(maxLineSpan) }) { ScreenHeader("My crew", onBack) }
             item(span = { GridItemSpan(maxLineSpan) }) { CrewHeader(entries.count { it.owned }, entries.size, data.premium >= Premium.PRO) }
             item(span = { GridItemSpan(maxLineSpan) }) { RarityFilters(entries, filter) { filter = it } }
             items(entries.filter { filter == null || it.buddy.rarity == filter }, key = { it.buddy.id }) { e ->
@@ -183,7 +189,6 @@ private fun CrewHeader(owned: Int, total: Int, isPro: Boolean) {
         modifier = Modifier.padding(bottom = 4.dp)
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.s)) {
-            Text("Your crew", color = MizuColors.Text, fontSize = 28.sp, fontFamily = HeadingFont, fontWeight = FontWeight.Bold)
             Text(
                 "Reach your water goal to collect today's buddy." +
                     if (isPro) " Streaks unlock the Legendary ones." else "",
@@ -207,9 +212,9 @@ private fun CollectionRing(owned: Int, total: Int, modifier: Modifier) {
             val stroke = 10.dp.toPx()
             val arc = Size(size.width - stroke, size.height - stroke)
             val at = Offset(stroke / 2, stroke / 2)
-            drawArc(MizuColors.Line, 0f, 360f, false, at, arc, style = Stroke(stroke))
+            drawArc(MizuColors.Track, 0f, 360f, false, at, arc, style = Stroke(stroke))
             if (progress > 0f) drawArc(
-                Brush.linearGradient(listOf(Color(0xFF8DF3FF), MizuColors.Aqua, Color(0xFF7C8CFF))),
+                Brush.linearGradient(listOf(MizuColors.Accent2, MizuColors.Accent, Color(0xFF7C8CFF))),
                 -90f, 360f * progress, false, at, arc, style = Stroke(stroke, cap = StrokeCap.Round)
             )
         }
@@ -225,7 +230,7 @@ private fun RarityFilters(entries: List<CrewEntry>, selected: Rarity?, onSelect:
     ) {
         items(listOf<Rarity?>(null) + Rarity.entries) { r ->
             val on = r == selected
-            val color = r?.style?.glow ?: MizuColors.Aqua
+            val color = r?.style?.glow ?: MizuColors.Accent2
             val group = entries.filter { r == null || it.buddy.rarity == r }
             Surface(
                 onClick = { onSelect(r) },
@@ -240,7 +245,7 @@ private fun RarityFilters(entries: List<CrewEntry>, selected: Rarity?, onSelect:
                 Box(Modifier.padding(horizontal = 14.dp), contentAlignment = Alignment.Center) {
                     Text(
                         "${r?.label ?: "All"} ${group.count { it.owned }}/${group.size}",
-                        color = if (on) MizuColors.Bg else MizuColors.Text,
+                        color = if (on) MizuColors.Ink else MizuColors.Text,
                         fontSize = 13.sp, fontWeight = FontWeight.Bold
                     )
                 }
@@ -271,7 +276,7 @@ private fun BuddyCard(entry: CrewEntry, onOpen: () -> Unit, artModifier: Modifie
         shape = MizuShapes.Card,
         color = MizuColors.Card,
         border = when {
-            entry.filling -> BorderStroke(2.dp, MizuColors.Aqua)
+            entry.filling -> BorderStroke(2.dp, MizuColors.Accent)
             entry.owned -> BorderStroke(if (buddy.rarity == Rarity.LEGENDARY) 2.5.dp else 1.8.dp, style.frame)
             else -> BorderStroke(1.2.dp, style.frameDim)
         }
@@ -294,8 +299,8 @@ private fun BuddyCard(entry: CrewEntry, onOpen: () -> Unit, artModifier: Modifie
             Text(
                 status,
                 color = when {
-                    entry.filling -> MizuColors.Aqua
-                    buddy.streakDays != null && !entry.owned -> style.glow
+                    entry.filling -> MizuColors.Link
+                    buddy.streakDays != null && !entry.owned -> style.text
                     else -> MizuColors.Muted
                 },
                 fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis
@@ -346,7 +351,8 @@ private fun DetailSheet(
                 Modifier
                     .background(style.card)
                     .verticalScroll(rememberScrollState())
-                    .padding(24.dp),
+                    .padding(Space.xl)
+                    .navigationBarsPadding(),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(Space.m)
             ) {
@@ -371,7 +377,7 @@ private fun DetailSheet(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     RarityTag(buddy.rarity, fontSize = 12.sp)
-                    if (entry.known) Text(buddy.vibe, color = style.glow, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    if (entry.known) Text(buddy.vibe, color = style.text, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 }
                 if (entry.owned) {
                     Text(buddy.story, color = MizuColors.Text, fontSize = 16.sp, textAlign = TextAlign.Center)
@@ -388,7 +394,7 @@ private fun DetailSheet(
                         modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
                         shape = MizuShapes.Control,
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = style.glow, contentColor = MizuColors.Bg
+                            containerColor = style.glow, contentColor = MizuColors.Ink
                         )
                     ) { Text("Close", fontWeight = FontWeight.Bold, fontSize = 16.sp) }
                 }
