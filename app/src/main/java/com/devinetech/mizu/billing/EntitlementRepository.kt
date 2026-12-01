@@ -74,7 +74,7 @@ class CodeEntitlementRepository(
     override suspend fun refresh() = Unit
 
     override suspend fun purchase(activity: Activity, plan: Premium): PurchaseResult = try {
-        // The browser opens the page, so Mizu itself still needs no internet permission.
+        // The browser opens the page, so this also works for guests, who never use the cloud.
         activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(CONTACT_URL)))
         PurchaseResult.CONTACT_OPENED
     } catch (e: ActivityNotFoundException) {

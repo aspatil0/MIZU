@@ -63,10 +63,17 @@ jobs:
           cp app/build/outputs/apk/debug/app-debug.apk out/mizu-debug.apk
           bash .github/scripts/check-signature.sh out/mizu.apk out/mizu-debug.apk
 
+      # The APKs are already copied, so this can't change what's released.
+      - name: Check that it builds without google-services.json
+        shell: bash
+        run: |
+          rm -f app/google-services.json
+          ./gradlew assembleDebug --stacktrace 2>&1 | tee nocloud.log
+
       - name: Show errors as annotations
         if: failure()
         shell: bash
-        run: bash .github/scripts/annotate.sh test.log build.log
+        run: bash .github/scripts/annotate.sh test.log build.log nocloud.log
 
       - name: Zip rendered screens
         if: ${{ !cancelled() }}

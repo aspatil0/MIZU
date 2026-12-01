@@ -21,13 +21,23 @@ package `com.devinetech.mizu`. minSdk 26, compileSdk/targetSdk 35. Light theme b
    - Keep `ignoreUnknownKeys`, `encodeDefaults` and `coerceInputValues` on in `MizuJson`.
    - Never change the DataStore name (`mizu`) or key (`app_data`), or a buddy's `id`.
    - `SavedDataTest` loads a save in the v1.0 format. Add cases to it, but never edit that string.
-4. **Offline and local only.** No server, login, analytics or `INTERNET` permission.
+4. **Local first, and the cloud only for accounts.** Every change is saved on the phone first, and
+   everything works offline.
+   - **Guests never contact Firebase:** no reads, writes, sign-ins or crash reports. Firebase doesn't
+     start with the app, so call `CloudSetup.start` first. Use Firebase classes only in `cloud/`.
+   - Stay on the free **Spark plan**. Don't use Cloud Functions, phone sign-in, scheduled backups or
+     anything else that needs Blaze. No analytics or ads.
+   - Never lose data when syncing, restoring or upgrading a guest: merge entries by id.
+   - Without `google-services.json`, the app must still build and run ("Cloud not configured").
+   - Tests use a fake cloud, and never the real project.
 5. **Original art only.** No copyrighted or trademarked characters, or close lookalikes. Sharing an
    archetype is fine; sharing a recognisable look, colour scheme or name is not.
 6. **Tone:** playful and kind. Never shame anyone about body or weight, and make no medical claims.
    Kid mode (age under 14) never shows calories.
 7. **Never commit secrets.** The repo is public. The one exception, at the owner's request, is
-   `app/mizu-debug.keystore`: a test key that signs every build.
+   `app/mizu-debug.keystore`: a test key that signs every build. `app/google-services.json` isn't a
+   secret: every APK contains it, and `firestore.rules` protects the data. Never commit a
+   service-account key.
 8. **Every APK must install over the previous one.** Never replace `mizu-debug.keystore`, change the
    `applicationId`, or lower the `versionCode` (it comes from the CI run number).
    `.github/scripts/check-signature.sh` fails the build if the key changes. Never use this key for a
@@ -47,6 +57,7 @@ package `com.devinetech.mizu`. minSdk 26, compileSdk/targetSdk 35. Light theme b
 | Fill engine | `ui/fill/*` | `LiquidSim` (physics) and `FillState` (frames, splashes, milestones) are shared by every theme. `LiquidFill` and `TreeFill` draw, and `ThemedFill` picks one. |
 | Buddy art | `res/drawable/buddy_*.xml`, `res/drawable-nodpi/char_*`, `ui/characters/*` | `BuddyVectors` switches expressions by showing named groups. `BuddyImages` uses a picture instead if there is one. `tools/art` draws the vectors and converts pictures. |
 | Reminders | `notifications/*` | `ReminderScheduler` (WorkManager), `Notifier`, and receivers for "+250 ml" and restarts. |
+| Cloud | `cloud/*` | `CloudSetup` starts Firebase only when an account needs it. |
 | Premium | `billing/*`, `data/PremiumRules.kt` | `CodeEntitlementRepository` checks codes and saves `AppData.premium`. Rules read only that field. Google Play Billing is a TODO. |
 | Shared UI | `ui/components/*`, `ui/theme/*` | Use `MizuColors`, `Space`, `MizuShapes`, `GlassSurface` / `MizuCard` and `HeadingFont`. Don't hard-code new base colours, gaps or card corners. |
 

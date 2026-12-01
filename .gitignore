@@ -12,4 +12,5 @@ captures/
 !app/mizu-debug.keystore
 build.log
 test.log
+nocloud.log
 __pycache__/
