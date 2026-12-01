@@ -4,7 +4,7 @@ import com.devinetech.mizu.data.AppData
 import com.devinetech.mizu.data.FillTheme
 import com.devinetech.mizu.data.MizuJson
 import com.devinetech.mizu.data.hydrationMl
-import com.devinetech.mizu.data.isComplete
+import com.devinetech.mizu.data.isDone
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -35,7 +35,7 @@ class SavedDataTest {
         val day = d.days.getValue("2025-03-01")
         assertEquals(2000, day.hydrationMl)
         assertEquals(2, day.meals.size)
-        assertTrue(day.isComplete)
+        assertTrue(day.isDone)
         // Fields added since then start at their defaults.
         assertFalse(d.proUnlocked)
         assertFalse(d.reminders.enabled)

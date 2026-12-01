@@ -85,15 +85,16 @@ import com.devinetech.mizu.data.FillTheme
 import com.devinetech.mizu.data.MealEntry
 import com.devinetech.mizu.data.MealType
 import com.devinetech.mizu.data.Profile
+import com.devinetech.mizu.data.Streak
 import com.devinetech.mizu.data.Targets
 import com.devinetech.mizu.data.activeTheme
-import com.devinetech.mizu.data.currentStreak
 import com.devinetech.mizu.data.extraMl
 import com.devinetech.mizu.data.isDone
 import com.devinetech.mizu.data.isKid
 import com.devinetech.mizu.data.kcal
 import com.devinetech.mizu.data.proteinG
 import com.devinetech.mizu.data.shownMl
+import com.devinetech.mizu.data.streak
 import com.devinetech.mizu.data.today
 import com.devinetech.mizu.data.undosLeft
 import com.devinetech.mizu.data.waterProgress
@@ -106,6 +107,7 @@ import com.devinetech.mizu.ui.components.ProgressBar
 import com.devinetech.mizu.ui.components.RollingNumber
 import com.devinetech.mizu.ui.components.SectionLabel
 import com.devinetech.mizu.ui.components.SegmentedTabs
+import com.devinetech.mizu.ui.components.StreakFlame
 import com.devinetech.mizu.ui.components.rememberHaptics
 import com.devinetech.mizu.ui.fill.ThemedFill
 import com.devinetech.mizu.ui.theme.HeadingFont
@@ -139,10 +141,18 @@ fun TodayScreen(
                 Text(dateText, color = MizuColors.Muted, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 Text("Hi, ${profile.name}", color = MizuColors.Text, fontSize = 24.sp, fontFamily = HeadingFont, fontWeight = FontWeight.Bold)
             }
-            StreakChip(data.currentStreak())
+            StreakChip(data.streak())
             IconButton(onClick = onSettings) {
                 Icon(Icons.Filled.Settings, contentDescription = "Settings", tint = MizuColors.Muted)
             }
+        }
+        val streak = data.streak()
+        if (streak.needsToday) {
+            Text(
+                "${streak.days}-day streak. Keep it alive today!",
+                color = MizuColors.Amber, fontSize = 14.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.clearAndSetSemantics {} // the flame chip already says this
+            )
         }
         Spacer(Modifier.height(14.dp))
         SegmentedTabs(listOf("Water", "Meals"), tab, { tab = it })
@@ -158,19 +168,19 @@ fun TodayScreen(
 }
 
 @Composable
-private fun StreakChip(streak: Int) {
+private fun StreakChip(streak: Streak) {
     Row(
         Modifier
             .clip(MizuShapes.Pill)
             .background(Color(0xFF2A1F12))
             .border(1.dp, Color(0xFF5A3E17), MizuShapes.Pill)
             .padding(horizontal = 12.dp, vertical = 8.dp)
-            .clearAndSetSemantics { contentDescription = "$streak-day streak" },
+            .clearAndSetSemantics { contentDescription = "${streak.days}-day streak. ${streak.hint}" },
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text("🔥", fontSize = 14.sp) // flame emoji renders natively on Android
-        Spacer(Modifier.width(4.dp))
-        RollingNumber(streak, MizuColors.Amber, 16.sp)
+        StreakFlame(streak, Modifier.height(18.dp))
+        Spacer(Modifier.width(6.dp))
+        RollingNumber(streak.days, if (streak.doneToday) MizuColors.Amber else MizuColors.Text, 16.sp)
     }
 }
 
@@ -482,7 +492,7 @@ private fun MealsPanel(
             }
         }
         Text(
-            "A streak day needs your water goal + at least 2 meals.",
+            "Meals logged near mealtime raise your Discipline score. Your streak only needs your water goal.",
             color = MizuColors.Muted, fontSize = 13.sp, textAlign = TextAlign.Center
         )
         Spacer(Modifier.height(8.dp))

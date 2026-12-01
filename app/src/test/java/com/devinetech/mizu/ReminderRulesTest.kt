@@ -113,12 +113,12 @@ class ReminderRulesTest {
     }
 
     @Test
-    fun `the streak saver stops only when the whole day is complete`() {
+    fun `the streak saver stops once the water goal is reached`() {
         val due = monday(20)
+        val meals = data.logMeal(MealType.LUNCH, "Dal", 180, 9).logMeal(MealType.DINNER, "Roti", 120, 3)
+        assertTrue("meals don't count", meals.shouldShow(FixedReminder.STREAK_SAVER, due, due))
         val water = data.logWater(DRINKS.first(), data.todayLog()!!.waterGoalMl)
-        assertTrue("meals are still missing", water.shouldShow(FixedReminder.STREAK_SAVER, due, due))
-        val complete = water.logMeal(MealType.LUNCH, "Dal", 180, 9).logMeal(MealType.DINNER, "Roti", 120, 3)
-        assertFalse(complete.shouldShow(FixedReminder.STREAK_SAVER, due, due))
+        assertFalse(water.shouldShow(FixedReminder.STREAK_SAVER, due, due))
     }
 
     @Test

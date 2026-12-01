@@ -127,10 +127,8 @@
         <item>A brand-new streak is one good evening away. {buddy} is in!</item>
         <item>{buddy} made a trophy out of foil. It says \"Day 1\". Want it?</item>
     </string-array>
-    <!-- Added to the streak lines, depending on what\'s missing. -->
-    <string name="missing_both">To finish: {left} ml of water and at least two meals logged.</string>
+    <!-- Added to the streak lines. -->
     <string name="missing_water">To finish: {left} ml of water.</string>
-    <string name="missing_meals">To finish: at least two meals logged.</string>
 
     <string-array name="titles_breakfast">
         <item>Breakfast with {buddy}? 🍳</item>

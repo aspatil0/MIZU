@@ -67,9 +67,6 @@ val DayLog.waterProgress: Float
         else -> (hydrationMl.toFloat() / waterGoalMl).coerceIn(0f, 1f)
     }
 
-/** A streak day = water goal hit AND at least two meals logged. */
-val DayLog.isComplete: Boolean get() = hydrationMl >= waterGoalMl && meals.size >= 2
-
 fun AppData.today(): LocalDate = LocalDate.now().plusDays(dayOffset.toLong())
 fun AppData.todayKey(): String = today().toString()
 fun AppData.todayLog(): DayLog? = days[todayKey()]
@@ -115,30 +112,6 @@ fun AppData.withProfile(p: Profile, now: Long = System.currentTimeMillis()): App
     return d.copy(days = d.days + (log.date to updated)).withUnlocks(now)
 }
 
-// ---------- Streaks ----------
-
-fun AppData.currentStreak(): Int {
-    val done = days.values.filter { it.isComplete }.map { it.date }.toSet()
-    var day = today()
-    if (day.toString() !in done) day = day.minusDays(1)   // today still in progress
-    var n = 0
-    while (day.toString() in done) { n++; day = day.minusDays(1) }
-    return n
-}
-
-fun AppData.bestStreak(): Int {
-    val dates = days.values.filter { it.isComplete }.map { LocalDate.parse(it.date) }.sorted()
-    var best = 0
-    var run = 0
-    var prev: LocalDate? = null
-    for (d in dates) {
-        run = if (prev != null && prev.plusDays(1) == d) run + 1 else 1
-        best = max(best, run)
-        prev = d
-    }
-    return max(best, currentStreak())
-}
-
 // ---------- Ranks ----------
 
 data class Rank(val name: String, val minStreak: Int, val perk: String)
@@ -179,7 +152,7 @@ fun AppData.badges(): List<Badge> {
 
 fun DayLog.points(): Int {
     val base = min(water.size, 12) * 10 + min(meals.size, 6) * 25
-    return if (isComplete) base * 2 else base
+    return if (isDone) base * 2 else base
 }
 
 fun AppData.weeklyPoints(): Int {
@@ -210,7 +183,7 @@ fun AppData.leaderboard(scope: Int): List<Player> {
         name = profile?.name?.ifBlank { "You" } ?: "You",
         points = weeklyPoints(),
         rank = rankFor(bestStreak()).name,
-        streak = currentStreak(),
+        streak = streak().days,
         isYou = true
     )
     return (others + me).sortedByDescending { it.points }

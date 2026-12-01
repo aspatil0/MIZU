@@ -52,6 +52,9 @@ import com.devinetech.mizu.ui.screens.TodayScreen
 import com.devinetech.mizu.ui.screens.WaterPromptDialog
 import com.devinetech.mizu.ui.screens.rememberNotificationAccess
 import com.devinetech.mizu.ui.theme.MizuColors
+import java.time.Duration
+import java.time.LocalDateTime
+import kotlinx.coroutines.delay
 
 @Composable
 fun MizuApp(vm: MizuViewModel, showSplash: Boolean = false) {
@@ -125,6 +128,15 @@ private fun MainShell(d: AppData, vm: MizuViewModel, onPro: () -> Unit) {
         if (mealToOpen != null) {
             settings = false
             tab = 0
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        while (true) {
+            val now = LocalDateTime.now()
+            val midnight = now.toLocalDate().plusDays(1).atStartOfDay()
+            delay(Duration.between(now, midnight).toMillis() + 1000)
+            vm.ensureToday()
         }
     }
 

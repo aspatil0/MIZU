@@ -115,12 +115,12 @@ class NotificationTest {
     }
 
     @Test
-    fun `a meal reminder offers + Meal, and the streak saver offers both`() = runBlocking {
+    fun `a meal reminder offers + Meal, and the streak saver offers +250 ml`() = runBlocking {
         Notifier(app, repo).showFixed(saved(), FixedReminder.LUNCH)
         assertEquals(listOf("+ Meal"), shown(Notifier.ID_MEAL)!!.actions.map { it.title.toString() })
         Notifier(app, repo).showFixed(saved(), FixedReminder.STREAK_SAVER)
         assertEquals(
-            listOf("+250 ml", "+ Meal"),
+            listOf("+250 ml"),
             shown(Notifier.ID_STREAK)!!.actions.map { it.title.toString() }
         )
     }

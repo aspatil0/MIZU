@@ -106,16 +106,9 @@ fun AppData.disciplineOn(
 /** Minutes between two times of day, also across midnight. */
 private fun minutesApart(a: Int, b: Int): Int = abs(a - b).let { min(it, 1440 - it) }
 
-private fun AppData.streakUpTo(day: LocalDate): Int {
-    if (day == today()) return currentStreak() // an unfinished today doesn't break a streak
-    var date = day
-    var n = 0
-    while (days[date.toString()]?.isComplete == true) {
-        n++
-        date = date.minusDays(1)
-    }
-    return n
-}
+/** Today counts as it does everywhere else: an unfinished today doesn't break the streak. */
+private fun AppData.streakUpTo(day: LocalDate): Int =
+    if (day == today()) streak().days else streakEndingOn(day)
 
 /** The score on each of the last seven days, oldest first. Days before the first log are left out. */
 fun AppData.disciplineTrend(

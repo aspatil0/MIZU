@@ -81,7 +81,7 @@ fun AppData.shouldShow(r: FixedReminder, due: LocalDateTime, now: LocalDateTime)
     if (!canRemind(now) || reminders.minuteOf(r) == null) return false
     if (Duration.between(due, now) > LATE_LIMIT || due.toLocalDate() != now.toLocalDate()) return false
     val log = todayLog() ?: return true
-    return if (r.meal != null) log.meals.none { it.type == r.meal } else !log.isComplete
+    return if (r.meal != null) log.meals.none { it.type == r.meal } else !log.isDone
 }
 
 // ---------- What to say ----------
@@ -125,7 +125,7 @@ fun AppData.lineValues(): LineValues {
         name = profile?.name?.trim().orEmpty().ifEmpty { "friend" },
         buddy = todayBuddy().name,
         leftMl = log?.takeUnless { it.isDone }?.let { it.waterGoalMl - it.hydrationMl } ?: 0,
-        streak = currentStreak()
+        streak = streak().days
     )
 }
 

@@ -38,7 +38,7 @@ package `com.devinetech.mizu`. minSdk 26, compileSdk/targetSdk 35. Dark theme on
 | Layer | Where | Notes |
 |---|---|---|
 | Saved model | `data/Models.kt` | `AppData` is the root. Everything serializable lives here. |
-| Rules | `data/Logic.kt`, `Actions.kt`, `Reminders.kt`, `Discipline.kt`, `Pro.kt` | Pure functions on `AppData` / `DayLog`, with no Android classes (`Buddies.kt` only refers to `R.drawable`). |
+| Rules | `data/Logic.kt`, `Streaks.kt`, `Water.kt`, `Actions.kt`, `Reminders.kt`, `Discipline.kt`, `Pro.kt` | Pure functions on `AppData` / `DayLog`, with no Android classes (`Buddies.kt` only refers to `R.drawable`). |
 | Content | `data/Buddies.kt`, `data/Facts.kt`, `res/values/strings.xml` | The buddy list, the facts and the reminder lines. |
 | Storage | `data/MizuRepository.kt` | The only class that touches DataStore. `update {}` is atomic and keeps a copy of any save it can't read. |
 | State | `ui/MizuViewModel.kt` | Exposes `StateFlow<AppData?>` (`null` = still loading). Screens call its methods and never write to storage themselves. |
@@ -52,6 +52,9 @@ package `com.devinetech.mizu`. minSdk 26, compileSdk/targetSdk 35. Dark theme on
 
 ## Conventions
 
+- **A day is done when `DayLog.isDone` says so** (its water goal was reached), and `Streaks.kt` is the
+  only place streaks are worked out. Never write another version of either check.
+- Users add water through `tryLogWater`, inside `repo.update`. All limits live in `WaterLimits`.
 - Every change to today's log goes through `data/Actions.kt`, which also handles unlocks.
   Celebrations wait in `pendingReveals` until the app shows them. Never remove anything from
   `collected`.

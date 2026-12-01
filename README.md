@@ -37,11 +37,13 @@ Builds 1 to 12 each used a different random key. If you have one of those instal
 
 ### Rules
 
-- **Streak day:** reach your water goal **and** log at least two meals.
+- **Streak day:** reach your water goal. Meals don't affect the streak. It goes up as soon as you reach the goal. Until then it shows yesterday's streak, and it drops to 0 only after a whole missed day.
+- **Goal changes:** once you reach today's goal, the day stays done. If you change your goals after that, the new water goal starts tomorrow.
+- **Water limits** (all in `data/Water.kt`): taps within 700 ms of the last add are ignored. More than 1,500 ml in 10 minutes needs a "Did you really drink this?". There's a gentle warning at 200 % of the goal, and nothing is logged past 6,000 ml a day. You can undo your last 5 drinks.
 - **Daily buddies:** reach your water goal to collect the day's buddy. The next one appears the following day.
 - **Legendary buddies** unlock only with streaks of 7, 14, 21, 30, 45 and 60 days. They need Pro, but streaks from before an upgrade still count.
 - **Buddies are never taken away**, even if you undo a drink, lose a streak or stop paying for Pro.
-- **Reminders** are skipped outside active hours, on quiet days, after the water goal (or that meal) is done, within one interval of your last drink, and if they're more than 100 minutes late. The streak saver checks the whole day, including meals.
+- **Reminders** are skipped outside active hours, on quiet days, after the water goal (or that meal) is done, within one interval of your last drink, and if they're more than 100 minutes late. The streak saver comes only if the water goal isn't reached.
 - **Discipline score** (last 7 days): 40 % logging, 30 % main meals logged within 90 minutes of their set times, and 30 % streak. Anything you could still do today doesn't count as missed.
 - **Points:** 10 per drink (up to 12) + 25 per meal (up to 6), doubled on streak days, over the last 7 days.
 - **Goals:** water is 35 ml per kg, plus extra for activity and heat. Calories use the Mifflin–St Jeor formula.

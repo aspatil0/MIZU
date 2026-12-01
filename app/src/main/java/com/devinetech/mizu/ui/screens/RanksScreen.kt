@@ -42,21 +42,23 @@ import androidx.compose.ui.unit.sp
 import com.devinetech.mizu.data.AppData
 import com.devinetech.mizu.data.Badge
 import com.devinetech.mizu.data.RANKS
+import com.devinetech.mizu.data.WeekDay
 import com.devinetech.mizu.data.badges
 import com.devinetech.mizu.data.bestStreak
-import com.devinetech.mizu.data.currentStreak
 import com.devinetech.mizu.data.disciplineOn
 import com.devinetech.mizu.data.disciplineTrend
-import com.devinetech.mizu.data.isDone
 import com.devinetech.mizu.data.nextRank
 import com.devinetech.mizu.data.rankFor
+import com.devinetech.mizu.data.streak
 import com.devinetech.mizu.data.today
+import com.devinetech.mizu.data.week
 import com.devinetech.mizu.ui.components.DisciplineCard
 import com.devinetech.mizu.ui.components.DisciplineLocked
 import com.devinetech.mizu.ui.components.GlassSurface
 import com.devinetech.mizu.ui.components.MizuCard
 import com.devinetech.mizu.ui.components.ProgressBar
 import com.devinetech.mizu.ui.components.SectionLabel
+import com.devinetech.mizu.ui.components.StreakFlame
 import com.devinetech.mizu.ui.theme.HeadingFont
 import com.devinetech.mizu.ui.theme.MizuColors
 import com.devinetech.mizu.ui.theme.MizuShapes
@@ -77,7 +79,7 @@ fun rankColor(name: String): Color = RANK_COLORS[RANKS.indexOfFirst { it.name ==
 
 @Composable
 fun RanksScreen(data: AppData, onPro: () -> Unit) {
-    val current = data.currentStreak()
+    val streak = data.streak()
     val best = data.bestStreak()
     val rank = rankFor(best)
     val next = nextRank(best)
@@ -95,48 +97,24 @@ fun RanksScreen(data: AppData, onPro: () -> Unit) {
 
         item {
             MizuCard {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Space.m)
+                ) {
+                    StreakFlame(streak, Modifier.height(44.dp))
                     Column(Modifier.weight(1f)) {
-                        Text("$current-day streak", color = MizuColors.Amber, fontSize = 22.sp, fontFamily = HeadingFont, fontWeight = FontWeight.Bold)
-                        Text("Best: $best days", color = MizuColors.Muted, fontSize = 13.sp)
+                        Text(
+                            "${streak.days}-day streak", color = MizuColors.Amber, fontSize = 22.sp,
+                            fontFamily = HeadingFont, fontWeight = FontWeight.Bold
+                        )
+                        Text("Best: ${dayCount(best)}", color = MizuColors.Muted, fontSize = 13.sp)
                     }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    (6 downTo 0).forEach { back ->
-                        val day = today.minusDays(back.toLong())
-                        val log = data.days[day.toString()]
-                        val done = log?.isDone == true
-                        val isToday = back == 0
-                        val dayName = day.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.getDefault())
-                        Column(
-                            Modifier.clearAndSetSemantics {
-                                contentDescription = "$dayName, ${if (done) "complete" else "not complete"}"
-                            },
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            Text(
-                                day.dayOfWeek.getDisplayName(TextStyle.NARROW, Locale.getDefault()),
-                                color = if (isToday) MizuColors.Amber else MizuColors.Muted,
-                                fontSize = 12.sp, fontWeight = FontWeight.ExtraBold
-                            )
-                            Spacer(Modifier.size(6.dp))
-                            Box(
-                                Modifier
-                                    .size(32.dp)
-                                    .clip(CircleShape)
-                                    .background(if (done) MizuColors.Aqua else MizuColors.Line)
-                                    .then(
-                                        if (isToday && !done) Modifier.border(2.dp, MizuColors.Amber, CircleShape)
-                                        else Modifier
-                                    )
-                            )
-                        }
-                    }
+                    data.week().forEach { day -> WeekDot(day) }
                 }
-                Text(
-                    "A day counts when you hit your water goal and log at least 2 meals.",
-                    color = MizuColors.Muted, fontSize = 13.sp
-                )
+                Text(streak.hint, color = MizuColors.Text, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Text("A day counts when you reach your water goal.", color = MizuColors.Muted, fontSize = 13.sp)
             }
         }
 
@@ -199,6 +177,37 @@ fun RanksScreen(data: AppData, onPro: () -> Unit) {
                 row.forEach { b -> BadgeTile(b, Modifier.weight(1f)) }
             }
         }
+    }
+}
+
+private fun dayCount(n: Int) = if (n == 1) "1 day" else "$n days"
+
+@Composable
+private fun WeekDot(day: WeekDay) {
+    val name = day.date.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.getDefault())
+    val state = when {
+        day.done -> "done"
+        day.isToday -> "today, not done yet"
+        day.isFuture -> "still to come"
+        else -> "missed"
+    }
+    Column(
+        Modifier.clearAndSetSemantics { contentDescription = "$name, $state" },
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            day.date.dayOfWeek.getDisplayName(TextStyle.NARROW, Locale.getDefault()),
+            color = if (day.isToday) MizuColors.Amber else MizuColors.Muted,
+            fontSize = 12.sp, fontWeight = FontWeight.ExtraBold
+        )
+        Spacer(Modifier.size(6.dp))
+        Box(
+            Modifier
+                .size(32.dp)
+                .clip(CircleShape)
+                .background(if (day.done) MizuColors.Aqua else MizuColors.Line)
+                .then(if (day.isToday && !day.done) Modifier.border(2.dp, MizuColors.Amber, CircleShape) else Modifier)
+        )
     }
 }
 

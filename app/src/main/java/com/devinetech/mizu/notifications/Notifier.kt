@@ -81,28 +81,14 @@ class Notifier(
 
     private suspend fun showStreakSaver(data: AppData) {
         val values = data.lineValues()
-        val needsWater = values.leftMl > 0
-        val needsMeals = (data.todayLog()?.meals?.size ?: 0) < 2
-        val missing = values.fill(
-            app.getString(
-                when {
-                    needsWater && needsMeals -> R.string.missing_both
-                    needsWater -> R.string.missing_water
-                    else -> R.string.missing_meals
-                }
-            )
-        )
         val (titles, lines) =
             if (values.streak > 0) R.array.titles_streak to R.array.lines_streak
             else R.array.titles_new_streak to R.array.lines_new_streak
-        val text = data.pick("streak", lines) + " " + missing
-        val builder = base(
-            data, CHANNEL_STREAK, data.pick("streak_title", titles), text,
-            openMeal = if (needsWater) null else nextMeal(data)
-        ).withWaterProgress(data)
-        if (needsWater) builder.addAction(addWaterAction())
-        if (needsMeals) builder.addAction(addMealAction(nextMeal(data)))
-        post(ID_STREAK, builder.build())
+        val text = data.pick("streak", lines) + " " + values.fill(app.getString(R.string.missing_water))
+        post(ID_STREAK, base(data, CHANNEL_STREAK, data.pick("streak_title", titles), text)
+            .withWaterProgress(data)
+            .addAction(addWaterAction())
+            .build())
     }
 
     /** Swaps the reminder for a quiet confirmation after "+250 ml", so the tap feels answered. */
@@ -199,12 +185,6 @@ class Notifier(
             app, 100 + (meal?.ordinal ?: -1), intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-    }
-
-    private fun nextMeal(data: AppData): MealType {
-        val logged = data.todayLog()?.meals?.map { it.type }.orEmpty()
-        return if (MealType.DINNER !in logged) MealType.DINNER
-        else MealType.entries.firstOrNull { it !in logged } ?: MealType.SNACKS
     }
 
     /** The buddy on a soft circle in its own colour. */

@@ -5,10 +5,10 @@ import com.devinetech.mizu.data.Buddies
 import com.devinetech.mizu.data.DRINKS
 import com.devinetech.mizu.data.MealType
 import com.devinetech.mizu.data.Rarity
-import com.devinetech.mizu.data.currentStreak
 import com.devinetech.mizu.data.logMeal
 import com.devinetech.mizu.data.logWater
 import com.devinetech.mizu.data.nextCharacterId
+import com.devinetech.mizu.data.streak
 import com.devinetech.mizu.data.todayLog
 import com.devinetech.mizu.data.undoWater
 import com.devinetech.mizu.data.withToday
@@ -30,7 +30,7 @@ class UnlockTest {
     private fun AppData.nextDay() = copy(dayOffset = dayOffset + 1).withToday()
 
     /** Finishes [days] full days in a row and stops on the last one. */
-    private fun AppData.streak(days: Int): AppData {
+    private fun AppData.fullDays(days: Int): AppData {
         var d = this
         repeat(days) { i ->
             d = d.drinkGoal().twoMeals()
@@ -90,29 +90,29 @@ class UnlockTest {
     }
 
     @Test
-    fun `a 7-day streak unlocks Blaze when the last meal completes the day`() {
-        val sixDays = fresh.streak(6).nextDay()
-        val almost = sixDays.drinkGoal().logMeal(MealType.LUNCH, "Dal", 180, 9)
+    fun `a 7-day streak unlocks Blaze the moment the seventh goal is reached`() {
+        val sixDays = fresh.fullDays(6).nextDay()
+        val almost = sixDays.twoMeals().logWater(water, sixDays.todayLog()!!.waterGoalMl - 100)
         assertFalse("blaze" in almost.collected)
-        val done = almost.logMeal(MealType.DINNER, "Roti", 120, 3)
+        val done = almost.logWater(water, 100)
         assertTrue("blaze" in done.collected)
         assertEquals("blaze", done.pendingReveals.last())
     }
 
     @Test
     fun `breaking a streak keeps everything and never gives a reward twice`() {
-        val week = fresh.streak(7)
+        val week = fresh.fullDays(7)
         val broken = week.nextDay().nextDay().nextDay()
-        assertEquals(0, broken.currentStreak())
+        assertEquals(0, broken.streak().days)
         assertEquals(week.collected, broken.collected)
-        val again = broken.streak(7)
+        val again = broken.fullDays(7)
         assertEquals(1, again.collected.count { it == "blaze" })
         assertEquals(1, again.pendingReveals.count { it == "blaze" })
     }
 
     @Test
     fun `sixty days collect every buddy, and no daily buddy is Legendary`() {
-        val d = fresh.streak(60)
+        val d = fresh.fullDays(60)
         assertEquals(60, d.collected.size)
         assertTrue(Buddies.legendary.all { it.id in d.collected })
         val legendaryIds = Buddies.legendary.map { it.id }
@@ -128,7 +128,7 @@ class UnlockTest {
 
     @Test
     fun `people who update with a long streak get their rewards`() {
-        val streak = fresh.streak(14)
+        val streak = fresh.fullDays(14)
         val old = streak.copy(
             collected = streak.collected - listOf("blaze", "nebula").toSet(),
             pendingReveals = emptyList()
