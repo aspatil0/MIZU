@@ -3,6 +3,7 @@ package com.devinetech.mizu.ui.characters
 import androidx.annotation.DrawableRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.VectorGroup
@@ -63,14 +64,24 @@ internal fun ImageVector.withMood(mood: Mood): ImageVector {
     val present = HashSet<String>()
     root.collectFaceGroups(present)
     val shown = if (mood.shown.any { it.startsWith("eyes") && it in present }) mood.shown else Mood.NORMAL.shown
+    return copied("$name-$mood", shown) { it }
+}
+
+/** A copy of this drawing with each fill replaced by [change]'s result. */
+internal fun ImageVector.withFills(change: (Brush?) -> Brush?): ImageVector =
+    copied("$name-filled", Mood.NORMAL.shown, change)
+
+private fun ImageVector.copied(
+    name: String, shown: Set<String>, change: (Brush?) -> Brush?
+): ImageVector {
     val builder = ImageVector.Builder(
-        name = "$name-$mood",
+        name = name,
         defaultWidth = defaultWidth,
         defaultHeight = defaultHeight,
         viewportWidth = viewportWidth,
         viewportHeight = viewportHeight
     )
-    for (node in root) builder.copy(node, shown)
+    for (node in root) builder.copy(node, shown, change)
     return builder.build()
 }
 
@@ -83,7 +94,9 @@ private fun VectorGroup.collectFaceGroups(into: MutableSet<String>) {
     }
 }
 
-private fun ImageVector.Builder.copy(node: VectorNode, shown: Set<String>) {
+private fun ImageVector.Builder.copy(
+    node: VectorNode, shown: Set<String>, change: (Brush?) -> Brush?
+) {
     when (node) {
         is VectorGroup -> {
             val isFace = node.name in FACE_GROUPS
@@ -100,14 +113,14 @@ private fun ImageVector.Builder.copy(node: VectorNode, shown: Set<String>) {
                 translationY = node.translationY,
                 clipPathData = node.clipPathData
             )
-            for (child in node) copy(child, shown)
+            for (child in node) copy(child, shown, change)
             clearGroup()
         }
         is VectorPath -> addPath(
             pathData = node.pathData,
             pathFillType = node.pathFillType,
             name = node.name,
-            fill = node.fill,
+            fill = change(node.fill),
             fillAlpha = node.fillAlpha,
             stroke = node.stroke,
             strokeAlpha = node.strokeAlpha,

@@ -47,8 +47,11 @@ import com.devinetech.mizu.data.Drink
 import com.devinetech.mizu.data.Premium
 import com.devinetech.mizu.data.Update
 import com.devinetech.mizu.data.UpdateKind
+import com.devinetech.mizu.data.isAllWater
 import com.devinetech.mizu.data.todayBuddy
+import com.devinetech.mizu.data.waterText
 import com.devinetech.mizu.ui.characters.CharacterCanvas
+import com.devinetech.mizu.ui.components.DrinkInfo
 import com.devinetech.mizu.ui.components.DrinkPicker
 import com.devinetech.mizu.ui.components.MenuRow
 import com.devinetech.mizu.ui.components.MizuField
@@ -134,14 +137,17 @@ fun AddWaterSheet(onAdd: (Drink, Int) -> Unit, onDismiss: () -> Unit) {
 internal val CUSTOM_ML = 10..2000
 
 @Composable
-internal fun AddWaterContent(onAdd: (Drink, Int) -> Unit, onDismiss: () -> Unit) {
-    var drinkIndex by rememberSaveable { mutableIntStateOf(0) }
-    var amount by rememberSaveable { mutableStateOf("") }
+internal fun AddWaterContent(
+    onAdd: (Drink, Int) -> Unit, onDismiss: () -> Unit, startDrink: Int = 0, startAmount: String = ""
+) {
+    var drinkIndex by rememberSaveable { mutableIntStateOf(startDrink) }
+    var amount by rememberSaveable { mutableStateOf(startAmount) }
     val drink = DRINKS[drinkIndex]
     val ml = amount.toIntOrNull()?.takeIf { it in CUSTOM_ML }
 
     Column(verticalArrangement = Arrangement.spacedBy(Space.l)) {
         DrinkPicker(drinkIndex, { drinkIndex = it })
+        DrinkInfo(drink)
         ServingButtons(drink, onAdd = {
             onAdd(drink, it)
             onDismiss()
@@ -165,9 +171,16 @@ internal fun AddWaterContent(onAdd: (Drink, Int) -> Unit, onDismiss: () -> Unit)
                 )
             ) { Text("Add", fontWeight = FontWeight.SemiBold, fontSize = 17.sp) }
         }
-        Text(
-            "From ${CUSTOM_ML.first} to ${CUSTOM_ML.last} ml", color = MizuColors.Muted, fontSize = 13.sp
-        )
+        if (ml != null && !drink.isAllWater) {
+            Text(
+                drink.waterText(ml), color = MizuColors.Link, fontSize = 14.sp, lineHeight = 18.sp,
+                fontWeight = FontWeight.Bold
+            )
+        } else {
+            Text(
+                "From ${CUSTOM_ML.first} to ${CUSTOM_ML.last} ml", color = MizuColors.Muted, fontSize = 13.sp
+            )
+        }
     }
 }
 

@@ -113,7 +113,7 @@ class WaterLimitsTest {
     fun `the cap counts what was drunk, not its hydration value`() {
         val coffee = DRINKS.first { it.id == "coffee" }
         val d = fresh.logWater(coffee, 5900, t0)
-        assertEquals(4720, d.log().hydrationMl)
+        assertEquals(5310, d.log().hydrationMl)
         assertEquals(WaterCheck.DAILY_CAP, d.tryLogWater(coffee, 150, t0 + 60 * minute).check)
     }
 

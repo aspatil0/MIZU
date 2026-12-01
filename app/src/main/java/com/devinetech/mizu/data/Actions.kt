@@ -1,7 +1,5 @@
 package com.devinetech.mizu.data
 
-import kotlin.math.roundToInt
-
 /*
  * Everything a user can do to today's log. The app and the notification buttons both use these,
  * so the rules (including unlocks) are the same everywhere.
@@ -16,7 +14,7 @@ fun AppData.logWater(drink: Drink, ml: Int, now: Long = System.currentTimeMillis
                 time = now,
                 drinkId = drink.id,
                 ml = ml,
-                hydrationMl = (ml * drink.factor).roundToInt()
+                hydrationMl = drink.waterIn(ml)
             ),
             undosUsed = 0
         )

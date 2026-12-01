@@ -146,19 +146,6 @@ data class AppData(
     val appTheme: AppTheme = AppTheme.LIGHT
 )
 
-data class Drink(val id: String, val name: String, val factor: Double, val color: Long)
-
-val DRINKS = listOf(
-    Drink("water", "Water", 1.0, 0xFF4FD6E8),
-    Drink("coconut", "Coconut", 1.0, 0xFFB8E986),
-    Drink("tea", "Tea", 0.9, 0xFFC98A4B),
-    Drink("milk", "Milk", 0.9, 0xFFF2EEE6),
-    Drink("juice", "Juice", 0.9, 0xFFFFA94D),
-    Drink("coffee", "Coffee", 0.8, 0xFF8A5A3C)
-)
-
-fun drinkById(id: String) = DRINKS.firstOrNull { it.id == id } ?: DRINKS.first()
-
 data class Food(val name: String, val kcal: Int, val proteinG: Int)
 
 /** Approximate values per usual serving. */

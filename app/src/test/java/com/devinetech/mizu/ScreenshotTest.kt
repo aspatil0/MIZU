@@ -23,6 +23,7 @@ import com.devinetech.mizu.data.AppData
 import com.devinetech.mizu.data.Buddies
 import com.devinetech.mizu.data.Buddy
 import com.devinetech.mizu.data.Climate
+import com.devinetech.mizu.data.DRINKS
 import com.devinetech.mizu.data.FillTheme
 import com.devinetech.mizu.data.Goal
 import com.devinetech.mizu.data.MealEntry
@@ -34,6 +35,7 @@ import com.devinetech.mizu.data.RedeemResult
 import com.devinetech.mizu.data.ReminderSettings
 import com.devinetech.mizu.data.Sex
 import com.devinetech.mizu.data.WaterEntry
+import com.devinetech.mizu.data.drinkById
 import com.devinetech.mizu.data.todayKey
 import com.devinetech.mizu.data.todayLog
 import com.devinetech.mizu.data.updates
@@ -46,8 +48,10 @@ import com.devinetech.mizu.ui.characters.LocalGoldenSkins
 import com.devinetech.mizu.ui.characters.Mood
 import com.devinetech.mizu.ui.components.BottomBar
 import com.devinetech.mizu.ui.components.BottomTab
+import com.devinetech.mizu.ui.components.DrinkGuide
 import com.devinetech.mizu.ui.components.HomeSkeleton
 import com.devinetech.mizu.ui.components.MizuCard
+import com.devinetech.mizu.ui.components.QuickAddCard
 import com.devinetech.mizu.ui.components.mizuBackdrop
 import com.devinetech.mizu.ui.fill.ThemedFill
 import com.devinetech.mizu.ui.screens.AddWaterContent
@@ -149,6 +153,50 @@ class ScreenshotTest {
     @Test fun addWater() = shot("add_water") {
         MizuCard(Modifier.padding(16.dp)) { AddWaterContent({ _, _ -> }, {}) }
     }
+    private fun addDrink(name: String, id: String, amount: String = "", dark: Boolean = false) = shot(name, dark = dark) {
+        MizuCard(Modifier.padding(16.dp)) {
+            AddWaterContent({ _, _ -> }, {}, startDrink = DRINKS.indexOf(drinkById(id)), startAmount = amount)
+        }
+    }
+
+    @Test fun addTea() = addDrink("add_tea", "tea", amount = "180")
+    @Test fun addTeaDark() = addDrink("add_tea_dark", "tea", amount = "180", dark = true)
+    @Test fun addCoconut() = addDrink("add_coconut", "coconut")
+    @Test fun addMilk() = addDrink("add_milk", "milk")
+    @Test fun addJuice() = addDrink("add_juice", "juice")
+    @Test fun addCoffee() = addDrink("add_coffee", "coffee")
+
+    // The longest undo label, on a normal phone and on a small one with large text.
+    @Test fun quickAddTea() = quickAdd("quick_add_tea")
+    @Test fun quickAddTeaDark() = quickAdd("quick_add_tea_dark", dark = true)
+    @Test @Config(qualifiers = "w360dp-h891dp-xhdpi")
+    fun quickAddLargeText() {
+        RuntimeEnvironment.setFontScale(1.3f)
+        quickAdd("quick_add_large_text")
+    }
+
+    private fun quickAdd(name: String, dark: Boolean = false) {
+        val coconut = List(6) { WaterEntry(it.toLong(), 1_740_800_000_000, "coconut", 2000, 1920) }
+        val log = sampleData(0.4f).todayLog()!!.copy(water = coconut)
+        shot(name, dark = dark) {
+            Column(Modifier.padding(16.dp)) {
+                QuickAddCard(log, DRINKS.indexOf(drinkById("tea")), {}, { _, _ -> }, {})
+            }
+        }
+    }
+
+    @Test fun drinkGuide() = drinkGuide("drink_guide")
+    @Test fun drinkGuideDark() = drinkGuide("drink_guide_dark", dark = true)
+    @Test @Config(qualifiers = "w360dp-h1100dp-xhdpi")
+    fun drinkGuideLargeText() {
+        RuntimeEnvironment.setFontScale(1.3f)
+        drinkGuide("drink_guide_large_text")
+    }
+
+    private fun drinkGuide(name: String, dark: Boolean = false) = shot(name, dark = dark) {
+        MizuCard(Modifier.padding(16.dp)) { DrinkGuide() }
+    }
+
     @Test fun updates() = shot("updates") {
         MizuCard(Modifier.padding(16.dp)) { UpdatesContent(sampleData(0.4f).updates()) {} }
     }

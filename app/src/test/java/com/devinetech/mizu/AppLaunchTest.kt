@@ -126,6 +126,19 @@ class AppLaunchTest {
             tapText("Add")
             waitFor("the second drink to be saved") { saved().todayLog()?.hydrationMl == 550 }
 
+            // Tea has its own sizes, and only its water counts
+            Thread.sleep(WaterLimits.DEBOUNCE_MS + 100)
+            tapText("Tea")
+            tapLabel("Add 150 millilitres of tea, with about 135 millilitres of water")
+            waitFor("the tea to be saved") { saved().todayLog()?.hydrationMl == 685 }
+            waitForText("Undo Tea +135 ml (2 more)")
+            tapLabel("How drinks count")
+            waitForText("Tea with milk and sugar")
+            tapText("Got it")
+            waitFor("the drink guide to close") {
+                rule.onAllNodesWithText("Tea with milk and sugar").fetchSemanticsNodes().isEmpty()
+            }
+
             // Tabs
             tapText("History")
             waitForText("water drunk")

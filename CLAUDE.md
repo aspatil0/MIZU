@@ -39,7 +39,7 @@ package `com.devinetech.mizu`. minSdk 26, compileSdk/targetSdk 35. Light theme b
 |---|---|---|
 | Saved model | `data/Models.kt` | `AppData` is the root. Everything serializable lives here. |
 | Rules | `data/Logic.kt`, `Streaks.kt`, `Water.kt`, `Actions.kt`, `Reminders.kt`, `Discipline.kt`, `PremiumRules.kt` | Pure functions on `AppData` / `DayLog`, with no Android classes (`Buddies.kt` only refers to `R.drawable`). |
-| Content | `data/Buddies.kt`, `data/Facts.kt`, `res/values/strings.xml` | The buddy list, the facts and the reminder lines. |
+| Content | `data/Buddies.kt`, `data/Drinks.kt`, `data/Facts.kt`, `res/values/strings.xml` | The buddy list, the drinks (water content and sizes), the facts and the reminder lines. |
 | Storage | `data/MizuRepository.kt` | The only class that touches DataStore. `update {}` is atomic and keeps a copy of any save it can't read. |
 | State | `ui/MizuViewModel.kt` | Exposes `StateFlow<AppData?>` (`null` = still loading). Screens call its methods and never write to storage themselves. |
 | Shell | `ui/MizuApp.kt` | Splash, onboarding or the main app (four tabs, the + button, the menu, and a stack of `Page`s on top), plus the reminder intro, paywall and celebrations. |
@@ -55,6 +55,10 @@ package `com.devinetech.mizu`. minSdk 26, compileSdk/targetSdk 35. Light theme b
 - **A day is done when `DayLog.isDone` says so** (its water goal was reached), and `Streaks.kt` is the
   only place streaks are worked out. Never write another version of either check.
 - Users add water through `tryLogWater`, inside `repo.update`. All limits live in `WaterLimits`.
+- **Drinks:** use `Drink.waterIn(ml)` for the water in a drink, and never work it out anywhere else.
+  `waterPercent` is by volume and needs a source, or must be called an estimate. `WaterEntry.ml` is the
+  whole drink (the daily cap and burst check use it), and `hydrationMl` is its water (the goal and the
+  200 % warning use it). Never recalculate saved drinks. `ServingIcon` recolours `WATER` and `WATER_LIGHT` in the icons.
 - Every change to today's log goes through `data/Actions.kt`, which also handles unlocks.
   Celebrations wait in `pendingReveals` until the app shows them. Never remove anything from
   `collected`.
