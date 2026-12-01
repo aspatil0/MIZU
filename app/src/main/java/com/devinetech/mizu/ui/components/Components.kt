@@ -1,8 +1,6 @@
 package com.devinetech.mizu.ui.components
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
@@ -15,7 +13,9 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.OutlinedTextField
@@ -23,9 +23,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -33,14 +31,17 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.devinetech.mizu.ui.theme.MizuColors
-import kotlin.random.Random
+import com.devinetech.mizu.ui.theme.MizuShapes
+import com.devinetech.mizu.ui.theme.Space
 
 @Composable
 fun MizuCard(
@@ -49,13 +50,12 @@ fun MizuCard(
     border: Color? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(20.dp),
-        color = color,
-        border = border?.let { BorderStroke(1.dp, it) }
-    ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp), content = content)
+    GlassSurface(modifier, color = color, border = border?.let { BorderStroke(1.5.dp, it) }) {
+        Column(
+            Modifier.fillMaxWidth().padding(Space.l),
+            verticalArrangement = Arrangement.spacedBy(Space.m),
+            content = content
+        )
     }
 }
 
@@ -74,21 +74,27 @@ fun SectionLabel(text: String, modifier: Modifier = Modifier) {
 /** Pill-style segmented control. */
 @Composable
 fun SegmentedTabs(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
+    val haptics = rememberHaptics()
     Row(
         modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(MizuShapes.Control)
             .background(MizuColors.Card)
-            .padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
+            .padding(Space.xs)
+            .selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(Space.xs)
     ) {
         options.forEachIndexed { i, label ->
-            val bg by animateColorAsState(if (i == selected) MizuColors.Aqua else Color.Transparent, label = "segBg")
-            val fg by animateColorAsState(if (i == selected) MizuColors.Bg else MizuColors.Muted, label = "segFg")
+            val bg by animateColorAsState(if (i == selected) MizuColors.Button else Color.Transparent, label = "segBg")
+            val fg by animateColorAsState(if (i == selected) MizuColors.OnButton else MizuColors.Muted, label = "segFg")
             Surface(
-                onClick = { onSelect(i) },
-                modifier = Modifier.weight(1f).height(44.dp),
-                shape = RoundedCornerShape(10.dp),
+                selected = i == selected,
+                onClick = {
+                    if (i != selected) haptics.tick()
+                    onSelect(i)
+                },
+                modifier = Modifier.weight(1f).heightIn(min = 44.dp).semantics { role = Role.Tab },
+                shape = RoundedCornerShape(12.dp),
                 color = bg
             ) {
                 Box(contentAlignment = Alignment.Center) {
@@ -102,20 +108,26 @@ fun SegmentedTabs(options: List<String>, selected: Int, onSelect: (Int) -> Unit,
 /** Grid of equal choice buttons. */
 @Composable
 fun <T> ChoiceRow(options: List<T>, selected: T, label: (T) -> String, onSelect: (T) -> Unit) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    val haptics = rememberHaptics()
+    Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(Space.s)) {
         options.forEach { opt ->
             val on = opt == selected
             Surface(
-                onClick = { onSelect(opt) },
-                modifier = Modifier.weight(1f).height(48.dp),
-                shape = RoundedCornerShape(14.dp),
-                color = if (on) MizuColors.Aqua else MizuColors.Card,
-                border = BorderStroke(1.dp, if (on) MizuColors.Aqua else MizuColors.Line)
+                selected = on,
+                onClick = {
+                    if (!on) haptics.tick()
+                    onSelect(opt)
+                },
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp).semantics { role = Role.RadioButton },
+                shape = MizuShapes.Control,
+                color = if (on) MizuColors.Button else MizuColors.Card,
+                border = BorderStroke(1.dp, if (on) MizuColors.Button else MizuColors.Line)
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Text(
                         label(opt),
-                        color = if (on) MizuColors.Bg else MizuColors.Text,
+                        modifier = Modifier.padding(Space.xs),
+                        color = if (on) MizuColors.OnButton else MizuColors.Text,
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 14.sp,
                         textAlign = TextAlign.Center
@@ -141,34 +153,40 @@ fun MizuField(
         label = { Text(label) },
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = keyboard),
-        shape = RoundedCornerShape(14.dp),
+        shape = MizuShapes.Control,
         colors = OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = MizuColors.Aqua,
+            focusedBorderColor = MizuColors.Accent,
             unfocusedBorderColor = MizuColors.Line,
             focusedContainerColor = MizuColors.Card,
             unfocusedContainerColor = MizuColors.Card,
-            focusedLabelColor = MizuColors.Aqua,
+            focusedLabelColor = MizuColors.Link,
             unfocusedLabelColor = MizuColors.Muted,
-            cursorColor = MizuColors.Aqua
+            cursorColor = MizuColors.Accent
         )
     )
 }
 
 @Composable
-fun ProgressBar(progress: Float, color: Color, modifier: Modifier = Modifier, height: Int = 8) {
+fun ProgressBar(
+    progress: Float,
+    color: Color,
+    modifier: Modifier = Modifier,
+    height: Int = 8,
+    track: Color = MizuColors.Track
+) {
     val p by animateFloatAsState(progress.coerceIn(0f, 1f), tween(700), label = "bar")
     Box(
         modifier
             .fillMaxWidth()
             .height(height.dp)
-            .clip(RoundedCornerShape(50))
-            .background(MizuColors.Line)
+            .clip(MizuShapes.Pill)
+            .background(track)
     ) {
         Box(
             Modifier
                 .fillMaxWidth(p)
                 .height(height.dp)
-                .clip(RoundedCornerShape(50))
+                .clip(MizuShapes.Pill)
                 .background(color)
         )
     }
@@ -188,49 +206,8 @@ fun CupIcon(color: Color, modifier: Modifier = Modifier) {
             moveTo(w * 0.225f, h * 0.38f); lineTo(w * 0.775f, h * 0.38f)
             lineTo(w * 0.72f, h * 0.92f); lineTo(w * 0.28f, h * 0.92f); close()
         }
-        drawPath(cup, Color.White.copy(alpha = 0.18f))
+        drawPath(cup, if (MizuColors.isDark) Color.White.copy(alpha = 0.18f) else Color(0xFFC3DCF5))
         drawPath(liquid, color)
         drawRect(Color.White.copy(alpha = 0.35f), Offset(w * 0.30f, h * 0.44f), Size(w * 0.06f, h * 0.36f))
-    }
-}
-
-private data class Piece(val x: Float, val delay: Float, val rot: Float, val speed: Float, val drift: Float, val color: Color)
-
-private val confettiColors = listOf(
-    MizuColors.Aqua, MizuColors.Amber, MizuColors.Red, Color(0xFFB79CFF), Color(0xFF7FD99A), Color.White
-)
-
-/** One-shot confetti rain. */
-@Composable
-fun Confetti(modifier: Modifier = Modifier) {
-    val progress = remember { Animatable(0f) }
-    LaunchedEffect(Unit) { progress.animateTo(1f, tween(2600, easing = LinearEasing)) }
-    val pieces = remember {
-        List(80) { i ->
-            val r = Random(i * 31 + 7)
-            Piece(
-                x = r.nextFloat(),
-                delay = r.nextFloat() * 0.5f,
-                rot = r.nextFloat() * 360f,
-                speed = 0.8f + r.nextFloat() * 0.7f,
-                drift = (r.nextFloat() - 0.5f) * 0.25f,
-                color = confettiColors[i % confettiColors.size]
-            )
-        }
-    }
-    Canvas(modifier) {
-        val t = progress.value
-        pieces.forEach { pc ->
-            val y = (t * 1.5f * pc.speed - pc.delay - 0.05f) * size.height
-            if (y < -20f || y > size.height + 20f) return@forEach
-            val x = (pc.x + pc.drift * t) * size.width
-            rotate(pc.rot + t * 720f * pc.speed, Offset(x, y)) {
-                drawRect(
-                    pc.color.copy(alpha = (1f - t * 0.5f).coerceIn(0f, 1f)),
-                    Offset(x - 5f, y - 9f),
-                    Size(10f, 18f)
-                )
-            }
-        }
     }
 }

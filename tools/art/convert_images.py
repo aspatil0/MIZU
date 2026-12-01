@@ -1,0 +1,99 @@
+"""Checks character pictures and converts them to small WebP files.
+
+    python tools/art/convert_images.py            checks and converts res/drawable-nodpi/
+    python tools/art/convert_images.py FOLDER     the same, for another folder
+
+GitHub Actions runs this before every build, so you can simply add
+app/src/main/res/drawable-nodpi/char_<id>.png. Each picture is trimmed, centred on a square of
+at most 1024 x 1024 and saved as WebP, and the PNG isn't packaged. A picture that's already a
+WebP of at most 1024 x 1024 is only checked, so it never loses quality by being saved again.
+
+Needs Pillow:  python -m pip install pillow
+"""
+import os
+import re
+import sys
+
+from PIL import Image
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+MAIN = os.path.normpath(os.path.join(HERE, '..', '..', 'app', 'src', 'main'))
+SIZE = 1024
+MARGIN = 16       # kept clear around the character, in pixels
+QUALITY = 88
+VISIBLE = 24      # the same as VISIBLE_ALPHA in BuddyImages.kt
+
+
+def buddy_ids():
+    path = os.path.join(MAIN, 'java', 'com', 'devinetech', 'mizu', 'data', 'Buddies.kt')
+    with open(path, encoding='utf-8') as f:
+        return set(re.findall(r'^\s+Buddy\("(\w+)"', f.read(), flags=re.M))
+
+
+def problem_with(name, image, ids):
+    """Why this picture can't be used, or None."""
+    stem = os.path.splitext(name)[0]
+    if not stem.startswith('char_') or stem[5:] not in ids:
+        return ('the name must be char_<id>, where <id> is a buddy id from Buddies.kt, all in '
+                'lowercase (for example char_mizu.png)')
+    if 'A' not in image.getbands() and 'transparency' not in image.info:
+        return 'it has no transparent background, so it would show as a box'
+    alpha = image.convert('RGBA').getchannel('A')
+    if alpha.getextrema()[0] >= VISIBLE:
+        return 'its background isn\'t transparent, so it would show as a box'
+    if alpha.getextrema()[1] < VISIBLE:
+        return 'it\'s completely transparent'
+    return None
+
+
+def convert(path, target):
+    with Image.open(path) as source:
+        image = source.convert('RGBA')
+    box = image.getchannel('A').point(lambda a: 255 if a >= VISIBLE else 0).getbbox()
+    image = image.crop(box)
+    room = SIZE - 2 * MARGIN
+    scale = min(1.0, room / max(image.size))
+    if scale < 1:
+        image = image.resize([max(1, round(v * scale)) for v in image.size], Image.LANCZOS)
+    side = max(image.size) + 2 * MARGIN
+    square = Image.new('RGBA', (side, side), (0, 0, 0, 0))
+    square.paste(image, ((side - image.width) // 2, (side - image.height) // 2))
+    temp = target + '.tmp'
+    square.save(temp, 'WEBP', quality=QUALITY, alpha_quality=100, method=6)
+    os.replace(temp, target)
+
+
+def main():
+    folder = sys.argv[1] if len(sys.argv) > 1 else os.path.join(MAIN, 'res', 'drawable-nodpi')
+    names = sorted(os.listdir(folder)) if os.path.isdir(folder) else []
+    pictures = [n for n in names if n.lower().endswith(('.png', '.webp', '.jpg', '.jpeg'))]
+    ids = buddy_ids()
+    failed = False
+
+    # WebP first, so a new PNG of the same buddy replaces the older WebP.
+    for name in sorted(pictures, key=lambda n: not n.lower().endswith('.webp')):
+        path = os.path.join(folder, name)
+        with Image.open(path) as image:
+            size, is_webp = image.size, image.format == 'WEBP'
+            problem = problem_with(name, image, ids)
+        if problem:
+            # "::error" makes GitHub show this on the build's page.
+            print('::error title=Character picture::%s: %s.' % (name, problem))
+            failed = True
+            continue
+        target = os.path.join(folder, os.path.splitext(name)[0] + '.webp')
+        if is_webp and path == target and max(size) <= SIZE:
+            print('%s: already a WebP (%d KB)' % (name, os.path.getsize(path) // 1024))
+            continue
+        before = os.path.getsize(path)
+        convert(path, target)
+        if path != target:
+            os.remove(path)
+        print('%s: converted, %d KB -> %d KB' % (name, before // 1024, os.path.getsize(target) // 1024))
+
+    print('%d character picture%s' % (len(pictures), '' if len(pictures) == 1 else 's'))
+    sys.exit(1 if failed else 0)
+
+
+if __name__ == '__main__':
+    main()

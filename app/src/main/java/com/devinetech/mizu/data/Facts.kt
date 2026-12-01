@@ -1,0 +1,146 @@
+package com.devinetech.mizu.data
+
+/**
+ * Short "Did you know?" facts, stored in the app.
+ *
+ * Keep them accurate, widely accepted and non-medical. Don't mention weight, calories, dieting
+ * or looks: children use this app too. Where sources differ, use "about" or "around".
+ */
+object Facts {
+
+    val water: List<String> = listOf(
+        "Your brain is about 75 % water.",
+        "About 71 % of Earth's surface is covered by water.",
+        "Around 97 % of Earth's water is salty. Less than 3 % is fresh.",
+        "Most of Earth's fresh water is frozen in glaciers and ice sheets.",
+        "More than half of an adult's body is water.",
+        "Newborn babies are about three-quarters water.",
+        "Blood plasma, the liquid part of blood, is about 90 % water.",
+        "Even your bones contain water.",
+        "Muscles are about three-quarters water.",
+        "Saliva is about 99 % water.",
+        "Every water molecule is made of two hydrogen atoms and one oxygen atom.",
+        "Water grows by about 9 % when it freezes. That's why ice floats.",
+        "Water is at its densest at about 4 °C, just above freezing.",
+        "High in the mountains, water boils below 100 °C because the air pressure is lower.",
+        "Very pure water hardly conducts electricity. The minerals dissolved in it do most of the work.",
+        "Water can climb up very narrow tubes by itself. It's called capillary action.",
+        "Some insects can walk on water thanks to its surface tension.",
+        "Water takes a lot of energy to warm up, so oceans help keep Earth's climate steady.",
+        "One litre of water weighs about one kilogram.",
+        "Cucumbers are about 95 % water.",
+        "Watermelon lives up to its name: it's about 92 % water.",
+        "Tomatoes are about 94 % water.",
+        "Oranges are more than 85 % water.",
+        "Strawberries are about 91 % water.",
+        "Lettuce is about 95 % water.",
+        "Milk is mostly water: close to 90 %.",
+        "Coconut water is about 95 % water.",
+        "Food gives you water too, especially fruit, vegetables and soups.",
+        "Tea, milk and other drinks also add to the fluids you get each day.",
+        "Your body makes a little water of its own when it turns food into energy.",
+        "You breathe out water vapour. On cold mornings you can even see it.",
+        "Sweat cools you down as it evaporates from your skin.",
+        "You lose more water through sweat when it's hot or you're being active.",
+        "Thirst is one way your body asks for water.",
+        "How much water people need varies with their size, how active they are and the weather.",
+        "Your kidneys filter around 180 litres of fluid a day and return almost all of it to your body.",
+        "Water in your blood helps carry nutrients around your body.",
+        "The fluid that helps your joints move smoothly is mostly water.",
+        "Tears are mostly water, with a little salt and other ingredients.",
+        "Water keeps moving between sea, sky and land. That's the water cycle.",
+        "Most of the world's rain falls over the oceans.",
+        "It takes around a million tiny cloud droplets to make one raindrop.",
+        "Raindrops aren't teardrop-shaped. Small ones are round, and bigger ones look more like buns.",
+        "Snow crystals usually have six sides because of how water molecules fit together.",
+        "Mawsynram and Cherrapunji in Meghalaya are among the wettest places on Earth.",
+        "Groundwater is Earth's largest supply of liquid fresh water.",
+        "Lake Baikal in Siberia holds around 20 % of the world's unfrozen fresh surface water.",
+        "The deepest known part of the ocean is nearly 11 kilometres down, in the Mariana Trench.",
+        "The Pacific is Earth's largest and deepest ocean.",
+        "Seawater is about 3.5 % salt.",
+        "The Dead Sea is so salty that people float in it easily.",
+        "Angel Falls in Venezuela is the world's tallest uninterrupted waterfall.",
+        "Camels store fat in their humps, not water.",
+        "Trees pull water up from their roots and release much of it through their leaves.",
+        "A tap that drips once a second can waste thousands of litres a year.",
+        "World Water Day is on 22 March every year.",
+        "In 2010 the United Nations recognised safe drinking water and sanitation as a human right.",
+        "India's stepwells have helped people store and reach water for many centuries.",
+        "A slice of lemon, cucumber or a few mint leaves can make plain water more fun.",
+        "Keeping a bottle where you can see it is an easy reminder to drink."
+    )
+
+    val eating: List<String> = listOf(
+        "Eating slowly helps you notice when you're full.",
+        "Eating a variety of foods helps you get a variety of nutrients.",
+        "Different-coloured fruit and vegetables contain different nutrients, so mix the colours.",
+        "Dal with rice is a classic pair: their proteins complement each other.",
+        "Beans, lentils and peas all belong to the same plant family, the legumes.",
+        "Vitamin C helps your body absorb iron from plant foods. Try a squeeze of lemon on dal.",
+        "Whole grains keep the bran and germ, which hold much of the grain's fibre.",
+        "Fruit, vegetables, beans and whole grains all give you fibre. Meat, eggs and milk have none.",
+        "Oats contain a type of soluble fibre called beta-glucan.",
+        "Protein is made of smaller building blocks called amino acids.",
+        "Your body can't make nine of the amino acids it needs, so they come from food.",
+        "Milk, curd and paneer are good sources of calcium.",
+        "Ragi, or finger millet, is naturally rich in calcium.",
+        "Curd is made by friendly bacteria that turn milk sugar into lactic acid.",
+        "Idli and dosa batter rises because of fermentation.",
+        "Sprouting moong raises its vitamin C content.",
+        "Peanuts aren't true nuts. They're legumes and grow underground.",
+        "Bananas are a source of potassium.",
+        "Your body turns beta-carotene, the orange colour in carrots, into vitamin A.",
+        "Leafy greens are a source of folate, a B vitamin.",
+        "Amla, or Indian gooseberry, is rich in vitamin C.",
+        "Guava usually has more vitamin C than an orange of the same weight.",
+        "Your skin can make vitamin D in sunlight.",
+        "Fats help your body absorb vitamins A, D, E and K.",
+        "Nuts and seeds provide mostly unsaturated fats.",
+        "Eggs provide all nine essential amino acids.",
+        "Soya beans provide all nine essential amino acids too.",
+        "Millets are grasses that people have farmed for thousands of years.",
+        "The United Nations named 2023 the International Year of Millets.",
+        "Turmeric gets its golden colour from curcumin.",
+        "Chillies feel hot because of capsaicin, which triggers your heat sensors.",
+        "Milk helps cool a chilli burn better than water, because its proteins help wash capsaicin away.",
+        "Much of what we call taste is really smell.",
+        "Your tongue detects five basic tastes: sweet, sour, salty, bitter and umami.",
+        "Tomatoes and mushrooms are naturally rich in savoury umami flavour.",
+        "Chewing starts digestion: enzymes in saliva begin to break down starch.",
+        "New foods often taste better after a few tries.",
+        "A simple balanced plate: half vegetables and fruit, a quarter grains, a quarter protein foods.",
+        "Planning meals ahead makes busy days easier.",
+        "A shopping list helps you buy what you need and waste less.",
+        "Making tomorrow's lunch tonight saves time in the morning.",
+        "Regular mealtimes make it easier to build a routine.",
+        "Eating away from screens makes it easier to notice flavours and fullness.",
+        "Putting your spoon down between bites is an easy way to slow down.",
+        "Keeping fruit in plain sight makes it an easier choice.",
+        "Linking a new habit to one you already have makes it easier to remember.",
+        "Small steps are easier to repeat, and repeating them is how habits form.",
+        "Missing one day doesn't undo a habit. Just pick it up again the next day.",
+        "Writing down a goal makes it easier to keep track of.",
+        "How long a habit takes to form varies a lot from person to person.",
+        "Cooking together is a great way to try new foods.",
+        "Herbs and spices add plenty of flavour without extra salt.",
+        "Frozen vegetables keep many of their nutrients, because they're frozen soon after picking.",
+        "Steaming keeps more vitamin C in vegetables than boiling does.",
+        "Soaking dried beans before cooking shortens the cooking time.",
+        "Many fruits keep ripening after they're picked, including bananas and mangoes.",
+        "A ripe banana tastes sweeter because its starch has turned into sugar.",
+        "Food labels usually list ingredients by weight, with the largest first.",
+        "Around the world, sharing a meal is one of the oldest ways to bring people together.",
+        "Breakfast means exactly what it says: breaking the overnight fast."
+    )
+
+    /** Water and eating facts, taking turns. */
+    val all: List<String> = water.zip(eating).flatMap { (w, e) -> listOf(w, e) }
+
+    /**
+     * The position in [all] of a day's fact. It moves 7 places each day, so someone who swiped
+     * ahead yesterday still sees something new, and every fact gets its day before any repeats
+     * (7 and the number of facts share no factor; a test checks this).
+     */
+    fun indexForDay(epochDay: Long): Int = Math.floorMod(epochDay * 7L, all.size.toLong()).toInt()
+}

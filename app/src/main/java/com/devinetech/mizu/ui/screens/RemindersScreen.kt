@@ -1,0 +1,411 @@
+package com.devinetech.mizu.ui.screens
+
+import android.text.format.DateFormat
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.rememberTimePickerState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.devinetech.mizu.data.Buddy
+import com.devinetech.mizu.data.MAX_REMINDER_INTERVAL
+import com.devinetech.mizu.data.MIN_REMINDER_INTERVAL
+import com.devinetech.mizu.data.Premium
+import com.devinetech.mizu.data.REMINDER_INTERVALS
+import com.devinetech.mizu.data.ReminderSettings
+import com.devinetech.mizu.data.STREAK_SAVER_MINUTE
+import com.devinetech.mizu.data.customReminders
+import com.devinetech.mizu.data.formatInterval
+import com.devinetech.mizu.data.intervalFor
+import com.devinetech.mizu.data.isActiveMinute
+import com.devinetech.mizu.ui.components.MizuCard
+import com.devinetech.mizu.ui.components.MizuField
+import com.devinetech.mizu.ui.components.ScreenHeader
+import com.devinetech.mizu.ui.components.SectionLabel
+import com.devinetech.mizu.ui.theme.MizuColors
+import com.devinetech.mizu.ui.theme.MizuShapes
+import com.devinetech.mizu.ui.theme.Space
+import java.time.DayOfWeek
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
+import java.util.Locale
+
+@Composable
+fun RemindersScreen(
+    settings: ReminderSettings,
+    buddy: Buddy,
+    plan: Premium,
+    onPro: () -> Unit,
+    onChange: (ReminderSettings) -> Unit,
+    onTest: () -> Unit,
+    onBack: () -> Unit
+) {
+    val context = LocalContext.current
+    val access = rememberNotificationAccess()
+    var explaining by rememberSaveable { mutableStateOf(false) }
+
+    fun turnOn() = access.request { granted -> if (granted) onChange(settings.copy(enabled = true)) }
+
+    Column(
+        Modifier
+            .fillMaxSize()
+            .statusBarsPadding()
+            .verticalScroll(rememberScrollState())
+            .padding(Space.screen)
+            .navigationBarsPadding(),
+        verticalArrangement = Arrangement.spacedBy(Space.l)
+    ) {
+        ScreenHeader("Reminders", onBack)
+
+        MizuCard {
+            SwitchRow("Remind me", "Little nudges from ${buddy.name}", settings.enabled) { on ->
+                when {
+                    !on -> onChange(settings.copy(enabled = false))
+                    access.granted -> turnOn()
+                    else -> explaining = true // explain first, then ask
+                }
+            }
+            if (!access.granted) {
+                Text(
+                    "Notifications for Mizu are turned off on this phone.",
+                    color = MizuColors.AmberText, fontSize = 14.sp
+                )
+                TextButton(onClick = { context.openNotificationSettings() }) {
+                    Text("Open phone settings", color = MizuColors.Link, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+
+        AnimatedVisibility(visible = settings.enabled) {
+            Column(verticalArrangement = Arrangement.spacedBy(Space.l)) {
+                IntervalCard(settings, plan, onPro, onChange)
+                HoursCard(settings, onChange)
+                MealsCard(settings, onChange)
+                MizuCard {
+                    SwitchRow(
+                        "Streak saver",
+                        "A last call at ${timeLabel(STREAK_SAVER_MINUTE)} if today isn't complete yet",
+                        settings.streakSaver
+                    ) { onChange(settings.copy(streakSaver = it)) }
+                    OutsideHoursNote(settings, STREAK_SAVER_MINUTE.takeIf { settings.streakSaver })
+                }
+                TextButton(
+                    onClick = onTest,
+                    enabled = access.granted,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                ) {
+                    Text("Send a test reminder", color = MizuColors.Link, fontWeight = FontWeight.Bold)
+                }
+                Text(
+                    "Android may deliver reminders a few minutes late to save battery.",
+                    color = MizuColors.Muted, fontSize = 13.sp, textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        }
+    }
+
+    if (explaining) {
+        ReminderIntro(
+            buddy = buddy,
+            onAccept = { explaining = false; turnOn() },
+            onDecline = { explaining = false }
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun IntervalCard(
+    settings: ReminderSettings,
+    plan: Premium,
+    onPro: () -> Unit,
+    onChange: (ReminderSettings) -> Unit
+) {
+    var editing by rememberSaveable { mutableStateOf(false) }
+    val interval = settings.intervalFor(plan)
+    val custom = interval !in REMINDER_INTERVALS
+    MizuCard {
+        SectionLabel("Remind me every")
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(Space.s),
+            verticalArrangement = Arrangement.spacedBy(Space.s)
+        ) {
+            REMINDER_INTERVALS.forEach { minutes ->
+                Chip(formatInterval(minutes), interval == minutes) {
+                    onChange(settings.copy(intervalMin = minutes))
+                }
+            }
+            Chip(
+                when {
+                    !plan.customReminders -> "Custom (${Premium.PRO.label})"
+                    custom -> "Custom: ${formatInterval(interval)}"
+                    else -> "Custom"
+                },
+                custom
+            ) { if (plan.customReminders) editing = true else onPro() }
+        }
+        Text("The timer starts again after every drink.", color = MizuColors.Muted, fontSize = 14.sp)
+    }
+
+    if (editing) {
+        var text by rememberSaveable { mutableStateOf(settings.intervalMin.toString()) }
+        val minutes = text.toIntOrNull()?.takeIf { it in MIN_REMINDER_INTERVAL..MAX_REMINDER_INTERVAL }
+        AlertDialog(
+            onDismissRequest = { editing = false },
+            containerColor = MizuColors.Card,
+            title = { Text("Custom interval") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(Space.s)) {
+                    MizuField("Minutes", text, { text = it.filter(Char::isDigit).take(3) }, Modifier.fillMaxWidth())
+                    Text(
+                        "From $MIN_REMINDER_INTERVAL to $MAX_REMINDER_INTERVAL minutes",
+                        color = MizuColors.Muted, fontSize = 14.sp
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = minutes != null,
+                    onClick = {
+                        minutes?.let { onChange(settings.copy(intervalMin = it)) }
+                        editing = false
+                    }
+                ) { Text("Save") }
+            },
+            dismissButton = { TextButton(onClick = { editing = false }) { Text("Cancel") } }
+        )
+    }
+}
+
+@Composable
+private fun HoursCard(settings: ReminderSettings, onChange: (ReminderSettings) -> Unit) {
+    MizuCard {
+        SectionLabel("Active hours")
+        TimeRow("From", settings.startMin) { onChange(settings.copy(startMin = it)) }
+        TimeRow("Until", settings.endMin) { onChange(settings.copy(endMin = it)) }
+        if (settings.startMin == settings.endMin) {
+            Text(
+                "The two times are the same, so reminders can come all day.",
+                color = MizuColors.Muted, fontSize = 14.sp
+            )
+        }
+        SectionLabel("Quiet days", Modifier.padding(top = 6.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            DayOfWeek.entries.forEach { day ->
+                val quiet = day.value in settings.quietDays
+                val name = day.getDisplayName(TextStyle.FULL, Locale.getDefault())
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
+                        .toggleable(value = quiet, role = Role.Checkbox) { on ->
+                            val days = if (on) settings.quietDays + day.value else settings.quietDays - day.value
+                            onChange(settings.copy(quietDays = days.sorted()))
+                        }
+                        .semantics(mergeDescendants = true) { contentDescription = "$name, quiet day" },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Surface(
+                        modifier = Modifier.size(40.dp).clearAndSetSemantics {},
+                        shape = CircleShape,
+                        color = if (quiet) MizuColors.Amber else MizuColors.Inset,
+                        border = BorderStroke(1.dp, if (quiet) MizuColors.Amber else MizuColors.Line)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text(
+                                day.getDisplayName(TextStyle.NARROW, Locale.getDefault()),
+                                color = if (quiet) MizuColors.AmberInk else MizuColors.Text,
+                                fontWeight = FontWeight.Bold, fontSize = 14.sp
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        Text(
+            if (settings.quietDays.size == 7) "Every day is quiet, so no reminders will be sent."
+            else "No reminders on the days you pick.",
+            color = MizuColors.Muted, fontSize = 14.sp
+        )
+    }
+}
+
+@Composable
+private fun MealsCard(settings: ReminderSettings, onChange: (ReminderSettings) -> Unit) {
+    MizuCard {
+        SwitchRow("Meal reminders", "Skipped if you've already logged that meal", settings.mealsEnabled) {
+            onChange(settings.copy(mealsEnabled = it))
+        }
+        AnimatedVisibility(visible = settings.mealsEnabled) {
+            Column(verticalArrangement = Arrangement.spacedBy(Space.s)) {
+                TimeRow("Breakfast", settings.breakfastMin) { onChange(settings.copy(breakfastMin = it)) }
+                OutsideHoursNote(settings, settings.breakfastMin)
+                TimeRow("Lunch", settings.lunchMin) { onChange(settings.copy(lunchMin = it)) }
+                OutsideHoursNote(settings, settings.lunchMin)
+                TimeRow("Dinner", settings.dinnerMin) { onChange(settings.copy(dinnerMin = it)) }
+                OutsideHoursNote(settings, settings.dinnerMin)
+            }
+        }
+    }
+}
+
+/** Explains why a reminder at [minute] would never arrive. */
+@Composable
+private fun OutsideHoursNote(settings: ReminderSettings, minute: Int?) {
+    if (minute != null && !settings.isActiveMinute(minute)) {
+        Text(
+            "${timeLabel(minute)} is outside your active hours, so this one won't be sent.",
+            color = MizuColors.AmberText, fontSize = 13.sp
+        )
+    }
+}
+
+@Composable
+private fun Chip(text: String, selected: Boolean, onClick: () -> Unit) {
+    Surface(
+        selected = selected,
+        onClick = onClick,
+        modifier = Modifier.heightIn(min = 44.dp).semantics { role = Role.RadioButton },
+        shape = MizuShapes.Pill,
+        color = if (selected) MizuColors.Button else MizuColors.Inset,
+        border = BorderStroke(1.dp, if (selected) MizuColors.Button else MizuColors.Line)
+    ) {
+        Box(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), contentAlignment = Alignment.Center) {
+            Text(
+                text, color = if (selected) MizuColors.OnButton else MizuColors.Text,
+                fontWeight = FontWeight.Bold, fontSize = 14.sp
+            )
+        }
+    }
+}
+
+/** The whole row is the switch, so it's easy to tap and TalkBack reads it as one item. */
+@Composable
+fun SwitchRow(title: String, sub: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 52.dp)
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onChange),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Space.m)
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, color = MizuColors.Text, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            Text(sub, color = MizuColors.Muted, fontSize = 14.sp)
+        }
+        Switch(
+            checked = checked,
+            onCheckedChange = null,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = MizuColors.OnButton,
+                checkedTrackColor = MizuColors.Button,
+                uncheckedTrackColor = MizuColors.Inset,
+                uncheckedBorderColor = MizuColors.Line,
+                uncheckedThumbColor = MizuColors.Muted
+            )
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TimeRow(label: String, minute: Int, onPick: (Int) -> Unit) {
+    var picking by rememberSaveable { mutableStateOf(false) }
+    Surface(
+        onClick = { picking = true },
+        modifier = Modifier.fillMaxWidth(),
+        shape = MizuShapes.Control,
+        color = MizuColors.Inset
+    ) {
+        Row(
+            Modifier.heightIn(min = 50.dp).padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(label, color = MizuColors.Text, fontSize = 16.sp, modifier = Modifier.weight(1f))
+            Text(timeLabel(minute), color = MizuColors.Link, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+        }
+    }
+
+    if (picking) {
+        val state = rememberTimePickerState(
+            initialHour = minute / 60,
+            initialMinute = minute % 60,
+            is24Hour = DateFormat.is24HourFormat(LocalContext.current)
+        )
+        AlertDialog(
+            onDismissRequest = { picking = false },
+            containerColor = MizuColors.Card,
+            title = { Text(label) },
+            text = {
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { TimePicker(state) }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        onPick(state.hour * 60 + state.minute)
+                        picking = false
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MizuColors.Button, contentColor = MizuColors.OnButton
+                    )
+                ) { Text("Set time", fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = { TextButton(onClick = { picking = false }) { Text("Cancel") } }
+        )
+    }
+}
+
+/** A time of day in the phone's own 12 or 24-hour style. */
+@Composable
+private fun timeLabel(minute: Int): String {
+    val is24 = DateFormat.is24HourFormat(LocalContext.current)
+    val format = remember(is24) {
+        DateTimeFormatter.ofPattern(if (is24) "HH:mm" else "h:mm a", Locale.getDefault())
+    }
+    return LocalTime.of(minute / 60 % 24, minute % 60).format(format)
+}

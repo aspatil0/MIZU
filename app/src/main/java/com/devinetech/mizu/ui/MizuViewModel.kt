@@ -1,132 +1,179 @@
 package com.devinetech.mizu.ui
 
+import android.app.Activity
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.devinetech.mizu.billing.CodeRedeemer
+import com.devinetech.mizu.billing.PurchaseResult
+import com.devinetech.mizu.billing.createEntitlements
 import com.devinetech.mizu.data.AppData
-import com.devinetech.mizu.data.DayLog
+import com.devinetech.mizu.data.AppTheme
 import com.devinetech.mizu.data.Drink
-import com.devinetech.mizu.data.MealEntry
+import com.devinetech.mizu.data.FillTheme
 import com.devinetech.mizu.data.MealType
 import com.devinetech.mizu.data.MizuRepository
+import com.devinetech.mizu.data.Premium
 import com.devinetech.mizu.data.Profile
-import com.devinetech.mizu.data.Targets
-import com.devinetech.mizu.data.WaterEntry
-import com.devinetech.mizu.data.hydrationMl
-import com.devinetech.mizu.data.todayKey
+import com.devinetech.mizu.data.RedeemResult
+import com.devinetech.mizu.data.ReminderSettings
+import com.devinetech.mizu.data.WaterCheck
+import com.devinetech.mizu.data.WaterResult
+import com.devinetech.mizu.data.logMeal
+import com.devinetech.mizu.data.removeMeal
+import com.devinetech.mizu.data.tryLogWater
+import com.devinetech.mizu.data.undoWater
+import com.devinetech.mizu.data.withProfile
 import com.devinetech.mizu.data.withToday
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.SharedFlow
+import com.devinetech.mizu.data.withUnlocks
+import com.devinetech.mizu.notifications.Notifier
+import com.devinetech.mizu.notifications.ReminderScheduler
+import com.devinetech.mizu.ui.screens.WaterPrompt
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import kotlin.math.roundToInt
-
-sealed interface MizuEvent {
-    data class GoalReached(val characterId: String) : MizuEvent
-}
 
 class MizuViewModel(app: Application) : AndroidViewModel(app) {
 
     private val repo = MizuRepository(app)
+    private val entitlements = createEntitlements(repo)
 
     /** null while the first read from disk is in flight. */
     val data: StateFlow<AppData?> = repo.data.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    private val _events = MutableSharedFlow<MizuEvent>(extraBufferCapacity = 4)
-    val events: SharedFlow<MizuEvent> = _events
-
     init { ensureToday() }
 
     /** Call on resume too, so a new day starts after midnight. */
-    fun ensureToday() {
-        viewModelScope.launch { repo.update { it.withToday() } }
-    }
+    fun ensureToday() = update { it.withToday().withUnlocks() }
 
-    fun saveProfile(p: Profile) {
-        viewModelScope.launch {
-            repo.update { d ->
-                val withProfile = d.copy(profile = p)
-                val key = withProfile.todayKey()
-                val log = withProfile.days[key]
-                val refreshed = if (log != null) {
-                    withProfile.copy(
-                        days = withProfile.days + (key to log.copy(
-                            waterGoalMl = Targets.waterMl(p),
-                            kcalGoal = Targets.kcal(p)
-                        ))
-                    )
-                } else withProfile
-                refreshed.withToday()
-            }
-        }
-    }
+    fun saveProfile(p: Profile) = update { it.withProfile(p) }
 
-    fun addWater(drink: Drink, ml: Int) {
+    private val _waterPrompt = MutableStateFlow<WaterPrompt?>(null)
+
+    /** A question or message about the last add, shown over any screen. */
+    val waterPrompt: StateFlow<WaterPrompt?> = _waterPrompt
+
+    fun addWater(drink: Drink, ml: Int, confirmed: Boolean = false) {
         viewModelScope.launch {
-            var unlocked: String? = null
-            repo.update { d ->
-                val key = d.todayKey()
-                val log = d.days[key] ?: return@update d
-                val now = System.currentTimeMillis()
-                val entry = WaterEntry(
-                    id = System.nanoTime(),
-                    time = now,
-                    drinkId = drink.id,
-                    ml = ml,
-                    hydrationMl = (ml * drink.factor).roundToInt()
-                )
-                var newLog = log.copy(water = log.water + entry)
-                var collected = d.collected
-                if (newLog.goalReachedAt == null && newLog.hydrationMl >= newLog.waterGoalMl) {
-                    newLog = newLog.copy(goalReachedAt = now)
-                    if (log.characterId !in collected) collected = collected + log.characterId
-                    unlocked = log.characterId
+            var result: WaterResult? = null
+            val data = repo.update { d -> d.tryLogWater(drink, ml, confirmed = confirmed).also { result = it }.data }
+            when (result?.check) {
+                WaterCheck.OK -> {
+                    if (result?.crossedWarning == true) _waterPrompt.value = WaterPrompt.TooMuch
+                    ReminderScheduler.restartWaterTimer(getApplication(), data)
                 }
-                d.copy(days = d.days + (key to newLog), collected = collected)
+                WaterCheck.CONFIRM_BURST -> _waterPrompt.value = WaterPrompt.ConfirmBurst(drink, ml)
+                WaterCheck.DAILY_CAP -> _waterPrompt.value = WaterPrompt.DailyCap
+                WaterCheck.TOO_FAST, null -> Unit // an accidental double tap
             }
-            unlocked?.let { _events.emit(MizuEvent.GoalReached(it)) }
         }
     }
 
-    fun undoWater() = updateToday { it.copy(water = it.water.dropLast(1)) }
-
-    fun addMeal(type: MealType, name: String, kcal: Int, proteinG: Int) = updateToday {
-        it.copy(
-            meals = it.meals + MealEntry(
-                id = System.nanoTime(),
-                time = System.currentTimeMillis(),
-                type = type,
-                name = name.trim(),
-                kcal = kcal.coerceAtLeast(0),
-                proteinG = proteinG.coerceAtLeast(0)
-            )
-        )
+    fun confirmWater(prompt: WaterPrompt.ConfirmBurst) {
+        _waterPrompt.value = null
+        addWater(prompt.drink, prompt.ml, confirmed = true)
     }
 
-    fun removeMeal(id: Long) = updateToday { log -> log.copy(meals = log.meals.filterNot { it.id == id }) }
+    fun dismissWaterPrompt() { _waterPrompt.value = null }
+
+    fun undoWater() = update { it.undoWater() }
+
+    fun addMeal(type: MealType, name: String, kcal: Int, proteinG: Int) =
+        update { it.logMeal(type, name, kcal, proteinG) }
+
+    fun removeMeal(id: Long) = update { it.removeMeal(id) }
+
+    fun setAppTheme(theme: AppTheme) = update { it.copy(appTheme = theme) }
+
+    fun setFillTheme(theme: FillTheme) = update { it.copy(fillTheme = theme) }
+
+    // ---- Mizu Premium ----
+
+    /** False once another EntitlementRepository replaces codes. The code screens then disappear. */
+    val usesCodes: Boolean get() = entitlements is CodeRedeemer
+
+    fun purchase(activity: Activity, plan: Premium, onResult: (PurchaseResult) -> Unit) {
+        viewModelScope.launch {
+            val result = runCatching { entitlements.purchase(activity, plan) }
+                .getOrElse { if (it is CancellationException) throw it else PurchaseResult.UNAVAILABLE }
+            if (result == PurchaseResult.SUCCESS) applyPremiumToReminders()
+            onResult(result)
+        }
+    }
+
+    fun redeemCode(code: String, onResult: (RedeemResult) -> Unit) {
+        val codes = entitlements as? CodeRedeemer ?: return
+        viewModelScope.launch {
+            val result = codes.redeem(code)
+            if (result is RedeemResult.Unlocked) applyPremiumToReminders()
+            onResult(result)
+        }
+    }
+
+    /** Custom intervals depend on the package, so the water timer may have to change. */
+    private suspend fun applyPremiumToReminders() =
+        ReminderScheduler.sync(getApplication(), repo.data.first(), restartWater = true)
+
+    // ---- Reminders ----
+
+    fun setReminders(settings: ReminderSettings) {
+        viewModelScope.launch {
+            val before = data.value?.reminders
+            val after = repo.update { it.copy(reminders = settings) }
+            val restart = before?.enabled != settings.enabled || before.intervalMin != settings.intervalMin
+            ReminderScheduler.sync(getApplication(), after, restartWater = restart)
+        }
+    }
+
+    /** Checks the package, and makes sure the scheduled jobs match the settings. Call when the app opens. */
+    fun onAppOpened() {
+        viewModelScope.launch {
+            runCatching { entitlements.refresh() }.onFailure { if (it is CancellationException) throw it }
+            ReminderScheduler.sync(getApplication(), repo.update { it.withToday() }, restartWater = false)
+        }
+    }
+
+    fun sendTestReminder() {
+        viewModelScope.launch {
+            Notifier(getApplication(), repo).showWater(repo.update { it.withToday() })
+        }
+    }
+
+    fun reminderIntroShown() = update { it.copy(reminderIntroSeen = true) }
+
+    private val _mealToOpen = MutableStateFlow<MealType?>(null)
+
+    /** Set when a notification's "+ Meal" button opened the app. */
+    val mealToOpen: StateFlow<MealType?> = _mealToOpen
+
+    fun requestMeal(type: MealType) { _mealToOpen.value = type }
+    fun mealOpened() { _mealToOpen.value = null }
+
+    /** The oldest waiting celebration has been shown. */
+    fun revealShown() = update { it.copy(pendingReveals = it.pendingReveals.drop(1)) }
 
     // ---- Testing helpers (Settings → Testing) ----
-    fun nextDay() {
-        viewModelScope.launch { repo.update { it.copy(dayOffset = it.dayOffset + 1).withToday() } }
-    }
+    fun nextDay() = update { it.copy(dayOffset = it.dayOffset + 1).withToday() }
 
-    fun backToRealDate() {
-        viewModelScope.launch { repo.update { it.copy(dayOffset = 0).withToday() } }
-    }
+    fun backToRealDate() = update { it.copy(dayOffset = 0).withToday() }
 
     fun resetAll() {
-        viewModelScope.launch { repo.update { AppData() } }
+        viewModelScope.launch {
+            // A package is something the user bought, so it survives a reset. So does the wait
+            // after wrong codes: otherwise a reset would be a way around it.
+            val fresh = repo.update {
+                AppData(premium = it.premium, codeFails = it.codeFails, codeLockedUntil = it.codeLockedUntil)
+            }
+            ReminderScheduler.sync(getApplication(), fresh, restartWater = false)
+            Notifier(getApplication(), repo).cancelAll()
+        }
     }
 
-    private fun updateToday(transform: (DayLog) -> DayLog) {
-        viewModelScope.launch {
-            repo.update { d ->
-                val key = d.todayKey()
-                val log = d.days[key] ?: return@update d
-                d.copy(days = d.days + (key to transform(log)))
-            }
-        }
+    private fun update(transform: (AppData) -> AppData) {
+        viewModelScope.launch { repo.update(transform) }
     }
 }

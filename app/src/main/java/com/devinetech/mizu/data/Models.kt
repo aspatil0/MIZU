@@ -64,8 +64,59 @@ data class DayLog(
     val kcalGoal: Int,
     val water: List<WaterEntry> = emptyList(),
     val meals: List<MealEntry> = emptyList(),
-    val goalReachedAt: Long? = null
+    /** When the water goal was reached. Cleared if undoing takes the day back below the goal. */
+    val goalReachedAt: Long? = null,
+    /** The day's buddy has been awarded, so reaching the goal again doesn't celebrate twice. */
+    val rewarded: Boolean = false,
+    /** Drinks undone in a row since the last one was added. */
+    val undosUsed: Int = 0
 )
+
+/** What fills up on the Today screen. */
+@Serializable
+enum class FillTheme(val label: String, val sub: String) {
+    BUDDY("Buddy", "Fill today's buddy"),
+    TREE("Tree", "Grow a sapling"),
+    BODY("Body", "Fill like a glass")
+}
+
+/** Times are minutes after midnight. [quietDays] uses 1 = Monday to 7 = Sunday. */
+@Serializable
+data class ReminderSettings(
+    val enabled: Boolean = false,
+    val intervalMin: Int = 60,
+    val startMin: Int = 8 * 60,
+    val endMin: Int = 22 * 60,
+    val quietDays: List<Int> = emptyList(),
+    val mealsEnabled: Boolean = true,
+    val breakfastMin: Int = 8 * 60 + 30,
+    val lunchMin: Int = 13 * 60,
+    val dinnerMin: Int = 19 * 60 + 30,
+    val streakSaver: Boolean = true
+)
+
+@Serializable
+enum class AppTheme(val label: String) { LIGHT("Light"), DARK("Dark"), SYSTEM("Match phone") }
+
+/**
+ * The packages, smallest first. Each one includes everything in the one before.
+ *
+ * @property buddies how many buddies can be collected, counting from the first.
+ * @property mascot the id of the buddy shown next to the package.
+ */
+@Serializable
+enum class Premium(val label: String, val buddies: Int, val mascot: String, val perks: List<String>) {
+    NONE("Free", 20, "mizu", listOf("The first 20 buddies", "The Buddy theme", "Standard reminders")),
+    STARTER("Starter", 40, "sprout", listOf("Buddies 1–40", "Tree theme")),
+    PRO(
+        "Pro", 60, "astro",
+        listOf("All 60 buddies", "All fill themes", "Custom reminders", "Discipline score")
+    ),
+    LEGEND(
+        "Legend", 60, "mizu_legend",
+        listOf("Everything in Pro", "Golden skins for Legendary buddies", "A Legend badge in the Dojo")
+    )
+}
 
 /** Everything the app stores, saved as one JSON blob on the device. */
 @Serializable
@@ -74,7 +125,25 @@ data class AppData(
     val days: Map<String, DayLog> = emptyMap(),
     val collected: List<String> = emptyList(),
     /** Testing only: shifts "today" forward so streaks and unlocks can be tried quickly. */
-    val dayOffset: Int = 0
+    val dayOffset: Int = 0,
+    /** Buddies collected but not yet celebrated on screen, oldest first. */
+    val pendingReveals: List<String> = emptyList(),
+    val fillTheme: FillTheme = FillTheme.BUDDY,
+    val reminders: ReminderSettings = ReminderSettings(),
+    /** Whether the "Can your buddy remind you?" screen has been shown. */
+    val reminderIntroSeen: Boolean = false,
+    /** The last line used for each kind of reminder, so none repeats twice in a row. */
+    val lastReminderLines: Map<String, String> = emptyMap(),
+    /** No longer used: the old test switch. Kept so older saves still load. See [premium]. */
+    val proUnlocked: Boolean = false,
+    /** When the user last answered Yes to "Did you really drink this?". */
+    val burstConfirmedAt: Long = 0,
+    /** The active package. Only an EntitlementRepository changes it. */
+    val premium: Premium = Premium.NONE,
+    /** Wrong codes in a row, and when the next code can be tried. */
+    val codeFails: Int = 0,
+    val codeLockedUntil: Long = 0,
+    val appTheme: AppTheme = AppTheme.LIGHT
 )
 
 data class Drink(val id: String, val name: String, val factor: Double, val color: Long)

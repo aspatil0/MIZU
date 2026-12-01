@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -35,6 +34,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.devinetech.mizu.data.Activity
+import com.devinetech.mizu.data.Buddies
 import com.devinetech.mizu.data.Climate
 import com.devinetech.mizu.data.Goal
 import com.devinetech.mizu.data.Profile
@@ -42,12 +42,14 @@ import com.devinetech.mizu.data.Sex
 import com.devinetech.mizu.data.Targets
 import com.devinetech.mizu.data.isKid
 import com.devinetech.mizu.ui.characters.CharacterCanvas
-import com.devinetech.mizu.ui.characters.Characters
 import com.devinetech.mizu.ui.components.ChoiceRow
 import com.devinetech.mizu.ui.components.MizuCard
 import com.devinetech.mizu.ui.components.MizuField
 import com.devinetech.mizu.ui.components.SectionLabel
+import com.devinetech.mizu.ui.theme.HeadingFont
 import com.devinetech.mizu.ui.theme.MizuColors
+import com.devinetech.mizu.ui.theme.MizuShapes
+import com.devinetech.mizu.ui.theme.Space
 import java.util.Locale
 
 @Composable
@@ -86,29 +88,29 @@ fun OnboardingScreen(
             .navigationBarsPadding()
             .imePadding()
             .verticalScroll(rememberScrollState())
-            .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp)
+            .padding(Space.screen),
+        verticalArrangement = Arrangement.spacedBy(Space.l)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            CharacterCanvas(Characters.byId("mizu"), 0.6f, Modifier.size(width = 64.dp, height = 77.dp))
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.l)) {
+            CharacterCanvas(Buddies.byId("mizu"), 0.6f, Modifier.size(width = 64.dp, height = 77.dp))
             Column {
                 Text(
                     if (initial == null) "Welcome to Mizu" else "Edit your goals",
-                    fontSize = 26.sp, fontWeight = FontWeight.Bold, color = MizuColors.Text
+                    fontSize = 26.sp, fontFamily = HeadingFont, fontWeight = FontWeight.Bold, color = MizuColors.Text
                 )
                 Text(
-                    "Tell Mizu about you and she'll set your daily water and food targets.",
+                    "Tell Mizu about yourself to get your daily water and food goals.",
                     color = MizuColors.Muted, fontSize = 14.sp
                 )
             }
         }
 
         MizuField("Your name", name, { name = it.take(20) }, Modifier.fillMaxWidth(), KeyboardType.Text)
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Space.m)) {
             MizuField("Age", age, { age = it.filter(Char::isDigit).take(3) }, Modifier.weight(1f))
             MizuField("Height (cm)", height, { height = it.filter(Char::isDigit).take(3) }, Modifier.weight(1f))
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Space.m)) {
             MizuField("Weight (kg)", weight, { weight = it.take(5) }, Modifier.weight(1f), KeyboardType.Decimal)
             if (!kid) {
                 MizuField("Target (kg)", target, { target = it.take(5) }, Modifier.weight(1f), KeyboardType.Decimal)
@@ -119,21 +121,21 @@ fun OnboardingScreen(
         ChoiceRow(Sex.entries, sex, { it.label }) { sex = it }
 
         AnimatedVisibility(visible = !kid) {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(Space.m)) {
                 SectionLabel("Your goal")
                 ChoiceRow(Goal.entries, goal, { it.label }) { goal = it }
             }
         }
 
         SectionLabel("How active are you?")
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(Space.s)) {
             Activity.entries.forEach { a ->
                 val on = a == activity
                 Surface(
                     onClick = { activity = a },
-                    shape = RoundedCornerShape(14.dp),
+                    shape = MizuShapes.Control,
                     color = if (on) MizuColors.CardHi else MizuColors.Card,
-                    border = BorderStroke(if (on) 2.dp else 1.dp, if (on) MizuColors.Aqua else MizuColors.Line),
+                    border = BorderStroke(if (on) 2.dp else 1.dp, if (on) MizuColors.Accent else MizuColors.Line),
                     modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
                 ) {
                     Row(
@@ -152,13 +154,13 @@ fun OnboardingScreen(
         ChoiceRow(Climate.entries, climate, { it.label }) { climate = it }
 
         if (preview != null) {
-            MizuCard(border = MizuColors.Aqua) {
+            MizuCard(border = MizuColors.Accent) {
                 SectionLabel("Your daily mission")
-                Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(Space.xl)) {
                     Column {
                         Text(
                             String.format(Locale.US, "%.1f L", Targets.waterMl(preview) / 1000f),
-                            color = MizuColors.Aqua, fontSize = 30.sp, fontWeight = FontWeight.Bold
+                            color = MizuColors.Link, fontSize = 30.sp, fontFamily = HeadingFont, fontWeight = FontWeight.Bold
                         )
                         Text("water", color = MizuColors.Muted, fontSize = 13.sp)
                     }
@@ -166,7 +168,7 @@ fun OnboardingScreen(
                         Column {
                             Text(
                                 String.format(Locale.US, "%,d", Targets.kcal(preview)),
-                                color = MizuColors.Amber, fontSize = 30.sp, fontWeight = FontWeight.Bold
+                                color = MizuColors.AmberText, fontSize = 30.sp, fontFamily = HeadingFont, fontWeight = FontWeight.Bold
                             )
                             Text("kcal · ${Targets.proteinG(preview)} g protein", color = MizuColors.Muted, fontSize = 13.sp)
                         }
@@ -189,9 +191,9 @@ fun OnboardingScreen(
         Button(
             onClick = { preview?.let(onSave) },
             enabled = preview != null,
-            modifier = Modifier.fillMaxWidth().height(54.dp),
-            shape = RoundedCornerShape(16.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = MizuColors.Aqua, contentColor = MizuColors.Bg)
+            modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
+            shape = MizuShapes.Control,
+            colors = ButtonDefaults.buttonColors(containerColor = MizuColors.Button, contentColor = MizuColors.OnButton)
         ) {
             Text(if (initial == null) "Start my journey" else "Save goals", fontWeight = FontWeight.Bold, fontSize = 17.sp)
         }

@@ -1,0 +1,191 @@
+package com.devinetech.mizu
+
+import android.app.Application
+import android.content.Intent
+import android.os.Looper
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
+import androidx.work.testing.WorkManagerTestInitHelper
+import com.devinetech.mizu.data.AppData
+import com.devinetech.mizu.data.AppTheme
+import com.devinetech.mizu.data.MizuRepository
+import com.devinetech.mizu.data.WaterLimits
+import com.devinetech.mizu.data.hydrationMl
+import com.devinetech.mizu.data.todayLog
+import com.devinetech.mizu.data.withToday
+import com.devinetech.mizu.ui.theme.MizuColors
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+
+/**
+ * Opens the real app, with its manifest, launch theme, splash and navigation. The screenshot
+ * tests draw each screen on its own, so they can't catch a crash when the app starts.
+ */
+@RunWith(RobolectricTestRunner::class)
+// Tall enough that nothing needs scrolling. performScrollTo() would never finish here: it waits
+// for the scroll to move, but these tests move the clock themselves.
+@Config(sdk = [34], qualifiers = "w411dp-h2400dp-xhdpi")
+class AppLaunchTest {
+
+    @get:Rule
+    val rule = createEmptyComposeRule()
+
+    private val app: Application = ApplicationProvider.getApplicationContext()
+    private val repo = MizuRepository(app)
+
+    @Before
+    fun setUp() {
+        WorkManagerTestInitHelper.initializeTestWorkManager(app)
+        rule.mainClock.autoAdvance = false // the app animates forever
+    }
+
+    private fun save(data: AppData) = runBlocking { repo.update { data } }
+    private fun saved() = runBlocking { repo.data.first() }
+    private val ready = AppData(profile = sampleProfile, reminderIntroSeen = true).withToday()
+
+    private fun launch(intent: Intent = Intent(app, MainActivity::class.java)) =
+        ActivityScenario.launch<MainActivity>(intent)
+
+    /** Keeps time moving until [condition] is true. Saved data loads on a background thread. */
+    private fun waitFor(what: String, condition: () -> Boolean) {
+        repeat(250) {
+            rule.mainClock.advanceTimeBy(100)
+            shadowOf(Looper.getMainLooper()).idle()
+            if (condition()) return
+            Thread.sleep(20)
+        }
+        throw AssertionError("Timed out waiting for: $what")
+    }
+
+    private fun waitForText(text: String) =
+        waitFor(text) { rule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+
+    private fun waitForSplashToEnd() = waitFor("the splash to end") {
+        rule.onAllNodesWithContentDescription("Mizu").fetchSemanticsNodes().isEmpty()
+    }
+
+    @Test
+    fun `a new user sees the splash and then onboarding`() {
+        save(AppData())
+        launch().use {
+            waitForText("Welcome to Mizu")
+            waitForSplashToEnd()
+        }
+    }
+
+    /**
+     * Lets taps and animations finish. The clock alone isn't enough: state changes are also
+     * delivered through the main thread's queue.
+     */
+    private fun settle() = repeat(15) {
+        rule.mainClock.advanceTimeBy(100)
+        shadowOf(Looper.getMainLooper()).idle()
+    }
+
+    private fun SemanticsNodeInteraction.tap() {
+        settle() // so the tap lands where the node ends up
+        performClick()
+        settle()
+    }
+
+    private fun tapText(text: String) = rule.onNodeWithText(text).tap()
+    private fun tapLabel(label: String) = rule.onNodeWithContentDescription(label).tap()
+    private fun goBack() = tapLabel("Back")
+
+    @Test
+    fun `every tab, page and menu opens, and drinks are saved`() {
+        save(ready)
+        launch().use {
+            waitForText("Hi Asha!")
+            waitForSplashToEnd()
+
+            // Quick add, then the + button with another amount
+            tapLabel("Add 250 millilitres of water")
+            waitFor("the drink to be saved") { saved().todayLog()?.hydrationMl == 250 }
+            Thread.sleep(WaterLimits.DEBOUNCE_MS + 100) // so it isn't taken for a double tap
+            tapLabel("Add water")
+            waitForText("ANOTHER AMOUNT")
+            rule.onNode(hasSetTextAction()).performTextInput("300")
+            tapText("Add")
+            waitFor("the second drink to be saved") { saved().todayLog()?.hydrationMl == 550 }
+
+            // Tabs
+            tapText("History")
+            waitForText("water drunk")
+            tapText("Goals")
+            waitForText("DISCIPLINE SCORE")
+            tapText("Profile")
+            waitForText("This week's leaderboard")
+
+            // Pages. The subtitles are unique: the closed menu has the same titles.
+            tapText("0 of 60 buddies")
+            waitForText("Reach your water goal to collect today's buddy.")
+            goBack()
+            tapText("This week's leaderboard")
+            waitForText("This week")
+            goBack()
+            tapText("Goals, look, fill theme and data")
+            waitForText("LOOK")
+            tapText("Dark")
+            waitFor("dark mode") { saved().appTheme == AppTheme.DARK && MizuColors.isDark }
+
+            // Packages and codes
+            tapText("Unlock more buddies, themes and extras")
+            waitForText("YOUR PACKAGE")
+            tapText("See packages")
+            waitForText("Mizu Premium")
+            tapLabel("Close")
+            waitFor("the packages to close") {
+                rule.onAllNodesWithText("Mizu Premium").fetchSemanticsNodes().isEmpty()
+            }
+            tapText("I have a code")
+            waitForText("Enter your code")
+            tapLabel("Close")
+            waitFor("the code screen to close") {
+                rule.onAllNodesWithText("Enter your code").fetchSemanticsNodes().isEmpty()
+            }
+            goBack() // to Settings
+            waitForText("LOOK")
+            goBack() // to Profile
+
+            // The menu and the bell
+            tapText("Home")
+            waitForText("Hi Asha!")
+            tapLabel("Menu")
+            tapText("Meals")
+            waitForText("Tap a box to log that meal and fill your bento")
+            goBack()
+            waitForText("Hi Asha!")
+            rule.onNodeWithContentDescription("Updates", substring = true).tap()
+            waitForText("Today's updates")
+            tapText("Reminders are off")
+            waitForText("Remind me")
+        }
+    }
+
+    @Test
+    fun `the + Meal button goes straight to that meal`() {
+        save(ready)
+        launch(Intent(app, MainActivity::class.java).putExtra(MainActivity.EXTRA_MEAL, "LUNCH")).use {
+            waitForText("QUICK ADD")
+            assertTrue(rule.onAllNodesWithText("Add to Lunch").fetchSemanticsNodes().isNotEmpty())
+        }
+    }
+}

@@ -1,28 +1,69 @@
 package com.devinetech.mizu
 
+import android.content.Intent
+import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.devinetech.mizu.data.AppTheme
+import com.devinetech.mizu.data.MealType
 import com.devinetech.mizu.ui.MizuApp
 import com.devinetech.mizu.ui.MizuViewModel
 import com.devinetech.mizu.ui.theme.MizuTheme
+import com.devinetech.mizu.ui.theme.isDarkTheme
 
 class MainActivity : ComponentActivity() {
 
     private val vm: MizuViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Android's splash shows Mizu's silhouette. SplashOverlay takes over from it.
+        installSplashScreen().setOnExitAnimationListener { it.remove() }
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent {
-            MizuTheme { MizuApp(vm) }
+        if (savedInstanceState == null) {
+            openRequestedMeal(intent)
+            vm.onAppOpened()
         }
+        setContent {
+            // Skip the animation when a notification asked for a meal: go straight there.
+            val coldStart = savedInstanceState == null && !intent.hasExtra(EXTRA_MEAL)
+            val data by vm.data.collectAsStateWithLifecycle()
+            val dark = isDarkTheme(data?.appTheme ?: AppTheme.LIGHT)
+            // Status and navigation bar icons have to stand out against the app's theme, which
+            // can be different from the phone's.
+            LaunchedEffect(dark) {
+                val style = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
+                enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+            }
+            MizuTheme(dark) { MizuApp(vm, showSplash = coldStart) }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        openRequestedMeal(intent)
     }
 
     override fun onResume() {
         super.onResume()
         vm.ensureToday() // starts a new day (and a new buddy) after midnight
+    }
+
+    /** A notification's "+ Meal" button says which meal to open. */
+    private fun openRequestedMeal(intent: Intent) {
+        val name = intent.getStringExtra(EXTRA_MEAL) ?: return
+        MealType.entries.firstOrNull { it.name == name }?.let(vm::requestMeal)
+    }
+
+    companion object {
+        const val EXTRA_MEAL = "com.devinetech.mizu.MEAL"
     }
 }

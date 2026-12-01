@@ -1,0 +1,339 @@
+package com.devinetech.mizu
+
+import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.unit.dp
+import androidx.test.core.app.ApplicationProvider
+import com.devinetech.mizu.data.Activity
+import com.devinetech.mizu.data.AppData
+import com.devinetech.mizu.data.Buddies
+import com.devinetech.mizu.data.Buddy
+import com.devinetech.mizu.data.Climate
+import com.devinetech.mizu.data.FillTheme
+import com.devinetech.mizu.data.Goal
+import com.devinetech.mizu.data.MealEntry
+import com.devinetech.mizu.data.MealType
+import com.devinetech.mizu.data.Premium
+import com.devinetech.mizu.data.Profile
+import com.devinetech.mizu.data.Rarity
+import com.devinetech.mizu.data.RedeemResult
+import com.devinetech.mizu.data.ReminderSettings
+import com.devinetech.mizu.data.Sex
+import com.devinetech.mizu.data.WaterEntry
+import com.devinetech.mizu.data.todayKey
+import com.devinetech.mizu.data.todayLog
+import com.devinetech.mizu.data.updates
+import com.devinetech.mizu.data.withToday
+import com.devinetech.mizu.ui.MizuViewModel
+import com.devinetech.mizu.ui.characters.BuddyImages
+import com.devinetech.mizu.ui.characters.CharacterCanvas
+import com.devinetech.mizu.ui.characters.FillingCharacter
+import com.devinetech.mizu.ui.characters.LocalGoldenSkins
+import com.devinetech.mizu.ui.characters.Mood
+import com.devinetech.mizu.ui.components.BottomBar
+import com.devinetech.mizu.ui.components.BottomTab
+import com.devinetech.mizu.ui.components.HomeSkeleton
+import com.devinetech.mizu.ui.components.MizuCard
+import com.devinetech.mizu.ui.components.mizuBackdrop
+import com.devinetech.mizu.ui.fill.ThemedFill
+import com.devinetech.mizu.ui.screens.AddWaterContent
+import com.devinetech.mizu.ui.screens.CardReveal
+import com.devinetech.mizu.ui.screens.CodeEntryContent
+import com.devinetech.mizu.ui.screens.CrewScreen
+import com.devinetech.mizu.ui.screens.HistoryScreen
+import com.devinetech.mizu.ui.screens.HomeActions
+import com.devinetech.mizu.ui.screens.HomeScreen
+import com.devinetech.mizu.ui.screens.LeaderboardScreen
+import com.devinetech.mizu.ui.screens.LegendaryReveal
+import com.devinetech.mizu.ui.screens.MealsScreen
+import com.devinetech.mizu.ui.screens.MenuDrawer
+import com.devinetech.mizu.ui.screens.OnboardingScreen
+import com.devinetech.mizu.ui.screens.PaywallContent
+import com.devinetech.mizu.ui.screens.PremiumCelebration
+import com.devinetech.mizu.ui.screens.PremiumScreen
+import com.devinetech.mizu.ui.screens.ProfileScreen
+import com.devinetech.mizu.ui.screens.RanksScreen
+import com.devinetech.mizu.ui.screens.ReminderIntroContent
+import com.devinetech.mizu.ui.screens.RemindersScreen
+import com.devinetech.mizu.ui.screens.SettingsScreen
+import com.devinetech.mizu.ui.screens.SplashOverlay
+import com.devinetech.mizu.ui.screens.UpdatesContent
+import com.devinetech.mizu.ui.theme.MizuColors
+import com.devinetech.mizu.ui.theme.MizuTheme
+import com.github.takahirom.roborazzi.captureRoboImage
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+
+/**
+ * Renders every screen. A crash or an unreadable drawable fails the build, and the PNGs
+ * are attached to the GitHub release so the UI can be reviewed without Android Studio.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], qualifiers = "w411dp-h891dp-xhdpi")
+class ScreenshotTest {
+
+    @get:Rule
+    val rule = createAndroidComposeRule<ComponentActivity>()
+
+    private val vm by lazy { MizuViewModel(ApplicationProvider.getApplicationContext()) }
+
+    /** Runs the animations for [millis], then saves build/screens/[name].png. */
+    private fun shot(
+        name: String, millis: Long = 2500, dark: Boolean = false, content: @Composable () -> Unit
+    ) {
+        rule.mainClock.autoAdvance = false // some screens animate forever
+        rule.setContent {
+            MizuTheme(dark) {
+                Surface(
+                    Modifier.fillMaxSize().mizuBackdrop(),
+                    color = Color.Transparent, contentColor = MizuColors.Text, content = content
+                )
+            }
+        }
+        rule.mainClock.advanceTimeBy(millis)
+        rule.onRoot().captureRoboImage("build/screens/$name.png")
+    }
+
+    private fun home(name: String, d: AppData, dark: Boolean = false) =
+        shot(name, 4000, dark) { HomeScreen(d, d.todayLog()!!, HomeActions()) }
+
+    @Test fun homeHalf() = home("home_55", sampleData(0.56f))
+    @Test fun homeTree() = home("home_tree", sampleData(0.8f).copy(fillTheme = FillTheme.TREE))
+    @Test fun homeBody() = home("home_body", sampleData(0.6f).copy(fillTheme = FillTheme.BODY))
+
+    // Tall enough to show the whole scrolling page.
+    @Test @Config(qualifiers = "w411dp-h1560dp-xhdpi")
+    fun homeWholeEmpty() = home("home_whole_0", sampleData(0f))
+    @Test @Config(qualifiers = "w411dp-h1560dp-xhdpi")
+    fun homeWhole() = home("home_whole_55", sampleData(0.56f))
+    @Test @Config(qualifiers = "w411dp-h1660dp-xhdpi")
+    fun homeWholeDone() = home("home_whole_done", sampleData(1.17f))
+    @Test @Config(qualifiers = "w411dp-h1560dp-xhdpi")
+    fun homeWholeDark() = home("home_whole_dark", sampleData(0.56f), dark = true)
+
+    // Large text on a small phone: nothing may be cut off.
+    @Test @Config(qualifiers = "w360dp-h2100dp-xhdpi")
+    fun homeSmallLargeText() {
+        RuntimeEnvironment.setFontScale(1.3f)
+        home("home_small_large_text", sampleData(1.17f))
+    }
+
+    @Test fun profile() = shot("profile") { ProfileScreen(sampleData(0.4f)) {} }
+    @Test fun profileDark() = shot("profile_dark", dark = true) { ProfileScreen(sampleData(0.4f)) {} }
+    @Test fun meals() = meals("meals", dark = false)
+    @Test fun mealsDark() = meals("meals_dark", dark = true)
+
+    private fun meals(name: String, dark: Boolean) {
+        val d = sampleData(0.4f)
+        shot(name, dark = dark) { MealsScreen(sampleProfile, d.todayLog()!!, vm, null, {}, {}) }
+    }
+
+    @Test fun addWater() = shot("add_water") {
+        MizuCard(Modifier.padding(16.dp)) { AddWaterContent({ _, _ -> }, {}) }
+    }
+    @Test fun updates() = shot("updates") {
+        MizuCard(Modifier.padding(16.dp)) { UpdatesContent(sampleData(0.4f).updates()) {} }
+    }
+    @Test fun menu() = shot("menu") { MenuDrawer(sampleData(0.4f)) {} }
+
+    @Test fun treeSprout() = tree("tree_5", 0.05f)
+    @Test fun treeHalf() = tree("tree_50", 0.5f)
+    @Test fun treeLeafy() = tree("tree_80", 0.8f)
+    @Test fun treeFull() = tree("tree_100", 1f)
+
+    private fun tree(name: String, level: Float) =
+        shot(name, 4000) { ThemedFill(FillTheme.TREE, Buddies.byId("rexi"), level, bumpKey = 0) }
+
+    @Test fun reminderIntro() =
+        shot("reminder_intro") { ReminderIntroContent(Buddies.byId("rexi"), {}, {}) }
+    @Test fun reminders() = shot("reminders") {
+        RemindersScreen(
+            ReminderSettings(enabled = true, intervalMin = 45, quietDays = listOf(7), endMin = 18 * 60),
+            Buddies.byId("rexi"), plan = Premium.PRO, onPro = {}, onChange = {}, onTest = {}, onBack = {}
+        )
+    }
+
+    @Test fun splash() = shot("splash", 1500) { SplashOverlay {} }
+    @Test fun loading() = shot("loading", 700) { HomeSkeleton() }
+    @Test fun bottomBar() = shot("bottom_bar") {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+            BottomBar(
+                listOf("Home", "History", "Goals", "Profile").map { BottomTab(it, Icons.Filled.Star) },
+                selected = 2, onSelect = {}, onAdd = {}
+            )
+        }
+    }
+    @Test fun historyEmpty() = shot("history_empty") { HistoryScreen(AppData(profile = sampleProfile).withToday()) }
+    @Test fun dojo() = shot("dojo") { LeaderboardScreen(sampleData(1f), {}) }
+
+    @Test @Config(qualifiers = "w360dp-h640dp-xhdpi")
+    fun smallPhoneLargeTextRanks() {
+        RuntimeEnvironment.setFontScale(1.3f)
+        shot("small_large_text_ranks") { RanksScreen(sampleData(1f), {}) }
+    }
+
+    private val freeUser get() = sampleData(0.4f).copy(premium = Premium.NONE)
+
+    @Test fun ranksFree() = shot("ranks_free") { RanksScreen(freeUser, {}) }
+    @Test fun settingsFree() = shot("settings_free") { SettingsScreen(freeUser, vm, onBack = {}, onPage = {}, onPlans = {}) }
+    @Test fun crewFree() = shot("crew_free_detail") { CrewScreen(freeUser, {}, {}, initialDetailId = "blaze") }
+
+    @Test @Config(qualifiers = "w411dp-h1700dp-xhdpi")
+    fun paywall() = shot("paywall") {
+        PaywallContent(
+            current = Premium.STARTER, usesCodes = true, isKid = true, message = null,
+            onBuy = {}, onCode = {}, onClose = {}
+        )
+    }
+
+    private fun code(name: String, result: RedeemResult?, failures: Int = 0, waitMs: Long = 0) =
+        shot(name) { CodeEntryContent(result, failures, waitMs, enabled = true, onCode = {}, onClose = {}) }
+
+    @Test fun codeEmpty() = code("code_empty", null)
+    @Test fun codeInvalid() = code("code_invalid", RedeemResult.Invalid(3), failures = 2)
+    @Test fun codeLocked() = code("code_locked", RedeemResult.Locked(42_000), failures = 5, waitMs = 42_000)
+    @Test fun codeCelebration() = shot("code_celebration", 1500) { PremiumCelebration(Premium.LEGEND) {} }
+
+    @Test fun premiumFree() = shot("premium_free") {
+        PremiumScreen(Premium.NONE, usesCodes = true, onCode = {}, onPlans = {}, onBack = {})
+    }
+    @Test fun premiumPro() = shot("premium_pro") {
+        PremiumScreen(Premium.PRO, usesCodes = true, onCode = {}, onPlans = {}, onBack = {})
+    }
+    @Test fun dojoLegend() = shot("dojo_legend") {
+        LeaderboardScreen(sampleData(1f).copy(premium = Premium.LEGEND), {})
+    }
+
+    /** A buddy that has a picture: empty, half full, done, then as it looks in the Crew. */
+    @Test @Config(qualifiers = "w411dp-h330dp-xhdpi")
+    fun pictureArt() = pictureArt("picture_art", dark = false)
+    @Test @Config(qualifiers = "w411dp-h330dp-xhdpi")
+    fun pictureArtDark() = pictureArt("picture_art_dark", dark = true)
+
+    private fun pictureArt(name: String, dark: Boolean) {
+        val context = ApplicationProvider.getApplicationContext<android.app.Application>()
+        listOf(256, 512, 1024).forEach { BuddyImages.loadNow(context, "test_image", it) }
+        val buddy = Buddy(
+            "test_image", "Test", "Test", Rarity.LEGENDARY, 0xFF6F9BFF, R.drawable.buddy_mizu, "", streakDays = 7
+        )
+        shot(name, 4000, dark) {
+            Column {
+                Row {
+                    listOf(0f, 0.5f, 1f).forEach { level ->
+                        FillingCharacter(buddy, level, bumpKey = 0, Modifier.weight(1f).padding(14.dp))
+                    }
+                }
+                Row {
+                    CharacterCanvas(buddy, 0f, Modifier.weight(1f).padding(8.dp))
+                    CharacterCanvas(buddy, 0.5f, Modifier.weight(1f).padding(8.dp))
+                    CharacterCanvas(buddy, 1f, Modifier.weight(1f).padding(8.dp))
+                    CompositionLocalProvider(LocalGoldenSkins provides true) {
+                        CharacterCanvas(buddy, 1f, Modifier.weight(1f).padding(8.dp))
+                    }
+                }
+            }
+        }
+    }
+
+    @Test @Config(qualifiers = "w411dp-h300dp-xhdpi")
+    fun goldenSkins() = shot("golden_skins") {
+        CompositionLocalProvider(LocalGoldenSkins provides true) {
+            Row {
+                (Buddies.legendary + Buddies.byId("mizu")).forEach { b ->
+                    Column(Modifier.weight(1f).padding(2.dp)) {
+                        CharacterCanvas(b, 1f)
+                        CharacterCanvas(b, 0.5f)
+                    }
+                }
+            }
+        }
+    }
+
+    @Test fun crew() = shot("crew") { CrewScreen(sampleData(0.4f), {}, {}) }
+    @Test fun crewOwned() = shot("crew_detail_owned") { CrewScreen(sampleData(0.4f), {}, {}, initialDetailId = "kenji") }
+    @Test fun crewLocked() = shot("crew_detail_locked") { CrewScreen(sampleData(0.4f), {}, {}, initialDetailId = "blaze") }
+
+    @Test fun revealCommon() = reveal("mochi")
+    @Test fun revealEpic() = reveal("snowpuff")
+    @Test fun revealLegendary() =
+        shot("reveal_legendary", 4600) { LegendaryReveal(Buddies.byId("mizu_legend")) {} }
+    @Test fun revealLegendaryCharging() =
+        shot("reveal_legendary_charging", 1500) { LegendaryReveal(Buddies.byId("mizu_legend")) {} }
+
+    private fun reveal(id: String) =
+        shot("reveal_$id", 1300) { CardReveal(Buddies.byId(id), sampleData(1f)) {} }
+
+    /** Loads all 60 drawings exactly the way the app does. */
+    @Test fun allBuddies() = sheet("buddies", 1f, Mood.NORMAL)
+    @Test fun allBuddiesHappy() = sheet("buddies_happy", 1f, Mood.HAPPY)
+    @Test fun allBuddiesBlinking() = sheet("buddies_blink", 1f, Mood.BLINK)
+    @Test fun allBuddiesLocked() = sheet("buddies_locked", 0f, Mood.NORMAL)
+
+    private fun sheet(name: String, level: Float, mood: Mood) = shot(name, 100) {
+        Column {
+            Buddies.all.chunked(10).forEach { row ->
+                Row {
+                    row.forEach { b -> CharacterCanvas(b, level, Modifier.weight(1f).padding(1.dp), mood = mood) }
+                }
+            }
+        }
+    }
+    @Test fun ranks() = shot("ranks") { RanksScreen(sampleData(1f), {}) }
+    @Test fun ranksNewUser() = shot("ranks_new_user") { RanksScreen(AppData(profile = sampleProfile, premium = Premium.PRO), {}) }
+    @Test fun ranksDark() = shot("ranks_dark", dark = true) { RanksScreen(sampleData(1f), {}) }
+    @Test fun crewDark() = shot("crew_dark", dark = true) { CrewScreen(sampleData(0.4f), {}, {}) }
+    @Test fun settingsDark() = shot("settings_dark", dark = true) {
+        SettingsScreen(sampleData(0.4f), vm, onBack = {}, onPage = {}, onPlans = {})
+    }
+    @Test fun history() = shot("history") { HistoryScreen(sampleData(0.4f)) }
+    @Test fun settings() = shot("settings") { SettingsScreen(sampleData(0.4f), vm, onBack = {}, onPage = {}, onPlans = {}) }
+    @Test fun onboarding() = shot("onboarding") { OnboardingScreen(initial = null, onSave = {}) }
+}
+
+val sampleProfile = Profile(
+    name = "Asha", age = 24, sex = Sex.FEMALE, heightCm = 162, weightKg = 58f, targetWeightKg = 56f,
+    goal = Goal.MAINTAIN, activity = Activity.MODERATE, climate = Climate.HOT
+)
+
+/** A user with three finished days, part-way through today. */
+fun sampleData(level: Float): AppData {
+    var d = AppData(profile = sampleProfile, premium = Premium.PRO, collected = listOf("mizu", "botto", "pipko", "kenji", "hootini", "snowpuff"))
+    val ids = listOf("mizu", "botto", "pipko")
+    d = d.withToday()
+    val today = d.todayLog()!!
+    val goal = today.waterGoalMl
+    fun water(ml: Int) = listOf(WaterEntry(1, 1_740_800_000_000, "water", ml, ml))
+    fun meals(n: Int) = MealType.entries.take(n).mapIndexed { i, t ->
+        MealEntry(100L + i, 1_740_800_000_000, t, "Dal (1 bowl)", 180, 9)
+    }
+    val past = ids.mapIndexed { i, id ->
+        val date = java.time.LocalDate.parse(d.todayKey()).minusDays(3L - i).toString()
+        date to today.copy(
+            date = date, characterId = id, water = water(goal), meals = meals(3), goalReachedAt = 1L
+        )
+    }
+    val now = today.copy(
+        water = if (level > 0f) water((goal * level).toInt()) else emptyList(),
+        meals = meals(2),
+        goalReachedAt = if (level >= 1f) 1L else null
+    )
+    return d.copy(days = past.toMap() + (d.todayKey() to now))
+}

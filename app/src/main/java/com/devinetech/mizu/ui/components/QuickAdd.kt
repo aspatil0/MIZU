@@ -1,0 +1,182 @@
+package com.devinetech.mizu.ui.components
+
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.devinetech.mizu.R
+import com.devinetech.mizu.data.DRINKS
+import com.devinetech.mizu.data.DayLog
+import com.devinetech.mizu.data.Drink
+import com.devinetech.mizu.data.formatMl
+import com.devinetech.mizu.data.undosLeft
+import com.devinetech.mizu.ui.theme.HeadingFont
+import com.devinetech.mizu.ui.theme.MizuColors
+import com.devinetech.mizu.ui.theme.MizuShapes
+import com.devinetech.mizu.ui.theme.Space
+
+private class Serving(val ml: Int, val label: String, @DrawableRes val icon: Int)
+
+private val SERVINGS = listOf(
+    Serving(250, "Glass", R.drawable.icon_glass),
+    Serving(500, "Large glass", R.drawable.icon_glass_large),
+    Serving(750, "Bottle", R.drawable.icon_bottle),
+    Serving(1000, "Big bottle", R.drawable.icon_bottle_large)
+)
+
+/** Four round serving buttons. */
+@Composable
+fun ServingButtons(drink: Drink, onAdd: (ml: Int) -> Unit, modifier: Modifier = Modifier) {
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.s)) {
+        SERVINGS.forEach { serving ->
+            Column(
+                Modifier.weight(1f),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(Space.xs)
+            ) {
+                Surface(
+                    onClick = { onAdd(serving.ml) },
+                    modifier = Modifier.size(64.dp).softShadow(CircleShape).semantics {
+                        contentDescription = "Add ${serving.ml} millilitres of ${drink.name.lowercase()}"
+                    },
+                    shape = CircleShape,
+                    color = MizuColors.CardHi
+                ) {
+                    Box(
+                        Modifier.fillMaxSize().background(
+                            Brush.verticalGradient(
+                                listOf(Color.White.copy(alpha = if (MizuColors.isDark) 0.06f else 0.9f), MizuColors.CardHi)
+                            )
+                        ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Image(
+                            painterResource(serving.icon), contentDescription = null,
+                            modifier = Modifier.size(width = 35.dp, height = 42.dp)
+                        )
+                    }
+                }
+                // The button already says this.
+                Column(
+                    Modifier.clearAndSetSemantics {},
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        "${formatMl(serving.ml)} ml", color = MizuColors.Text, fontSize = 14.sp, lineHeight = 18.sp,
+                        fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center
+                    )
+                    Text(
+                        serving.label, color = MizuColors.Muted, fontSize = 11.sp, lineHeight = 13.sp,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun DrinkPicker(selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
+    val haptics = rememberHaptics()
+    LazyRow(
+        modifier = modifier.selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(Space.s)
+    ) {
+        itemsIndexed(DRINKS) { i, drink ->
+            val on = i == selected
+            Surface(
+                selected = on,
+                onClick = {
+                    if (!on) haptics.tick()
+                    onSelect(i)
+                },
+                modifier = Modifier.heightIn(min = 44.dp).semantics { role = Role.RadioButton },
+                shape = MizuShapes.Pill,
+                color = if (on) MizuColors.CardHi else MizuColors.Inset,
+                border = BorderStroke(if (on) 2.dp else 1.dp, if (on) MizuColors.Accent else MizuColors.Line)
+            ) {
+                Row(
+                    Modifier.padding(horizontal = Space.m, vertical = Space.s),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    CupIcon(Color(drink.color), Modifier.size(20.dp))
+                    Text(drink.name, color = MizuColors.Text, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun QuickAddCard(
+    log: DayLog, drinkIndex: Int, onDrink: (Int) -> Unit, onAdd: (Drink, Int) -> Unit, onUndo: () -> Unit
+) {
+    val haptics = rememberHaptics()
+    MizuCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "Quick add", color = MizuColors.Text, fontSize = 19.sp, fontFamily = HeadingFont,
+                fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f)
+            )
+            if (log.water.isNotEmpty()) {
+                TextButton(
+                    onClick = {
+                        haptics.tick()
+                        onUndo()
+                    },
+                    enabled = log.undosLeft() > 0
+                ) {
+                    Text(
+                        undoLabel(log), fontSize = 14.sp,
+                        color = if (log.undosLeft() > 0) MizuColors.Link else MizuColors.Muted
+                    )
+                }
+            }
+        }
+        ServingButtons(DRINKS[drinkIndex], onAdd = { ml -> onAdd(DRINKS[drinkIndex], ml) })
+        DrinkPicker(drinkIndex, onDrink)
+    }
+}
+
+/** "Undo +500 ml (4 more)" */
+internal fun undoLabel(log: DayLog): String {
+    val left = log.undosLeft()
+    val last = log.water.lastOrNull()
+    return when {
+        last == null || left == 0 -> "No more undos"
+        left == 1 -> "Undo +${formatMl(last.ml)} ml"
+        else -> "Undo +${formatMl(last.ml)} ml (${left - 1} more)"
+    }
+}

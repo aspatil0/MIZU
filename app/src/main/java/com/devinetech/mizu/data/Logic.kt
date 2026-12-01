@@ -9,9 +9,6 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.random.Random
 
-/** Order in which buddies appear. One is filled per completed water goal. */
-val CHARACTER_ORDER = listOf("mizu", "botto", "pipko", "rexi", "hootini", "mochi", "kenji")
-
 /** Children get water + "healthy plate" tracking, never calorie targets. */
 val Profile.isKid: Boolean get() = age < 14
 
@@ -54,18 +51,38 @@ object Targets {
 val DayLog.hydrationMl: Int get() = water.sumOf { it.hydrationMl }
 val DayLog.kcal: Int get() = meals.sumOf { it.kcal }
 val DayLog.proteinG: Int get() = meals.sumOf { it.proteinG }
-val DayLog.waterProgress: Float
-    get() = if (waterGoalMl <= 0) 0f else (hydrationMl.toFloat() / waterGoalMl).coerceIn(0f, 1f)
 
-/** A streak day = water goal hit AND at least two meals logged. */
-val DayLog.isComplete: Boolean get() = hydrationMl >= waterGoalMl && meals.size >= 2
+/**
+ * The one test for "is this day done?": its water goal was reached. Streaks, week dots, History
+ * ticks and reminders all use it. [DayLog.goalReachedAt] keeps the result, so changing the goal
+ * later can't undo a finished day.
+ */
+val DayLog.isDone: Boolean get() = goalReachedAt != null || (waterGoalMl > 0 && hydrationMl >= waterGoalMl)
+
+/** How full the buddy is, from 0 to 1. A finished day is always full. */
+val DayLog.waterProgress: Float
+    get() = when {
+        isDone -> 1f
+        waterGoalMl <= 0 -> 0f
+        else -> (hydrationMl.toFloat() / waterGoalMl).coerceIn(0f, 1f)
+    }
 
 fun AppData.today(): LocalDate = LocalDate.now().plusDays(dayOffset.toLong())
 fun AppData.todayKey(): String = today().toString()
 fun AppData.todayLog(): DayLog? = days[todayKey()]
 
-fun AppData.nextCharacterId(): String =
-    CHARACTER_ORDER.firstOrNull { it !in collected } ?: CHARACTER_ORDER[days.size % CHARACTER_ORDER.size]
+/**
+ * The next daily buddy this user can collect. Once there are none left, the crew takes turns.
+ * Legendary buddies are never handed out here: only a streak unlocks them.
+ */
+fun AppData.nextCharacterId(): String {
+    Buddies.daily.firstOrNull { it.id !in collected && canCollect(it) }?.let { return it.id }
+    val crew = Buddies.all.filter { it.id in collected }
+    return crew[days.size % crew.size].id
+}
+
+/** The buddy being filled today. */
+fun AppData.todayBuddy(): Buddy = Buddies.byId(todayLog()?.characterId ?: nextCharacterId())
 
 /** Creates today's log (with a new buddy if the last one was collected). */
 fun AppData.withToday(): AppData {
@@ -81,28 +98,18 @@ fun AppData.withToday(): AppData {
     return copy(days = days + (key to log))
 }
 
-// ---------- Streaks ----------
-
-fun AppData.currentStreak(): Int {
-    val done = days.values.filter { it.isComplete }.map { it.date }.toSet()
-    var day = today()
-    if (day.toString() !in done) day = day.minusDays(1)   // today still in progress
-    var n = 0
-    while (day.toString() in done) { n++; day = day.minusDays(1) }
-    return n
-}
-
-fun AppData.bestStreak(): Int {
-    val dates = days.values.filter { it.isComplete }.map { LocalDate.parse(it.date) }.sorted()
-    var best = 0
-    var run = 0
-    var prev: LocalDate? = null
-    for (d in dates) {
-        run = if (prev != null && prev.plusDays(1) == d) run + 1 else 1
-        best = max(best, run)
-        prev = d
-    }
-    return max(best, currentStreak())
+/**
+ * Saves the profile and updates today's goals. Once today's goal is reached, its water goal
+ * stays as it was, and the new one starts tomorrow.
+ */
+fun AppData.withProfile(p: Profile, now: Long = System.currentTimeMillis()): AppData {
+    val d = copy(profile = p).withToday()
+    val log = d.todayLog() ?: return d
+    val updated = log.copy(
+        waterGoalMl = if (log.isDone) log.waterGoalMl else Targets.waterMl(p),
+        kcalGoal = Targets.kcal(p)
+    )
+    return d.copy(days = d.days + (log.date to updated)).withUnlocks(now)
 }
 
 // ---------- Ranks ----------
@@ -145,7 +152,7 @@ fun AppData.badges(): List<Badge> {
 
 fun DayLog.points(): Int {
     val base = min(water.size, 12) * 10 + min(meals.size, 6) * 25
-    return if (isComplete) base * 2 else base
+    return if (isDone) base * 2 else base
 }
 
 fun AppData.weeklyPoints(): Int {
@@ -153,7 +160,11 @@ fun AppData.weeklyPoints(): Int {
     return (0..6).sumOf { days[t.minusDays(it.toLong()).toString()]?.points() ?: 0 }
 }
 
-data class Player(val name: String, val points: Int, val rank: String, val streak: Int, val isYou: Boolean)
+/** @property legend shows the Legend badge (a Legend package perk). */
+data class Player(
+    val name: String, val points: Int, val rank: String, val streak: Int,
+    val isYou: Boolean, val legend: Boolean = false
+)
 
 private val DEMO_NAMES = listOf(
     "Kabir", "Riya", "Sneha", "Arjun", "Meera", "Ishaan", "Tanvi", "Rohan",
@@ -176,8 +187,9 @@ fun AppData.leaderboard(scope: Int): List<Player> {
         name = profile?.name?.ifBlank { "You" } ?: "You",
         points = weeklyPoints(),
         rank = rankFor(bestStreak()).name,
-        streak = currentStreak(),
-        isYou = true
+        streak = streak().days,
+        isYou = true,
+        legend = premium.legendPerks
     )
     return (others + me).sortedByDescending { it.points }
 }

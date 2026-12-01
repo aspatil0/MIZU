@@ -1,0 +1,99 @@
+# Mizu (水): working notes
+
+Native Android water + meal tracker. Kotlin + Jetpack Compose, one Gradle module (`app`),
+package `com.devinetech.mizu`. minSdk 26, compileSdk/targetSdk 35. Light theme by default, with a dark option.
+
+## Rules (always follow)
+
+1. **There is no Android Studio or usable Android SDK on the dev laptop.** The only build check is
+   GitHub Actions (`.github/workflows/build-apk.yml`), which runs the JVM tests, renders the
+   screens and builds the APKs on every push, on any branch.
+2. **After each piece of work:** commit with a clear message, `git push`, wait for the run to finish,
+   and fix it if it's red. Never start the next piece of work on a red build.
+   - With `gh`: `gh run watch`, `gh run view --log-failed`.
+   - Without `gh` (the repo is public):
+     `curl -s "https://api.github.com/repos/aspatil0/MIZU/actions/runs?branch=<branch>&per_page=1"`,
+     then `/check-runs/<job id>/annotations`. `.github/scripts/annotate.sh` publishes Kotlin, resource
+     and test errors there. The unauthenticated limit is 60 requests an hour, so poll gently.
+3. **Never break saved user data.** `AppData` is one JSON document in DataStore.
+   - New fields always get a default value. Never rename or remove a field or an enum constant, and
+     never change a field's type.
+   - Keep `ignoreUnknownKeys`, `encodeDefaults` and `coerceInputValues` on in `MizuJson`.
+   - Never change the DataStore name (`mizu`) or key (`app_data`), or a buddy's `id`.
+   - `SavedDataTest` loads a save in the v1.0 format. Add cases to it, but never edit that string.
+4. **Offline and local only.** No server, login, analytics or `INTERNET` permission.
+5. **Original art only.** No copyrighted or trademarked characters, or close lookalikes. Sharing an
+   archetype is fine; sharing a recognisable look, colour scheme or name is not.
+6. **Tone:** playful and kind. Never shame anyone about body or weight, and make no medical claims.
+   Kid mode (age under 14) never shows calories.
+7. **Never commit secrets.** The repo is public. The one exception, at the owner's request, is
+   `app/mizu-debug.keystore`: a test key that signs every build.
+8. **Every APK must install over the previous one.** Never replace `mizu-debug.keystore`, change the
+   `applicationId`, or lower the `versionCode` (it comes from the CI run number).
+   `.github/scripts/check-signature.sh` fails the build if the key changes. Never use this key for a
+   Google Play release.
+
+## Architecture
+
+| Layer | Where | Notes |
+|---|---|---|
+| Saved model | `data/Models.kt` | `AppData` is the root. Everything serializable lives here. |
+| Rules | `data/Logic.kt`, `Streaks.kt`, `Water.kt`, `Actions.kt`, `Reminders.kt`, `Discipline.kt`, `PremiumRules.kt` | Pure functions on `AppData` / `DayLog`, with no Android classes (`Buddies.kt` only refers to `R.drawable`). |
+| Content | `data/Buddies.kt`, `data/Facts.kt`, `res/values/strings.xml` | The buddy list, the facts and the reminder lines. |
+| Storage | `data/MizuRepository.kt` | The only class that touches DataStore. `update {}` is atomic and keeps a copy of any save it can't read. |
+| State | `ui/MizuViewModel.kt` | Exposes `StateFlow<AppData?>` (`null` = still loading). Screens call its methods and never write to storage themselves. |
+| Shell | `ui/MizuApp.kt` | Splash, onboarding or the main app (four tabs, the + button, the menu, and a stack of `Page`s on top), plus the reminder intro, paywall and celebrations. |
+| Screens | `ui/screens/*` | Take `AppData` and callbacks. |
+| Fill engine | `ui/fill/*` | `LiquidSim` (physics) and `FillState` (frames, splashes, milestones) are shared by every theme. `LiquidFill` and `TreeFill` draw, and `ThemedFill` picks one. |
+| Buddy art | `res/drawable/buddy_*.xml`, `res/drawable-nodpi/char_*`, `ui/characters/*` | `BuddyVectors` switches expressions by showing named groups. `BuddyImages` uses a picture instead if there is one. `tools/art` draws the vectors and converts pictures. |
+| Reminders | `notifications/*` | `ReminderScheduler` (WorkManager), `Notifier`, and receivers for "+250 ml" and restarts. |
+| Premium | `billing/*`, `data/PremiumRules.kt` | `CodeEntitlementRepository` checks codes and saves `AppData.premium`. Rules read only that field. Google Play Billing is a TODO. |
+| Shared UI | `ui/components/*`, `ui/theme/*` | Use `MizuColors`, `Space`, `MizuShapes`, `GlassSurface` / `MizuCard` and `HeadingFont`. Don't hard-code new base colours, gaps or card corners. |
+
+## Conventions
+
+- **A day is done when `DayLog.isDone` says so** (its water goal was reached), and `Streaks.kt` is the
+  only place streaks are worked out. Never write another version of either check.
+- Users add water through `tryLogWater`, inside `repo.update`. All limits live in `WaterLimits`.
+- Every change to today's log goes through `data/Actions.kt`, which also handles unlocks.
+  Celebrations wait in `pendingReveals` until the app shows them. Never remove anything from
+  `collected`.
+- Package limits change what's *used* (`activeTheme`, `activeInterval`), never what's *saved*. Never
+  show made-up prices. `proUnlocked` is the old test switch: keep the field, but don't use it.
+- **Never write a real unlock code anywhere:** not in code, tests, docs or commit messages. Only
+  SHA-256 hashes, in `UnlockCodes.kt`. `PremiumTest` uses made-up codes and checks for leaks.
+- Every build unlocks packages the same way. Don't add a test unlock: the debug APK is public.
+- WorkManager can't repeat more often than every 15 minutes. Check the rules again when a worker
+  runs, and queue the next fixed reminder before doing anything that could fail.
+- Reminder lines: use only `{name}`, `{buddy}`, `{left}` and `{streak}`, and escape apostrophes as `\'`.
+  Never put the same line in two lists.
+- **Vectors are `buddy_<id>.xml` and pictures are `char_<id>.webp`.** They must never share a name:
+  Android would choose between them by screen density, and the vector loader crashes on a picture.
+  Draw buddies with `CharacterCanvas` or `rememberBuddyPainter(buddy)`, so both kinds work.
+  `char_test_image.webp` is a sample in `src/debug` for the tests.
+- `tools/art/build.py export` overwrites the XML files you name. Never use it on hand-made art.
+- The splash icon and `SplashOverlay` must both show Mizu at 120 × 144 dp.
+- **Colours:** use `MizuColors`, which follows the light or dark theme, and check both. Never copy one
+  into a top-level `val`, or it won't change with the theme. Text needs a contrast of at least 4.5, so
+  use `Link` and `AmberText` for coloured text. `Accent` and `Amber` are only for fills, icons and lines.
+- **Shadows:** use `softShadow`, never `Modifier.shadow`. On tall screens, Android shadows leave a
+  hard-edged strip under cards.
+- The two halves of the splash are always light. Keep their colours the same.
+- Put every rule in a pure function in `data/` so it can be unit tested.
+- Use `AppData.today()` / `todayKey()`, never `LocalDate.now()`. Settings → Testing can shift the date.
+- Read animation state in the draw or layer phase (`drawWithCache`, `graphicsLayer {}`), not in
+  composition. Don't allocate in draw loops: reuse `Path`s, brushes and `FloatArray`s.
+- Guard newer APIs with `Build.VERSION.SDK_INT` and provide a fallback down to API 26.
+- Anything tappable or meaningful needs a TalkBack label. Decorative drawings have none.
+- Text sizes use `sp`, and layouts must survive a 1.3× font scale.
+- Comments explain *why*. Keep user-facing text in plain, friendly English.
+
+## Tests (`app/src/test`)
+
+`AppLaunchTest` opens the real app and visits every tab, page and menu. Keep it passing: the screenshot tests draw
+screens on their own, so they can't catch a crash at startup.
+
+JVM tests with Robolectric (`sdk=34`, native graphics). Screen tests save PNGs to `app/build/screens`.
+Each successful build attaches them to its GitHub release as `mizu-screens.zip`; look at them
+after changing any UI. Screens that animate forever need `mainClock.autoAdvance = false`. With that set, never call
+`performScrollTo()`: it waits forever. Use a taller screen in `@Config` instead.

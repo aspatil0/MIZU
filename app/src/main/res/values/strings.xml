@@ -1,3 +1,160 @@
 <resources>
     <string name="app_name">Mizu</string>
+
+    <!-- Notifications -->
+    <string name="channel_water">Water reminders</string>
+    <string name="channel_water_desc">Friendly nudges from your buddy to take a sip</string>
+    <string name="channel_meals">Meal reminders</string>
+    <string name="channel_meals_desc">A nudge at breakfast, lunch and dinner</string>
+    <string name="channel_streak">Streak saver</string>
+    <string name="channel_streak_desc">A last call at 20:00 if today isn\'t complete yet</string>
+    <string name="channel_updates">Logged from notifications</string>
+    <string name="channel_updates_desc">A quiet confirmation after you tap +250 ml</string>
+    <string name="action_add_water">+250 ml</string>
+    <string name="action_confirm_water">Yes, I drank it</string>
+    <string name="burst_title">That\'s a lot of water at once</string>
+    <string name="burst_text">Did you really drink another 250 ml? If it was an extra tap, just ignore this.</string>
+    <string name="too_much_title">You\'ve had plenty today 💙</string>
+    <string name="too_much_text">Drinking too much water quickly can be harmful. Take a break and sip slowly if you\'re thirsty.</string>
+    <string name="cap_title">That\'s it for today 💙</string>
+    <string name="cap_text">Mizu logs up to 6 litres a day, and {buddy} thinks you\'ve earned a rest. See you tomorrow!</string>
+    <string name="action_add_meal">+ Meal</string>
+    <string name="logged_title">+250 ml for {buddy} 💧</string>
+    <string name="logged_text">{left} ml to go today. Nice sip, {name}!</string>
+    <string name="did_you_know">💡 Did you know? %1$s</string>
+    <string name="goal_title">Goal complete! 🎉</string>
+    <string name="goal_text">{buddy} is full and happy. Tap to celebrate together!</string>
+
+    <!--
+        Reminder lines. Placeholders: {name}, {buddy}, {left} (ml to go) and {streak} (days).
+        Lines with {streak} are used only when there is a streak.
+        Keep them cute and kind. Never mention body, weight or looks, and make no health claims.
+        Apostrophes need a backslash: \'
+    -->
+    <string-array name="titles_cheerful">
+        <item>{buddy} is feeling bright ✨</item>
+        <item>{buddy} says hi! 👋</item>
+        <item>{buddy} is in a great mood</item>
+        <item>A little wave from {buddy}</item>
+    </string-array>
+    <string-array name="titles_pleading">
+        <item>{buddy} is getting thirsty 🥺</item>
+        <item>{buddy} is giving you puppy eyes</item>
+        <item>{buddy} could use a sip</item>
+        <item>{buddy} is being very patient</item>
+    </string-array>
+    <string-array name="titles_dramatic">
+        <item>{buddy} is being dramatic 🎭</item>
+        <item>{buddy} has written a sad song</item>
+        <item>{buddy} has fainted (for effect)</item>
+        <item>An urgent message from {buddy}</item>
+    </string-array>
+
+    <string-array name="lines_cheerful">
+        <item>Psst {name}, {left} ml to go. {buddy} believes in you!</item>
+        <item>Water o\'clock! {buddy} saved you the first sip. 💧</item>
+        <item>Hello, {name}! {buddy} would love a splash.</item>
+        <item>One sip for you, one happy wiggle from {buddy}.</item>
+        <item>{buddy} did a little dance. It might be a rain dance. 🌧️</item>
+        <item>A samurai never skips water. Be the samurai, {name}.</item>
+        <item>Fresh glass, fresh start. {buddy} is ready when you are!</item>
+        <item>{buddy} just said your name, then pointed at your bottle.</item>
+        <item>Tiny sips fill big buddies. {left} ml to go!</item>
+        <item>Today\'s quest: one glass of water. Reward: one very happy {buddy}.</item>
+        <item>{buddy} is all set for a toast. Cheers, {name}! 🥂 (It\'s water.)</item>
+        <item>Good things come to those who sip.</item>
+        <item>A {streak}-day streak looks good on you. Sip to that!</item>
+        <item>{buddy} made you a sign. It says \"Water?\" with a small heart.</item>
+        <item>Stretch, smile, sip. {buddy} is already on step two.</item>
+        <item>Your bottle misses you. {buddy} checked.</item>
+    </string-array>
+
+    <string-array name="lines_pleading">
+        <item>{buddy} is looking a little dry… just one sip? 🥺</item>
+        <item>{buddy} has been staring at the water bottle for a while now. Please.</item>
+        <item>{name}? It\'s {buddy}. Just checking that you still like water.</item>
+        <item>{left} ml to go. {buddy} counted twice, hoping it would shrink.</item>
+        <item>{buddy} is holding up an empty cup with both hands. Both hands, {name}.</item>
+        <item>Could you, maybe, possibly, have a small sip? {buddy} is asking nicely.</item>
+        <item>{buddy} promised to be patient. {buddy} is trying so hard.</item>
+        <item>A little fuller means a little wigglier. Help {buddy} out?</item>
+        <item>{buddy} drew a picture of you drinking water. It\'s on the fridge.</item>
+        <item>Your {streak}-day streak says hi. It\'s a bit thirsty too.</item>
+        <item>One glass. That\'s all {buddy} wants. And then maybe another one.</item>
+        <item>{buddy} has practised the big shiny eyes all day. Please look.</item>
+        <item>{buddy} would get it for you, but the glass is very tall.</item>
+        <item>We can do this, {name}. {left} ml to go. Sip with {buddy}?</item>
+        <item>{buddy} heard a tap running and got its hopes up. Was it you?</item>
+    </string-array>
+
+    <string-array name="lines_dramatic">
+        <item>{buddy} is writing a poem called \"The Empty Glass\". It\'s very long.</item>
+        <item>Tell the rivers… {buddy} loved them. (Or just have a sip, {name}.)</item>
+        <item>{buddy} has collapsed on a tiny sofa. Only {left} ml can help.</item>
+        <item>This is it, {name}. The big scene. You, a glass, and {buddy} watching from the window in the rain. 🌧️</item>
+        <item>{buddy} is gazing at the horizon. The horizon is your water bottle.</item>
+        <item>Somewhere a violin is playing. {buddy} hired it. 🎻</item>
+        <item>Your {streak}-day streak is fanning {buddy} with a leaf. Bring water, {name}!</item>
+        <item>{buddy} has packed a tiny suitcase, then unpacked it. {buddy} could never leave you. Sip?</item>
+        <item>The kingdom is thirsty, the hour is late, and a hero is needed: {name}!</item>
+        <item>{buddy} whispered \"water\" and fainted. Then checked whether you saw.</item>
+        <item>Plot twist: you drink a glass of water and everybody cheers. Please be the twist.</item>
+        <item>{left} ml stand between {buddy} and a happy ending. No pressure. Okay, some pressure.</item>
+        <item>{buddy} has seen things today. None of them were a refill.</item>
+        <item>Final scene, {name}. Cue the music, raise the glass, save {buddy}!</item>
+        <item>{buddy} asked the Moon for help. The Moon said, \"Ask {name}.\" 🌙</item>
+    </string-array>
+
+    <string-array name="titles_streak">
+        <item>{streak}-day streak: last call! 🔥</item>
+        <item>{buddy} is guarding your streak</item>
+    </string-array>
+    <string-array name="lines_streak">
+        <item>Your {streak}-day streak is on the line! {buddy} is holding it together… barely.</item>
+        <item>{streak} days in a row, and {buddy} remembers every one. Let\'s finish today too!</item>
+        <item>There\'s still time, {name}. {buddy} is keeping your streak warm. 🔥</item>
+        <item>{buddy} is standing guard over your {streak}-day streak with a tiny spoon. Back it up!</item>
+        <item>You\'ve come {streak} days, {name}. One last push and {buddy} will cheer the house down.</item>
+        <item>{buddy} lit a candle for your {streak}-day streak. Let\'s keep it glowing.</item>
+    </string-array>
+    <string-array name="titles_new_streak">
+        <item>Day one starts tonight 🌱</item>
+        <item>{buddy} has a plan</item>
+    </string-array>
+    <string-array name="lines_new_streak">
+        <item>Every great streak has a day one, {name}. {buddy} votes for today!</item>
+        <item>There\'s still time to finish today. {buddy} has the confetti ready. 🎉</item>
+        <item>A brand-new streak is one good evening away. {buddy} is in!</item>
+        <item>{buddy} made a trophy out of foil. It says \"Day 1\". Want it?</item>
+    </string-array>
+    <!-- Added to the streak lines. -->
+    <string name="missing_water">To finish: {left} ml of water.</string>
+
+    <string-array name="titles_breakfast">
+        <item>Breakfast with {buddy}? 🍳</item>
+    </string-array>
+    <string-array name="lines_breakfast">
+        <item>Good morning, {name}! {buddy} set the table. What are we having?</item>
+        <item>{buddy} smells breakfast. Is it yours? Log it and share the news!</item>
+        <item>First box of the bento is waiting. {buddy} has a tiny fork ready.</item>
+        <item>Rise and dine! {buddy} would like to hear about your breakfast.</item>
+    </string-array>
+    <string-array name="titles_lunch">
+        <item>Lunch with {buddy}? 🍱</item>
+    </string-array>
+    <string-array name="lines_lunch">
+        <item>Lunch time! {buddy} says a full bento makes a full warrior 🍱</item>
+        <item>{buddy} has been thinking about lunch since breakfast. You too?</item>
+        <item>Pause, plate, enjoy. Then tell {buddy} what was on the menu.</item>
+        <item>The lunch box in your bento looks lonely, {name}. Fill it in?</item>
+    </string-array>
+    <string-array name="titles_dinner">
+        <item>Dinner with {buddy}? 🍲</item>
+    </string-array>
+    <string-array name="lines_dinner">
+        <item>Dinner time, {name}! {buddy} brought a chair and a big smile.</item>
+        <item>What\'s for dinner? {buddy} is guessing dal. {buddy} always guesses dal.</item>
+        <item>One more box and the bento looks complete. {buddy} loves a happy ending.</item>
+        <item>{buddy} says the best spice is good company. Log dinner together?</item>
+    </string-array>
 </resources>

@@ -1,0 +1,8 @@
+*.sh text eol=lf
+gradlew text eol=lf
+
+*.ttf binary
+*.keystore binary
+*.jar binary
+*.webp binary
+*.png binary
