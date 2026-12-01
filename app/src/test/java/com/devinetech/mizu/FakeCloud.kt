@@ -4,12 +4,15 @@ import com.devinetech.mizu.cloud.Cloud
 import com.devinetech.mizu.cloud.CloudError
 import com.devinetech.mizu.cloud.CloudException
 import com.devinetech.mizu.cloud.CloudUser
+import com.devinetech.mizu.cloud.isHidden
 import com.devinetech.mizu.cloud.mergeDay
 import com.devinetech.mizu.cloud.mergeUser
 import com.devinetech.mizu.cloud.newUserDoc
 import com.devinetech.mizu.cloud.profileFromCloud
 import com.devinetech.mizu.cloud.toCloud
 import com.devinetech.mizu.data.AppData
+import com.devinetech.mizu.data.BOARD_SIZE
+import com.devinetech.mizu.data.BoardEntry
 import com.devinetech.mizu.data.DayLog
 import com.devinetech.mizu.data.Profile
 
@@ -27,6 +30,9 @@ class FakeCloud : Cloud {
     /** Uploaded progress, by uid. */
     val days = mutableMapOf<String, Map<String, Map<String, Any?>>>()
     val states = mutableMapOf<String, Map<String, Any?>>()
+
+    /** Public leaderboard entries, by uid. */
+    val board = mutableMapOf<String, BoardEntry>()
 
     /** Runs partway through each upload. */
     var duringUpload: suspend () -> Unit = {}
@@ -111,6 +117,7 @@ class FakeCloud : Cloud {
 
     override suspend fun syncDays(uid: String, days: Map<String, DayLog>): Map<String, DayLog> {
         call("syncDays")
+        if (uid !in profiles) throw CloudException(CloudError.SIGNED_OUT)
         val merged = days.mapValues { (date, day) -> mergeDay(date, day, this.days[uid]?.get(date)) }
         this.days[uid] = this.days[uid].orEmpty() + merged.mapValues { it.value.toCloud() }
         duringUpload()
@@ -125,6 +132,19 @@ class FakeCloud : Cloud {
         return merged
     }
 
+    override suspend fun loadBoard(weekId: String): List<BoardEntry> {
+        call("loadBoard")
+        return board.values.filter { it.weekId == weekId }.sortedByDescending { it.weeklyPoints }.take(BOARD_SIZE)
+    }
+
+    override suspend fun publishEntry(uid: String, entry: BoardEntry?): BoardEntry? {
+        call("publishEntry")
+        if (uid !in profiles) throw CloudException(CloudError.SIGNED_OUT)
+        val allowed = entry?.takeIf { !isHidden(states[uid]) }
+        if (allowed != null) board[uid] = allowed else board -= uid
+        return allowed
+    }
+
     override suspend fun deleteEverything(uid: String) {
         call("deleteEverything")
         erase(uid)
@@ -133,6 +153,7 @@ class FakeCloud : Cloud {
     private fun erase(uid: String) {
         val current = signedIn()
         if (current.uid != uid) throw CloudException(CloudError.SIGNED_OUT)
+        board -= uid
         days -= uid
         states -= uid
         profiles -= uid

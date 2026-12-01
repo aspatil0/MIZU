@@ -3,16 +3,20 @@ package com.devinetech.mizu.cloud
 import com.devinetech.mizu.data.Account
 import com.devinetech.mizu.data.Activity
 import com.devinetech.mizu.data.AppData
+import com.devinetech.mizu.data.BoardEntry
 import com.devinetech.mizu.data.Climate
 import com.devinetech.mizu.data.DayLog
 import com.devinetech.mizu.data.Goal
+import com.devinetech.mizu.data.MAX_WEEKLY_POINTS
 import com.devinetech.mizu.data.Premium
 import com.devinetech.mizu.data.Profile
+import com.devinetech.mizu.data.RANKS
 import com.devinetech.mizu.data.ReminderSettings
 import com.devinetech.mizu.data.Sex
 import com.devinetech.mizu.data.bestStreak
 import com.devinetech.mizu.data.hydrationMl
 import com.devinetech.mizu.data.isDone
+import com.devinetech.mizu.data.isNickname
 import com.devinetech.mizu.data.mergeDates
 import com.devinetech.mizu.data.mergedWith
 import com.devinetech.mizu.data.points
@@ -112,7 +116,9 @@ internal fun AppData.toCloudState(now: Long): Map<String, Any?> = mapOf(
     "settings" to mapOf(
         "reminders" to toCloudMap(ReminderSettings.serializer(), reminders),
         "fillTheme" to fillTheme.name,
-        "appTheme" to appTheme.name
+        "appTheme" to appTheme.name,
+        "nickname" to nickname,
+        "hidden" to hideFromBoard
     ),
     "premium" to premium.name,
     "stats" to mapOf(
@@ -193,6 +199,8 @@ internal fun AppData.mergedWithCloud(doc: Map<String, Any?>, preferCloud: Boolea
         reminders = newerSettings?.get("reminders")?.let { fromCloud(ReminderSettings.serializer(), it) } ?: reminders,
         fillTheme = if (newerSettings != null) choice(newerSettings["fillTheme"], fillTheme) else fillTheme,
         appTheme = if (newerSettings != null) choice(newerSettings["appTheme"], appTheme) else appTheme,
+        nickname = (newerSettings?.get("nickname") as? String)?.takeIf { it.isEmpty() || isNickname(it) } ?: nickname,
+        hideFromBoard = newerSettings?.get("hidden") as? Boolean ?: hideFromBoard,
         settingsAt = if (newerSettings != null) cloudSettingsAt else settingsAt,
         premium = maxOf(premium, choice(doc["premium"], Premium.NONE)),
         collected = ((doc["collected"] as? List<*>).orEmpty().filterIsInstance<String>() + collected).distinct(),
@@ -209,10 +217,14 @@ internal fun mergeDay(date: String, local: DayLog, cloud: Map<String, Any?>?): D
     return local.mergedWith(other)
 }
 
-/** What to save in users/{uid}. */
+/**
+ * What to save in users/{uid}. Account users always have one, so if it's missing, the account
+ * was deleted on another phone. This one can stay logged in for a while, but it mustn't bring
+ * the data back.
+ */
 internal fun mergeUser(local: AppData, cloud: Map<String, Any?>?, now: Long): Map<String, Any?> {
     val account = local.account ?: throw CloudException(CloudError.SIGNED_OUT)
-    if (cloud == null) return local.toUserDoc(account, now)
+    if (cloud == null) throw CloudException(CloudError.SIGNED_OUT)
     checkSchema(cloud)
     return local.mergedWithCloud(cloud, preferCloud = false).toUserDoc(account, now)
 }
@@ -236,3 +248,28 @@ internal fun AppData.restored(
         dirtyState = earned || this.profile != null
     )
 }
+
+// ---------- Leaderboard ----------
+
+/** Only these five fields are public. firestore.rules refuses any others. */
+internal fun BoardEntry.toCloud(): Map<String, Any> = mapOf(
+    "name" to name,
+    "rank" to rank,
+    "streak" to streak.toLong(),
+    "weeklyPoints" to weeklyPoints.toLong(),
+    "weekId" to weekId
+)
+
+/** Null if anything in it isn't allowed, so nothing unexpected is ever shown. */
+internal fun boardEntryFromCloud(uid: String, doc: Map<String, Any?>): BoardEntry? {
+    val name = (doc["name"] as? String)?.takeIf { isNickname(it) } ?: return null
+    val rank = (doc["rank"] as? String)?.takeIf { rank -> RANKS.any { it.name == rank } } ?: return null
+    val streak = (doc["streak"] as? Number)?.toInt()?.takeIf { it >= 0 } ?: return null
+    val points = (doc["weeklyPoints"] as? Number)?.toInt()?.takeIf { it in 0..MAX_WEEKLY_POINTS } ?: return null
+    val week = doc["weekId"] as? String ?: return null
+    return BoardEntry(uid, name, rank, streak, points, week)
+}
+
+/** Whether users/{uid} says this person is hidden from the leaderboard. */
+internal fun isHidden(userDoc: Map<String, Any?>?): Boolean =
+    (userDoc?.get("settings") as? Map<*, *>)?.get("hidden") == true

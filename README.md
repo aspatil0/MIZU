@@ -49,7 +49,8 @@ Builds 1 to 12 each used a different random key. If you have one of those instal
 - **Buddies are never taken away**, even if you undo a drink or lose a streak.
 - **Reminders** are skipped outside active hours, on quiet days, after the water goal (or that meal) is done, within one interval of your last drink, and if they're more than 100 minutes late. The streak saver comes only if the water goal isn't reached.
 - **Discipline score** (last 7 days): 40 % logging, 30 % main meals logged within 90 minutes of their set times, and 30 % streak. Anything you could still do today doesn't count as missed.
-- **Points:** 10 per drink (up to 12) + 25 per meal (up to 6), doubled on streak days, over the last 7 days.
+- **Points:** each day, 10 per drink (up to 12) + 25 per meal (up to 6), doubled if the goal is reached. They count from Monday to Sunday, up to 2,000 a week.
+- **Leaderboard** (`data/Leaderboard.kt`): the top 20 this week, downloaded at most once an hour. It's only for account users who have chosen a nickname. Nicknames are picked from a list, never typed, and can't include the user's own name. Only the nickname, rank, streak, weekly points and week are public. "Hide me" deletes the entry.
 - **Goals:** water is 35 ml per kg, plus extra for activity and heat. Calories use the Mifflin–St Jeor formula.
 - **Kid mode** (under 14): water goals based on age, and no calories anywhere.
 

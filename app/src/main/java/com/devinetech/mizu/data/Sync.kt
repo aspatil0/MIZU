@@ -11,7 +11,7 @@ val AppData.canSync: Boolean get() = hasAccount && account != null && !deletingA
 
 val AppData.needsSync: Boolean get() = canSync && (dirtyDays.isNotEmpty() || dirtyState)
 
-private fun AppData.settingsParts(): List<Any?> = listOf(reminders, fillTheme, appTheme)
+private fun AppData.settingsParts(): List<Any?> = listOf(reminders, fillTheme, appTheme, nickname, hideFromBoard)
 
 /**
  * Everything in users/{uid} that's worth a write by itself. The total amount drunk isn't here:

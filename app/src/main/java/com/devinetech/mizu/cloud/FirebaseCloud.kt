@@ -4,6 +4,8 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import com.devinetech.mizu.data.AppData
+import com.devinetech.mizu.data.BOARD_SIZE
+import com.devinetech.mizu.data.BoardEntry
 import com.devinetech.mizu.data.DayLog
 import com.devinetech.mizu.data.Profile
 import com.google.firebase.FirebaseApp
@@ -15,10 +17,12 @@ import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.auth.FirebaseAuthInvalidUserException
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.crashlytics.FirebaseCrashlytics
+import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldPath
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.FirebaseFirestoreException.Code
+import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.SetOptions
 import com.google.firebase.firestore.Source
 import kotlinx.coroutines.CancellationException
@@ -142,6 +146,7 @@ class FirebaseCloud(context: Context) : Cloud {
         db().runTransaction { transaction ->
             // Firestore needs every read to come before the first write. It can also run this
             // more than once, so it must not change anything else.
+            checkExists(transaction.get(userDoc(uid)))
             val merged = days.mapValues { (date, day) ->
                 mergeDay(date, day, transaction.get(refs.getValue(date)).data)
             }
@@ -157,6 +162,38 @@ class FirebaseCloud(context: Context) : Cloud {
             transaction.set(ref, merged, SetOptions.merge())
             merged
         }.await()
+    }
+
+    /** If users/{uid} is missing, the account was deleted on another phone. See [mergeUser]. */
+    private fun checkExists(user: DocumentSnapshot) {
+        if (!user.exists()) throw CloudException(CloudError.SIGNED_OUT)
+    }
+
+    override suspend fun loadBoard(weekId: String): List<BoardEntry> = call {
+        val query = db().collection("leaderboard")
+            .whereEqualTo("weekId", weekId)
+            .orderBy("weeklyPoints", Query.Direction.DESCENDING)
+            .limit(BOARD_SIZE.toLong())
+        val found = try {
+            query.get(Source.SERVER).await()
+        } catch (e: FirebaseFirestoreException) {
+            // The index in firestore.indexes.json hasn't been created, or isn't ready yet.
+            if (e.code == Code.FAILED_PRECONDITION) throw CloudException(CloudError.NOT_READY, e)
+            throw e
+        }
+        found.documents.mapNotNull { boardEntryFromCloud(it.id, it.data.orEmpty()) }
+    }
+
+    override suspend fun publishEntry(uid: String, entry: BoardEntry?): BoardEntry? = call {
+        val ref = db().collection("leaderboard").document(uid)
+        val published = db().runTransaction { transaction ->
+            val user = transaction.get(userDoc(uid))
+            checkExists(user)
+            val allowed = entry != null && !isHidden(user.data)
+            if (entry != null && allowed) transaction.set(ref, entry.toCloud()) else transaction.delete(ref)
+            allowed
+        }.await()
+        if (published) entry else null
     }
 
     override suspend fun deleteEverything(uid: String) {

@@ -65,6 +65,7 @@ import com.devinetech.mizu.ui.screens.AccountScreen
 import com.devinetech.mizu.ui.screens.AddWaterSheet
 import com.devinetech.mizu.ui.screens.BackUpPromptScreen
 import com.devinetech.mizu.ui.screens.BackedUpScreen
+import com.devinetech.mizu.ui.screens.BoardActions
 import com.devinetech.mizu.ui.screens.BuddyReveal
 import com.devinetech.mizu.ui.screens.CodeEntry
 import com.devinetech.mizu.ui.screens.CrewScreen
@@ -506,8 +507,12 @@ private fun PageContent(
             else MealsScreen(profile, log, vm, mealToOpen, vm::mealOpened, onBack)
         }
         Page.CREW -> CrewScreen(d, onPro, onBack)
-        Page.DOJO -> if (d.hasAccount) LeaderboardScreen(d, onBack)
-        else LockedDojo(d.canCreateAccount, onBackUp, onBack)
+        Page.DOJO -> if (d.hasAccount) {
+            val work by vm.boardWork.collectAsStateWithLifecycle()
+            LeaderboardScreen(
+                d, work, BoardActions(vm::refreshBoard, vm::setNickname, vm::hideFromBoard), onBack
+            )
+        } else LockedDojo(d.canCreateAccount, onBackUp, onBack)
         Page.REMINDERS -> RemindersScreen(
             settings = d.reminders,
             buddy = d.todayBuddy(),

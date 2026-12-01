@@ -88,10 +88,16 @@ package `com.devinetech.mizu`. minSdk 26, compileSdk/targetSdk 35. Light theme b
   - To back up a new field in users/{uid}, add it to `stateParts`, `toCloudState` and `mergedWithCloud`.
     New `DayLog` fields are included automatically, but `mergedWith` must join them.
   - Logging out and deleting an account run inside `SyncEngine.exclusive`. Never call `sync` inside it.
+  - Syncing and publishing must check that users/{uid} exists, so a phone that's still logged in can't bring back
+    a deleted account. Only `createProfile` may create it.
   - Never replace a cloud copy that can't be read or is in a newer format.
 - **Existing users** (a profile with `AppMode.NONE`) choose on `BackUpPromptScreen` before Home opens, and
   keep everything whatever they choose. Pop-ups and celebrations wait for Home (`home` in `MizuApp`).
 - If a login stops working, only log in again to the same uid, and never replace what's on the phone.
+- **Leaderboard** (`data/Leaderboard.kt`): people pick nicknames and never type them. The words and
+  `MAX_WEEKLY_POINTS` must match `firestore.rules`. Share only the five fields in `BoardEntry.toCloud`.
+  Change entries only through `publishEntry`, which checks that the user isn't hidden. Hide or show
+  people only with `withHidden`, so that an entry from another phone is deleted too.
 - **Guest to account:** switch only when what's on the phone is exactly what was uploaded (`uploadAndSwitch`).
 - Keep Android's own backup off (`allowBackup="false"` and `data_extraction_rules.xml`). Guests are told
   that their data stays on the phone.

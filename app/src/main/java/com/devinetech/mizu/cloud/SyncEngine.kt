@@ -1,10 +1,15 @@
 package com.devinetech.mizu.cloud
 
 import com.devinetech.mizu.data.AppData
+import com.devinetech.mizu.data.Board
 import com.devinetech.mizu.data.MizuRepository
+import com.devinetech.mizu.data.boardEntry
 import com.devinetech.mizu.data.canSync
+import com.devinetech.mizu.data.isBoardFresh
 import com.devinetech.mizu.data.needsSync
 import com.devinetech.mizu.data.stateParts
+import com.devinetech.mizu.data.today
+import com.devinetech.mizu.data.weekId
 import com.devinetech.mizu.data.withSyncedDays
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -76,10 +81,60 @@ class SyncEngine(
         }
     }
 
-    private suspend fun upload() {
-        val uid = repo.data.first().account?.uid ?: return
+    /** Updates this user's leaderboard entry, if it's different from the one in the cloud. */
+    private suspend fun publish(uid: String) {
+        val before = repo.data.first()
+        if (!before.canSync || before.account?.uid != uid) return
+        val wanted = before.boardEntry()
+        if (wanted == before.publishedEntry && !before.removeEntry) return
+        val published = cloud.publishEntry(uid, wanted)
+        repo.updateSynced { current ->
+            if (current.account?.uid != uid) current
+            else current.copy(
+                publishedEntry = published,
+                // Still needed if they hid while this was being published.
+                removeEntry = current.removeEntry && current.hideFromBoard && wanted != null,
+                // They were hidden on another phone.
+                hideFromBoard = current.hideFromBoard || (wanted != null && published == null)
+            )
+        }
+    }
+
+    /**
+     * Downloads the leaderboard if the last one is more than an hour old, after bringing this
+     * user's own entry up to date. Guests never download it.
+     */
+    suspend fun refreshBoard(): CloudError? {
+        if (!repo.data.first().canSync || repo.data.first().isBoardFresh(now())) return null
+        sync()?.let { return it }
+        return exclusive {
+            val start = repo.data.first()
+            val uid = start.account?.uid
+            if (!start.canSync || uid == null || start.isBoardFresh(now())) return@exclusive null
+            try {
+                checkLogin(uid)
+                publish(uid)
+                val week = weekId(start.today())
+                val entries = cloud.loadBoard(week)
+                repo.updateSynced { current ->
+                    if (current.account?.uid != uid) current
+                    else current.copy(board = Board(week, now(), entries))
+                }
+                null
+            } catch (e: CloudException) {
+                e.error
+            }
+        }
+    }
+
+    private suspend fun checkLogin(uid: String) {
         if (!cloud.isOnline) throw CloudException(CloudError.NO_INTERNET)
         if (cloud.currentUser()?.uid != uid) throw CloudException(CloudError.SIGNED_OUT)
+    }
+
+    private suspend fun upload() {
+        val uid = repo.data.first().account?.uid ?: return
+        checkLogin(uid)
 
         // Something can change during an upload. The limit stops constant changes from keeping
         // this running. Anything left is still marked, so it goes next time.
@@ -95,10 +150,19 @@ class SyncEngine(
             val sent = repo.data.first()
             if (sent.dirtyState && sent.account?.uid == uid) {
                 val saved = cloud.syncState(uid, sent, now())
+                var unchanged = false
+                val merged = repo.updateSynced { current ->
+                    if (current.account?.uid != uid) return@updateSynced current
+                    unchanged = current.stateParts() == sent.stateParts()
+                    current.mergedWithCloud(saved, preferCloud = false)
+                }
+                // After the settings, because it checks them. They're still marked as changed
+                // until this works too, so hiding someone is never forgotten.
+                publish(uid)
                 repo.updateSynced { current ->
                     if (current.account?.uid != uid) current
-                    else current.mergedWithCloud(saved, preferCloud = false).copy(
-                        dirtyState = current.stateParts() != sent.stateParts(),
+                    else current.copy(
+                        dirtyState = !unchanged || current.stateParts() != merged.stateParts(),
                         lastSyncAt = now()
                     )
                 }

@@ -6,9 +6,11 @@ import android.os.Looper
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -440,6 +442,30 @@ class AppLaunchTest {
     }
 
     @Test
+    fun `an account user can join the leaderboard, then hide`() {
+        withAccount(signedIn = true)
+        launch().use {
+            waitForText("Hi Asha!")
+            waitForSplashToEnd()
+            tapText("Profile")
+            tapText("This week's leaderboard")
+            waitForText("Choose a nickname to join")
+            waitForText("No one here yet. Invite your friends!")
+            assertTrue(cloud.board.isEmpty())
+            rule.onAllNodes(isSelectable()).onFirst().tap()
+            tapText("Join the leaderboard")
+            waitFor("the entry") { cloud.board.isNotEmpty() }
+            val nickname = saved().nickname
+            assertEquals(nickname, cloud.board.getValue("uid-$email").name)
+            waitForText("You're $nickname")
+
+            tapText("Hide me")
+            waitFor("the entry to be deleted") { cloud.board.isEmpty() }
+            waitForText("You're hidden")
+        }
+    }
+
+    @Test
     fun `a custom reminder time can be set`() {
         save(
             ready.copy(premium = Premium.PRO, reminders = ReminderSettings(enabled = true, intervalMin = 60))
@@ -728,7 +754,7 @@ class AppLaunchTest {
             waitForText("Reach your water goal to collect today's buddy.")
             goBack()
             tapText("This week's leaderboard")
-            waitForText("This week")
+            waitForText("Choose a nickname to join")
             goBack()
             tapText("Goals, look, fill theme and data")
             waitForText("LOOK")

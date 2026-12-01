@@ -2,6 +2,7 @@ package com.devinetech.mizu.cloud
 
 import android.content.Context
 import com.devinetech.mizu.data.AppData
+import com.devinetech.mizu.data.BoardEntry
 import com.devinetech.mizu.data.DayLog
 import com.devinetech.mizu.data.Profile
 
@@ -21,6 +22,7 @@ enum class CloudError(val message: String) {
     SIGNED_OUT("You're no longer signed in. Please log in again."),
     UNSAVED("Some progress isn't in the cloud yet. Connect to the internet and try again, or you'll lose it."),
     UPDATE_NEEDED("Your progress was saved by a newer version of Mizu. Please update the app."),
+    NOT_READY("The leaderboard isn't ready yet. Please try again later."),
     NOT_CONFIGURED("Cloud not configured"),
     UNKNOWN("Something went wrong. Please try again.")
 }
@@ -87,6 +89,16 @@ interface Cloud {
 
     /** The same for users/{uid}, using [mergeUser]. Returns what was saved. */
     suspend fun syncState(uid: String, data: AppData, now: Long): Map<String, Any?>
+
+    /** The best players of a week. Anything that isn't allowed is left out. */
+    suspend fun loadBoard(weekId: String): List<BoardEntry>
+
+    /**
+     * Saves this user's public entry, or deletes it if [entry] is null. It also deletes it if
+     * users/{uid} says they're hidden, so a phone that doesn't know yet can't put them back.
+     * Returns the entry as it is now, or null if there isn't one. It fails if users/{uid} is gone.
+     */
+    suspend fun publishEntry(uid: String, entry: BoardEntry?): BoardEntry?
 
     /** Deletes all the account's data, then the account itself. It's safe to try again. */
     suspend fun deleteEverything(uid: String)

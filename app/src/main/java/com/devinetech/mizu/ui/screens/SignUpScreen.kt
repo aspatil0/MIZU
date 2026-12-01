@@ -3,6 +3,7 @@ package com.devinetech.mizu.ui.screens
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -14,6 +15,8 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
@@ -36,6 +39,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
@@ -519,10 +523,16 @@ private fun OptionCard(
     }
 }
 
-/** An error from the cloud. TalkBack reads it out when it appears. */
+/** An error from the cloud. The page scrolls to it, and TalkBack reads it out. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun ErrorCard(message: String, action: @Composable ColumnScope.() -> Unit = {}) {
-    MizuCard(border = MizuColors.Red) {
+    val place = remember { BringIntoViewRequester() }
+    LaunchedEffect(message) {
+        withFrameNanos {} // it has no size or position until it's been laid out
+        place.bringIntoView()
+    }
+    MizuCard(Modifier.bringIntoViewRequester(place), border = MizuColors.Red) {
         Text(
             message, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             color = MizuColors.Text, fontSize = 15.sp, lineHeight = 21.sp, fontWeight = FontWeight.Bold

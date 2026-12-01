@@ -39,6 +39,8 @@ import com.devinetech.mizu.data.removeMeal
 import com.devinetech.mizu.data.todayLog
 import com.devinetech.mizu.data.tryLogWater
 import com.devinetech.mizu.data.undoWater
+import com.devinetech.mizu.data.withHidden
+import com.devinetech.mizu.data.withNickname
 import com.devinetech.mizu.data.withNudgeSeen
 import com.devinetech.mizu.data.withProfile
 import com.devinetech.mizu.data.withToday
@@ -194,6 +196,33 @@ class MizuViewModel(app: Application) : AndroidViewModel(app) {
     /** Uploads now. If that fails, it's tried again once there's internet, even if the app is closed. */
     fun syncNow() {
         viewModelScope.launch { uploadChanges() }
+    }
+
+    // ---- Leaderboard ----
+
+    private val _boardWork = MutableStateFlow<AccountWork>(AccountWork.Idle)
+    val boardWork: StateFlow<AccountWork> = _boardWork
+
+    /** Does nothing if the last one is less than an hour old. */
+    fun refreshBoard() {
+        if (_boardWork.value.isBusy) return
+        _boardWork.value = AccountWork.Working
+        viewModelScope.launch {
+            val error = syncEngine.refreshBoard()
+            _boardWork.value = if (error == null) AccountWork.Idle else AccountWork.Failed(error)
+        }
+    }
+
+    fun setNickname(nickname: String) = changeBoard { it.withNickname(nickname) }
+
+    fun hideFromBoard(hide: Boolean) = changeBoard { it.withHidden(hide) }
+
+    /** Uploads straight away: people expect this to happen at once, especially hiding. */
+    private fun changeBoard(transform: (AppData) -> AppData) {
+        viewModelScope.launch {
+            repo.update(transform)
+            uploadChanges()
+        }
     }
 
     private suspend fun uploadChanges() {

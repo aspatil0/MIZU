@@ -24,6 +24,8 @@ import com.devinetech.mizu.data.Account
 import com.devinetech.mizu.data.Activity
 import com.devinetech.mizu.data.AppData
 import com.devinetech.mizu.data.AppMode
+import com.devinetech.mizu.data.Board
+import com.devinetech.mizu.data.BoardEntry
 import com.devinetech.mizu.data.Buddies
 import com.devinetech.mizu.data.Buddy
 import com.devinetech.mizu.data.Climate
@@ -32,19 +34,24 @@ import com.devinetech.mizu.data.FillTheme
 import com.devinetech.mizu.data.Goal
 import com.devinetech.mizu.data.MealEntry
 import com.devinetech.mizu.data.MealType
+import com.devinetech.mizu.data.NICKNAME_FIRST
+import com.devinetech.mizu.data.NICKNAME_SECOND
 import com.devinetech.mizu.data.PasswordStrength
 import com.devinetech.mizu.data.Premium
 import com.devinetech.mizu.data.Profile
 import com.devinetech.mizu.data.ProfileDraft
+import com.devinetech.mizu.data.RANKS
 import com.devinetech.mizu.data.Rarity
 import com.devinetech.mizu.data.RedeemResult
 import com.devinetech.mizu.data.ReminderSettings
 import com.devinetech.mizu.data.Sex
 import com.devinetech.mizu.data.WaterEntry
 import com.devinetech.mizu.data.drinkById
+import com.devinetech.mizu.data.today
 import com.devinetech.mizu.data.todayKey
 import com.devinetech.mizu.data.todayLog
 import com.devinetech.mizu.data.updates
+import com.devinetech.mizu.data.weekId
 import com.devinetech.mizu.data.withToday
 import com.devinetech.mizu.ui.AccountWork
 import com.devinetech.mizu.ui.MizuViewModel
@@ -67,6 +74,7 @@ import com.devinetech.mizu.ui.screens.AccountScreen
 import com.devinetech.mizu.ui.screens.AddWaterContent
 import com.devinetech.mizu.ui.screens.BackUpPromptScreen
 import com.devinetech.mizu.ui.screens.BackedUpScreen
+import com.devinetech.mizu.ui.screens.BoardActions
 import com.devinetech.mizu.ui.screens.CardReveal
 import com.devinetech.mizu.ui.screens.ChangePasswordPage
 import com.devinetech.mizu.ui.screens.CodeEntryContent
@@ -256,7 +264,38 @@ class ScreenshotTest {
         }
     }
     @Test fun historyEmpty() = shot("history_empty") { HistoryScreen(AppData(profile = sampleProfile).withToday()) }
-    @Test fun dojo() = shot("dojo") { LeaderboardScreen(sampleData(1f), {}) }
+    private fun dojoData(players: Int = 12): AppData {
+        val d = sampleData(1f).copy(
+            mode = AppMode.ACCOUNT, account = Account("me", "asha@example.com", 1L), nickname = "Splashy Otter 42"
+        )
+        val week = weekId(d.today())
+        val entries = List(players) { i ->
+            BoardEntry(
+                "p$i", "${NICKNAME_FIRST[i % 20]} ${NICKNAME_SECOND[(i * 7) % 20]} ${10 + i}",
+                RANKS[i % RANKS.size].name, i * 3, 1900 - i * 150, week
+            )
+        }
+        return d.copy(board = Board(week, 0L, entries.filter { it.weeklyPoints >= 0 }))
+    }
+
+    private fun dojoShot(
+        name: String, d: AppData = dojoData(), work: AccountWork = AccountWork.Idle, dark: Boolean = false
+    ) = shot(name, dark = dark) {
+        LeaderboardScreen(d, work, BoardActions(), {}, time = 5 * 60_000L, seed = 1)
+    }
+
+    @Test @Config(qualifiers = "w411dp-h1400dp-xhdpi") fun dojo() = dojoShot("dojo")
+    @Test @Config(qualifiers = "w411dp-h1400dp-xhdpi") fun dojoDark() = dojoShot("dojo_dark", dark = true)
+    @Test fun dojoJoin() = dojoShot("dojo_join", dojoData().copy(nickname = ""))
+    @Test fun dojoHidden() = dojoShot("dojo_hidden", dojoData().copy(hideFromBoard = true))
+    @Test fun dojoEmpty() = dojoShot("dojo_empty", dojoData(players = 0).copy(hideFromBoard = true))
+    @Test fun dojoError() =
+        dojoShot("dojo_error", dojoData().copy(board = null), AccountWork.Failed(CloudError.NO_INTERNET), dark = true)
+    @Test @Config(qualifiers = "w360dp-h1300dp-xhdpi")
+    fun dojoLargeText() {
+        RuntimeEnvironment.setFontScale(1.3f)
+        dojoShot("dojo_large_text", dojoData().copy(nickname = ""))
+    }
 
     @Test @Config(qualifiers = "w360dp-h640dp-xhdpi")
     fun smallPhoneLargeTextRanks() {
@@ -293,7 +332,9 @@ class ScreenshotTest {
         PremiumScreen(Premium.PRO, usesCodes = true, onCode = {}, onPlans = {}, onBack = {})
     }
     @Test fun dojoLegend() = shot("dojo_legend") {
-        LeaderboardScreen(sampleData(1f).copy(premium = Premium.LEGEND), {})
+        LeaderboardScreen(
+            dojoData().copy(premium = Premium.LEGEND), AccountWork.Idle, BoardActions(), {}, time = 5 * 60_000L
+        )
     }
 
     /** A buddy that has a picture: empty, half full, done, then as it looks in the Crew. */

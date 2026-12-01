@@ -142,6 +142,16 @@ data class PendingSignUp(
     val email: String, val profile: Profile, val createdAt: Long, val uid: String? = null
 )
 
+/** One person's public leaderboard entry. [name] is always a nickname. See Leaderboard.kt. */
+@Serializable
+data class BoardEntry(
+    val uid: String, val name: String, val rank: String, val streak: Int, val weeklyPoints: Int, val weekId: String
+)
+
+/** The last leaderboard that was downloaded. */
+@Serializable
+data class Board(val weekId: String, val fetchedAt: Long, val entries: List<BoardEntry>)
+
 /** Everything the app stores, saved as one JSON blob on the device. */
 @Serializable
 data class AppData(
@@ -197,7 +207,15 @@ data class AppData(
     val profileAt: Long = 0,
     val settingsAt: Long = 0,
     /** When this phone last finished an upload. */
-    val lastSyncAt: Long = 0
+    val lastSyncAt: Long = 0,
+    /** The leaderboard nickname. Nobody is on it until they've chosen one. */
+    val nickname: String = "",
+    val hideFromBoard: Boolean = false,
+    val board: Board? = null,
+    /** This user's entry as it is in the cloud, or null if there isn't one. */
+    val publishedEntry: BoardEntry? = null,
+    /** They hid on this phone, and their entry hasn't been deleted yet. See [withHidden]. */
+    val removeEntry: Boolean = false
 )
 
 data class Food(val name: String, val kcal: Int, val proteinG: Int)
