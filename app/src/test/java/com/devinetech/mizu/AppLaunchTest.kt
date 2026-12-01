@@ -329,7 +329,7 @@ class AppLaunchTest {
             type("Current password", password)
             type("New password", "cloud-Maple77")
             type("Confirm new password", "cloud-Maple77")
-            tapText("Change")
+            tapText("Save new password")
             waitForText("Your password has been changed ✓")
             assertEquals("cloud-Maple77", cloud.passwords[email])
         }

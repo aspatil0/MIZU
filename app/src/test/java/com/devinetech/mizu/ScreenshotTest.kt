@@ -27,7 +27,6 @@ import com.devinetech.mizu.data.Buddies
 import com.devinetech.mizu.data.Buddy
 import com.devinetech.mizu.data.Climate
 import com.devinetech.mizu.data.DRINKS
-import com.devinetech.mizu.data.Field
 import com.devinetech.mizu.data.FillTheme
 import com.devinetech.mizu.data.Goal
 import com.devinetech.mizu.data.MealEntry
@@ -66,9 +65,11 @@ import com.devinetech.mizu.ui.screens.AccountActions
 import com.devinetech.mizu.ui.screens.AccountScreen
 import com.devinetech.mizu.ui.screens.AddWaterContent
 import com.devinetech.mizu.ui.screens.CardReveal
+import com.devinetech.mizu.ui.screens.ChangePasswordPage
 import com.devinetech.mizu.ui.screens.CodeEntryContent
 import com.devinetech.mizu.ui.screens.CompleteProfileFlow
 import com.devinetech.mizu.ui.screens.CrewScreen
+import com.devinetech.mizu.ui.screens.DeleteAccountPage
 import com.devinetech.mizu.ui.screens.FinishSignUpScreen
 import com.devinetech.mizu.ui.screens.GuideScreen
 import com.devinetech.mizu.ui.screens.HistoryScreen
@@ -80,7 +81,6 @@ import com.devinetech.mizu.ui.screens.LoginScreen
 import com.devinetech.mizu.ui.screens.MealsScreen
 import com.devinetech.mizu.ui.screens.MenuDrawer
 import com.devinetech.mizu.ui.screens.OnboardingScreen
-import com.devinetech.mizu.ui.screens.PasswordFields
 import com.devinetech.mizu.ui.screens.PaywallContent
 import com.devinetech.mizu.ui.screens.PremiumCelebration
 import com.devinetech.mizu.ui.screens.PremiumScreen
@@ -453,12 +453,17 @@ class ScreenshotTest {
     @Test fun accountPage() = account("account")
     @Test fun accountPageDark() = account("account_dark", dark = true)
     @Test fun accountDeleting() = account("account_deleting", deleting = true)
-    @Test fun accountPasswords() = shot("account_passwords") {
-        MizuCard(Modifier.padding(16.dp)) {
-            PasswordFields(
-                "a", {}, "tulip7rain", {}, "x", {}, mapOf(Field.CONFIRM to "The passwords don't match yet.")
-            )
-        }
+    private val wrongPassword = AccountWork.Failed(CloudError.WRONG_PASSWORD)
+
+    @Test fun changePassword() = shot("change_password") { ChangePasswordPage(wrongPassword, { _, _ -> }, {}, {}) }
+    @Test fun deleteAccount() = shot("delete_account") { DeleteAccountPage(AccountWork.Idle, {}, {}, {}) }
+    @Test fun deleteAccountDark() = shot("delete_account_dark", dark = true) {
+        DeleteAccountPage(wrongPassword, {}, {}, {})
+    }
+    @Test @Config(qualifiers = "w360dp-h640dp-xhdpi")
+    fun deleteAccountLargeText() {
+        RuntimeEnvironment.setFontScale(1.3f)
+        shot("delete_account_large_text") { DeleteAccountPage(AccountWork.Idle, {}, {}, {}) }
     }
     @Test fun completeProfile() = shot("complete_profile") { CompleteProfileFlow(AccountWork.Idle, {}, {}, {}) }
 

@@ -2,10 +2,14 @@ package com.devinetech.mizu.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -16,7 +20,9 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -30,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.devinetech.mizu.data.AppData
 import com.devinetech.mizu.data.AppMode
@@ -49,6 +56,7 @@ import com.devinetech.mizu.ui.components.StrengthMeter
 import com.devinetech.mizu.ui.components.slidePage
 import com.devinetech.mizu.ui.theme.HeadingFont
 import com.devinetech.mizu.ui.theme.MizuColors
+import com.devinetech.mizu.ui.theme.MizuShapes
 import com.devinetech.mizu.ui.theme.Space
 
 /** What people can do with their account. The view model provides all of these. */
@@ -60,126 +68,257 @@ class AccountActions(
     val clearResult: () -> Unit = {}
 )
 
-private enum class AccountDialog { PASSWORD, LOG_OUT, DELETE }
+private enum class AccountPage { MAIN, EDIT, PASSWORD, DELETE }
 
-/** Settings › Account, and the profile editor it opens. */
+/**
+ * Settings › Account, and the pages it opens. Passwords are typed on full pages: a text box
+ * inside an AlertDialog never settles in tests, and pages work better with the keyboard open.
+ */
 @Composable
 fun AccountScreen(data: AppData, work: AccountWork, actions: AccountActions, onBack: () -> Unit) {
-    var editing by rememberSaveable { mutableStateOf(false) }
-    var dialog by rememberSaveable { mutableStateOf<AccountDialog?>(null) }
-    BackHandler(enabled = editing) { editing = false }
-    LaunchedEffect(work) { if (work is AccountWork.Done) dialog = null }
+    var page by rememberSaveable { mutableStateOf(AccountPage.MAIN) }
+    var loggingOut by rememberSaveable { mutableStateOf(false) }
+
+    fun open(next: AccountPage) {
+        if (work == AccountWork.Working) return
+        actions.clearResult()
+        page = next
+    }
+
+    BackHandler(enabled = page != AccountPage.MAIN) { open(AccountPage.MAIN) }
+    // Back to the main page, which shows the message. This doesn't clear it, unlike open().
+    LaunchedEffect(work) { if (work is AccountWork.Done) page = AccountPage.MAIN }
     // An old message shouldn't still be here the next time this page opens.
     LaunchedEffect(Unit) { actions.clearResult() }
 
-    fun open(next: AccountDialog) {
-        actions.clearResult()
-        dialog = next
-    }
-
     AnimatedContent(
-        targetState = editing,
-        transitionSpec = { slidePage(forward = targetState) },
+        targetState = page,
+        transitionSpec = { slidePage(forward = targetState > initialState) },
         label = "accountPage"
-    ) { edit ->
+    ) { shown ->
         val profile = data.profile
-        if (edit && profile != null) {
-            OnboardingScreen(
+        when {
+            shown == AccountPage.EDIT && profile != null -> OnboardingScreen(
                 initial = profile,
                 onSave = {
                     actions.saveProfile(it)
-                    editing = false
+                    open(AccountPage.MAIN)
                 },
-                onCancel = { editing = false },
+                onCancel = { open(AccountPage.MAIN) },
                 minAge = data.profileMinAge
             )
-        } else {
-            Column(
-                Modifier
-                    .fillMaxSize()
-                    .systemBarsPadding()
-                    .verticalScroll(rememberScrollState())
-                    .padding(Space.screen),
-                verticalArrangement = Arrangement.spacedBy(Space.l)
-            ) {
-                ScreenHeader("Account", onBack)
-                MizuCard {
-                    Text(
-                        profile?.name.orEmpty(), color = MizuColors.Text, fontSize = 22.sp,
-                        fontFamily = HeadingFont, fontWeight = FontWeight.SemiBold
-                    )
-                    Text(
-                        data.account?.email ?: "No account. Your progress is saved only on this phone.",
-                        color = MizuColors.Muted, fontSize = 15.sp, lineHeight = 21.sp
-                    )
-                }
-                if (data.deletingAccount) {
-                    ErrorCard("Your account isn't fully deleted yet. Choose “Delete my account” to finish.")
-                }
-                if (dialog == null) AccountResult(work)
-                GlassSurface {
-                    Column {
-                        MenuRow(Icons.Filled.Edit, "Edit profile", "Your daily targets update too") {
-                            actions.clearResult()
-                            editing = true
-                        }
-                        if (data.mode == AppMode.ACCOUNT) {
-                            HorizontalDivider(Modifier.padding(horizontal = Space.l), color = MizuColors.Line)
-                            MenuRow(Icons.Filled.Lock, "Change password") { open(AccountDialog.PASSWORD) }
-                            HorizontalDivider(Modifier.padding(horizontal = Space.l), color = MizuColors.Line)
-                            MenuRow(Icons.AutoMirrored.Filled.ExitToApp, "Log out") { open(AccountDialog.LOG_OUT) }
-                        }
-                    }
-                }
-                if (data.mode == AppMode.ACCOUNT) {
-                    SectionLabel("Delete account")
-                    GlassSurface {
-                        MenuRow(
-                            Icons.Filled.Delete, "Delete my account", "Deletes your account and all its data for good"
-                        ) { open(AccountDialog.DELETE) }
-                    }
-                }
-            }
+            shown == AccountPage.PASSWORD -> ChangePasswordPage(
+                work, actions.changePassword, actions.clearResult, onBack = { open(AccountPage.MAIN) }
+            )
+            shown == AccountPage.DELETE -> DeleteAccountPage(
+                work, actions.delete, actions.clearResult, onBack = { open(AccountPage.MAIN) }
+            )
+            else -> AccountMain(
+                data, work,
+                onPage = { open(it) },
+                onLogOut = {
+                    actions.clearResult()
+                    loggingOut = true
+                },
+                onBack = onBack
+            )
         }
     }
 
-    val close: () -> Unit = { if (work != AccountWork.Working) dialog = null }
-    when (dialog) {
-        AccountDialog.PASSWORD -> ChangePasswordDialog(work, actions, close)
-        AccountDialog.LOG_OUT -> LogOutDialog(work, actions.logOut, close)
-        AccountDialog.DELETE -> DeleteAccountDialog(work, actions, close)
-        null -> Unit
+    if (loggingOut) {
+        LogOutDialog(work, actions.logOut, onClose = { if (work != AccountWork.Working) loggingOut = false })
     }
 }
 
 @Composable
-private fun AccountAlert(
-    title: String, confirm: String, work: AccountWork, danger: Boolean = false,
-    onConfirm: () -> Unit, onClose: () -> Unit, content: @Composable () -> Unit
+private fun AccountMain(
+    data: AppData, work: AccountWork,
+    onPage: (AccountPage) -> Unit, onLogOut: () -> Unit, onBack: () -> Unit
 ) {
+    Column(
+        Modifier
+            .fillMaxSize()
+            .systemBarsPadding()
+            .verticalScroll(rememberScrollState())
+            .padding(Space.screen),
+        verticalArrangement = Arrangement.spacedBy(Space.l)
+    ) {
+        ScreenHeader("Account", onBack)
+        MizuCard {
+            Text(
+                data.profile?.name.orEmpty(), color = MizuColors.Text, fontSize = 22.sp,
+                fontFamily = HeadingFont, fontWeight = FontWeight.SemiBold
+            )
+            Text(
+                data.account?.email ?: "No account. Your progress is saved only on this phone.",
+                color = MizuColors.Muted, fontSize = 15.sp, lineHeight = 21.sp
+            )
+        }
+        if (data.deletingAccount) {
+            ErrorCard("Your account isn't fully deleted yet. Choose “Delete my account” to finish.")
+        }
+        AccountResult(work)
+        GlassSurface {
+            Column {
+                MenuRow(Icons.Filled.Edit, "Edit profile", "Your daily targets update too") {
+                    onPage(AccountPage.EDIT)
+                }
+                if (data.mode == AppMode.ACCOUNT) {
+                    HorizontalDivider(Modifier.padding(horizontal = Space.l), color = MizuColors.Line)
+                    MenuRow(Icons.Filled.Lock, "Change password") { onPage(AccountPage.PASSWORD) }
+                    HorizontalDivider(Modifier.padding(horizontal = Space.l), color = MizuColors.Line)
+                    MenuRow(Icons.AutoMirrored.Filled.ExitToApp, "Log out", onClick = onLogOut)
+                }
+            }
+        }
+        if (data.mode == AppMode.ACCOUNT) {
+            SectionLabel("Delete account")
+            GlassSurface {
+                MenuRow(
+                    Icons.Filled.Delete, "Delete my account", "Deletes your account and all its data for good"
+                ) { onPage(AccountPage.DELETE) }
+            }
+        }
+    }
+}
+
+/** A full page with text boxes. Its button stays above the keyboard. */
+@Composable
+private fun FormPage(
+    title: String, onBack: () -> Unit,
+    button: @Composable () -> Unit, content: @Composable ColumnScope.() -> Unit
+) {
+    Column(Modifier.fillMaxSize().systemBarsPadding().imePadding()) {
+        Column(
+            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(Space.screen),
+            verticalArrangement = Arrangement.spacedBy(Space.l)
+        ) {
+            ScreenHeader(title, onBack)
+            content()
+        }
+        Column(Modifier.padding(horizontal = Space.screen, vertical = Space.m)) { button() }
+    }
+}
+
+/** @param onEdit clears an earlier error, because what caused it may have changed. */
+@Composable
+internal fun ChangePasswordPage(
+    work: AccountWork, onChange: (current: String, new: String) -> Unit, onEdit: () -> Unit, onBack: () -> Unit
+) {
+    // Passwords are never saved, so these aren't rememberSaveable.
+    var current by remember { mutableStateOf("") }
+    var new by remember { mutableStateOf("") }
+    var confirm by remember { mutableStateOf("") }
+    var errors by remember { mutableStateOf(emptyMap<Field, String>()) }
+    val working = work == AccountWork.Working
+
+    FormPage(
+        "Change password", onBack,
+        button = {
+            MainButton(
+                if (working) "Please wait…" else "Save new password",
+                onClick = {
+                    errors = newPasswordErrors(current, new, confirm)
+                    if (errors.isEmpty()) onChange(current, new)
+                },
+                enabled = !working
+            )
+        }
+    ) {
+        PasswordField(
+            "Current password", current,
+            {
+                current = it
+                onEdit()
+            },
+            Modifier.fillMaxWidth(), errors[Field.CURRENT_PASSWORD]
+        )
+        PasswordField(
+            "New password", new,
+            {
+                new = it
+                onEdit()
+            },
+            Modifier.fillMaxWidth(), errors[Field.PASSWORD], autofill = ContentType.NewPassword
+        )
+        passwordStrength(new)?.let { StrengthMeter(it) }
+        PasswordField(
+            "Confirm new password", confirm, { confirm = it }, Modifier.fillMaxWidth(), errors[Field.CONFIRM],
+            imeAction = ImeAction.Done, autofill = ContentType.NewPassword
+        )
+        if (work is AccountWork.Failed) ErrorCard(work.error.message)
+    }
+}
+
+/** @param onEdit clears an earlier error, because what caused it may have changed. */
+@Composable
+internal fun DeleteAccountPage(
+    work: AccountWork, onDelete: (password: String) -> Unit, onEdit: () -> Unit, onBack: () -> Unit
+) {
+    var password by remember { mutableStateOf("") } // never saved
+    var error by remember { mutableStateOf<String?>(null) }
+    val working = work == AccountWork.Working
+
+    FormPage(
+        "Delete your account?", onBack,
+        button = {
+            OutlinedButton(
+                onClick = {
+                    error = if (password.isEmpty()) "Please enter your password." else null
+                    if (error == null) onDelete(password)
+                },
+                enabled = !working,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                shape = MizuShapes.Control,
+                border = BorderStroke(2.dp, if (working) MizuColors.Line else MizuColors.Red),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    containerColor = MizuColors.Card, contentColor = MizuColors.Red
+                )
+            ) {
+                Text(
+                    if (working) "Deleting…" else "Delete for good",
+                    fontWeight = FontWeight.Bold, fontSize = 17.sp
+                )
+            }
+        }
+    ) {
+        Text(
+            "This deletes your account, drinks, meals, streaks, badges, buddies and package, in the cloud " +
+                "and on this phone. It can't be undone.",
+            color = MizuColors.Text, fontSize = 16.sp, lineHeight = 23.sp
+        )
+        PasswordField(
+            "Password", password,
+            {
+                password = it
+                error = null
+                onEdit()
+            },
+            Modifier.fillMaxWidth(), error, imeAction = ImeAction.Done
+        )
+        if (work is AccountWork.Failed) ErrorCard(work.error.message)
+    }
+}
+
+@Composable
+private fun LogOutDialog(work: AccountWork, onLogOut: () -> Unit, onClose: () -> Unit) {
     val working = work == AccountWork.Working
     AlertDialog(
         onDismissRequest = onClose,
         containerColor = MizuColors.Card,
-        title = { Text(title) },
+        title = { Text("Log out?") },
         text = {
-            Column(
-                Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(Space.m)
-            ) {
-                content()
-                if (work is AccountWork.Failed) ErrorCard(work.error.message)
-            }
+            Text(
+                if (work is AccountWork.Failed) work.error.message
+                else "This removes your progress from this phone. The copy in the cloud stays. " +
+                    "Log in again with the same email and password to get it back."
+            )
         },
         confirmButton = {
-            TextButton(onClick = onConfirm, enabled = !working) {
+            TextButton(onClick = onLogOut, enabled = !working) {
                 Text(
-                    if (working) "Please wait…" else confirm, fontWeight = FontWeight.Bold,
-                    color = when {
-                        working -> MizuColors.Muted
-                        danger -> MizuColors.Red
-                        else -> MizuColors.Link
-                    }
+                    if (working) "Please wait…" else "Log out",
+                    color = if (working) MizuColors.Muted else MizuColors.Link, fontWeight = FontWeight.Bold
                 )
             }
         },
@@ -187,79 +326,4 @@ private fun AccountAlert(
             TextButton(onClick = onClose, enabled = !working) { Text("Cancel", color = MizuColors.Muted) }
         }
     )
-}
-
-@Composable
-private fun ChangePasswordDialog(work: AccountWork, actions: AccountActions, onClose: () -> Unit) {
-    // Passwords are never saved, so these aren't rememberSaveable.
-    var current by remember { mutableStateOf("") }
-    var new by remember { mutableStateOf("") }
-    var confirm by remember { mutableStateOf("") }
-    var errors by remember { mutableStateOf(emptyMap<Field, String>()) }
-    AccountAlert(
-        "Change password", "Change", work,
-        onConfirm = {
-            errors = newPasswordErrors(current, new, confirm)
-            if (errors.isEmpty()) actions.changePassword(current, new)
-        },
-        onClose = onClose
-    ) {
-        PasswordFields(
-            current, { current = it }, new, { new = it }, confirm, { confirm = it }, errors
-        )
-    }
-}
-
-@Composable
-internal fun PasswordFields(
-    current: String, onCurrent: (String) -> Unit,
-    new: String, onNew: (String) -> Unit,
-    confirm: String, onConfirm: (String) -> Unit,
-    errors: Map<Field, String>
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(Space.m)) {
-        PasswordField(
-            "Current password", current, onCurrent, Modifier.fillMaxWidth(), errors[Field.CURRENT_PASSWORD]
-        )
-        PasswordField(
-            "New password", new, onNew, Modifier.fillMaxWidth(), errors[Field.PASSWORD],
-            autofill = ContentType.NewPassword
-        )
-        passwordStrength(new)?.let { StrengthMeter(it) }
-        PasswordField(
-            "Confirm new password", confirm, onConfirm, Modifier.fillMaxWidth(), errors[Field.CONFIRM],
-            imeAction = ImeAction.Done, autofill = ContentType.NewPassword
-        )
-    }
-}
-
-@Composable
-private fun LogOutDialog(work: AccountWork, onLogOut: () -> Unit, onClose: () -> Unit) =
-    AccountAlert("Log out?", "Log out", work, onConfirm = onLogOut, onClose = onClose) {
-        Text(
-            "This removes your progress from this phone. The copy in the cloud stays. " +
-                "Log in again with the same email and password to get it back."
-        )
-    }
-
-@Composable
-private fun DeleteAccountDialog(work: AccountWork, actions: AccountActions, onClose: () -> Unit) {
-    var password by remember { mutableStateOf("") } // never saved
-    var error by remember { mutableStateOf<String?>(null) }
-    AccountAlert(
-        "Delete your account?", "Delete for good", work, danger = true,
-        onConfirm = {
-            error = if (password.isEmpty()) "Please enter your password." else null
-            if (error == null) actions.delete(password)
-        },
-        onClose = onClose
-    ) {
-        Text(
-            "This deletes your account, drinks, meals, streaks, badges, buddies and package, in the cloud " +
-                "and on this phone. It can't be undone."
-        )
-        PasswordField(
-            "Password", password, { password = it }, Modifier.fillMaxWidth(), error, imeAction = ImeAction.Done
-        )
-    }
 }

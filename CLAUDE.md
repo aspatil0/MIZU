@@ -110,6 +110,8 @@ package `com.devinetech.mizu`. minSdk 26, compileSdk/targetSdk 35. Light theme b
   composition. Don't allocate in draw loops: reuse `Path`s, brushes and `FloatArray`s.
 - Guard newer APIs with `Build.VERSION.SDK_INT` and provide a fallback down to API 26.
 - Anything tappable or meaningful needs a TalkBack label. Decorative drawings have none.
+- **Never put a text box in an `AlertDialog`.** It never settles in tests ("Compose did not get idle"),
+  even before anyone types. Use a full page instead.
 - Text sizes use `sp`, and layouts must survive a 1.3× font scale.
 - Comments explain *why*. Keep user-facing text in plain, friendly English.
 
