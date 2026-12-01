@@ -47,8 +47,12 @@ fun passwordStrength(password: String): PasswordStrength? {
     if (password.isEmpty()) return null
     val common = COMMON_WORDS.any { it in password.lowercase() }
     if (passwordError(password) != null || common || password.toSet().size < 5) return PasswordStrength.WEAK
-    val kinds = listOf<(Char) -> Boolean>(Char::isLowerCase, Char::isUpperCase, Char::isDigit, { !it.isLetterOrDigit() })
-        .count { kind -> password.any(kind) }
+    val kinds = listOf(
+        password.any { it.isLowerCase() },
+        password.any { it.isUpperCase() },
+        password.any { it.isDigit() },
+        password.any { !it.isLetterOrDigit() }
+    ).count { it }
     return if (password.length >= 12 && kinds >= 3 || password.length >= 16) PasswordStrength.STRONG
     else PasswordStrength.GOOD
 }
