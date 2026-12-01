@@ -8,6 +8,34 @@ permissions:
   contents: write
 
 jobs:
+  # Checks firestore.rules on Firebase's local emulator. It never connects to the real project.
+  rules:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21' # the emulator needs at least 21
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: tools/rules/package-lock.json
+      - name: Test the security rules
+        shell: bash
+        working-directory: tools/rules
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          if npm test 2>&1 | tee rules.log; then exit 0; fi
+          echo "::error title=Security rules::$(grep '✖' rules.log | sort -u | head -20 | sed 's/%/%25/g' | paste -sd '|' | sed 's/|/%0A/g')"
+          exit 1
+
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 30

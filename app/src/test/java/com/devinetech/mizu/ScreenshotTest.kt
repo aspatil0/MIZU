@@ -288,6 +288,8 @@ class ScreenshotTest {
     @Test @Config(qualifiers = "w411dp-h1400dp-xhdpi") fun dojoDark() = dojoShot("dojo_dark", dark = true)
     @Test fun dojoJoin() = dojoShot("dojo_join", dojoData().copy(nickname = ""))
     @Test fun dojoHidden() = dojoShot("dojo_hidden", dojoData().copy(hideFromBoard = true))
+    @Test fun dojoHiding() =
+        dojoShot("dojo_hiding", dojoData().copy(hideFromBoard = true, removeEntry = true))
     @Test fun dojoEmpty() = dojoShot("dojo_empty", dojoData(players = 0).copy(hideFromBoard = true))
     @Test fun dojoError() =
         dojoShot("dojo_error", dojoData().copy(board = null), AccountWork.Failed(CloudError.NO_INTERNET), dark = true)
@@ -295,6 +297,11 @@ class ScreenshotTest {
     fun dojoLargeText() {
         RuntimeEnvironment.setFontScale(1.3f)
         dojoShot("dojo_large_text", dojoData().copy(nickname = ""))
+    }
+    @Test @Config(qualifiers = "w360dp-h2200dp-xhdpi")
+    fun dojoLargeTextJoined() {
+        RuntimeEnvironment.setFontScale(1.3f)
+        dojoShot("dojo_large_text_joined", dojoData().copy(premium = Premium.LEGEND))
     }
 
     @Test @Config(qualifiers = "w360dp-h640dp-xhdpi")
@@ -331,11 +338,8 @@ class ScreenshotTest {
     @Test fun premiumPro() = shot("premium_pro") {
         PremiumScreen(Premium.PRO, usesCodes = true, onCode = {}, onPlans = {}, onBack = {})
     }
-    @Test fun dojoLegend() = shot("dojo_legend") {
-        LeaderboardScreen(
-            dojoData().copy(premium = Premium.LEGEND), AccountWork.Idle, BoardActions(), {}, time = 5 * 60_000L
-        )
-    }
+    @Test @Config(qualifiers = "w411dp-h1400dp-xhdpi")
+    fun dojoLegend() = dojoShot("dojo_legend", dojoData().copy(premium = Premium.LEGEND))
 
     /** A buddy that has a picture: empty, half full, done, then as it looks in the Crew. */
     @Test @Config(qualifiers = "w411dp-h330dp-xhdpi")

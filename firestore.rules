@@ -1,0 +1,70 @@
+rules_version = '2';
+
+// Who can read and change Mizu's data. To use these rules: Firebase console → Firestore →
+// Rules → replace everything with this file → Publish. Publish again after every change here.
+//
+// Never use test mode: it lets anyone read everyone's data.
+//
+// RulesMatchAppTest checks that these rules match the app. tools/rules tests them on a local emulator.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function userDoc(uid) {
+      return /databases/$(database)/documents/users/$(uid);
+    }
+
+    // Accounts are for adults only.
+    function isAdult(user) {
+      return user.profile.age is int && user.profile.age >= 18;
+    }
+
+    // Private: only the owner can see or change their data.
+    match /users/{uid} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid) && isAdult(request.resource.data);
+
+      // Everything inside it, such as days. It can't be added before the profile, or after the
+      // account is deleted.
+      match /{collection}/{document=**} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid) && exists(userDoc(uid));
+      }
+    }
+
+    // Public to anyone logged in, so it only ever has these five fields. People choose their
+    // nickname from a list, so it can't be a real name, a phone number or an insult.
+    function isEntry(entry) {
+      return entry.keys().hasOnly(['name', 'rank', 'streak', 'weeklyPoints', 'weekId'])
+        && entry.keys().hasAll(['name', 'rank', 'streak', 'weeklyPoints', 'weekId'])
+        && entry.name is string
+        && entry.name.matches('^(Splashy|Bubbly|Breezy|Sunny|Lucky|Happy|Jolly|Speedy|Mighty|Cosmic|Misty|Rainy|Frosty|Golden|Sparkly|Brave|Calm|Clever|Gentle|Swift) (Panda|Otter|Dolphin|Turtle|Koala|Fox|Tiger|Falcon|Penguin|Whale|Dragon|Phoenix|Comet|River|Ocean|Cloud|Lotus|Bamboo|Pebble|Wave) [1-9][0-9]$')
+        && entry.rank in ['Recruit', 'Warrior', 'Soldier', 'Samurai', 'Shogun', 'Legend']
+        && entry.streak is int && entry.streak >= 0 && entry.streak <= 36500
+        && entry.weeklyPoints is int && entry.weeklyPoints >= 0 && entry.weeklyPoints <= 2000
+        && entry.weekId is string && entry.weekId.matches('^20[0-9]{2}-W[0-5][0-9]$');
+    }
+
+    // Needs a profile, and "Hide me" must be off.
+    function isShown(uid) {
+      return get(userDoc(uid)).data.get(['settings', 'hidden'], false) == false;
+    }
+
+    match /leaderboard/{uid} {
+      allow get: if request.auth != null;
+      // At most 20 at a time, so nobody can use up the free daily reads by downloading them all.
+      allow list: if request.auth != null && request.query.limit <= 20;
+      allow create, update: if isOwner(uid) && isEntry(request.resource.data) && isShown(uid);
+      allow delete: if isOwner(uid);
+    }
+
+    // Nothing else is allowed.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

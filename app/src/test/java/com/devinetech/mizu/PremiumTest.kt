@@ -234,9 +234,9 @@ class PremiumTest {
         val root = generateSequence(File("").absoluteFile) { it.parentFile }
             .first { File(it, "settings.gradle.kts").exists() }
         val fourDigits = Regex("(?<![0-9A-Za-z.#])[0-9]{4}(?![0-9A-Za-z])")
-        val types = setOf("kt", "kts", "md", "xml", "yml", "py", "sh")
+        val types = setOf("kt", "kts", "md", "xml", "yml", "py", "sh", "js", "rules", "html")
         val leaks = root.walkTopDown()
-            .onEnter { it.name !in setOf("build", ".gradle", ".git", ".idea", ".kotlin") }
+            .onEnter { it.name !in setOf("build", ".gradle", ".git", ".idea", ".kotlin", "node_modules") }
             .filter { it.isFile && it.extension in types && !it.path.contains("drawable") }
             .filter { file -> fourDigits.findAll(file.readText()).any { UnlockCodes.planFor(it.value) != null } }
             .map { it.name }.toList()

@@ -144,7 +144,7 @@ fun LeaderboardScreen(
                     },
                     onCancel = if (choosing) ({ choosing = false }) else null
                 )
-                data.hideFromBoard -> HiddenCard(onShow = { actions.hide(false) })
+                data.hideFromBoard -> HiddenCard(waiting = data.removeEntry, onShow = { actions.hide(false) })
                 else -> YouCard(data.nickname, onChange = { choosing = true }, onHide = { actions.hide(true) })
             }
         }
@@ -269,12 +269,17 @@ private fun YouCard(nickname: String, onChange: () -> Unit, onHide: () -> Unit) 
     }
 }
 
+/** @param waiting their entry is still public, because it hasn't been deleted yet. */
 @Composable
-private fun HiddenCard(onShow: () -> Unit) {
+private fun HiddenCard(waiting: Boolean, onShow: () -> Unit) {
     MizuCard {
-        Text("You're hidden", color = MizuColors.Text, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
         Text(
-            "Nobody else can see you on the leaderboard.",
+            if (waiting) "Hiding you…" else "You're hidden",
+            color = MizuColors.Text, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold
+        )
+        Text(
+            if (waiting) "Other people can still see you until Mizu connects to the internet and removes you."
+            else "You're off the leaderboard. It can take up to an hour to disappear from other people's phones.",
             color = MizuColors.Muted, fontSize = 14.sp, lineHeight = 20.sp
         )
         TextButton(onClick = onShow) { Text("Show me again", color = MizuColors.Link, fontWeight = FontWeight.Bold) }
@@ -313,7 +318,8 @@ private fun PodiumSpot(player: Player, place: Int, height: Dp, modifier: Modifie
         Text(
             if (player.isYou) "You" else player.name,
             color = if (player.isYou) MizuColors.Link else MizuColors.Text,
-            fontWeight = FontWeight.ExtraBold, fontSize = 14.sp, maxLines = 1
+            fontWeight = FontWeight.ExtraBold, fontSize = 14.sp, lineHeight = 18.sp,
+            textAlign = TextAlign.Center, maxLines = 3, overflow = TextOverflow.Ellipsis
         )
         Box(
             Modifier
@@ -363,7 +369,7 @@ private fun PlayerRow(place: String, player: Player) {
                     Text(
                         if (player.isYou) "${player.name} (you)" else player.name,
                         color = MizuColors.Text, fontWeight = FontWeight.ExtraBold,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        maxLines = 3, overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false)
                     )
                     if (player.legend) GoldTag("👑 Legend")

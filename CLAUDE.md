@@ -70,6 +70,10 @@ package `com.devinetech.mizu`. minSdk 26, compileSdk/targetSdk 35. Light theme b
 | Premium | `billing/*`, `data/PremiumRules.kt` | `CodeEntitlementRepository` checks codes and saves `AppData.premium`. Rules read only that field. Google Play Billing is a TODO. |
 | Shared UI | `ui/components/*`, `ui/theme/*` | Use `MizuColors`, `Space`, `MizuShapes`, `GlassSurface` / `MizuCard` and `HeadingFont`. Don't hard-code new base colours, gaps or card corners. |
 
+`firestore.rules` is the security rules, and `firestore.indexes.json` is the index for the leaderboard.
+`tools/rules` tests the rules on Firebase's local emulator, with a made-up project (`demo-mizu`). That's a
+separate CI job, so check that both jobs pass. `RulesMatchAppTest` checks that the app and rules agree.
+
 ## Conventions
 
 - **A day is done when `DayLog.isDone` says so** (its water goal was reached), and `Streaks.kt` is the
@@ -98,6 +102,10 @@ package `com.devinetech.mizu`. minSdk 26, compileSdk/targetSdk 35. Light theme b
   `MAX_WEEKLY_POINTS` must match `firestore.rules`. Share only the five fields in `BoardEntry.toCloud`.
   Change entries only through `publishEntry`, which checks that the user isn't hidden. Hide or show
   people only with `withHidden`, so that an entry from another phone is deleted too.
+- **Security rules:** the owner publishes them by hand, so remind them after every change to
+  `firestore.rules`, and never change the real project yourself. Add a test to `tools/rules/rules.test.js`
+  for everything that's newly allowed or refused. Older versions of the app must keep working. A rule for
+  `users/{uid}/{document=**}` would also match `users/{uid}` and skip its age check.
 - **Guest to account:** switch only when what's on the phone is exactly what was uploaded (`uploadAndSwitch`).
 - Keep Android's own backup off (`allowBackup="false"` and `data_extraction_rules.xml`). Guests are told
   that their data stays on the phone.
