@@ -21,13 +21,31 @@ package `com.devinetech.mizu`. minSdk 26, compileSdk/targetSdk 35. Light theme b
    - Keep `ignoreUnknownKeys`, `encodeDefaults` and `coerceInputValues` on in `MizuJson`.
    - Never change the DataStore name (`mizu`) or key (`app_data`), or a buddy's `id`.
    - `SavedDataTest` loads a save in the v1.0 format. Add cases to it, but never edit that string.
-4. **Offline and local only.** No server, login, analytics or `INTERNET` permission.
+4. **Local first, and the cloud only for accounts.** Every change is saved on the phone first, and
+   everything works offline.
+   - **Guests never contact Firebase:** no reads, writes, sign-ins or crash reports. Firebase doesn't
+     start with the app, so call `CloudSetup.start` first. Use Firebase classes only in `cloud/`.
+   - Stay on the free **Spark plan**. Don't use Cloud Functions, phone sign-in, scheduled backups or
+     anything else that needs Blaze. No analytics or ads.
+   - Never lose data when syncing, restoring or upgrading a guest: merge entries by id.
+   - Without `google-services.json`, the app must still build and run ("Cloud not configured").
+   - Tests use a fake cloud, and never the real project.
+   - **Accounts are 18+ only.** Send nothing to the cloud until the age has been checked.
+   - **Never save a password,** not even with `rememberSaveable`: use `remember`.
+   - Never open the app in account mode before the profile is in the cloud. Use a transaction for
+     anything that must be confirmed. Normal offline writes wait in a queue and never report a failure.
+   - Read from the server (`Source.SERVER`) before deciding that something doesn't exist.
+   - Never reveal whether an email has an account, except at sign-up. Delete data first and the login
+     last, and upload nothing while `deletingAccount` is on.
+   - The Firestore format works like saved data: only add fields, and never rename, remove or change one.
 5. **Original art only.** No copyrighted or trademarked characters, or close lookalikes. Sharing an
    archetype is fine; sharing a recognisable look, colour scheme or name is not.
 6. **Tone:** playful and kind. Never shame anyone about body or weight, and make no medical claims.
    Kid mode (age under 14) never shows calories.
 7. **Never commit secrets.** The repo is public. The one exception, at the owner's request, is
-   `app/mizu-debug.keystore`: a test key that signs every build.
+   `app/mizu-debug.keystore`: a test key that signs every build. `app/google-services.json` isn't a
+   secret: every APK contains it, and `firestore.rules` protects the data. Never commit a
+   service-account key.
 8. **Every APK must install over the previous one.** Never replace `mizu-debug.keystore`, change the
    `applicationId`, or lower the `versionCode` (it comes from the CI run number).
    `.github/scripts/check-signature.sh` fails the build if the key changes. Never use this key for a
@@ -40,21 +58,62 @@ package `com.devinetech.mizu`. minSdk 26, compileSdk/targetSdk 35. Light theme b
 | Saved model | `data/Models.kt` | `AppData` is the root. Everything serializable lives here. |
 | Rules | `data/Logic.kt`, `Streaks.kt`, `Water.kt`, `Actions.kt`, `Reminders.kt`, `Discipline.kt`, `PremiumRules.kt` | Pure functions on `AppData` / `DayLog`, with no Android classes (`Buddies.kt` only refers to `R.drawable`). |
 | Content | `data/Buddies.kt`, `data/Drinks.kt`, `data/Facts.kt`, `res/values/strings.xml` | The buddy list, the drinks (water content and sizes), the facts and the reminder lines. |
-| Storage | `data/MizuRepository.kt` | The only class that touches DataStore. `update {}` is atomic and keeps a copy of any save it can't read. |
+| Storage | `data/MizuRepository.kt` | The only class that touches DataStore. `update {}` is atomic, notes what has to be uploaded, and keeps a copy of any save it can't read. |
 | State | `ui/MizuViewModel.kt` | Exposes `StateFlow<AppData?>` (`null` = still loading). Screens call its methods and never write to storage themselves. |
-| Shell | `ui/MizuApp.kt` | Splash, onboarding or the main app (four tabs, the + button, the menu, and a stack of `Page`s on top), plus the reminder intro, paywall and celebrations. |
+| Shell | `ui/MizuApp.kt` | Splash, then the welcome guide, profile setup or the main app, as `AppData.startStep` says (four tabs, the + button, the menu, and a stack of `Page`s on top), plus the reminder intro, paywall and celebrations. |
 | Screens | `ui/screens/*` | Take `AppData` and callbacks. |
 | Fill engine | `ui/fill/*` | `LiquidSim` (physics) and `FillState` (frames, splashes, milestones) are shared by every theme. `LiquidFill` and `TreeFill` draw, and `ThemedFill` picks one. |
 | Buddy art | `res/drawable/buddy_*.xml`, `res/drawable-nodpi/char_*`, `ui/characters/*` | `BuddyVectors` switches expressions by showing named groups. `BuddyImages` uses a picture instead if there is one. `tools/art` draws the vectors and converts pictures. |
 | Reminders | `notifications/*` | `ReminderScheduler` (WorkManager), `Notifier`, and receivers for "+250 ml" and restarts. |
+| Cloud | `cloud/*`, `data/AccountRules.kt`, `data/Sync.kt` | `SyncEngine` uploads changes, and `SyncWorker` does it when the app is closed. `Sync.kt` joins copies. |
+| Accounts | `cloud/*`, `data/AccountRules.kt` | `Cloud` is the interface, `FirebaseCloud` uses Firebase, and tests use `FakeCloud`. `AccountManager` runs sign-up, login, logout and deletion in a safe order, `CloudMapping` sets the Firestore format, and `CloudSetup` starts Firebase only when an account needs it. |
 | Premium | `billing/*`, `data/PremiumRules.kt` | `CodeEntitlementRepository` checks codes and saves `AppData.premium`. Rules read only that field. Google Play Billing is a TODO. |
 | Shared UI | `ui/components/*`, `ui/theme/*` | Use `MizuColors`, `Space`, `MizuShapes`, `GlassSurface` / `MizuCard` and `HeadingFont`. Don't hard-code new base colours, gaps or card corners. |
+
+`firestore.rules` is the security rules, and `firestore.indexes.json` is the index for the leaderboard.
+`tools/rules` tests the rules on Firebase's local emulator, with a made-up project (`demo-mizu`). That's a
+separate CI job, so check that both jobs pass. `RulesMatchAppTest` checks that the app and rules agree.
 
 ## Conventions
 
 - **A day is done when `DayLog.isDone` says so** (its water goal was reached), and `Streaks.kt` is the
   only place streaks are worked out. Never write another version of either check.
 - Users add water through `tryLogWater`, inside `repo.update`. All limits live in `WaterLimits`.
+- **Welcome guide:** nothing people try in it is saved. Never add made-up reviews or user numbers, health
+  claims, trials, countdowns or prices. It comes before we know the user's age, so no calories or buying.
+- **Guest mode** (`data/Guest.kt`): always show `guestWarning` before it starts. Suggest an account only
+  if `canCreateAccount` is true, never to anyone under 18, and show each `Nudge` at most once. Check
+  `hasAccount` before the leaderboard, buying a package or entering a code.
+- **Sync:**
+  - Upload only through `SyncEngine`. It joins the phone's copy with the cloud's in one transaction, and
+    never replaces it. Don't use Firestore's offline queue: it can overwrite another phone's entries.
+  - Use `repo.updateSynced` only for data that's already in the cloud. Use `repo.update` for everything else.
+  - Anything that removes an entry must add its id to `DayLog.removed`, or a merge will bring it back.
+  - To back up a new field in users/{uid}, add it to `stateParts`, `toCloudState` and `mergedWithCloud`.
+    New `DayLog` fields are included automatically, but `mergedWith` must join them.
+  - Logging out and deleting an account run inside `SyncEngine.exclusive`. Never call `sync` inside it.
+  - Syncing and publishing must check that users/{uid} exists, so a phone that's still logged in can't bring back
+    a deleted account. Only `createProfile` may create it.
+  - Never replace a cloud copy that can't be read or is in a newer format.
+- **Existing users** (a profile with `AppMode.NONE`) choose on `BackUpPromptScreen` before Home opens, and
+  keep everything whatever they choose. Pop-ups and celebrations wait for Home (`home` in `MizuApp`).
+- If a login stops working, only log in again to the same uid, and never replace what's on the phone.
+- **Leaderboard** (`data/Leaderboard.kt`): people pick nicknames and never type them. The words and
+  `MAX_WEEKLY_POINTS` must match `firestore.rules`. Share only the five fields in `BoardEntry.toCloud`.
+  Change entries only through `publishEntry`, which checks that the user isn't hidden. Hide or show
+  people only with `withHidden`, so that an entry from another phone is deleted too.
+- **Security rules:** the owner publishes them by hand, so remind them after every change to
+  `firestore.rules`, and never change the real project yourself. Add a test to `tools/rules/rules.test.js`
+  for everything that's newly allowed or refused. Older versions of the app must keep working. A rule for
+  `users/{uid}/{document=**}` would also match `users/{uid}` and skip its age check.
+- **Privacy:** if what's stored, sent or shown publicly changes, or a library that collects data is
+  added, update `docs/privacy.html` and its date, `CLOUD_NOTICE`, and the Data safety answers in
+  README.md in the same commit. Remind the owner to upload the page and update Play Console.
+  Never put the owner's email address in the repo. `HEALTH_NOTE` has Google Play's required wording.
+- **Guest to account:** switch only when what's on the phone is exactly what was uploaded (`uploadAndSwitch`).
+- Keep Android's own backup off (`allowBackup="false"` and `data_extraction_rules.xml`). Guests are told
+  that their data stays on the phone.
+- `buddyDates` and `badgeDates` are real dates, or 0 if unknown. Never make one up.
 - **Drinks:** use `Drink.waterIn(ml)` for the water in a drink, and never work it out anywhere else.
   `waterPercent` is by volume and needs a source, or must be called an estimate. `WaterEntry.ml` is the
   whole drink (the daily cap and burst check use it), and `hydrationMl` is its water (the goal and the
@@ -89,10 +148,15 @@ package `com.devinetech.mizu`. minSdk 26, compileSdk/targetSdk 35. Light theme b
   composition. Don't allocate in draw loops: reuse `Path`s, brushes and `FloatArray`s.
 - Guard newer APIs with `Build.VERSION.SDK_INT` and provide a fallback down to API 26.
 - Anything tappable or meaningful needs a TalkBack label. Decorative drawings have none.
+- **Never put a text box in an `AlertDialog`.** It never settles in tests ("Compose did not get idle"),
+  even before anyone types. Use a full page instead.
 - Text sizes use `sp`, and layouts must survive a 1.3× font scale.
 - Comments explain *why*. Keep user-facing text in plain, friendly English.
 
 ## Tests (`app/src/test`)
+
+Only `docs/testing.md`, which the owner follows by hand, tests the real Firebase project and a real phone.
+Keep its steps and wording the same as the app.
 
 `AppLaunchTest` opens the real app and visits every tab, page and menu. Keep it passing: the screenshot tests draw
 screens on their own, so they can't catch a crash at startup.

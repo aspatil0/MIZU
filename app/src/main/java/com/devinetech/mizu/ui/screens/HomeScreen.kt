@@ -79,6 +79,7 @@ import com.devinetech.mizu.data.amountText
 import com.devinetech.mizu.data.encouragement
 import com.devinetech.mizu.data.formatMl
 import com.devinetech.mizu.data.isDone
+import com.devinetech.mizu.data.isGuest
 import com.devinetech.mizu.data.isOverWarning
 import com.devinetech.mizu.data.message
 import com.devinetech.mizu.data.shownMl
@@ -134,6 +135,7 @@ fun HomeScreen(data: AppData, log: DayLog, actions: HomeActions) {
             horizontalArrangement = Arrangement.spacedBy(Space.m)
         ) {
             RoundIconButton(Icons.Filled.Menu, "Menu", actions.onMenu)
+            if (data.isGuest) GuestChip()
             Spacer(Modifier.weight(1f))
             StreakChip(streak)
             val waiting = data.updates().count { it.needsAction }
@@ -228,7 +230,7 @@ private fun Hero(name: String, log: DayLog, buddy: Buddy, theme: FillTheme) {
 
 /** Points at the character on its right. */
 @Composable
-private fun SpeechBubble(text: String, modifier: Modifier = Modifier) {
+internal fun SpeechBubble(text: String, modifier: Modifier = Modifier) {
     val color = MizuColors.Card
     val edge = MizuColors.Line
     Text(

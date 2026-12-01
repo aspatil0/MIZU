@@ -18,8 +18,14 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
+import com.devinetech.mizu.cloud.CloudError
+import com.devinetech.mizu.cloud.SyncStatus
+import com.devinetech.mizu.data.Account
 import com.devinetech.mizu.data.Activity
 import com.devinetech.mizu.data.AppData
+import com.devinetech.mizu.data.AppMode
+import com.devinetech.mizu.data.Board
+import com.devinetech.mizu.data.BoardEntry
 import com.devinetech.mizu.data.Buddies
 import com.devinetech.mizu.data.Buddy
 import com.devinetech.mizu.data.Climate
@@ -28,18 +34,26 @@ import com.devinetech.mizu.data.FillTheme
 import com.devinetech.mizu.data.Goal
 import com.devinetech.mizu.data.MealEntry
 import com.devinetech.mizu.data.MealType
+import com.devinetech.mizu.data.NICKNAME_FIRST
+import com.devinetech.mizu.data.NICKNAME_SECOND
+import com.devinetech.mizu.data.PasswordStrength
 import com.devinetech.mizu.data.Premium
 import com.devinetech.mizu.data.Profile
+import com.devinetech.mizu.data.ProfileDraft
+import com.devinetech.mizu.data.RANKS
 import com.devinetech.mizu.data.Rarity
 import com.devinetech.mizu.data.RedeemResult
 import com.devinetech.mizu.data.ReminderSettings
 import com.devinetech.mizu.data.Sex
 import com.devinetech.mizu.data.WaterEntry
 import com.devinetech.mizu.data.drinkById
+import com.devinetech.mizu.data.today
 import com.devinetech.mizu.data.todayKey
 import com.devinetech.mizu.data.todayLog
 import com.devinetech.mizu.data.updates
+import com.devinetech.mizu.data.weekId
 import com.devinetech.mizu.data.withToday
+import com.devinetech.mizu.ui.AccountWork
 import com.devinetech.mizu.ui.MizuViewModel
 import com.devinetech.mizu.ui.characters.BuddyImages
 import com.devinetech.mizu.ui.characters.CharacterCanvas
@@ -52,30 +66,50 @@ import com.devinetech.mizu.ui.components.DrinkGuide
 import com.devinetech.mizu.ui.components.HomeSkeleton
 import com.devinetech.mizu.ui.components.MizuCard
 import com.devinetech.mizu.ui.components.QuickAddCard
+import com.devinetech.mizu.ui.components.StrengthMeter
 import com.devinetech.mizu.ui.components.mizuBackdrop
 import com.devinetech.mizu.ui.fill.ThemedFill
+import com.devinetech.mizu.ui.screens.AccountActions
+import com.devinetech.mizu.ui.screens.AccountScreen
 import com.devinetech.mizu.ui.screens.AddWaterContent
+import com.devinetech.mizu.ui.screens.BackUpPromptScreen
+import com.devinetech.mizu.ui.screens.BackedUpScreen
+import com.devinetech.mizu.ui.screens.BoardActions
 import com.devinetech.mizu.ui.screens.CardReveal
+import com.devinetech.mizu.ui.screens.ChangePasswordPage
 import com.devinetech.mizu.ui.screens.CodeEntryContent
 import com.devinetech.mizu.ui.screens.CrewScreen
+import com.devinetech.mizu.ui.screens.DeleteAccountPage
+import com.devinetech.mizu.ui.screens.FinishSignUpScreen
+import com.devinetech.mizu.ui.screens.GuideScreen
 import com.devinetech.mizu.ui.screens.HistoryScreen
 import com.devinetech.mizu.ui.screens.HomeActions
 import com.devinetech.mizu.ui.screens.HomeScreen
 import com.devinetech.mizu.ui.screens.LeaderboardScreen
 import com.devinetech.mizu.ui.screens.LegendaryReveal
+import com.devinetech.mizu.ui.screens.LockedDojo
+import com.devinetech.mizu.ui.screens.LoginScreen
 import com.devinetech.mizu.ui.screens.MealsScreen
 import com.devinetech.mizu.ui.screens.MenuDrawer
 import com.devinetech.mizu.ui.screens.OnboardingScreen
 import com.devinetech.mizu.ui.screens.PaywallContent
 import com.devinetech.mizu.ui.screens.PremiumCelebration
 import com.devinetech.mizu.ui.screens.PremiumScreen
+import com.devinetech.mizu.ui.screens.ProfileFlow
 import com.devinetech.mizu.ui.screens.ProfileScreen
 import com.devinetech.mizu.ui.screens.RanksScreen
+import com.devinetech.mizu.ui.screens.ReconnectPage
 import com.devinetech.mizu.ui.screens.ReminderIntroContent
 import com.devinetech.mizu.ui.screens.RemindersScreen
+import com.devinetech.mizu.ui.screens.RestoringScreen
 import com.devinetech.mizu.ui.screens.SettingsScreen
+import com.devinetech.mizu.ui.screens.SignUpFlow
 import com.devinetech.mizu.ui.screens.SplashOverlay
+import com.devinetech.mizu.ui.screens.SyncRow
 import com.devinetech.mizu.ui.screens.UpdatesContent
+import com.devinetech.mizu.ui.screens.UpgradeFlow
+import com.devinetech.mizu.ui.screens.WelcomeScreen
+import com.devinetech.mizu.ui.screens.rememberGuidePager
 import com.devinetech.mizu.ui.theme.MizuColors
 import com.devinetech.mizu.ui.theme.MizuTheme
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -230,7 +264,45 @@ class ScreenshotTest {
         }
     }
     @Test fun historyEmpty() = shot("history_empty") { HistoryScreen(AppData(profile = sampleProfile).withToday()) }
-    @Test fun dojo() = shot("dojo") { LeaderboardScreen(sampleData(1f), {}) }
+    private fun dojoData(players: Int = 12): AppData {
+        val d = sampleData(1f).copy(
+            mode = AppMode.ACCOUNT, account = Account("me", "asha@example.com", 1L), nickname = "Splashy Otter 42"
+        )
+        val week = weekId(d.today())
+        val entries = List(players) { i ->
+            BoardEntry(
+                "p$i", "${NICKNAME_FIRST[i % 20]} ${NICKNAME_SECOND[(i * 7) % 20]} ${10 + i}",
+                RANKS[i % RANKS.size].name, i * 3, 1900 - i * 150, week
+            )
+        }
+        return d.copy(board = Board(week, 0L, entries.filter { it.weeklyPoints >= 0 }))
+    }
+
+    private fun dojoShot(
+        name: String, d: AppData = dojoData(), work: AccountWork = AccountWork.Idle, dark: Boolean = false
+    ) = shot(name, dark = dark) {
+        LeaderboardScreen(d, work, BoardActions(), {}, time = 5 * 60_000L, seed = 1)
+    }
+
+    @Test @Config(qualifiers = "w411dp-h1400dp-xhdpi") fun dojo() = dojoShot("dojo")
+    @Test @Config(qualifiers = "w411dp-h1400dp-xhdpi") fun dojoDark() = dojoShot("dojo_dark", dark = true)
+    @Test fun dojoJoin() = dojoShot("dojo_join", dojoData().copy(nickname = ""))
+    @Test fun dojoHidden() = dojoShot("dojo_hidden", dojoData().copy(hideFromBoard = true))
+    @Test fun dojoHiding() =
+        dojoShot("dojo_hiding", dojoData().copy(hideFromBoard = true, removeEntry = true))
+    @Test fun dojoEmpty() = dojoShot("dojo_empty", dojoData(players = 0).copy(hideFromBoard = true))
+    @Test fun dojoError() =
+        dojoShot("dojo_error", dojoData().copy(board = null), AccountWork.Failed(CloudError.NO_INTERNET), dark = true)
+    @Test @Config(qualifiers = "w360dp-h1300dp-xhdpi")
+    fun dojoLargeText() {
+        RuntimeEnvironment.setFontScale(1.3f)
+        dojoShot("dojo_large_text", dojoData().copy(nickname = ""))
+    }
+    @Test @Config(qualifiers = "w360dp-h2200dp-xhdpi")
+    fun dojoLargeTextJoined() {
+        RuntimeEnvironment.setFontScale(1.3f)
+        dojoShot("dojo_large_text_joined", dojoData().copy(premium = Premium.LEGEND))
+    }
 
     @Test @Config(qualifiers = "w360dp-h640dp-xhdpi")
     fun smallPhoneLargeTextRanks() {
@@ -241,6 +313,10 @@ class ScreenshotTest {
     private val freeUser get() = sampleData(0.4f).copy(premium = Premium.NONE)
 
     @Test fun ranksFree() = shot("ranks_free") { RanksScreen(freeUser, {}) }
+    @Test @Config(qualifiers = "w411dp-h1900dp-xhdpi")
+    fun settingsAbout() = shot("settings_about") {
+        SettingsScreen(sampleData(0.4f), vm, onBack = {}, onPage = {}, onPlans = {})
+    }
     @Test fun settingsFree() = shot("settings_free") { SettingsScreen(freeUser, vm, onBack = {}, onPage = {}, onPlans = {}) }
     @Test fun crewFree() = shot("crew_free_detail") { CrewScreen(freeUser, {}, {}, initialDetailId = "blaze") }
 
@@ -266,9 +342,8 @@ class ScreenshotTest {
     @Test fun premiumPro() = shot("premium_pro") {
         PremiumScreen(Premium.PRO, usesCodes = true, onCode = {}, onPlans = {}, onBack = {})
     }
-    @Test fun dojoLegend() = shot("dojo_legend") {
-        LeaderboardScreen(sampleData(1f).copy(premium = Premium.LEGEND), {})
-    }
+    @Test @Config(qualifiers = "w411dp-h1400dp-xhdpi")
+    fun dojoLegend() = dojoShot("dojo_legend", dojoData().copy(premium = Premium.LEGEND))
 
     /** A buddy that has a picture: empty, half full, done, then as it looks in the Crew. */
     @Test @Config(qualifiers = "w411dp-h330dp-xhdpi")
@@ -353,6 +428,165 @@ class ScreenshotTest {
     }
     @Test fun history() = shot("history") { HistoryScreen(sampleData(0.4f)) }
     @Test fun settings() = shot("settings") { SettingsScreen(sampleData(0.4f), vm, onBack = {}, onPage = {}, onPlans = {}) }
+    @Test fun guideFill() = guide("guide_1", 0)
+    @Test fun guideDrinks() = guide("guide_2", 1)
+    @Test fun guideStreaks() = guide("guide_3", 2)
+    @Test fun guideMeals() = guide("guide_4", 3)
+    @Test fun guideFillDark() = guide("guide_1_dark", 0, dark = true)
+    @Test fun guideDrinksDark() = guide("guide_2_dark", 1, dark = true)
+    @Test fun guideStreaksDark() = guide("guide_3_dark", 2, dark = true)
+    @Test fun guideMealsDark() = guide("guide_4_dark", 3, dark = true)
+    @Test @Config(qualifiers = "w360dp-h900dp-xhdpi") fun guideFillLarge() = guideLarge(0)
+    @Test @Config(qualifiers = "w360dp-h900dp-xhdpi") fun guideDrinksLarge() = guideLarge(1)
+    @Test @Config(qualifiers = "w360dp-h900dp-xhdpi") fun guideStreaksLarge() = guideLarge(2)
+    @Test @Config(qualifiers = "w360dp-h900dp-xhdpi") fun guideMealsLarge() = guideLarge(3)
+    @Test @Config(qualifiers = "w360dp-h640dp-xhdpi") fun guideSmallPhone() = guide("guide_small_phone", 0)
+
+    private fun guideLarge(page: Int) {
+        RuntimeEnvironment.setFontScale(1.3f)
+        guide("guide_${page + 1}_large_text", page)
+    }
+
+    private fun guide(name: String, page: Int, dark: Boolean = false) = shot(name, dark = dark) {
+        GuideScreen("Skip", "Get started", onClose = {}, pager = rememberGuidePager(page))
+    }
+
+    @Test fun welcome() = welcome("welcome")
+    @Test fun welcomeDark() = welcome("welcome_dark", dark = true)
+    @Test @Config(qualifiers = "w360dp-h640dp-xhdpi") fun welcomeSmallPhone() = welcome("welcome_small_phone")
+    @Test @Config(qualifiers = "w360dp-h800dp-xhdpi")
+    fun welcomeLargeText() {
+        RuntimeEnvironment.setFontScale(1.3f)
+        welcome("welcome_large_text")
+    }
+
+    private fun welcome(name: String, dark: Boolean = false) =
+        shot(name, 4000, dark) { WelcomeScreen({}, {}, {}, {}) }
+
+    private val filledIn = ProfileDraft("Asha", "24", height = "162", weight = "58", goal = Goal.BUILD)
+
+    @Test fun signUpAccount() = signUp("signup_1", 0)
+    @Test fun signUpBody() = signUp("signup_2", 1)
+    @Test @Config(qualifiers = "w411dp-h1250dp-xhdpi") fun signUpGoal() = signUp("signup_3", 2)
+    @Test fun signUpAccountDark() = signUp("signup_1_dark", 0, dark = true)
+    @Test @Config(qualifiers = "w411dp-h1250dp-xhdpi") fun signUpGoalDark() = signUp("signup_3_dark", 2, dark = true)
+    @Test @Config(qualifiers = "w411dp-h1200dp-xhdpi")
+    fun signUpErrors() = signUp("signup_errors", 0, ProfileDraft(), showErrors = true)
+    @Test @Config(qualifiers = "w411dp-h1200dp-xhdpi")
+    fun signUpEmailUsed() = signUp("signup_email_used", 0, work = AccountWork.Failed(CloudError.EMAIL_IN_USE))
+    @Test @Config(qualifiers = "w360dp-h1300dp-xhdpi")
+    fun signUpLargeText() {
+        RuntimeEnvironment.setFontScale(1.3f)
+        signUp("signup_large_text", 1, ProfileDraft(), showErrors = true)
+    }
+
+    private fun signUp(
+        name: String, step: Int, draft: ProfileDraft = filledIn, dark: Boolean = false,
+        showErrors: Boolean = false, work: AccountWork = AccountWork.Idle
+    ) = shot(name, dark = dark) {
+        SignUpFlow(work, { _, _, _ -> }, {}, { _ -> }, {}, {}, step, draft, showErrors)
+    }
+
+    private fun login(name: String, work: AccountWork, dark: Boolean = false) = shot(name, dark = dark) {
+        LoginScreen(work, "asha@example.com", { _, _ -> }, {}, {}, {}, {})
+    }
+
+    @Test fun loginEmpty() = login("login", AccountWork.Idle)
+    @Test fun loginWrong() = login("login_wrong", AccountWork.Failed(CloudError.WRONG_LOGIN))
+    @Test fun loginReset() = login("login_reset_dark", AccountWork.Done("Check your inbox!"), dark = true)
+    @Test @Config(qualifiers = "w360dp-h900dp-xhdpi")
+    fun loginLargeText() {
+        RuntimeEnvironment.setFontScale(1.3f)
+        login("login_large_text", AccountWork.Failed(CloudError.WRONG_LOGIN))
+    }
+
+    private fun account(name: String, dark: Boolean = false, deleting: Boolean = false) = shot(name, dark = dark) {
+        val d = sampleData(0.4f).copy(
+            mode = AppMode.ACCOUNT, account = Account("uid", "asha@example.com", 1L), deletingAccount = deleting
+        )
+        AccountScreen(d, AccountWork.Idle, AccountActions(), {}, if (deleting) null else SyncStatus.SAVED)
+    }
+
+    @Test fun accountPage() = account("account")
+    @Test fun accountPageDark() = account("account_dark", dark = true)
+    @Test fun accountDeleting() = account("account_deleting", deleting = true)
+    private val wrongPassword = AccountWork.Failed(CloudError.WRONG_PASSWORD)
+
+    @Test fun changePassword() = shot("change_password") { ChangePasswordPage(wrongPassword, { _, _ -> }, {}, {}) }
+    @Test fun deleteAccount() = shot("delete_account") { DeleteAccountPage(AccountWork.Idle, {}, {}, {}) }
+    @Test fun deleteAccountDark() = shot("delete_account_dark", dark = true) {
+        DeleteAccountPage(wrongPassword, {}, {}, {})
+    }
+    @Test @Config(qualifiers = "w360dp-h640dp-xhdpi")
+    fun deleteAccountLargeText() {
+        RuntimeEnvironment.setFontScale(1.3f)
+        shot("delete_account_large_text") { DeleteAccountPage(AccountWork.Idle, {}, {}, {}) }
+    }
+    @Test fun completeProfile() = shot("complete_profile") { ProfileFlow(AccountWork.Idle, true, {}, {}, {}) }
+
+    private fun guestData(age: Int = 24) =
+        sampleData(0.56f).let { it.copy(mode = AppMode.GUEST, profile = it.profile!!.copy(age = age)) }
+
+    @Test fun guestProfile() = shot("guest_profile") { ProfileFlow(AccountWork.Idle, false, {}, {}, {}) }
+    @Test fun guestHome() = home("guest_home", guestData())
+    @Test fun guestHomeDark() = home("guest_home_dark", guestData(), dark = true)
+    @Test @Config(qualifiers = "w360dp-h800dp-xhdpi")
+    fun guestHomeLargeText() {
+        RuntimeEnvironment.setFontScale(1.3f)
+        home("guest_home_large_text", guestData())
+    }
+
+    private fun guestSettings(name: String, age: Int = 24, dark: Boolean = false) = shot(name, dark = dark) {
+        SettingsScreen(guestData(age), vm, onBack = {}, onPage = {}, onPlans = {})
+    }
+
+    @Test fun guestSettings() = guestSettings("guest_settings")
+    @Test fun guestSettingsDark() = guestSettings("guest_settings_dark", dark = true)
+    @Test fun guestSettingsYoung() = guestSettings("guest_settings_young", age = 12)
+    @Test fun lockedDojo() = shot("dojo_locked") { LockedDojo(true, {}, {}) }
+    @Test fun lockedDojoYoung() = shot("dojo_locked_young_dark", dark = true) { LockedDojo(false, {}, {}) }
+    @Test fun upgrade() = shot("upgrade") { UpgradeFlow(sampleProfile, AccountWork.Idle, { _, _, _ -> }, {}, {}, {}) }
+    @Test fun upgradeEmailUsed() = shot("upgrade_email_used") {
+        UpgradeFlow(sampleProfile, AccountWork.Failed(CloudError.EMAIL_IN_USE), { _, _, _ -> }, {}, {}, {})
+    }
+    @Test fun guestLogin() = shot("guest_login") {
+        LoginScreen(AccountWork.Idle, "asha@example.com", { _, _ -> }, {}, {}, {}, {}, hasProgress = true)
+    }
+    @Test fun backUpPrompt() = shot("backup_prompt") { BackUpPromptScreen(true, {}, {}, {}) }
+    @Test fun backUpPromptDark() = shot("backup_prompt_dark", dark = true) { BackUpPromptScreen(true, {}, {}, {}) }
+    @Test fun backUpPromptYoung() = shot("backup_prompt_young") { BackUpPromptScreen(false, {}, {}, {}) }
+    @Test @Config(qualifiers = "w360dp-h640dp-xhdpi")
+    fun backUpPromptLargeText() {
+        RuntimeEnvironment.setFontScale(1.3f)
+        shot("backup_prompt_large_text") { BackUpPromptScreen(true, {}, {}, {}) }
+    }
+    @Test fun reconnect() = shot("reconnect") {
+        ReconnectPage("asha@example.com", AccountWork.Failed(CloudError.WRONG_PASSWORD), {}, {}, {})
+    }
+    @Test fun backedUp() = shot("backed_up") { BackedUpScreen {} }
+    @Test fun finishUpgradeFailed() = shot("finish_upgrade_failed", 4000) {
+        FinishSignUpScreen(AccountWork.Failed(CloudError.NO_INTERNET), {}, {}, hasProgress = true)
+    }
+
+    @Test fun restoring() = shot("restoring", 4000) { RestoringScreen(120) }
+    @Test fun restoringDark() = shot("restoring_dark", 4000, dark = true) { RestoringScreen(0) }
+    @Test fun syncStatuses() = shot("sync_statuses") {
+        Column(Modifier.padding(16.dp)) { SyncStatus.entries.forEach { SyncRow(it, {}, {}) } }
+    }
+    @Test fun syncStatusesDark() = shot("sync_statuses_dark", dark = true) {
+        Column(Modifier.padding(16.dp)) { SyncStatus.entries.forEach { SyncRow(it, {}, {}) } }
+    }
+
+    @Test fun strengthMeters() = shot("strength_meters") {
+        Column(Modifier.padding(16.dp)) {
+            PasswordStrength.entries.forEach { StrengthMeter(it, Modifier.padding(8.dp)) }
+        }
+    }
+    @Test fun finishSignUp() = shot("finish_signup", 4000) { FinishSignUpScreen(AccountWork.Working, {}, {}) }
+    @Test fun finishSignUpFailed() = shot("finish_signup_failed", 4000, dark = true) {
+        FinishSignUpScreen(AccountWork.Failed(CloudError.NO_INTERNET), {}, {})
+    }
+
     @Test fun onboarding() = shot("onboarding") { OnboardingScreen(initial = null, onSave = {}) }
 }
 

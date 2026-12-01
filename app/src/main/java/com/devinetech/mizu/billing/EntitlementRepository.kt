@@ -39,6 +39,10 @@ enum class PurchaseResult {
  *  4. [refresh]: use `queryPurchasesAsync`. Remove a package only after Google Play answers
  *     successfully without a valid purchase, never because the phone is offline.
  *  5. Decide what happens to people who used a code, so they don't lose their package.
+ *  6. Check every purchase on a trusted server, and let only that server change the package in
+ *     Firestore. For now, users can edit their own data in users/{uid}, so someone technical
+ *     could give themselves a package or false leaderboard points. firestore.rules can't
+ *     prevent that. A server of your own, or Cloud Functions (which needs the Blaze plan), can.
  *
  * Google Play normally requires its own billing for digital features in apps it distributes.
  * Check its current payments policy before publishing a version that sells codes.
@@ -74,7 +78,7 @@ class CodeEntitlementRepository(
     override suspend fun refresh() = Unit
 
     override suspend fun purchase(activity: Activity, plan: Premium): PurchaseResult = try {
-        // The browser opens the page, so Mizu itself still needs no internet permission.
+        // The browser opens the page, so this also works for guests, who never use the cloud.
         activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(CONTACT_URL)))
         PurchaseResult.CONTACT_OPENED
     } catch (e: ActivityNotFoundException) {

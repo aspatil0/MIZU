@@ -1,11 +1,14 @@
 package com.devinetech.mizu
 
 import com.devinetech.mizu.data.AppData
+import com.devinetech.mizu.data.AppMode
 import com.devinetech.mizu.data.FillTheme
 import com.devinetech.mizu.data.MizuJson
 import com.devinetech.mizu.data.Premium
+import com.devinetech.mizu.data.StartStep
 import com.devinetech.mizu.data.hydrationMl
 import com.devinetech.mizu.data.isDone
+import com.devinetech.mizu.data.startStep
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -41,6 +44,20 @@ class SavedDataTest {
         assertEquals(Premium.NONE, d.premium)
         assertFalse(d.reminders.enabled)
         assertTrue(d.pendingReveals.isEmpty())
+        assertFalse(d.introSeen)
+        assertEquals(AppMode.NONE, d.mode)
+        assertNull(d.account)
+        assertNull(d.pendingSignUp)
+        assertNull(d.unfinishedAccount)
+        assertFalse(d.deletingAccount)
+        assertTrue(d.buddyDates.isEmpty() && d.badgeDates.isEmpty())
+        assertFalse(d.showBackedUp)
+        assertTrue(d.dirtyDays.isEmpty() && !d.dirtyState)
+        assertTrue(day.removed.isEmpty())
+        assertEquals("", d.nickname)
+        assertNull(d.board)
+        assertFalse(d.removeEntry)
+        assertEquals("the welcome guide is only for new users", StartStep.CHOOSE_MODE, d.startStep)
     }
 
     @Test

@@ -137,28 +137,7 @@ internal fun ReminderIntroContent(buddy: Buddy, onAccept: () -> Unit, onDecline:
             fontWeight = FontWeight.Bold, textAlign = TextAlign.Center
         )
 
-        // What a reminder looks like
-        Surface(
-            shape = MizuShapes.Card,
-            color = MizuColors.Card,
-            border = BorderStroke(1.dp, MizuColors.Line)
-        ) {
-            Row(
-                Modifier.padding(16.dp).fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(Space.m),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    Modifier.size(48.dp).clip(CircleShape).background(accent.copy(alpha = 0.35f)),
-                    contentAlignment = Alignment.Center
-                ) { CharacterCanvas(buddy, 1f, Modifier.size(width = 34.dp, height = 41.dp)) }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text("${buddy.name} could use a sip", color = MizuColors.Text, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                    Text("Looking a little dry… just one sip? 🥺", color = MizuColors.Muted, fontSize = 14.sp)
-                    Text("+250 ml", color = MizuColors.Link, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                }
-            }
-        }
+        ReminderSample(buddy)
 
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.m)) {
             Point("💧", "Log a drink right from the notification")
@@ -183,5 +162,32 @@ private fun Point(emoji: String, text: String) {
     Row(horizontalArrangement = Arrangement.spacedBy(Space.m), verticalAlignment = Alignment.CenterVertically) {
         Text(emoji, fontSize = 20.sp)
         Text(text, color = MizuColors.Text, fontSize = 15.sp)
+    }
+}
+
+/** What a reminder looks like. */
+@Composable
+internal fun ReminderSample(buddy: Buddy) {
+    val accent = Color(buddy.accent)
+    Surface(
+        shape = MizuShapes.Card,
+        color = MizuColors.Card,
+        border = BorderStroke(1.dp, MizuColors.Line)
+    ) {
+        Row(
+            Modifier.padding(16.dp).fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(Space.m),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                Modifier.size(48.dp).clip(CircleShape).background(accent.copy(alpha = 0.35f)),
+                contentAlignment = Alignment.Center
+            ) { CharacterCanvas(buddy, 1f, Modifier.size(width = 34.dp, height = 41.dp)) }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("${buddy.name} could use a sip", color = MizuColors.Text, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                Text("Looking a little dry… just one sip? 🥺", color = MizuColors.Muted, fontSize = 14.sp)
+                Text("+250 ml", color = MizuColors.Link, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            }
+        }
     }
 }

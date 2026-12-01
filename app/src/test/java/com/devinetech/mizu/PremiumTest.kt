@@ -7,7 +7,11 @@ import com.devinetech.mizu.billing.CONTACT_URL
 import com.devinetech.mizu.billing.CodeEntitlementRepository
 import com.devinetech.mizu.billing.PurchaseResult
 import com.devinetech.mizu.billing.UnlockCodes
+import com.devinetech.mizu.data.Account
 import com.devinetech.mizu.data.AppData
+import com.devinetech.mizu.data.AppMode
+import com.devinetech.mizu.data.Board
+import com.devinetech.mizu.data.BoardEntry
 import com.devinetech.mizu.data.Buddies
 import com.devinetech.mizu.data.CodeLimits
 import com.devinetech.mizu.data.DRINKS
@@ -19,6 +23,7 @@ import com.devinetech.mizu.data.RedeemResult
 import com.devinetech.mizu.data.ReminderSettings
 import com.devinetech.mizu.data.activeInterval
 import com.devinetech.mizu.data.activeTheme
+import com.devinetech.mizu.data.boardView
 import com.devinetech.mizu.data.canCollect
 import com.devinetech.mizu.data.codeWaitMs
 import com.devinetech.mizu.data.customReminders
@@ -26,13 +31,15 @@ import com.devinetech.mizu.data.disciplineScore
 import com.devinetech.mizu.data.hasNewDailyBuddy
 import com.devinetech.mizu.data.includes
 import com.devinetech.mizu.data.intervalFor
-import com.devinetech.mizu.data.leaderboard
 import com.devinetech.mizu.data.legendPerks
 import com.devinetech.mizu.data.logWater
 import com.devinetech.mizu.data.nextCharacterId
 import com.devinetech.mizu.data.redeem
 import com.devinetech.mizu.data.shouldRemindWater
+import com.devinetech.mizu.data.today
 import com.devinetech.mizu.data.todayLog
+import com.devinetech.mizu.data.weekId
+import com.devinetech.mizu.data.withNickname
 import com.devinetech.mizu.data.withPremium
 import com.devinetech.mizu.data.withToday
 import kotlinx.coroutines.flow.first
@@ -107,7 +114,11 @@ class PremiumTest {
 
     @Test
     fun `only a Legend user has the Legend badge in the Dojo`() {
-        fun badges(plan: Premium) = free.copy(premium = plan).leaderboard(0).filter { it.legend }
+        val user = free.copy(mode = AppMode.ACCOUNT, account = Account("me", "me@example.com", 1L))
+            .withNickname("Splashy Otter 42")
+        val week = weekId(user.today())
+        val board = Board(week, 1L, listOf(BoardEntry("other", "Calm Fox 11", "Recruit", 1, 10, week)))
+        fun badges(plan: Premium) = user.copy(premium = plan, board = board).boardView().top.filter { it.legend }
         assertTrue(badges(Premium.PRO).isEmpty())
         assertTrue(badges(Premium.LEGEND).single().isYou)
     }
@@ -223,9 +234,9 @@ class PremiumTest {
         val root = generateSequence(File("").absoluteFile) { it.parentFile }
             .first { File(it, "settings.gradle.kts").exists() }
         val fourDigits = Regex("(?<![0-9A-Za-z.#])[0-9]{4}(?![0-9A-Za-z])")
-        val types = setOf("kt", "kts", "md", "xml", "yml", "py", "sh")
+        val types = setOf("kt", "kts", "md", "xml", "yml", "py", "sh", "js", "rules", "html")
         val leaks = root.walkTopDown()
-            .onEnter { it.name !in setOf("build", ".gradle", ".git", ".idea", ".kotlin") }
+            .onEnter { it.name !in setOf("build", ".gradle", ".git", ".idea", ".kotlin", "node_modules") }
             .filter { it.isFile && it.extension in types && !it.path.contains("drawable") }
             .filter { file -> fourDigits.findAll(file.readText()).any { UnlockCodes.planFor(it.value) != null } }
             .map { it.name }.toList()

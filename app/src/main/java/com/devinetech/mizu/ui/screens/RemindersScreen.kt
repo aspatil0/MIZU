@@ -188,26 +188,17 @@ private fun IntervalCard(
                 custom
             ) { if (plan.customReminders) editing = true else onPro() }
         }
-        Text("The timer starts again after every drink.", color = MizuColors.Muted, fontSize = 14.sp)
-    }
-
-    if (editing) {
-        var text by rememberSaveable { mutableStateOf(settings.intervalMin.toString()) }
-        val minutes = text.toIntOrNull()?.takeIf { it in MIN_REMINDER_INTERVAL..MAX_REMINDER_INTERVAL }
-        AlertDialog(
-            onDismissRequest = { editing = false },
-            containerColor = MizuColors.Card,
-            title = { Text("Custom interval") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(Space.s)) {
-                    MizuField("Minutes", text, { text = it.filter(Char::isDigit).take(3) }, Modifier.fillMaxWidth())
-                    Text(
-                        "From $MIN_REMINDER_INTERVAL to $MAX_REMINDER_INTERVAL minutes",
-                        color = MizuColors.Muted, fontSize = 14.sp
-                    )
-                }
-            },
-            confirmButton = {
+        // Part of the page, not a pop-up: a text box inside an AlertDialog never settles in tests.
+        if (editing) {
+            var text by rememberSaveable { mutableStateOf(settings.intervalMin.toString()) }
+            val minutes = text.toIntOrNull()?.takeIf { it in MIN_REMINDER_INTERVAL..MAX_REMINDER_INTERVAL }
+            MizuField("Minutes", text, { text = it.filter(Char::isDigit).take(3) }, Modifier.fillMaxWidth())
+            Text(
+                "From $MIN_REMINDER_INTERVAL to $MAX_REMINDER_INTERVAL minutes",
+                color = MizuColors.Muted, fontSize = 14.sp
+            )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                TextButton(onClick = { editing = false }) { Text("Cancel", color = MizuColors.Muted) }
                 TextButton(
                     enabled = minutes != null,
                     onClick = {
@@ -215,9 +206,9 @@ private fun IntervalCard(
                         editing = false
                     }
                 ) { Text("Save") }
-            },
-            dismissButton = { TextButton(onClick = { editing = false }) { Text("Cancel") } }
-        )
+            }
+        }
+        Text("The timer starts again after every drink.", color = MizuColors.Muted, fontSize = 14.sp)
     }
 }
 

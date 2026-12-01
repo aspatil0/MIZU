@@ -6,7 +6,7 @@ import kotlinx.serialization.Serializable
 enum class Sex(val label: String) { MALE("Male"), FEMALE("Female") }
 
 @Serializable
-enum class Goal(val label: String) { LOSE("Lose fat"), MAINTAIN("Stay fit"), BUILD("Build muscle") }
+enum class Goal(val label: String) { LOSE("Lose fat"), MAINTAIN("Stay fit"), BUILD("Gain muscle") }
 
 @Serializable
 enum class Activity(val label: String, val sub: String, val factor: Double, val extraWaterMl: Int) {
@@ -69,7 +69,9 @@ data class DayLog(
     /** The day's buddy has been awarded, so reaching the goal again doesn't celebrate twice. */
     val rewarded: Boolean = false,
     /** Drinks undone in a row since the last one was added. */
-    val undosUsed: Int = 0
+    val undosUsed: Int = 0,
+    /** Ids of drinks and meals that were undone or removed, so joining copies can't bring them back. */
+    val removed: List<Long> = emptyList()
 )
 
 /** What fills up on the Today screen. */
@@ -118,6 +120,38 @@ enum class Premium(val label: String, val buddies: Int, val mascot: String, val 
     )
 }
 
+/**
+ * How this phone's data is kept. NONE means nobody has chosen yet, which includes everyone who
+ * used Mizu before accounts existed. They may still have data, so never treat NONE as empty.
+ */
+@Serializable
+enum class AppMode { NONE, GUEST, ACCOUNT }
+
+/** The account this phone uses. The password is never saved. */
+@Serializable
+data class Account(val uid: String, val email: String, val createdAt: Long)
+
+/**
+ * A sign-up that isn't finished, kept so it can carry on if the app closes. The password is
+ * never part of it.
+ *
+ * @property uid set once the account exists. Its profile still has to be saved in the cloud.
+ */
+@Serializable
+data class PendingSignUp(
+    val email: String, val profile: Profile, val createdAt: Long, val uid: String? = null
+)
+
+/** One person's public leaderboard entry. [name] is always a nickname. See Leaderboard.kt. */
+@Serializable
+data class BoardEntry(
+    val uid: String, val name: String, val rank: String, val streak: Int, val weeklyPoints: Int, val weekId: String
+)
+
+/** The last leaderboard that was downloaded. */
+@Serializable
+data class Board(val weekId: String, val fetchedAt: Long, val entries: List<BoardEntry>)
+
 /** Everything the app stores, saved as one JSON blob on the device. */
 @Serializable
 data class AppData(
@@ -143,7 +177,45 @@ data class AppData(
     /** Wrong codes in a row, and when the next code can be tried. */
     val codeFails: Int = 0,
     val codeLockedUntil: Long = 0,
-    val appTheme: AppTheme = AppTheme.LIGHT
+    val appTheme: AppTheme = AppTheme.LIGHT,
+    /** Whether a new user has finished the welcome guide. See [startStep]. */
+    val introSeen: Boolean = false,
+    val mode: AppMode = AppMode.NONE,
+    /** Set only when [mode] is ACCOUNT. */
+    val account: Account? = null,
+    /** See AccountManager. */
+    val pendingSignUp: PendingSignUp? = null,
+    /** Signed in to an account that has no profile yet. It has to be filled in first. */
+    val unfinishedAccount: Account? = null,
+    /** Deleting the account has started but isn't finished, so nothing may be uploaded again. */
+    val deletingAccount: Boolean = false,
+    /** When each buddy and badge was earned, by id. 0 means it isn't known. See withDates. */
+    val buddyDates: Map<String, Long> = emptyMap(),
+    val badgeDates: Map<String, Long> = emptyMap(),
+    /** Whether dates are being kept yet. Anything earned before that has no real date. */
+    val datesKept: Boolean = false,
+    /** The names of the [Nudge]s already shown. */
+    val nudgesSeen: List<String> = emptyList(),
+    /** A guest's progress has just been backed up, so say so. */
+    val showBackedUp: Boolean = false,
+    /** What still has to be uploaded. See Sync.kt. */
+    val dirtyDays: Set<String> = emptySet(),
+    val dirtyState: Boolean = false,
+    /** Goes up with every change that has to be uploaded. */
+    val changeCount: Long = 0,
+    /** When the profile and settings last changed on any phone. The newest ones win. */
+    val profileAt: Long = 0,
+    val settingsAt: Long = 0,
+    /** When this phone last finished an upload. */
+    val lastSyncAt: Long = 0,
+    /** The leaderboard nickname. Nobody is on it until they've chosen one. */
+    val nickname: String = "",
+    val hideFromBoard: Boolean = false,
+    val board: Board? = null,
+    /** This user's entry as it is in the cloud, or null if there isn't one. */
+    val publishedEntry: BoardEntry? = null,
+    /** They hid on this phone, and their entry hasn't been deleted yet. See [withHidden]. */
+    val removeEntry: Boolean = false
 )
 
 data class Food(val name: String, val kcal: Int, val proteinG: Int)

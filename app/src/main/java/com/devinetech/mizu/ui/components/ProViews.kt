@@ -81,9 +81,12 @@ fun CodeButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun PerkList(plan: Premium, modifier: Modifier = Modifier) {
+fun PerkList(plan: Premium, modifier: Modifier = Modifier) = PerkList(plan.perks, modifier)
+
+@Composable
+fun PerkList(perks: List<String>, modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Space.s)) {
-        plan.perks.forEach { perk ->
+        perks.forEach { perk ->
             Row(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
                 Icon(
                     Icons.Filled.Check, contentDescription = null, tint = MizuColors.AmberText,

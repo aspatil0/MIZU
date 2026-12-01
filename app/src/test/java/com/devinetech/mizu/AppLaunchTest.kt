@@ -5,26 +5,54 @@ import android.content.Intent
 import android.os.Looper
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
+import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.testing.WorkManagerTestInitHelper
+import com.devinetech.mizu.cloud.CloudError
+import com.devinetech.mizu.cloud.CloudUser
+import com.devinetech.mizu.cloud.Clouds
+import com.devinetech.mizu.cloud.SyncStatus
+import com.devinetech.mizu.cloud.toCloud
+import com.devinetech.mizu.cloud.toCloudState
+import com.devinetech.mizu.data.Account
 import com.devinetech.mizu.data.AppData
+import com.devinetech.mizu.data.AppMode
 import com.devinetech.mizu.data.AppTheme
+import com.devinetech.mizu.data.DRINKS
+import com.devinetech.mizu.data.Goal
+import com.devinetech.mizu.data.GuidePage
 import com.devinetech.mizu.data.MizuRepository
+import com.devinetech.mizu.data.Nudge
+import com.devinetech.mizu.data.PendingSignUp
+import com.devinetech.mizu.data.Premium
+import com.devinetech.mizu.data.ReminderSettings
 import com.devinetech.mizu.data.WaterLimits
+import com.devinetech.mizu.data.formatInterval
+import com.devinetech.mizu.data.guestWarning
 import com.devinetech.mizu.data.hydrationMl
+import com.devinetech.mizu.data.logWater
 import com.devinetech.mizu.data.todayLog
 import com.devinetech.mizu.data.withToday
+import com.devinetech.mizu.ui.MizuViewModel
 import com.devinetech.mizu.ui.theme.MizuColors
+import com.google.firebase.FirebaseApp
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -49,16 +77,27 @@ class AppLaunchTest {
 
     private val app: Application = ApplicationProvider.getApplicationContext()
     private val repo = MizuRepository(app)
+    private val cloud = FakeCloud()
+    private val realCloud = Clouds.create
+
+    @After
+    fun tearDown() {
+        Clouds.create = realCloud
+    }
 
     @Before
     fun setUp() {
+        Clouds.create = { cloud }
         WorkManagerTestInitHelper.initializeTestWorkManager(app)
         rule.mainClock.autoAdvance = false // the app animates forever
     }
 
     private fun save(data: AppData) = runBlocking { repo.update { data } }
     private fun saved() = runBlocking { repo.data.first() }
-    private val ready = AppData(profile = sampleProfile, reminderIntroSeen = true).withToday()
+    private val ready = AppData(
+        profile = sampleProfile, reminderIntroSeen = true, mode = AppMode.ACCOUNT,
+        account = Account("uid", "asha@example.com", 1L)
+    ).withToday()
 
     private fun launch(intent: Intent = Intent(app, MainActivity::class.java)) =
         ActivityScenario.launch<MainActivity>(intent)
@@ -81,15 +120,6 @@ class AppLaunchTest {
         rule.onAllNodesWithContentDescription("Mizu").fetchSemanticsNodes().isEmpty()
     }
 
-    @Test
-    fun `a new user sees the splash and then onboarding`() {
-        save(AppData())
-        launch().use {
-            waitForText("Welcome to Mizu")
-            waitForSplashToEnd()
-        }
-    }
-
     /**
      * Lets taps and animations finish. The clock alone isn't enough: state changes are also
      * delivered through the main thread's queue.
@@ -108,6 +138,578 @@ class AppLaunchTest {
     private fun tapText(text: String) = rule.onNodeWithText(text).tap()
     private fun tapLabel(label: String) = rule.onNodeWithContentDescription(label).tap()
     private fun goBack() = tapLabel("Back")
+
+    @Test
+    fun `a new user tries the guide, then continues as a guest`() {
+        save(AppData())
+        launch().use {
+            waitForText(GuidePage.FILL.title)
+            waitForSplashToEnd()
+            tapText("Add a glass")
+            waitForText("1 of 4 glasses")
+            assertTrue("practice drinks aren't saved", saved().days.isEmpty())
+
+            tapText("Next")
+            waitForText("150 ml of tea has about 135 ml of water.")
+            tapText("Coconut")
+            waitForText("200 ml of coconut water has about 192 ml of water.")
+            tapText("Next")
+            waitForText(GuidePage.STREAKS.title)
+            tapText("Next")
+            waitForText(GuidePage.MEALS.title)
+            tapText("Lunch")
+            tapText("Get started")
+            waitForText(TAGLINE)
+            waitFor("the guide to be finished") { saved().introSeen }
+            assertEquals(AppMode.NONE, saved().mode)
+
+            continueAsGuest()
+            assertEquals(AppMode.GUEST, saved().mode)
+        }
+        // Closing the app before making a profile carries on from the same place.
+        launch().use {
+            waitForText("About you")
+            waitForSplashToEnd()
+            type("Your name", "Asha")
+            type("Age", "12") // guests can be any age
+            type("Height (cm)", "150")
+            type("Weight (kg)", "40")
+            tapText("Next")
+            waitForText("Your goal")
+            assertTrue("no weight goals in kid mode", rule.onAllNodesWithText("Lose fat").fetchSemanticsNodes().isEmpty())
+            tapText("Start my journey")
+            waitForText("Hi Asha!")
+            waitForText("Guest")
+        }
+        assertTrue("guests never use the cloud", cloud.calls.isEmpty())
+        assertTrue(FirebaseApp.getApps(app).isEmpty())
+    }
+
+    @Test
+    fun `the guide can be skipped and reopened, and Back works`() {
+        save(AppData())
+        launch().use { activity ->
+            waitForText(GuidePage.FILL.title)
+            waitForSplashToEnd()
+            tapText("Next")
+            waitForText(GuidePage.DRINKS.title)
+            pressBack(activity)
+            waitForText(GuidePage.FILL.title)
+            tapText("Skip")
+            waitForText(TAGLINE)
+
+            tapText("How Mizu works")
+            waitForText(GuidePage.FILL.title)
+            tapText("Next")
+            waitForText(GuidePage.DRINKS.title)
+            pressBack(activity)
+            waitForText(GuidePage.FILL.title)
+            pressBack(activity)
+            waitForText(TAGLINE)
+
+            // Back from profile setup returns to the three choices.
+            continueAsGuest()
+            pressBack(activity)
+            waitForText(TAGLINE)
+            assertEquals(AppMode.NONE, saved().mode)
+
+            // The warning offers an account instead.
+            tapText("Continue as guest")
+            waitForText(guestWarning(canCreateAccount = true))
+            tapText("Create account instead")
+            waitForText("Create your account")
+            assertEquals(AppMode.NONE, saved().mode)
+        }
+        // The guide doesn't open by itself again.
+        launch().use { waitForText(TAGLINE) }
+    }
+
+    @Test
+    fun `without the Firebase file, account buttons explain instead of crashing`() {
+        cloud.isConfigured = false
+        save(AppData(introSeen = true))
+        launch().use {
+            waitForText(TAGLINE)
+            waitForSplashToEnd()
+            listOf("Create account", "Log in").forEach { button ->
+                tapText(button)
+                waitForText("Cloud not configured")
+                tapText("Got it")
+                waitFor("the message to close") {
+                    rule.onAllNodesWithText("Cloud not configured").fetchSemanticsNodes().isEmpty()
+                }
+            }
+        }
+        assertTrue(cloud.calls.isEmpty())
+    }
+
+    private fun type(label: String, text: String) {
+        settle()
+        rule.onNode(hasSetTextAction() and hasText(label)).performTextReplacement(text)
+        settle()
+    }
+
+    @Test
+    fun `someone over 18 can sign up, and their profile is saved first`() {
+        save(AppData(introSeen = true))
+        launch().use {
+            waitForText(TAGLINE)
+            waitForSplashToEnd()
+            tapText("Create account")
+            waitForText("Create your account")
+            tapText("Next")
+            waitFor("the errors") { rule.onAllNodes(hasText("Please enter your email.")).fetchSemanticsNodes().isNotEmpty() }
+            type("Your name", "Asha")
+            type("Email", "asha@example.com")
+            type("Password", "river-Lotus42")
+            type("Confirm password", "river-Lotus42")
+            tapText("I agree to the Privacy Policy")
+            tapText("Next")
+
+            waitForText("About you")
+            type("Age", "17")
+            tapText("Next")
+            waitForText("Continue as guest")
+            assertTrue("nothing is sent for a minor", cloud.calls.isEmpty())
+            tapText("Go back")
+            type("Age", "24")
+            type("Height (cm)", "162")
+            type("Weight (kg)", "58")
+            tapText("Next")
+
+            waitForText("Your goal")
+            tapText("Gain muscle")
+            assertTrue("nothing is sent before the last step", cloud.calls.isEmpty())
+            cloud.failures["createProfile"] = CloudError.NO_INTERNET
+            tapText("Create account")
+            waitForText("Try again")
+            assertEquals(AppMode.NONE, saved().mode)
+
+            cloud.failures.clear()
+            tapText("Try again")
+            waitForText("Hi Asha!")
+            assertEquals(AppMode.ACCOUNT, saved().mode)
+            assertEquals(Goal.BUILD, cloud.profiles.getValue("uid-asha@example.com").goal)
+        }
+        assertTrue("tests never use the real Firebase", FirebaseApp.getApps(app).isEmpty())
+    }
+
+    @Test
+    fun `an unfinished sign-up carries on when the app opens`() {
+        val email = "asha@example.com"
+        cloud.user = CloudUser("uid", email)
+        save(AppData(introSeen = true, pendingSignUp = PendingSignUp(email, sampleProfile, 1L, "uid")))
+        launch().use {
+            waitForText("Hi Asha!")
+            assertEquals(sampleProfile, cloud.profiles["uid"])
+            assertEquals("uid", saved().account?.uid)
+        }
+    }
+
+    private val email = "asha@example.com"
+    private val password = "river-Lotus42"
+
+    /** An account in the cloud. It's signed in on this phone too if [signedIn] is true. */
+    private fun withAccount(signedIn: Boolean) {
+        cloud.passwords[email] = password
+        cloud.profiles["uid-$email"] = sampleProfile
+        val new = AppData(introSeen = true, reminderIntroSeen = true)
+        if (signedIn) {
+            cloud.user = CloudUser("uid-$email", email)
+            save(
+                new.copy(
+                    profile = sampleProfile, mode = AppMode.ACCOUNT, account = Account("uid-$email", email, 1L)
+                ).withToday()
+            )
+        } else {
+            save(new)
+        }
+    }
+
+    private fun openAccount() {
+        waitForText("Hi Asha!")
+        waitForSplashToEnd()
+        tapText("Profile")
+        tapText(email)
+        waitForText("Change password")
+    }
+
+    @Test
+    fun `someone can reset their password and log in`() {
+        withAccount(signedIn = false)
+        launch().use {
+            waitForText(TAGLINE)
+            waitForSplashToEnd()
+            tapText("Log in")
+            waitForText("Welcome back!")
+            type("Email", email)
+            type("Password", "wrong-Password1")
+            tapText("Log in")
+            waitForText(CloudError.WRONG_LOGIN.message)
+            tapText("Forgot password?")
+            waitFor("the reset email") { cloud.resets == listOf(email) }
+            type("Password", password)
+            tapText("Log in")
+            waitForText("Hi Asha!")
+            assertEquals(AppMode.ACCOUNT, saved().mode)
+            waitFor("crash reports to start") { "setCrashReports true" in cloud.calls }
+        }
+    }
+
+    @Test
+    fun `an account user can change their password`() {
+        withAccount(signedIn = true)
+        launch().use {
+            openAccount()
+            tapText("Change password")
+            type("Current password", password)
+            type("New password", "cloud-Maple77")
+            type("Confirm new password", "cloud-Maple77")
+            tapText("Save new password")
+            waitForText("Your password has been changed ✓")
+            assertEquals("cloud-Maple77", cloud.passwords[email])
+        }
+    }
+
+    @Test
+    fun `logging out returns to the Welcome screen and keeps the cloud copy`() {
+        withAccount(signedIn = true)
+        launch().use {
+            openAccount()
+            tapText("Log out")
+            waitForText("Log out?")
+            rule.onAllNodesWithText("Log out").onLast().tap()
+            waitForText(TAGLINE)
+            assertEquals(AppMode.NONE, saved().mode)
+            waitFor("crash reports to stop") { "setCrashReports false" in cloud.calls }
+            assertEquals(sampleProfile, cloud.profiles["uid-$email"])
+        }
+    }
+
+    @Test
+    fun `logging in restores everything before Home opens`() {
+        withAccount(signedIn = false)
+        val today = AppData(profile = sampleProfile).withToday().logWater(DRINKS.first(), 750, 1L)
+        cloud.days["uid-$email"] = today.days.mapValues { it.value.toCloud() }
+        cloud.states["uid-$email"] = today.toCloudState(1L)
+        launch().use {
+            waitForText(TAGLINE)
+            waitForSplashToEnd()
+            tapText("Log in")
+            type("Email", email)
+            type("Password", password)
+            tapText("Log in")
+            waitForText("Hi Asha!")
+            assertEquals(750, saved().todayLog()!!.hydrationMl)
+            openAccount()
+            waitForText(SyncStatus.SAVED.label)
+        }
+    }
+
+    @Test
+    fun `logging out warns first if something isn't in the cloud`() {
+        withAccount(signedIn = true)
+        cloud.isOnline = false
+        launch().use {
+            waitForText("Hi Asha!")
+            waitForSplashToEnd()
+            tapLabel("Add 250 millilitres of water")
+            waitFor("the drink to be saved") { saved().todayLog()?.hydrationMl == 250 }
+            openAccount()
+            tapText("Log out")
+            rule.onAllNodesWithText("Log out").onLast().tap()
+            waitForText("Not everything is saved")
+            assertEquals(250, saved().todayLog()!!.hydrationMl)
+            cloud.isOnline = true
+            tapText("Try again")
+            waitForText(TAGLINE)
+            assertEquals(250L, cloud.states.getValue("uid-$email").let { (it["stats"] as Map<*, *>)["totalMl"] })
+        }
+    }
+
+    @Test
+    fun `deleting an account removes it and returns to the Welcome screen`() {
+        withAccount(signedIn = true)
+        launch().use {
+            openAccount()
+            tapText("Delete my account")
+            waitForText("Delete your account?")
+            type("Password", password)
+            tapText("Delete for good")
+            waitForText(TAGLINE)
+            assertTrue(cloud.profiles.isEmpty() && cloud.passwords.isEmpty())
+        }
+    }
+
+    @Test
+    fun `an account user can join the leaderboard, then hide`() {
+        withAccount(signedIn = true)
+        launch().use {
+            waitForText("Hi Asha!")
+            waitForSplashToEnd()
+            tapText("Profile")
+            tapText("This week's leaderboard")
+            waitForText("Choose a nickname to join")
+            waitForText("No one here yet. Invite your friends!")
+            assertTrue(cloud.board.isEmpty())
+            rule.onAllNodes(isSelectable()).onFirst().tap()
+            tapText("Join the leaderboard")
+            waitFor("the entry") { cloud.board.isNotEmpty() }
+            val nickname = saved().nickname
+            assertEquals(nickname, cloud.board.getValue("uid-$email").name)
+            waitForText("You're $nickname")
+
+            tapText("Hide me")
+            waitFor("the entry to be deleted") { cloud.board.isEmpty() }
+            waitForText("You're hidden")
+        }
+    }
+
+    @Test
+    fun `a custom reminder time can be set`() {
+        save(
+            ready.copy(premium = Premium.PRO, reminders = ReminderSettings(enabled = true, intervalMin = 60))
+        )
+        launch().use {
+            waitForText("Hi Asha!")
+            waitForSplashToEnd()
+            tapText("Profile")
+            tapText("On, every ${formatInterval(60)}")
+            waitForText("REMIND ME EVERY")
+            tapText("Custom")
+            type("Minutes", "45")
+            tapText("Save")
+            waitFor("the new time to be saved") { saved().reminders.intervalMin == 45 }
+        }
+    }
+
+    /** Reads the warning, then starts guest mode. */
+    private fun continueAsGuest() {
+        tapText("Continue as guest")
+        waitForText(guestWarning(canCreateAccount = true))
+        assertEquals("not before the warning", AppMode.NONE, saved().mode)
+        rule.onAllNodesWithText("Continue as guest").onLast().tap()
+        waitForText("About you")
+    }
+
+    private fun guest(age: Int = 24) = AppData(
+        profile = sampleProfile.copy(age = age), introSeen = true, reminderIntroSeen = true, mode = AppMode.GUEST
+    ).withToday()
+
+    @Test
+    fun `a guest can back up everything from the locked Dojo`() {
+        save(guest())
+        launch().use {
+            waitForText("Hi Asha!")
+            waitForSplashToEnd()
+            tapText("Profile")
+            tapText("This week's leaderboard")
+            waitForText("Create an account to join the leaderboard")
+            tapText("Create account")
+            waitForText("Back up my progress")
+            type("Email", email)
+            type("Password", password)
+            type("Confirm password", password)
+            tapText("I agree to the Privacy Policy")
+            tapText("Create account")
+            waitForText("All your progress is now safe in the cloud ✓")
+            assertEquals(AppMode.ACCOUNT, saved().mode)
+            assertEquals(saved().days.keys, cloud.days.getValue("uid-$email").keys)
+            tapText("Continue")
+            waitFor("the success screen to be finished") { !saved().showBackedUp }
+        }
+    }
+
+    /** Someone who used Mizu before accounts existed. */
+    private fun existing(age: Int = 24) = guest(age).copy(mode = AppMode.NONE, introSeen = false)
+        .logWater(DRINKS.first(), 500, 1L)
+
+    @Test
+    fun `an existing user can carry on as a guest with everything still there`() {
+        val before = existing()
+        save(before)
+        launch().use {
+            waitForText("Create an account to back up your progress")
+            waitForSplashToEnd()
+            tapText("Continue as guest")
+            waitForText(guestWarning(canCreateAccount = true))
+            assertEquals("not before the warning", AppMode.NONE, saved().mode)
+            rule.onAllNodesWithText("Continue as guest").onLast().tap()
+            waitForText("Hi Asha!")
+            assertEquals(AppMode.GUEST, saved().mode)
+            assertEquals(before.days, saved().days)
+        }
+        assertTrue(cloud.calls.isEmpty())
+        launch().use { waitForText("Hi Asha!") } // it's only asked once
+    }
+
+    @Test
+    fun `an existing user can create an account, and everything is uploaded first`() {
+        val before = existing()
+        save(before)
+        launch().use {
+            waitForText("Create an account to back up your progress")
+            waitForSplashToEnd()
+            tapText("Create account")
+            waitForText("Back up my progress")
+            type("Email", email)
+            type("Password", password)
+            type("Confirm password", password)
+            tapText("I agree to the Privacy Policy")
+            tapText("Create account")
+            waitForText("All your progress is now safe in the cloud ✓")
+            assertEquals(before.days.mapValues { it.value.toCloud() }, cloud.days.getValue("uid-$email"))
+            assertEquals(before.days, saved().days)
+        }
+    }
+
+    @Test
+    fun `an existing user under 18 is only offered guest mode`() {
+        save(existing(age = 12))
+        launch().use {
+            waitForText(guestWarning(canCreateAccount = false))
+            waitForSplashToEnd()
+            assertTrue(rule.onAllNodesWithText("Create account").fetchSemanticsNodes().isEmpty())
+            assertTrue(rule.onAllNodesWithText("I already have an account").fetchSemanticsNodes().isEmpty())
+            tapText("Continue as guest")
+            waitForText("Hi Asha!")
+        }
+        assertTrue(cloud.calls.isEmpty())
+    }
+
+    @Test
+    fun `a guest can log in to their own account, and both sets of progress are kept`() {
+        cloud.passwords[email] = password
+        cloud.profiles["uid-$email"] = sampleProfile
+        val other = AppData(profile = sampleProfile).withToday().logWater(DRINKS.first(), 750, 2L)
+        cloud.days["uid-$email"] = other.days.mapValues { it.value.toCloud() }
+        save(guest().logWater(DRINKS.first(), 500, 1L))
+        launch().use {
+            waitForText("Hi Asha!")
+            waitForSplashToEnd()
+            tapText("Profile")
+            tapText("This week's leaderboard")
+            tapText("Create account")
+            waitForText("Back up my progress")
+            type("Email", email)
+            type("Password", password)
+            type("Confirm password", password)
+            tapText("I agree to the Privacy Policy")
+            tapText("Create account")
+            waitForText(CloudError.EMAIL_IN_USE.message)
+            tapText("Log in")
+            waitForText("The progress on this phone will be added to your account.")
+            type("Password", password)
+            tapText("Log in")
+            waitFor("the login") { saved().mode == AppMode.ACCOUNT }
+            assertEquals(1250, saved().todayLog()!!.hydrationMl)
+        }
+    }
+
+    @Test
+    fun `if a login stops working, someone can log in again and nothing is lost`() {
+        withAccount(signedIn = true)
+        cloud.user = null
+        launch().use {
+            waitForText("Hi Asha!")
+            waitForSplashToEnd()
+            tapLabel("Add 250 millilitres of water")
+            waitFor("the drink to be saved") { saved().todayLog()?.hydrationMl == 250 }
+            it.onActivity { activity -> ViewModelProvider(activity)[MizuViewModel::class.java].syncNow() }
+            openAccount()
+            waitForText(SyncStatus.SIGNED_OUT.label)
+            tapText("Log in again")
+            type("Password", password)
+            tapText("Continue")
+            waitForText("You're logged in again ✓")
+            waitForText(SyncStatus.SAVED.label)
+            assertEquals(250, saved().todayLog()!!.hydrationMl)
+            assertEquals(1, cloud.days.getValue("uid-$email").size)
+        }
+    }
+
+    @Test
+    fun `a guest needs an account for Premium`() {
+        save(guest())
+        launch().use {
+            waitForText("Hi Asha!")
+            waitForSplashToEnd()
+            tapText("Profile")
+            tapText("Packages and codes")
+            waitForText("YOUR PACKAGE")
+            tapText("I have a code")
+            waitForText("Premium needs an account")
+            tapText("Not now")
+            tapText("See packages")
+            waitForText("Mizu Premium")
+            tapText("Get Premium")
+            waitForText("Premium needs an account")
+            tapText("Create account")
+            waitForText("Back up my progress")
+        }
+        assertTrue(cloud.calls.isEmpty())
+    }
+
+    @Test
+    fun `a guest under 18 is never offered an account`() {
+        save(guest(age = 17).copy(collected = listOf("mizu")))
+        launch().use {
+            waitForText("Hi Asha!")
+            waitForSplashToEnd()
+            tapText("Profile")
+            tapText("This week's leaderboard")
+            waitForText("The leaderboard needs an account")
+            assertTrue(rule.onAllNodesWithText("Create account").fetchSemanticsNodes().isEmpty())
+            goBack()
+            tapText("Goals, look, fill theme and data")
+            waitForText(guestWarning(canCreateAccount = false))
+            assertTrue(rule.onAllNodesWithText("Create a free account").fetchSemanticsNodes().isEmpty())
+        }
+        assertTrue(cloud.calls.isEmpty())
+    }
+
+    @Test
+    fun `a guest gets one reminder after their first buddy, and only once`() {
+        save(guest().copy(collected = listOf("mizu")))
+        val text = "Don't lose Mizu! Create an account to keep your crew safe."
+        launch().use {
+            waitForText(text)
+            waitFor("it to be remembered") { Nudge.FIRST_BUDDY.name in saved().nudgesSeen }
+            tapText("Not now")
+        }
+        launch().use {
+            waitForText("Hi Asha!")
+            waitForSplashToEnd()
+            settle()
+            assertTrue(rule.onAllNodesWithText(text).fetchSemanticsNodes().isEmpty())
+        }
+    }
+
+    @Test
+    fun `leaving guest mode warns first, then deletes everything`() {
+        save(guest())
+        launch().use {
+            waitForText("Hi Asha!")
+            waitForSplashToEnd()
+            tapText("Profile")
+            tapText("Goals, look, fill theme and data")
+            waitForText("Back up my progress")
+            tapText("Leave guest mode")
+            waitForText("Delete all your progress?")
+            tapText("Cancel")
+            assertEquals(sampleProfile, saved().profile)
+            tapText("Leave guest mode")
+            tapText("Delete everything")
+            waitForText(TAGLINE)
+            assertTrue(saved().days.isEmpty())
+            assertEquals(AppMode.NONE, saved().mode)
+        }
+    }
+
+    private fun pressBack(app: ActivityScenario<MainActivity>) {
+        app.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        settle()
+    }
 
     @Test
     fun `every tab, page and menu opens, and drinks are saved`() {
@@ -152,12 +754,17 @@ class AppLaunchTest {
             waitForText("Reach your water goal to collect today's buddy.")
             goBack()
             tapText("This week's leaderboard")
-            waitForText("This week")
+            waitForText("Choose a nickname to join")
             goBack()
             tapText("Goals, look, fill theme and data")
             waitForText("LOOK")
+            waitForText("Read the Privacy Policy")
             tapText("Dark")
             waitFor("dark mode") { saved().appTheme == AppTheme.DARK && MizuColors.isDark }
+            tapText("See the welcome guide again")
+            waitForText(GuidePage.FILL.title)
+            tapText("Close")
+            waitForText("LOOK")
 
             // Packages and codes
             tapText("Unlock more buddies, themes and extras")
@@ -200,5 +807,9 @@ class AppLaunchTest {
             waitForText("QUICK ADD")
             assertTrue(rule.onAllNodesWithText("Add to Lunch").fetchSemanticsNodes().isNotEmpty())
         }
+    }
+
+    private companion object {
+        const val TAGLINE = "Drink. Fill your buddy. Build your streak."
     }
 }

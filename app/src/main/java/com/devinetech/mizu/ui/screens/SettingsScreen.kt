@@ -20,10 +20,13 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -36,6 +39,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.role
@@ -45,18 +49,26 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.devinetech.mizu.BuildConfig
+import com.devinetech.mizu.cloud.SyncStatus
 import com.devinetech.mizu.data.AppData
+import com.devinetech.mizu.data.AppMode
 import com.devinetech.mizu.data.AppTheme
 import com.devinetech.mizu.data.Buddy
 import com.devinetech.mizu.data.FillTheme
+import com.devinetech.mizu.data.HEALTH_NOTE
+import com.devinetech.mizu.data.PRIVACY_URL
 import com.devinetech.mizu.data.Premium
 import com.devinetech.mizu.data.Targets
 import com.devinetech.mizu.data.activeInterval
 import com.devinetech.mizu.data.activeTheme
+import com.devinetech.mizu.data.canCreateAccount
 import com.devinetech.mizu.data.formatInterval
+import com.devinetech.mizu.data.hasAccount
 import com.devinetech.mizu.data.includes
+import com.devinetech.mizu.data.isGuest
 import com.devinetech.mizu.data.isKid
 import com.devinetech.mizu.data.neededPlan
+import com.devinetech.mizu.data.profileMinAge
 import com.devinetech.mizu.data.today
 import com.devinetech.mizu.data.todayBuddy
 import com.devinetech.mizu.ui.MizuViewModel
@@ -124,7 +136,9 @@ fun SettingsScreen(
     vm: MizuViewModel,
     onBack: () -> Unit,
     onPage: (Page) -> Unit,
-    onPlans: () -> Unit
+    onPlans: () -> Unit,
+    onBackUp: () -> Unit = {},
+    sync: SyncStatus? = null
 ) {
     var editing by rememberSaveable { mutableStateOf(false) }
     val scroll = rememberScrollState() // kept here, so going back returns to the same place
@@ -140,10 +154,11 @@ fun SettingsScreen(
             OnboardingScreen(
                 initial = profile,
                 onSave = { vm.saveProfile(it); editing = false },
-                onCancel = { editing = false }
+                onCancel = { editing = false },
+                minAge = data.profileMinAge
             )
         } else {
-            SettingsMain(data, vm, scroll, onBack, onEdit = { editing = true }, onPage = onPage, onPlans = onPlans)
+            SettingsMain(data, vm, scroll, onBack, onEdit = { editing = true }, onPage = onPage, onPlans = onPlans, onBackUp = onBackUp, sync = sync)
         }
     }
 }
@@ -156,9 +171,12 @@ private fun SettingsMain(
     onBack: () -> Unit,
     onEdit: () -> Unit,
     onPage: (Page) -> Unit,
-    onPlans: () -> Unit
+    onPlans: () -> Unit,
+    onBackUp: () -> Unit = {},
+    sync: SyncStatus? = null
 ) {
     var confirmReset by remember { mutableStateOf(false) }
+    val links = LocalUriHandler.current
     val profile = data.profile
 
     Column(
@@ -170,7 +188,8 @@ private fun SettingsMain(
             .navigationBarsPadding(),
         verticalArrangement = Arrangement.spacedBy(Space.l)
     ) {
-        ScreenHeader("Settings", onBack)
+        ScreenHeader("Settings", onBack) { if (data.isGuest) GuestChip() }
+        if (!data.hasAccount) BackUpCard(data.canCreateAccount, onBackUp)
 
         if (profile != null) {
             MizuCard {
@@ -219,6 +238,10 @@ private fun SettingsMain(
         GlassSurface {
             Column {
                 MenuRow(
+                    Page.ACCOUNT.icon, Page.ACCOUNT.title, sync?.label ?: data.account?.email ?: "Saved only on this phone"
+                ) { onPage(Page.ACCOUNT) }
+                HorizontalDivider(Modifier.padding(horizontal = Space.l), color = MizuColors.Line)
+                MenuRow(
                     Page.REMINDERS.icon, "Reminders",
                     if (data.reminders.enabled) "On, every ${formatInterval(data.activeInterval)}" else "Off"
                 ) { onPage(Page.REMINDERS) }
@@ -228,6 +251,8 @@ private fun SettingsMain(
                     if (data.premium == Premium.NONE) "Unlock more buddies, themes and extras"
                     else "${data.premium.label} is active"
                 ) { onPage(Page.PREMIUM) }
+                HorizontalDivider(Modifier.padding(horizontal = Space.l), color = MizuColors.Line)
+                MenuRow(Page.GUIDE.icon, Page.GUIDE.title, "See the welcome guide again") { onPage(Page.GUIDE) }
             }
         }
 
@@ -253,14 +278,24 @@ private fun SettingsMain(
             }
         }
 
-        MizuCard {
+        // Account users can log out or delete their account instead.
+        if (data.mode != AppMode.ACCOUNT) MizuCard {
             SectionLabel("Your data")
             Text(
-                "Everything is stored only on this phone. No account, no server.",
+                "Everything is saved only on this phone.",
                 color = MizuColors.Muted, fontSize = 14.sp
             )
             OutlinedButton(onClick = { confirmReset = true }, modifier = Modifier.fillMaxWidth()) {
-                Text("Reset all data", color = MizuColors.Red)
+                Text(if (data.isGuest) "Leave guest mode" else "Reset all data", color = MizuColors.Red)
+            }
+        }
+
+        // Guests never see sign-up, so this is the only place they can find the policy.
+        MizuCard {
+            SectionLabel("About Mizu")
+            Text(HEALTH_NOTE, color = MizuColors.Muted, fontSize = 14.sp, lineHeight = 20.sp)
+            TextButton(onClick = { runCatching { links.openUri(PRIVACY_URL) } }) { // does nothing if there's no browser
+                Text("Read the Privacy Policy", color = MizuColors.Link, fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -268,11 +303,18 @@ private fun SettingsMain(
     if (confirmReset) {
         AlertDialog(
             onDismissRequest = { confirmReset = false },
-            title = { Text("Reset everything?") },
-            text = { Text("This deletes your goals, history, streaks and collected buddies. It can't be undone.") },
+            icon = { Icon(Icons.Filled.Warning, contentDescription = "Warning", tint = MizuColors.Red) },
+            title = { Text("Delete all your progress?") },
+            text = {
+                Text(
+                    "This permanently deletes your goals, water history, meals, streaks, badges and buddies. " +
+                        "There's no backup, so nobody can get them back." +
+                        if (data.premium != Premium.NONE) " Your ${data.premium.label} package stays." else ""
+                )
+            },
             confirmButton = {
                 TextButton(onClick = { confirmReset = false; vm.resetAll() }) {
-                    Text("Reset", color = MizuColors.Red)
+                    Text("Delete everything", color = MizuColors.Red)
                 }
             },
             dismissButton = {

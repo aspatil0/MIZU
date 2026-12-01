@@ -37,26 +37,26 @@ import com.devinetech.mizu.data.Activity
 import com.devinetech.mizu.data.Buddies
 import com.devinetech.mizu.data.Climate
 import com.devinetech.mizu.data.Goal
+import com.devinetech.mizu.data.MIN_ACCOUNT_AGE
 import com.devinetech.mizu.data.Profile
+import com.devinetech.mizu.data.ProfileDraft
 import com.devinetech.mizu.data.Sex
-import com.devinetech.mizu.data.Targets
-import com.devinetech.mizu.data.isKid
 import com.devinetech.mizu.ui.characters.CharacterCanvas
 import com.devinetech.mizu.ui.components.ChoiceRow
-import com.devinetech.mizu.ui.components.MizuCard
+import com.devinetech.mizu.ui.components.MissionCard
 import com.devinetech.mizu.ui.components.MizuField
 import com.devinetech.mizu.ui.components.SectionLabel
 import com.devinetech.mizu.ui.theme.HeadingFont
 import com.devinetech.mizu.ui.theme.MizuColors
 import com.devinetech.mizu.ui.theme.MizuShapes
 import com.devinetech.mizu.ui.theme.Space
-import java.util.Locale
 
 @Composable
 fun OnboardingScreen(
     initial: Profile?,
     onSave: (Profile) -> Unit,
-    onCancel: (() -> Unit)? = null
+    onCancel: (() -> Unit)? = null,
+    minAge: Int = ProfileDraft.AGES.first
 ) {
     var name by rememberSaveable { mutableStateOf(initial?.name ?: "") }
     var age by rememberSaveable { mutableStateOf(initial?.age?.toString() ?: "") }
@@ -72,7 +72,7 @@ fun OnboardingScreen(
     val heightI = height.toIntOrNull() ?: 0
     val weightF = weight.replace(',', '.').toFloatOrNull() ?: 0f
     val targetF = target.replace(',', '.').toFloatOrNull() ?: weightF
-    val valid = name.isNotBlank() && ageI in 5..100 && heightI in 90..230 && weightF in 15f..250f
+    val valid = name.isNotBlank() && ageI in minAge..100 && heightI in 90..230 && weightF in 15f..250f
 
     val preview = if (valid) Profile(
         name = name.trim(), age = ageI, sex = sex, heightCm = heightI,
@@ -117,6 +117,13 @@ fun OnboardingScreen(
             }
         }
 
+        if (minAge >= MIN_ACCOUNT_AGE && ageI in ProfileDraft.AGES && ageI < minAge) {
+            Text(
+                "Accounts are only for people aged $MIN_ACCOUNT_AGE or over.",
+                color = MizuColors.Red, fontSize = 14.sp
+            )
+        }
+
         SectionLabel("Sex")
         ChoiceRow(Sex.entries, sex, { it.label }) { sex = it }
 
@@ -153,40 +160,7 @@ fun OnboardingScreen(
         SectionLabel("Climate")
         ChoiceRow(Climate.entries, climate, { it.label }) { climate = it }
 
-        if (preview != null) {
-            MizuCard(border = MizuColors.Accent) {
-                SectionLabel("Your daily mission")
-                Row(horizontalArrangement = Arrangement.spacedBy(Space.xl)) {
-                    Column {
-                        Text(
-                            String.format(Locale.US, "%.1f L", Targets.waterMl(preview) / 1000f),
-                            color = MizuColors.Link, fontSize = 30.sp, fontFamily = HeadingFont, fontWeight = FontWeight.Bold
-                        )
-                        Text("water", color = MizuColors.Muted, fontSize = 13.sp)
-                    }
-                    if (!preview.isKid) {
-                        Column {
-                            Text(
-                                String.format(Locale.US, "%,d", Targets.kcal(preview)),
-                                color = MizuColors.AmberText, fontSize = 30.sp, fontFamily = HeadingFont, fontWeight = FontWeight.Bold
-                            )
-                            Text("kcal · ${Targets.proteinG(preview)} g protein", color = MizuColors.Muted, fontSize = 13.sp)
-                        }
-                    }
-                }
-                if (preview.isKid) {
-                    Text(
-                        "Kid mode: Mizu tracks water and healthy meals, without counting calories.",
-                        color = MizuColors.Muted, fontSize = 13.sp
-                    )
-                } else if (goal == Goal.LOSE) {
-                    Text(
-                        "About 450 kcal below your upkeep of ${String.format(Locale.US, "%,d", Targets.upkeepKcal(preview))} kcal.",
-                        color = MizuColors.Muted, fontSize = 13.sp
-                    )
-                }
-            }
-        }
+        if (preview != null) MissionCard(preview)
 
         Button(
             onClick = { preview?.let(onSave) },
@@ -199,7 +173,7 @@ fun OnboardingScreen(
         }
         if (onCancel != null) {
             TextButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) {
-                Text("Cancel", color = MizuColors.Muted)
+                Text(if (initial == null) "Back" else "Cancel", color = MizuColors.Muted)
             }
         }
         Spacer(Modifier.height(8.dp))

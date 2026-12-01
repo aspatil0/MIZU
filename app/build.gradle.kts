@@ -7,6 +7,13 @@ plugins {
     id("org.jetbrains.kotlin.plugin.serialization")
 }
 
+// Without this file the app still builds, and says "Cloud not configured". Crashlytics needs its
+// plugin: without the build ID it adds, the app would crash when Firebase starts.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+    apply(plugin = "com.google.firebase.crashlytics")
+}
+
 android {
     namespace = "com.devinetech.mizu"
     compileSdk = 35
@@ -88,11 +95,18 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-core")
 
-    // Local storage (no server / DB needed)
+    // Local storage. It always comes first, even with an account.
     implementation("androidx.datastore:datastore-preferences:1.1.2")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.8.0")
 
     implementation("androidx.core:core-splashscreen:1.2.0")
+
+    // Accounts and cloud backup, on the free Spark plan. Only used through the cloud package.
+    implementation(platform("com.google.firebase:firebase-bom:35.2.0"))
+    implementation("com.google.firebase:firebase-auth")
+    implementation("com.google.firebase:firebase-firestore")
+    implementation("com.google.firebase:firebase-crashlytics")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.10.2")
 
     // Reminders
     implementation("androidx.work:work-runtime-ktx:2.10.5")

@@ -1,0 +1,415 @@
+package com.devinetech.mizu.ui.screens
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ExitToApp
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.autofill.ContentType
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.devinetech.mizu.cloud.CloudError
+import com.devinetech.mizu.cloud.SyncStatus
+import com.devinetech.mizu.data.AppData
+import com.devinetech.mizu.data.AppMode
+import com.devinetech.mizu.data.Field
+import com.devinetech.mizu.data.Profile
+import com.devinetech.mizu.data.canCreateAccount
+import com.devinetech.mizu.data.hasAccount
+import com.devinetech.mizu.data.isGuest
+import com.devinetech.mizu.data.newPasswordErrors
+import com.devinetech.mizu.data.passwordStrength
+import com.devinetech.mizu.data.profileMinAge
+import com.devinetech.mizu.ui.AccountWork
+import com.devinetech.mizu.ui.components.GlassSurface
+import com.devinetech.mizu.ui.components.MenuRow
+import com.devinetech.mizu.ui.components.MizuCard
+import com.devinetech.mizu.ui.components.PasswordField
+import com.devinetech.mizu.ui.components.ScreenHeader
+import com.devinetech.mizu.ui.components.SectionLabel
+import com.devinetech.mizu.ui.components.StrengthMeter
+import com.devinetech.mizu.ui.components.slidePage
+import com.devinetech.mizu.ui.isBusy
+import com.devinetech.mizu.ui.theme.HeadingFont
+import com.devinetech.mizu.ui.theme.MizuColors
+import com.devinetech.mizu.ui.theme.MizuShapes
+import com.devinetech.mizu.ui.theme.Space
+
+/** What people can do with their account. The view model provides all of these. */
+class AccountActions(
+    val saveProfile: (Profile) -> Unit = {},
+    val changePassword: (current: String, new: String) -> Unit = { _, _ -> },
+    val logOut: (force: Boolean) -> Unit = {},
+    val delete: (password: String) -> Unit = {},
+    val clearResult: () -> Unit = {},
+    val createAccount: () -> Unit = {},
+    val syncNow: () -> Unit = {},
+    val reconnect: (password: String) -> Unit = {}
+)
+
+private enum class AccountPage { MAIN, EDIT, PASSWORD, DELETE, RECONNECT }
+
+/**
+ * Settings › Account, and the pages it opens. Passwords are typed on full pages: a text box
+ * inside an AlertDialog never settles in tests, and pages work better with the keyboard open.
+ */
+@Composable
+fun AccountScreen(
+    data: AppData, work: AccountWork, actions: AccountActions, onBack: () -> Unit, sync: SyncStatus? = null
+) {
+    var page by rememberSaveable { mutableStateOf(AccountPage.MAIN) }
+    var loggingOut by rememberSaveable { mutableStateOf(false) }
+
+    fun open(next: AccountPage) {
+        if (work.isBusy) return
+        actions.clearResult()
+        page = next
+    }
+
+    BackHandler(enabled = page != AccountPage.MAIN) { open(AccountPage.MAIN) }
+    // Back to the main page, which shows the message. This doesn't clear it, unlike open().
+    LaunchedEffect(work) { if (work is AccountWork.Done) page = AccountPage.MAIN }
+    // An old message shouldn't still be here the next time this page opens.
+    LaunchedEffect(Unit) { actions.clearResult() }
+
+    AnimatedContent(
+        targetState = page,
+        transitionSpec = { slidePage(forward = targetState > initialState) },
+        label = "accountPage"
+    ) { shown ->
+        val profile = data.profile
+        when {
+            shown == AccountPage.EDIT && profile != null -> OnboardingScreen(
+                initial = profile,
+                onSave = {
+                    actions.saveProfile(it)
+                    open(AccountPage.MAIN)
+                },
+                onCancel = { open(AccountPage.MAIN) },
+                minAge = data.profileMinAge
+            )
+            shown == AccountPage.PASSWORD -> ChangePasswordPage(
+                work, actions.changePassword, actions.clearResult, onBack = { open(AccountPage.MAIN) }
+            )
+            shown == AccountPage.DELETE -> DeleteAccountPage(
+                work, actions.delete, actions.clearResult, onBack = { open(AccountPage.MAIN) }
+            )
+            shown == AccountPage.RECONNECT -> ReconnectPage(
+                data.account?.email.orEmpty(), work, actions.reconnect, actions.clearResult,
+                onBack = { open(AccountPage.MAIN) }
+            )
+            else -> AccountMain(
+                data, work, sync, actions.syncNow,
+                onPage = { open(it) },
+                onLogOut = {
+                    actions.clearResult()
+                    loggingOut = true
+                },
+                onCreate = actions.createAccount,
+                onBack = onBack
+            )
+        }
+    }
+
+    if (loggingOut) {
+        LogOutDialog(work, actions.logOut, onClose = { if (!work.isBusy) loggingOut = false })
+    }
+}
+
+@Composable
+private fun AccountMain(
+    data: AppData, work: AccountWork, sync: SyncStatus?, onSync: () -> Unit,
+    onPage: (AccountPage) -> Unit, onLogOut: () -> Unit, onCreate: () -> Unit, onBack: () -> Unit
+) {
+    Column(
+        Modifier
+            .fillMaxSize()
+            .systemBarsPadding()
+            .verticalScroll(rememberScrollState())
+            .padding(Space.screen),
+        verticalArrangement = Arrangement.spacedBy(Space.l)
+    ) {
+        ScreenHeader("Account", onBack) { if (data.isGuest) GuestChip() }
+        MizuCard {
+            Text(
+                data.profile?.name.orEmpty(), color = MizuColors.Text, fontSize = 22.sp,
+                fontFamily = HeadingFont, fontWeight = FontWeight.SemiBold
+            )
+            Text(
+                data.account?.email ?: "No account. Your progress is saved only on this phone.",
+                color = MizuColors.Muted, fontSize = 15.sp, lineHeight = 21.sp
+            )
+            if (sync != null) SyncRow(sync, onSync, onReconnect = { onPage(AccountPage.RECONNECT) })
+        }
+        if (data.deletingAccount) {
+            ErrorCard("Your account isn't fully deleted yet. Choose “Delete my account” to finish.")
+        }
+        AccountResult(work)
+        if (!data.hasAccount) BackUpCard(data.canCreateAccount, onCreate)
+        GlassSurface {
+            Column {
+                MenuRow(Icons.Filled.Edit, "Edit profile", "Your daily targets update too") {
+                    onPage(AccountPage.EDIT)
+                }
+                if (data.mode == AppMode.ACCOUNT) {
+                    HorizontalDivider(Modifier.padding(horizontal = Space.l), color = MizuColors.Line)
+                    MenuRow(Icons.Filled.Lock, "Change password") { onPage(AccountPage.PASSWORD) }
+                    HorizontalDivider(Modifier.padding(horizontal = Space.l), color = MizuColors.Line)
+                    MenuRow(Icons.AutoMirrored.Filled.ExitToApp, "Log out", onClick = onLogOut)
+                }
+            }
+        }
+        if (data.mode == AppMode.ACCOUNT) {
+            SectionLabel("Delete account")
+            GlassSurface {
+                MenuRow(
+                    Icons.Filled.Delete, "Delete my account", "Deletes your account and all its data for good"
+                ) { onPage(AccountPage.DELETE) }
+            }
+        }
+    }
+}
+
+/** Whether everything is safely in the cloud. TalkBack reads it out when it changes. */
+@Composable
+internal fun SyncRow(status: SyncStatus, onSync: () -> Unit, onReconnect: () -> Unit) {
+    Text(
+        status.label,
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        color = if (status == SyncStatus.SAVED || status == SyncStatus.SAVING) MizuColors.Link else MizuColors.AmberText,
+        fontSize = 15.sp, lineHeight = 21.sp, fontWeight = FontWeight.Bold
+    )
+    if (status == SyncStatus.OFFLINE || status == SyncStatus.FAILED) {
+        TextButton(onClick = onSync) { Text("Try now", color = MizuColors.Link, fontWeight = FontWeight.Bold) }
+    }
+    if (status == SyncStatus.SIGNED_OUT) {
+        TextButton(onClick = onReconnect) {
+            Text("Log in again", color = MizuColors.Link, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+/** A full page with text boxes. Its button stays above the keyboard. */
+@Composable
+private fun FormPage(
+    title: String, onBack: () -> Unit,
+    button: @Composable () -> Unit, content: @Composable ColumnScope.() -> Unit
+) {
+    Column(Modifier.fillMaxSize().systemBarsPadding().imePadding()) {
+        Column(
+            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(Space.screen),
+            verticalArrangement = Arrangement.spacedBy(Space.l)
+        ) {
+            ScreenHeader(title, onBack)
+            content()
+        }
+        Column(Modifier.padding(horizontal = Space.screen, vertical = Space.m)) { button() }
+    }
+}
+
+/** @param onEdit clears an earlier error, because what caused it may have changed. */
+@Composable
+internal fun ChangePasswordPage(
+    work: AccountWork, onChange: (current: String, new: String) -> Unit, onEdit: () -> Unit, onBack: () -> Unit
+) {
+    // Passwords are never saved, so these aren't rememberSaveable.
+    var current by remember { mutableStateOf("") }
+    var new by remember { mutableStateOf("") }
+    var confirm by remember { mutableStateOf("") }
+    var errors by remember { mutableStateOf(emptyMap<Field, String>()) }
+    val working = work.isBusy
+
+    FormPage(
+        "Change password", onBack,
+        button = {
+            MainButton(
+                if (working) "Please wait…" else "Save new password",
+                onClick = {
+                    errors = newPasswordErrors(current, new, confirm)
+                    if (errors.isEmpty()) onChange(current, new)
+                },
+                enabled = !working
+            )
+        }
+    ) {
+        PasswordField(
+            "Current password", current,
+            {
+                current = it
+                onEdit()
+            },
+            Modifier.fillMaxWidth(), errors[Field.CURRENT_PASSWORD]
+        )
+        PasswordField(
+            "New password", new,
+            {
+                new = it
+                onEdit()
+            },
+            Modifier.fillMaxWidth(), errors[Field.PASSWORD], autofill = ContentType.NewPassword
+        )
+        passwordStrength(new)?.let { StrengthMeter(it) }
+        PasswordField(
+            "Confirm new password", confirm, { confirm = it }, Modifier.fillMaxWidth(), errors[Field.CONFIRM],
+            imeAction = ImeAction.Done, autofill = ContentType.NewPassword
+        )
+        if (work is AccountWork.Failed) ErrorCard(work.error.message)
+    }
+}
+
+/** @param onEdit clears an earlier error, because what caused it may have changed. */
+@Composable
+internal fun DeleteAccountPage(
+    work: AccountWork, onDelete: (password: String) -> Unit, onEdit: () -> Unit, onBack: () -> Unit
+) {
+    var password by remember { mutableStateOf("") } // never saved
+    var error by remember { mutableStateOf<String?>(null) }
+    val working = work.isBusy
+
+    FormPage(
+        "Delete your account?", onBack,
+        button = {
+            OutlinedButton(
+                onClick = {
+                    error = if (password.isEmpty()) "Please enter your password." else null
+                    if (error == null) onDelete(password)
+                },
+                enabled = !working,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                shape = MizuShapes.Control,
+                border = BorderStroke(2.dp, if (working) MizuColors.Line else MizuColors.Red),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    containerColor = MizuColors.Card, contentColor = MizuColors.Red
+                )
+            ) {
+                Text(
+                    if (working) "Deleting…" else "Delete for good",
+                    fontWeight = FontWeight.Bold, fontSize = 17.sp
+                )
+            }
+        }
+    ) {
+        Text(
+            "This deletes your account, drinks, meals, streaks, badges, buddies and package, in the cloud " +
+                "and on this phone. It can't be undone.",
+            color = MizuColors.Text, fontSize = 16.sp, lineHeight = 23.sp
+        )
+        PasswordField(
+            "Password", password,
+            {
+                password = it
+                error = null
+                onEdit()
+            },
+            Modifier.fillMaxWidth(), error, imeAction = ImeAction.Done
+        )
+        if (work is AccountWork.Failed) ErrorCard(work.error.message)
+    }
+}
+
+/** The login has stopped working. Everything on the phone stays, and only the password is needed. */
+@Composable
+internal fun ReconnectPage(
+    email: String, work: AccountWork, onReconnect: (password: String) -> Unit, onEdit: () -> Unit, onBack: () -> Unit
+) {
+    var password by remember { mutableStateOf("") } // never saved
+    var error by remember { mutableStateOf<String?>(null) }
+
+    FormPage(
+        "Log in again", onBack,
+        button = {
+            MainButton(
+                if (work.isBusy) "Please wait…" else "Continue",
+                onClick = {
+                    error = if (password.isEmpty()) "Please enter your password." else null
+                    if (error == null) onReconnect(password)
+                },
+                enabled = !work.isBusy
+            )
+        }
+    ) {
+        Text(
+            "Enter the password for $email to keep saving your progress. Nothing on this phone will change.",
+            color = MizuColors.Text, fontSize = 16.sp, lineHeight = 23.sp
+        )
+        PasswordField(
+            "Password", password,
+            {
+                password = it
+                error = null
+                onEdit()
+            },
+            Modifier.fillMaxWidth(), error, imeAction = ImeAction.Done
+        )
+        if (work is AccountWork.Failed) ErrorCard(work.error.message)
+    }
+}
+
+/** If something isn't in the cloud yet, logging out anyway is a separate, clearly marked choice. */
+@Composable
+private fun LogOutDialog(work: AccountWork, onLogOut: (force: Boolean) -> Unit, onClose: () -> Unit) {
+    val failure = (work as? AccountWork.Failed)?.error
+    val unsaved = failure == CloudError.UNSAVED
+    AlertDialog(
+        onDismissRequest = onClose,
+        containerColor = MizuColors.Card,
+        title = { Text(if (unsaved) "Not everything is saved" else "Log out?") },
+        text = {
+            Text(
+                failure?.message ?: ("This removes your progress from this phone. The copy in the cloud stays. " +
+                    "Log in again with the same email and password to get it back.")
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = { onLogOut(false) }, enabled = !work.isBusy) {
+                Text(
+                    when {
+                        work.isBusy -> "Please wait…"
+                        unsaved -> "Try again"
+                        else -> "Log out"
+                    },
+                    color = if (work.isBusy) MizuColors.Muted else MizuColors.Link, fontWeight = FontWeight.Bold
+                )
+            }
+        },
+        dismissButton = {
+            if (unsaved) {
+                TextButton(onClick = { onLogOut(true) }) { Text("Log out and lose it", color = MizuColors.Red) }
+            }
+            TextButton(onClick = onClose, enabled = !work.isBusy) { Text("Cancel", color = MizuColors.Muted) }
+        }
+    )
+}

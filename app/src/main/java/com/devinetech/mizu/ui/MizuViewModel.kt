@@ -7,22 +7,41 @@ import androidx.lifecycle.viewModelScope
 import com.devinetech.mizu.billing.CodeRedeemer
 import com.devinetech.mizu.billing.PurchaseResult
 import com.devinetech.mizu.billing.createEntitlements
+import com.devinetech.mizu.cloud.AccountManager
+import com.devinetech.mizu.cloud.CloudError
+import com.devinetech.mizu.cloud.CloudException
+import com.devinetech.mizu.cloud.Clouds
+import com.devinetech.mizu.cloud.SyncEngine
+import com.devinetech.mizu.cloud.SyncScheduler
+import com.devinetech.mizu.cloud.SyncState
+import com.devinetech.mizu.cloud.SyncStatus
+import com.devinetech.mizu.cloud.syncStatus
 import com.devinetech.mizu.data.AppData
+import com.devinetech.mizu.data.AppMode
 import com.devinetech.mizu.data.AppTheme
 import com.devinetech.mizu.data.Drink
 import com.devinetech.mizu.data.FillTheme
 import com.devinetech.mizu.data.MealType
 import com.devinetech.mizu.data.MizuRepository
+import com.devinetech.mizu.data.Nudge
 import com.devinetech.mizu.data.Premium
 import com.devinetech.mizu.data.Profile
 import com.devinetech.mizu.data.RedeemResult
 import com.devinetech.mizu.data.ReminderSettings
 import com.devinetech.mizu.data.WaterCheck
 import com.devinetech.mizu.data.WaterResult
+import com.devinetech.mizu.data.afterReset
+import com.devinetech.mizu.data.asGuest
+import com.devinetech.mizu.data.backToWelcome
 import com.devinetech.mizu.data.logMeal
+import com.devinetech.mizu.data.needsSync
 import com.devinetech.mizu.data.removeMeal
+import com.devinetech.mizu.data.todayLog
 import com.devinetech.mizu.data.tryLogWater
 import com.devinetech.mizu.data.undoWater
+import com.devinetech.mizu.data.withHidden
+import com.devinetech.mizu.data.withNickname
+import com.devinetech.mizu.data.withNudgeSeen
 import com.devinetech.mizu.data.withProfile
 import com.devinetech.mizu.data.withToday
 import com.devinetech.mizu.data.withUnlocks
@@ -30,17 +49,42 @@ import com.devinetech.mizu.notifications.Notifier
 import com.devinetech.mizu.notifications.ReminderScheduler
 import com.devinetech.mizu.ui.screens.WaterPrompt
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+
+/** What's happening with the account, for the screens that use it. */
+sealed interface AccountWork {
+    data object Idle : AccountWork
+    data object Working : AccountWork
+
+    /** Logged in, and downloading everything. [days] is how many so far. */
+    data class Restoring(val days: Int) : AccountWork
+
+    data class Failed(val error: CloudError) : AccountWork
+    data class Done(val message: String) : AccountWork
+}
+
+/** True while something is happening that mustn't be interrupted. */
+val AccountWork.isBusy: Boolean get() = this is AccountWork.Working || this is AccountWork.Restoring
+
+private fun syncStatusOf(data: AppData, state: SyncState): SyncStatus? = syncStatus(data, state)
 
 class MizuViewModel(app: Application) : AndroidViewModel(app) {
 
     private val repo = MizuRepository(app)
     private val entitlements = createEntitlements(repo)
+    private val cloud = Clouds.create(app)
+    private val accounts = AccountManager(repo, cloud)
 
     /** null while the first read from disk is in flight. */
     val data: StateFlow<AppData?> = repo.data.stateIn(viewModelScope, SharingStarted.Eagerly, null)
@@ -49,6 +93,187 @@ class MizuViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Call on resume too, so a new day starts after midnight. */
     fun ensureToday() = update { it.withToday().withUnlocks() }
+
+    fun introDone() = update { it.copy(introSeen = true) }
+
+    fun startGuest() = update { it.asGuest() }
+
+    fun backToWelcome() = update { it.backToWelcome() }
+
+    fun nudgeSeen(nudge: Nudge) = update { it.withNudgeSeen(nudge) }
+
+    fun backedUpSeen() = update { it.copy(showBackedUp = false) }
+
+    /** False if the app was built without Firebase's file. Checking doesn't start Firebase. */
+    val cloudConfigured: Boolean by lazy { cloud.isConfigured }
+
+    // ---- Account ----
+
+    private val _accountWork = MutableStateFlow<AccountWork>(AccountWork.Idle)
+    val accountWork: StateFlow<AccountWork> = _accountWork
+
+    /**
+     * Runs one thing at a time, and ignores extra taps.
+     *
+     * @param done shown if it works.
+     */
+    private fun account(done: String? = null, work: suspend () -> CloudError?) {
+        if (_accountWork.value.isBusy) return
+        _accountWork.value = AccountWork.Working
+        viewModelScope.launch {
+            val error = work()
+            _accountWork.value = when {
+                error != null -> AccountWork.Failed(error)
+                done != null -> AccountWork.Done(done)
+                else -> AccountWork.Idle
+            }
+        }
+    }
+
+    // Must come after _accountWork, which it uses. Properties are set up from top to bottom.
+    init {
+        viewModelScope.launch {
+            if (repo.data.first().pendingSignUp != null) account { accounts.resumeSignUp() }
+        }
+    }
+
+    fun signUp(email: String, password: String, profile: Profile) =
+        account { accounts.signUp(email, password, profile) }
+
+    fun retryProfile() = account { accounts.retryProfile() }
+
+    fun cancelSignUp() = account { accounts.cancelSignUp() }
+
+    fun logIn(email: String, password: String) = account {
+        accounts.logIn(email, password) { days -> _accountWork.value = AccountWork.Restoring(days) }
+            // The reminder times came back too, so they have to be scheduled on this phone.
+            .also { if (it == null) ReminderScheduler.sync(getApplication(), repo.data.first(), restartWater = true) }
+    }
+
+    fun completeProfile(profile: Profile) = account { accounts.completeProfile(profile) }
+
+    fun leaveUnfinished() = account { accounts.leaveUnfinished() }
+
+    fun deleteUnfinished() = account { accounts.deleteUnfinished() }
+
+    fun resetPassword(email: String) = account(
+        "Check your inbox! If that email has an account, we've sent a link to reset its password."
+    ) { accounts.resetPassword(email) }
+
+    fun changePassword(current: String, new: String) =
+        account("Your password has been changed ✓") { accounts.changePassword(current, new) }
+
+    /** Logs in again after the login stopped working, then uploads what's been waiting. */
+    fun reconnect(password: String) = account("You're logged in again ✓") {
+        accounts.reconnect(password).also { if (it == null) syncNow() }
+    }
+
+    /** @param force logs out even if something couldn't be uploaded, and loses it. */
+    fun logOut(force: Boolean) = account { accounts.logOut(force).also { if (it == null) stopReminders() } }
+
+    fun deleteAccount(password: String) =
+        account { accounts.deleteAccount(password).also { if (it == null) stopReminders() } }
+
+    /** Forgets the last result, because it no longer applies. */
+    fun clearAccountResult() {
+        if (!_accountWork.value.isBusy) _accountWork.value = AccountWork.Idle
+    }
+
+    private suspend fun stopReminders() {
+        SyncScheduler.cancel(getApplication())
+        ReminderScheduler.sync(getApplication(), repo.data.first(), restartWater = false)
+        Notifier(getApplication(), repo).cancelAll()
+    }
+
+    // ---- Sync ----
+
+    private val syncEngine = SyncEngine(repo, cloud)
+
+    /** Null without an account. */
+    val syncStatus: StateFlow<SyncStatus?> = combine(repo.data, syncEngine.state) { data, state -> syncStatusOf(data, state) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /** Uploads now. If that fails, it's tried again once there's internet, even if the app is closed. */
+    fun syncNow() {
+        viewModelScope.launch { uploadChanges() }
+    }
+
+    // ---- Leaderboard ----
+
+    private val _boardWork = MutableStateFlow<AccountWork>(AccountWork.Idle)
+    val boardWork: StateFlow<AccountWork> = _boardWork
+
+    /** Does nothing if the last one is less than an hour old. */
+    fun refreshBoard() {
+        if (_boardWork.value.isBusy) return
+        _boardWork.value = AccountWork.Working
+        viewModelScope.launch {
+            val error = syncEngine.refreshBoard()
+            _boardWork.value = if (error == null) AccountWork.Idle else AccountWork.Failed(error)
+        }
+    }
+
+    fun setNickname(nickname: String) = changeBoard { it.withNickname(nickname) }
+
+    fun hideFromBoard(hide: Boolean) = changeBoard { it.withHidden(hide) }
+
+    /** Uploads straight away: people expect this to happen at once, especially hiding. */
+    private fun changeBoard(transform: (AppData) -> AppData) {
+        viewModelScope.launch {
+            repo.update(transform)
+            uploadChanges()
+        }
+    }
+
+    private suspend fun uploadChanges() {
+        if (!repo.data.first().needsSync) return
+        if (syncEngine.sync() != null) SyncScheduler.schedule(getApplication(), repo.data.first())
+    }
+
+    /**
+     * The app is going to the background. Android can stop it before the upload finishes, so
+     * it's also scheduled. If this one finishes first, the other has nothing to do.
+     */
+    fun onBackground() {
+        viewModelScope.launch {
+            SyncScheduler.schedule(getApplication(), repo.data.first())
+            uploadChanges()
+        }
+    }
+
+    init { uploadWhenChanged() }
+
+    @OptIn(FlowPreview::class)
+    private fun uploadWhenChanged() {
+        // A few seconds after the last change, so several changes are saved together.
+        viewModelScope.launch {
+            repo.data.map { it.changeCount }.distinctUntilChanged().debounce(SyncScheduler.DELAY_MS)
+                .collect { uploadChanges() }
+        }
+        // Straight away when today's goal is reached. The first value is just how the app opened.
+        viewModelScope.launch {
+            repo.data.map { it.todayLog()?.goalReachedAt }.distinctUntilChanged().drop(1)
+                .collect { if (it != null) uploadChanges() }
+        }
+    }
+
+    // Crash reports are on only while someone uses an account. This never touches the cloud for
+    // guests, because it does nothing until there's been an account.
+    init {
+        viewModelScope.launch {
+            var wasAccount = false
+            repo.data.map { it.mode == AppMode.ACCOUNT }.distinctUntilChanged().collect { isAccount ->
+                if (isAccount || wasAccount) {
+                    try {
+                        cloud.setCrashReports(isAccount)
+                    } catch (_: CloudException) {
+                        // Reports just stay as they were.
+                    }
+                }
+                wasAccount = isAccount
+            }
+        }
+    }
 
     fun saveProfile(p: Profile) = update { it.withProfile(p) }
 
@@ -163,13 +388,8 @@ class MizuViewModel(app: Application) : AndroidViewModel(app) {
 
     fun resetAll() {
         viewModelScope.launch {
-            // A package is something the user bought, so it survives a reset. So does the wait
-            // after wrong codes: otherwise a reset would be a way around it.
-            val fresh = repo.update {
-                AppData(premium = it.premium, codeFails = it.codeFails, codeLockedUntil = it.codeLockedUntil)
-            }
-            ReminderScheduler.sync(getApplication(), fresh, restartWater = false)
-            Notifier(getApplication(), repo).cancelAll()
+            repo.update { it.afterReset() }
+            stopReminders()
         }
     }
 

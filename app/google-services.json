@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "895407934535",
+    "project_id": "mizu-6f71f",
+    "storage_bucket": "mizu-6f71f.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:895407934535:android:f73a1d4d88e3547e273562",
+        "android_client_info": {
+          "package_name": "com.devinetech.mizu"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCstU-vhBFgbwLP7wyRV2R_NrwUZsCwukw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

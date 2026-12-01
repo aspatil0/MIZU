@@ -3,11 +3,9 @@ package com.devinetech.mizu.data
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import java.time.temporal.IsoFields
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
-import kotlin.random.Random
 
 /** Children get water + "healthy plate" tracking, never calorie targets. */
 val Profile.isKid: Boolean get() = age < 14
@@ -134,7 +132,11 @@ data class Badge(val id: String, val name: String, val desc: String, val earned:
 
 private fun hourOf(millis: Long): Int = Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).hour
 
-fun AppData.badges(): List<Badge> {
+/** Like buddies, badges are never taken away: [AppData.badgeDates] remembers each one. */
+fun AppData.badges(): List<Badge> =
+    badgesFromHistory().map { if (it.id in badgeDates) it.copy(earned = true) else it }
+
+private fun AppData.badgesFromHistory(): List<Badge> {
     val logs = days.values
     val waterDays = logs.count { it.goalReachedAt != null }
     return listOf(
@@ -148,48 +150,9 @@ fun AppData.badges(): List<Badge> {
     )
 }
 
-// ---------- Points & leaderboard ----------
+// ---------- Points (see Leaderboard.kt) ----------
 
 fun DayLog.points(): Int {
     val base = min(water.size, 12) * 10 + min(meals.size, 6) * 25
     return if (isDone) base * 2 else base
-}
-
-fun AppData.weeklyPoints(): Int {
-    val t = today()
-    return (0..6).sumOf { days[t.minusDays(it.toLong()).toString()]?.points() ?: 0 }
-}
-
-/** @property legend shows the Legend badge (a Legend package perk). */
-data class Player(
-    val name: String, val points: Int, val rank: String, val streak: Int,
-    val isYou: Boolean, val legend: Boolean = false
-)
-
-private val DEMO_NAMES = listOf(
-    "Kabir", "Riya", "Sneha", "Arjun", "Meera", "Ishaan", "Tanvi", "Rohan",
-    "Zara", "Dev", "Ananya", "Vihaan", "Pooja", "Aarav"
-)
-
-/**
- * Local demo leaderboard. Players are generated per week + scope so the board
- * feels alive offline. Replace with a server call later.
- */
-fun AppData.leaderboard(scope: Int): List<Player> {
-    val week = today().get(IsoFields.WEEK_OF_WEEK_BASED_YEAR)
-    val rnd = Random(week * 31 + scope * 977)
-    val count = when (scope) { 0 -> 6; 1 -> 9; else -> 11 }
-    val others = DEMO_NAMES.shuffled(rnd).take(count).map { n ->
-        val s = rnd.nextInt(0, 45)
-        Player(n, rnd.nextInt(250, 2300), rankFor(s).name, s, false)
-    }
-    val me = Player(
-        name = profile?.name?.ifBlank { "You" } ?: "You",
-        points = weeklyPoints(),
-        rank = rankFor(bestStreak()).name,
-        streak = streak().days,
-        isYou = true,
-        legend = premium.legendPerks
-    )
-    return (others + me).sortedByDescending { it.points }
 }
