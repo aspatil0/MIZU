@@ -32,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -46,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.devinetech.mizu.R
 import com.devinetech.mizu.billing.PurchaseResult
 import com.devinetech.mizu.data.AppData
 import com.devinetech.mizu.data.Buddies
@@ -91,7 +93,7 @@ fun Paywall(
                 else if (activity != null) vm.purchase(activity, plan) { result ->
                     message = when (result) {
                         PurchaseResult.UNAVAILABLE ->
-                            "Couldn't open the page. Check that this phone has a web browser."
+                            stringResource(R.string.pay_no_browser)
                         else -> null
                     }
                 }
@@ -142,7 +144,7 @@ internal fun PaywallContent(
                     fontSize = 38.sp, fontFamily = HeadingFont, fontWeight = FontWeight.Bold
                 )
                 Text(
-                    "Meet the whole crew and make Mizu yours",
+                    stringResource(R.string.pay_sub),
                     color = MizuColors.Text, fontSize = 17.sp, textAlign = TextAlign.Center
                 )
             }
@@ -158,19 +160,19 @@ internal fun PaywallContent(
 
             if (isKid) {
                 Text(
-                    "Please ask a parent or guardian before buying anything.",
+                    stringResource(R.string.pay_parent),
                     color = MizuColors.AmberText, fontSize = 15.sp, textAlign = TextAlign.Center,
                     fontWeight = FontWeight.Bold
                 )
             }
             if (canUpgrade) {
-                ProButton("Get Premium", onClick = {
+                ProButton(stringResource(R.string.pay_get), onClick = {
                     haptics.confirm()
                     onBuy(selected)
                 })
                 if (usesCodes) {
                     Text(
-                        "Contact me to buy a plan. I'll send you an unlock code.",
+                        stringResource(R.string.pay_contact),
                         color = MizuColors.Text, fontSize = 15.sp, textAlign = TextAlign.Center
                     )
                     CodeButton(onCode)
@@ -184,10 +186,10 @@ internal fun PaywallContent(
                 )
             }
             TextButton(onClick = onClose, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text("Not now", color = MizuColors.Muted, fontSize = 16.sp)
+                Text(stringResource(R.string.not_now), color = MizuColors.Muted, fontSize = 16.sp)
             }
             Text(
-                "Every buddy you've collected is yours to keep, with or without Premium.",
+                stringResource(R.string.pay_keep),
                 color = MizuColors.Muted, fontSize = 13.sp, textAlign = TextAlign.Center
             )
         }
@@ -196,7 +198,7 @@ internal fun PaywallContent(
             onClick = onClose,
             modifier = Modifier.align(Alignment.TopEnd).systemBarsPadding().padding(Space.s)
         ) {
-            Icon(Icons.Filled.Close, contentDescription = "Close", tint = MizuColors.Text)
+            Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.guide_close), tint = MizuColors.Text)
         }
     }
 }
@@ -252,8 +254,8 @@ private fun PlanCard(plan: Premium, current: Premium, selected: Boolean, onSelec
                         fontFamily = HeadingFont, fontWeight = FontWeight.SemiBold
                     )
                     when {
-                        plan == current -> GoldTag("Your package")
-                        plan < current -> GoldTag("Included")
+                        plan == current -> GoldTag(stringResource(R.string.premium_your))
+                        plan < current -> GoldTag(stringResource(R.string.pay_included))
                     }
                 }
                 PerkList(plan)

@@ -948,4 +948,228 @@
     <string name="board_minutes">%1$d मिनिटांपूर्वी अपडेट झालं</string>
     <!-- REVIEW -->
     <string name="board_hour">एका तासापेक्षा आधी अपडेट झालं</string>
+
+    <!-- Package features. Screens look them up with translated(). -->
+    <!-- REVIEW -->
+    <string name="perk_first_20">पहिले 20 मित्र</string>
+    <!-- REVIEW -->
+    <string name="perk_buddy_theme">मित्र थीम</string>
+    <!-- REVIEW -->
+    <string name="perk_standard_reminders">साधे रिमाइंडर</string>
+    <!-- REVIEW -->
+    <string name="perk_buddies_40">मित्र 1–40</string>
+    <!-- REVIEW -->
+    <string name="perk_tree_theme">झाड थीम</string>
+    <!-- REVIEW -->
+    <string name="perk_all_60">सगळे 60 मित्र</string>
+    <!-- REVIEW -->
+    <string name="perk_all_themes">सगळ्या भरण्याच्या थीम</string>
+    <!-- REVIEW -->
+    <string name="perk_custom_reminders">कस्टम रिमाइंडर</string>
+    <!-- REVIEW -->
+    <string name="perk_discipline">डिसिप्लिन स्कोअर</string>
+    <!-- REVIEW -->
+    <string name="perk_everything_pro">Pro मधलं सगळं</string>
+    <!-- REVIEW -->
+    <string name="perk_golden">लेजेंडरी मित्रांसाठी सोनेरी रूप</string>
+    <!-- REVIEW -->
+    <string name="perk_legend_badge">डोजोमध्ये लेजेंड बॅज</string>
+
+    <!-- My crew, Premium, codes, celebrations, the reminder intro and small labels -->
+    <!-- REVIEW -->
+    <string name="crew_reach">आजचा मित्र मिळवण्यासाठी पाण्याचं ध्येय गाठा.</string>
+    <!-- REVIEW -->
+    <string name="crew_streaks_legend">स्ट्रीकने लेजेंडरी मित्र उघडतात.</string>
+    <!-- REVIEW -->
+    <string name="crew_collected">%2$d पैकी %1$d मित्र मिळाले</string>
+    <!-- REVIEW -->
+    <string name="crew_all">सगळे</string>
+    <!-- REVIEW -->
+    <string name="rarity_common">सामान्य</string>
+    <!-- REVIEW -->
+    <string name="rarity_rare">दुर्मीळ</string>
+    <!-- REVIEW -->
+    <string name="rarity_epic">एपिक</string>
+    <!-- REVIEW -->
+    <string name="rarity_legendary">लेजेंडरी</string>
+    <!-- REVIEW -->
+    <string name="crew_today">आज %1$d%%</string>
+    <!-- REVIEW -->
+    <string name="crew_needs">%1$s, %2$s पॅकेज लागतं</string>
+    <!-- REVIEW -->
+    <string name="crew_locked_buddy">लॉक मित्र</string>
+    <!-- REVIEW -->
+    <string name="crew_see_details">तपशील पाहा</string>
+    <!-- REVIEW -->
+    <string name="see_packages">पॅकेज पाहा</string>
+    <!-- REVIEW -->
+    <string name="crew_earned">%1$d दिवसांच्या स्ट्रीकने मिळाला</string>
+    <!-- REVIEW -->
+    <string name="crew_joined">%1$s रोजी तुमच्या टोळीत आला</string>
+    <!-- REVIEW -->
+    <string name="crew_part">तुमच्या टोळीचा भाग</string>
+    <!-- REVIEW -->
+    <string name="crew_filling">आजचं पाण्याचं ध्येय गाठा, म्हणजे %1$s तुमच्या टोळीत येईल. तेव्हा गोष्टही उघडेल.</string>
+    <!-- REVIEW -->
+    <string name="crew_reward_pkg">%2$s पॅकेजसह %1$d दिवसांच्या स्ट्रीकचं बक्षीस. तुमची सर्वोत्तम स्ट्रीक %3$d आहे, आणि अपग्रेड करताच ती मोजली जाईल.</string>
+    <!-- REVIEW -->
+    <string name="crew_best_of">सर्वोत्तम स्ट्रीक: %2$d पैकी %1$d दिवस. एकदा उघडल्यावर हा मित्र कायम तुमचा.</string>
+    <!-- REVIEW -->
+    <string name="crew_lineup">%1$s पॅकेजसह हा मित्र रोजच्या यादीत येतो.</string>
+    <!-- REVIEW -->
+    <string name="crew_keep">पाण्याचं ध्येय गाठत राहा. प्रत्येक मित्र मिळाल्यानंतरच्या दिवशी नवा मित्र येतो.</string>
+    <!-- REVIEW -->
+    <string name="premium_your">तुमचं पॅकेज</string>
+    <!-- REVIEW -->
+    <string name="premium_free">मोफत</string>
+    <!-- REVIEW -->
+    <string name="premium_all">तुमच्याकडे सगळं आहे. Mizu ला साथ दिल्याबद्दल धन्यवाद! 💙</string>
+    <!-- REVIEW -->
+    <string name="premium_code_unlock">कोड आहे? तुमचं पॅकेज उघडण्यासाठी तो टाका.</string>
+    <!-- REVIEW -->
+    <string name="premium_code_upgrade">मोठ्या पॅकेजचा कोड आहे? अपग्रेड करण्यासाठी तो टाका.</string>
+    <!-- REVIEW -->
+    <string name="pay_no_browser">पान उघडता आलं नाही. या फोनमध्ये वेब ब्राउझर आहे का ते तपासा.</string>
+    <!-- REVIEW -->
+    <string name="pay_sub">संपूर्ण टोळीला भेटा आणि Mizu ला तुमचं बनवा</string>
+    <!-- REVIEW -->
+    <string name="pay_parent">काहीही विकत घेण्यापूर्वी कृपया आई-वडील किंवा पालकांना विचारा.</string>
+    <!-- REVIEW -->
+    <string name="pay_get">प्रीमियम घ्या</string>
+    <!-- REVIEW -->
+    <string name="pay_contact">प्लॅन विकत घेण्यासाठी माझ्याशी संपर्क साधा. तुम्हाला अनलॉक कोड पाठवला जाईल.</string>
+    <!-- REVIEW -->
+    <string name="pay_keep">तुम्ही गोळा केलेले सगळे मित्र कायम तुमचेच, प्रीमियम असो वा नसो.</string>
+    <!-- REVIEW -->
+    <string name="pay_included">समाविष्ट</string>
+    <!-- REVIEW -->
+    <string name="code_title">तुमचा कोड टाका</string>
+    <!-- REVIEW -->
+    <string name="code_sub">तुम्हाला पाठवलेला %1$d अंकी कोड टाका.</string>
+    <!-- REVIEW -->
+    <string name="code_wait">खूप प्रयत्न झाले. %1$d सेकंदांनी पुन्हा प्रयत्न करा.</string>
+    <!-- REVIEW -->
+    <string name="code_invalid_one">चुकीचा कोड. 1 प्रयत्न बाकी.</string>
+    <!-- REVIEW -->
+    <string name="code_invalid_many">चुकीचा कोड. %1$d प्रयत्न बाकी.</string>
+    <!-- REVIEW -->
+    <string name="code_already">हे तुमच्या %1$s मध्ये आधीच आहे.</string>
+    <!-- REVIEW -->
+    <string name="code_label">%1$d अंकी कोड</string>
+    <!-- REVIEW -->
+    <string name="code_unlocked">Mizu %1$s अनलॉक झालं!</string>
+    <!-- REVIEW -->
+    <string name="code_thanks">Mizu ला साथ दिल्याबद्दल धन्यवाद! तुम्हाला हे मिळतं:</string>
+    <!-- REVIEW -->
+    <string name="code_go">चला!</string>
+    <!-- REVIEW -->
+    <string name="have_code">माझ्याकडे कोड आहे</string>
+    <!-- REVIEW -->
+    <string name="pro_disc_text">तुमची दिनचर्या किती नियमित आहे ते पाहा: लॉगिंग, वेळेवर जेवण आणि स्ट्रीक, एका स्कोअरमध्ये, 7 दिवसांच्या कलासह.</string>
+    <!-- REVIEW -->
+    <string name="reveal_goal">ध्येय पूर्ण!</string>
+    <!-- REVIEW -->
+    <string name="reveal_all">तुम्ही संपूर्ण टोळी गोळा केली. लेजेंड!</string>
+    <!-- REVIEW -->
+    <string name="reveal_tomorrow">%1$s आता तुमच्या टोळीत आहे. पुढच्या मित्राला भेटायला उद्या परत या!</string>
+    <!-- REVIEW -->
+    <string name="reveal_streak">%1$s आता तुमच्या टोळीत आहे. तुमची स्ट्रीक चालू ठेवा!</string>
+    <!-- REVIEW -->
+    <string name="reveal_yay">वा!</string>
+    <!-- REVIEW -->
+    <string name="reveal_legendary">लेजेंडरी मित्र</string>
+    <!-- REVIEW -->
+    <string name="reveal_reward">%1$d दिवसांच्या स्ट्रीकचं तुमचं बक्षीस. %2$s कायम तुमचा.</string>
+    <!-- REVIEW -->
+    <string name="reveal_incredible">अप्रतिम!</string>
+    <!-- REVIEW -->
+    <string name="wd_done">पूर्ण</string>
+    <!-- REVIEW -->
+    <string name="wd_today">आज, अजून पूर्ण नाही</string>
+    <!-- REVIEW -->
+    <string name="wd_future">अजून यायचा आहे</string>
+    <!-- REVIEW -->
+    <string name="wd_missed">चुकला</string>
+    <!-- REVIEW -->
+    <string name="ri_title">%1$sकडून छोटे रिमाइंडर येऊ शकतात का?</string>
+    <!-- REVIEW -->
+    <string name="ri_log">सूचनेतूनच पेय लॉग करा</string>
+    <!-- REVIEW -->
+    <string name="ri_hours">फक्त तुम्ही निवडलेल्या वेळेत</string>
+    <!-- REVIEW -->
+    <string name="ri_never">पेयानंतर लगेच किंवा पाण्याचं ध्येय पूर्ण झाल्यावर कधीच नाही</string>
+    <!-- REVIEW -->
+    <string name="ri_yes">हो, आठवण करा</string>
+    <!-- REVIEW -->
+    <string name="ri_sample_title">%1$sला एक घोट हवाय</string>
+    <!-- REVIEW -->
+    <string name="ri_sample_text">थोडं कोरडं वाटतंय… फक्त एक घोट? 🥺</string>
+    <!-- REVIEW -->
+    <string name="mission_title">तुमचं रोजचं मिशन</string>
+    <!-- REVIEW -->
+    <string name="mission_water">पाणी</string>
+    <!-- REVIEW -->
+    <string name="mission_protein">kcal · %1$d g प्रथिने</string>
+    <!-- REVIEW -->
+    <string name="mission_kid">किड मोड: Mizu कॅलरी न मोजता पाणी आणि पौष्टिक जेवण ट्रॅक करतं.</string>
+    <!-- REVIEW -->
+    <string name="mission_below">तुमच्या %1$s kcal गरजेपेक्षा सुमारे 450 kcal कमी.</string>
+    <!-- REVIEW -->
+    <string name="settings_profile_line">%1$d वर्षं · %2$d cm · %3$s kg · %4$s</string>
+    <!-- REVIEW -->
+    <string name="fill_buddy">मित्र</string>
+    <!-- REVIEW -->
+    <string name="fill_buddy_sub">आजचा मित्र भरा</string>
+    <!-- REVIEW -->
+    <string name="fill_tree">झाड</string>
+    <!-- REVIEW -->
+    <string name="fill_tree_sub">रोप वाढवा</string>
+    <!-- REVIEW -->
+    <string name="fill_body">शरीर</string>
+    <!-- REVIEW -->
+    <string name="fill_body_sub">ग्लाससारखं भरा</string>
+
+    <!-- Notifications. The reminder lines themselves are chosen in Reminder language. -->
+    <!-- REVIEW -->
+    <string name="channel_water">पाण्याचे रिमाइंडर</string>
+    <!-- REVIEW -->
+    <string name="channel_water_desc">तुमच्या मित्राकडून घोट घेण्याचे प्रेमळ इशारे</string>
+    <!-- REVIEW -->
+    <string name="channel_meals">जेवणाचे रिमाइंडर</string>
+    <!-- REVIEW -->
+    <string name="channel_meals_desc">नाश्ता, दुपारचं आणि रात्रीचं जेवण यावेळी एक इशारा</string>
+    <!-- REVIEW -->
+    <string name="channel_streak">स्ट्रीक सेव्हर</string>
+    <!-- REVIEW -->
+    <string name="channel_streak_desc">आज पूर्ण झालं नसेल, तर 20:00 वाजता शेवटची आठवण</string>
+    <!-- REVIEW -->
+    <string name="channel_updates">सूचनेतून लॉग केलेलं</string>
+    <!-- REVIEW -->
+    <string name="channel_updates_desc">+250 ml टॅप केल्यावर एक शांत खात्री</string>
+    <!-- REVIEW -->
+    <string name="action_confirm_water">हो, मी प्यायलो</string>
+    <!-- REVIEW -->
+    <string name="burst_title">एकदम खूप पाणी</string>
+    <!-- REVIEW -->
+    <string name="burst_text">तुम्ही खरंच आणखी 250 ml प्यायलात का? चुकून टॅप झालं असेल, तर याकडे दुर्लक्ष करा.</string>
+    <!-- REVIEW -->
+    <string name="too_much_title">आज तुम्ही भरपूर पाणी प्यायलं आहे 💙</string>
+    <!-- REVIEW -->
+    <string name="too_much_text">खूप पटकन जास्त पाणी पिणं हानिकारक ठरू शकतं. थोडी विश्रांती घ्या आणि तहान लागली तर हळूहळू घोट घ्या.</string>
+    <!-- REVIEW -->
+    <string name="cap_title">आजसाठी इतकंच 💙</string>
+    <!-- REVIEW -->
+    <string name="cap_text">Mizu दिवसाला 6 लिटरपर्यंत लॉग करतं, आणि {buddy}च्या मते तुम्ही विश्रांती कमावली आहे. उद्या भेटूया!</string>
+    <!-- REVIEW -->
+    <string name="action_add_meal">+ जेवण</string>
+    <!-- REVIEW -->
+    <string name="logged_title">{buddy}साठी +250 ml 💧</string>
+    <!-- REVIEW -->
+    <string name="logged_text">आज {left} ml बाकी. छान घोट, {name}!</string>
+    <!-- REVIEW -->
+    <string name="did_you_know">💡 तुम्हाला माहिती आहे का? %1$s</string>
+    <!-- REVIEW -->
+    <string name="goal_title">ध्येय पूर्ण! 🎉</string>
+    <!-- REVIEW -->
+    <string name="goal_text">{buddy} भरलेला आणि खुश आहे. एकत्र साजरं करण्यासाठी टॅप करा!</string>
 </resources>

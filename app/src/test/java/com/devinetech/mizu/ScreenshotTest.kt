@@ -476,6 +476,31 @@ class ScreenshotTest {
     private fun reveal(id: String) =
         shot("reveal_$id", 1300) { CardReveal(Buddies.byId(id), sampleData(1f)) {} }
 
+    // The last screens to be translated, in Hindi and Marathi.
+    @Test @Config(qualifiers = "hi-w411dp-h2000dp-xhdpi") fun crewHindi() = shot("crew_hindi") { CrewScreen(sampleData(0.4f), {}, {}) }
+    @Test @Config(qualifiers = "mr-w411dp-h2000dp-xhdpi")
+    fun crewLockedMarathi() = shot("crew_detail_locked_marathi") { CrewScreen(freeUser, {}, {}, initialDetailId = "blaze") }
+    @Test @Config(qualifiers = "hi-w411dp-h1700dp-xhdpi")
+    fun paywallHindi() = shot("paywall_hindi") {
+        PaywallContent(current = Premium.STARTER, usesCodes = true, isKid = true, message = null, onBuy = {}, onCode = {}, onClose = {})
+    }
+    @Test @Config(qualifiers = "mr-w411dp-h1700dp-xhdpi")
+    fun paywallMarathi() = shot("paywall_marathi", dark = true) {
+        PaywallContent(current = Premium.NONE, usesCodes = true, isKid = false, message = null, onBuy = {}, onCode = {}, onClose = {})
+    }
+    @Test @Config(qualifiers = "hi-w411dp-h891dp-xhdpi") fun premiumHindi() = shot("premium_hindi") {
+        PremiumScreen(Premium.PRO, usesCodes = true, onCode = {}, onPlans = {}, onBack = {})
+    }
+    @Test @Config(qualifiers = "mr-w411dp-h891dp-xhdpi") fun codeMarathi() = code("code_invalid_marathi", RedeemResult.Invalid(3), failures = 2)
+    @Test @Config(qualifiers = "hi-w411dp-h891dp-xhdpi") fun codeCelebrationHindi() =
+        shot("code_celebration_hindi", 1500) { PremiumCelebration(Premium.LEGEND) {} }
+    @Test @Config(qualifiers = "mr-w411dp-h891dp-xhdpi") fun revealMarathi() =
+        shot("reveal_marathi", 1300) { CardReveal(Buddies.byId("mochi"), sampleData(1f)) {} }
+    @Test @Config(qualifiers = "hi-w411dp-h891dp-xhdpi") fun legendaryHindi() =
+        shot("reveal_legendary_hindi", 4600) { LegendaryReveal(Buddies.byId("mizu_legend")) {} }
+    @Test @Config(qualifiers = "mr-w411dp-h891dp-xhdpi") fun reminderIntroMarathi() =
+        shot("reminder_intro_marathi") { ReminderIntroContent(Buddies.byId("rexi"), {}, {}) }
+
     /** Loads all 60 drawings exactly the way the app does. */
     @Test fun allBuddies() = sheet("buddies", 1f, Mood.NORMAL)
     @Test fun allBuddiesHappy() = sheet("buddies_happy", 1f, Mood.HAPPY)

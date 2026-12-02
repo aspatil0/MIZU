@@ -60,6 +60,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -73,6 +75,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.devinetech.mizu.R
 import com.devinetech.mizu.data.AppData
 import com.devinetech.mizu.data.Buddies
 import com.devinetech.mizu.data.Buddy
@@ -80,6 +83,7 @@ import com.devinetech.mizu.data.Premium
 import com.devinetech.mizu.data.Rarity
 import com.devinetech.mizu.data.bestStreak
 import com.devinetech.mizu.data.canCollect
+import com.devinetech.mizu.data.nameRes
 import com.devinetech.mizu.data.neededPlan
 import com.devinetech.mizu.data.todayLog
 import com.devinetech.mizu.data.waterProgress
@@ -97,7 +101,6 @@ import com.devinetech.mizu.ui.theme.MizuShapes
 import com.devinetech.mizu.ui.theme.Space
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 /** What the user may see of one buddy. */
 private class CrewEntry(
@@ -145,7 +148,7 @@ fun CrewScreen(
             horizontalArrangement = Arrangement.spacedBy(Space.m),
             verticalArrangement = Arrangement.spacedBy(Space.m)
         ) {
-            item(span = { GridItemSpan(maxLineSpan) }) { ScreenHeader("My crew", onBack) }
+            item(span = { GridItemSpan(maxLineSpan) }) { ScreenHeader(stringResource(R.string.page_crew), onBack) }
             item(span = { GridItemSpan(maxLineSpan) }) { CrewHeader(entries.count { it.owned }, entries.size, data.premium >= Premium.PRO) }
             item(span = { GridItemSpan(maxLineSpan) }) { RarityFilters(entries, filter) { filter = it } }
             items(entries.filter { filter == null || it.buddy.rarity == filter }, key = { it.buddy.id }) { e ->
@@ -190,8 +193,8 @@ private fun CrewHeader(owned: Int, total: Int, isPro: Boolean) {
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.s)) {
             Text(
-                "Reach your water goal to collect today's buddy." +
-                    if (isPro) " Streaks unlock the Legendary ones." else "",
+                stringResource(R.string.crew_reach) +
+                    if (isPro) " " + stringResource(R.string.crew_streaks_legend) else "",
                 color = MizuColors.Muted, fontSize = 14.sp
             )
         }
@@ -204,8 +207,9 @@ private fun CollectionRing(owned: Int, total: Int, modifier: Modifier) {
     val progress by animateFloatAsState(
         owned / total.toFloat(), tween(1100, easing = FastOutSlowInEasing), label = "crewRing"
     )
+    val collectedLabel = stringResource(R.string.crew_collected, owned, total)
     Box(
-        modifier.clearAndSetSemantics { contentDescription = "$owned of $total buddies collected" },
+        modifier.clearAndSetSemantics { contentDescription = collectedLabel },
         contentAlignment = Alignment.Center
     ) {
         Canvas(Modifier.fillMaxSize()) {
@@ -244,7 +248,8 @@ private fun RarityFilters(entries: List<CrewEntry>, selected: Rarity?, onSelect:
             ) {
                 Box(Modifier.padding(horizontal = 14.dp), contentAlignment = Alignment.Center) {
                     Text(
-                        "${r?.label ?: "All"} ${group.count { it.owned }}/${group.size}",
+                        "${r?.let { stringResource(it.nameRes) } ?: stringResource(R.string.crew_all)} " +
+                            "${group.count { it.owned }}/${group.size}",
                         color = if (on) MizuColors.Ink else MizuColors.Text,
                         fontSize = 13.sp, fontWeight = FontWeight.Bold
                     )
@@ -260,18 +265,27 @@ private fun BuddyCard(entry: CrewEntry, onOpen: () -> Unit, artModifier: Modifie
     val style = buddy.rarity.style
     val status = when {
         entry.owned -> buddy.vibe
-        entry.filling -> "${(entry.level * 100).toInt()}% today"
-        buddy.streakDays != null -> "${buddy.streakDays}-day streak"
-        entry.needsPlan != null -> "${entry.needsPlan.label} package"
-        else -> "Locked"
+        entry.filling -> stringResource(R.string.crew_today, (entry.level * 100).toInt())
+        buddy.streakDays != null -> stringResource(R.string.goals_streak, buddy.streakDays)
+        entry.needsPlan != null -> stringResource(R.string.package_name, entry.needsPlan.label)
+        else -> stringResource(R.string.rank_locked)
     }
-    val spoken = if (entry.needsPlan != null && buddy.streakDays != null) "$status, needs the ${entry.needsPlan.label} package" else status
+    val spoken = if (entry.needsPlan != null && buddy.streakDays != null) {
+        stringResource(R.string.crew_needs, status, entry.needsPlan.label)
+    } else {
+        status
+    }
+    val cardLabel = stringResource(
+        R.string.crew_card_label,
+        if (entry.known) buddy.name else stringResource(R.string.crew_locked_buddy), stringResource(buddy.rarity.nameRes), spoken
+    )
+    val details = stringResource(R.string.crew_see_details)
     Surface(
         onClick = onOpen,
         modifier = Modifier.clearAndSetSemantics {
-            contentDescription = "${if (entry.known) buddy.name else "Locked buddy"}, ${buddy.rarity.label}, $spoken"
+            contentDescription = cardLabel
             role = Role.Button
-            onClick(label = "See details") { onOpen(); true }
+            onClick(label = details) { onOpen(); true }
         },
         shape = MizuShapes.Card,
         color = MizuColors.Card,
@@ -320,6 +334,8 @@ private fun DetailSheet(
     onPro: () -> Unit,
     onClose: () -> Unit
 ) {
+    val closeLabel = stringResource(R.string.guide_close)
+    val paneTitle = if (entry.known) entry.buddy.name else stringResource(R.string.crew_locked_buddy)
     val buddy = entry.buddy
     val style = buddy.rarity.style
     Box(
@@ -329,7 +345,7 @@ private fun DetailSheet(
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
-                onClickLabel = "Close",
+                onClickLabel = closeLabel,
                 onClick = onClose
             ),
         contentAlignment = Alignment.BottomCenter
@@ -339,7 +355,7 @@ private fun DetailSheet(
                 Modifier
                     .animateEnterExit(slideInVertically { it }, slideOutVertically { it })
                     .fillMaxWidth()
-                    .semantics { paneTitle = if (entry.known) buddy.name else "Locked buddy" }
+                    .semantics { paneTitle = paneTitle }
                     // Taps on the sheet shouldn't reach the background and close it.
                     .clickable(remember { MutableInteractionSource() }, indication = null, onClick = {})
             },
@@ -384,9 +400,9 @@ private fun DetailSheet(
                 }
                 UnlockProgress(entry, data)
                 if (entry.needsPlan != null) {
-                    ProButton("See packages", onPro)
+                    ProButton(stringResource(R.string.see_packages), onPro)
                     TextButton(onClick = onClose, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                        Text("Close", color = MizuColors.Muted, fontSize = 16.sp)
+                        Text(stringResource(R.string.guide_close), color = MizuColors.Muted, fontSize = 16.sp)
                     }
                 } else {
                     Button(
@@ -396,7 +412,7 @@ private fun DetailSheet(
                         colors = ButtonDefaults.buttonColors(
                             containerColor = style.glow, contentColor = MizuColors.Ink
                         )
-                    ) { Text("Close", fontWeight = FontWeight.Bold, fontSize = 16.sp) }
+                    ) { Text(stringResource(R.string.guide_close), fontWeight = FontWeight.Bold, fontSize = 16.sp) }
                 }
             }
         }
@@ -414,26 +430,27 @@ private fun UnlockProgress(entry: CrewEntry, data: AppData) {
                 .filter { it.characterId == buddy.id && it.goalReachedAt != null }
                 .minByOrNull { it.date }
             when {
-                streak != null -> "Earned with a $streak-day streak"
-                day != null -> "Joined your crew on " + LocalDate.parse(day.date)
-                    .format(DateTimeFormatter.ofPattern("d MMM yyyy", Locale.getDefault()))
-                else -> "Part of your crew"
+                streak != null -> stringResource(R.string.crew_earned, streak)
+                day != null -> stringResource(
+                    R.string.crew_joined,
+                    LocalDate.parse(day.date).format(DateTimeFormatter.ofPattern("d MMM yyyy", LocalConfiguration.current.locales[0]))
+                )
+                else -> stringResource(R.string.crew_part)
             }
         }
-        entry.filling -> "Reach today's water goal and ${buddy.name} joins your crew. The story unlocks then too."
+        entry.filling -> stringResource(R.string.crew_filling, buddy.name)
         streak != null -> {
             val best = data.bestStreak().coerceAtMost(streak)
             ProgressBar(best / streak.toFloat(), buddy.rarity.style.glow)
             if (entry.needsPlan != null) {
-                "A reward for a $streak-day streak with the ${entry.needsPlan.label} package. " +
-                    "Your best is $best, and it counts as soon as you upgrade."
+                stringResource(R.string.crew_reward_pkg, streak, entry.needsPlan.label, best)
             } else {
-                "Best streak: $best of $streak days. Once unlocked, this buddy is yours to keep."
+                stringResource(R.string.crew_best_of, best, streak)
             }
         }
         entry.needsPlan != null ->
-            "This buddy joins the daily line-up with the ${entry.needsPlan.label} package."
-        else -> "Keep reaching your water goal. A new buddy appears the day after each one you collect."
+            stringResource(R.string.crew_lineup, entry.needsPlan.label)
+        else -> stringResource(R.string.crew_keep)
     }
     Text(text, color = MizuColors.Muted, fontSize = 14.sp, textAlign = TextAlign.Center)
 }

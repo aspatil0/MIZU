@@ -21,16 +21,18 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.devinetech.mizu.R
 import com.devinetech.mizu.data.WeekDay
 import com.devinetech.mizu.ui.theme.MizuColors
 import com.devinetech.mizu.ui.theme.MizuShapes
 import java.time.format.TextStyle
-import java.util.Locale
 
 /** Monday to Sunday as water drops: filled when done, outlined when not, with today highlighted. */
 @Composable
@@ -42,13 +44,15 @@ fun WeekDrops(week: List<WeekDay>, modifier: Modifier = Modifier) {
 
 @Composable
 private fun DropDay(day: WeekDay) {
-    val name = day.date.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.getDefault())
-    val state = when {
-        day.done -> "done"
-        day.isToday -> "today, not done yet"
-        day.isFuture -> "still to come"
-        else -> "missed"
-    }
+    val name = day.date.dayOfWeek.getDisplayName(TextStyle.FULL, LocalConfiguration.current.locales[0])
+    val state = stringResource(
+        when {
+            day.done -> R.string.wd_done
+            day.isToday -> R.string.wd_today
+            day.isFuture -> R.string.wd_future
+            else -> R.string.wd_missed
+        }
+    )
     Column(
         Modifier
             .clip(MizuShapes.Control)
@@ -59,7 +63,7 @@ private fun DropDay(day: WeekDay) {
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Text(
-            day.date.dayOfWeek.getDisplayName(TextStyle.NARROW, Locale.getDefault()),
+            day.date.dayOfWeek.getDisplayName(TextStyle.NARROW, LocalConfiguration.current.locales[0]),
             color = if (day.isToday) MizuColors.Link else MizuColors.Muted,
             fontSize = 13.sp,
             fontWeight = if (day.isToday) FontWeight.ExtraBold else FontWeight.Bold

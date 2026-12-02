@@ -29,9 +29,11 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.devinetech.mizu.R
 import com.devinetech.mizu.data.Premium
 import com.devinetech.mizu.ui.theme.MizuColors
 import com.devinetech.mizu.ui.theme.MizuShapes
@@ -77,7 +79,7 @@ fun CodeButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
         modifier = modifier.fillMaxWidth().heightIn(min = 54.dp),
         shape = MizuShapes.Control,
         border = BorderStroke(1.5.dp, ProGradient)
-    ) { Text("I have a code", color = MizuColors.Text, fontWeight = FontWeight.SemiBold, fontSize = 17.sp) }
+    ) { Text(stringResource(R.string.have_code), color = MizuColors.Text, fontWeight = FontWeight.SemiBold, fontSize = 17.sp) }
 }
 
 @Composable
@@ -92,7 +94,7 @@ fun PerkList(perks: List<String>, modifier: Modifier = Modifier) {
                     Icons.Filled.Check, contentDescription = null, tint = MizuColors.AmberText,
                     modifier = Modifier.padding(top = 2.dp).size(18.dp)
                 )
-                Text(perk, color = MizuColors.Text, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                Text(translated(perk), color = MizuColors.Text, fontSize = 15.sp, modifier = Modifier.weight(1f))
             }
         }
     }
@@ -106,7 +108,7 @@ fun DisciplineLocked(onPlans: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Space.s)
         ) {
-            SectionLabel("Discipline score")
+            SectionLabel(stringResource(R.string.disc_title))
             GoldTag(Premium.PRO.label)
         }
         Row(
@@ -126,10 +128,10 @@ fun DisciplineLocked(onPlans: () -> Unit) {
                 Icon(Icons.Filled.Lock, contentDescription = null, tint = MizuColors.AmberText, modifier = Modifier.size(28.dp))
             }
             Text(
-                "See how steady your routine is: logging, meals on time and streak in one score, with a 7-day trend.",
+                stringResource(R.string.pro_disc_text),
                 color = MizuColors.Muted, fontSize = 15.sp, modifier = Modifier.weight(1f)
             )
         }
-        ProButton("See packages", onPlans)
+        ProButton(stringResource(R.string.see_packages), onPlans)
     }
 }

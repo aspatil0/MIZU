@@ -57,3 +57,25 @@ val AppTheme.nameRes: Int
         AppTheme.DARK -> R.string.theme_dark
         AppTheme.SYSTEM -> R.string.theme_system
     }
+
+val Rarity.nameRes: Int
+    get() = when (this) {
+        Rarity.COMMON -> R.string.rarity_common
+        Rarity.RARE -> R.string.rarity_rare
+        Rarity.EPIC -> R.string.rarity_epic
+        Rarity.LEGENDARY -> R.string.rarity_legendary
+    }
+
+val FillTheme.nameRes: Int
+    get() = when (this) {
+        FillTheme.BUDDY -> R.string.fill_buddy
+        FillTheme.TREE -> R.string.fill_tree
+        FillTheme.BODY -> R.string.fill_body
+    }
+
+val FillTheme.subRes: Int
+    get() = when (this) {
+        FillTheme.BUDDY -> R.string.fill_buddy_sub
+        FillTheme.TREE -> R.string.fill_tree_sub
+        FillTheme.BODY -> R.string.fill_body_sub
+    }

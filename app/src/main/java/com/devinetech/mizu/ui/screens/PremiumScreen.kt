@@ -15,10 +15,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.devinetech.mizu.R
 import com.devinetech.mizu.data.Buddies
 import com.devinetech.mizu.data.Premium
 import com.devinetech.mizu.ui.characters.CharacterCanvas
@@ -47,7 +49,7 @@ fun PremiumScreen(
             .navigationBarsPadding(),
         verticalArrangement = Arrangement.spacedBy(Space.l)
     ) {
-        ScreenHeader("Premium", onBack)
+        ScreenHeader(stringResource(R.string.page_premium), onBack)
 
         GlassSurface(border = if (plan == Premium.NONE) null else BorderStroke(2.dp, ProGradient)) {
             Column(
@@ -56,9 +58,9 @@ fun PremiumScreen(
                 verticalArrangement = Arrangement.spacedBy(Space.m)
             ) {
                 CharacterCanvas(Buddies.byId(plan.mascot), 1f, Modifier.height(150.dp))
-                SectionLabel("Your package")
+                SectionLabel(stringResource(R.string.premium_your))
                 Text(
-                    if (plan == Premium.NONE) "Free" else "Mizu ${plan.label}",
+                    if (plan == Premium.NONE) stringResource(R.string.premium_free) else "Mizu ${plan.label}",
                     color = MizuColors.Text, fontSize = 28.sp,
                     fontFamily = HeadingFont, fontWeight = FontWeight.SemiBold
                 )
@@ -68,20 +70,19 @@ fun PremiumScreen(
 
         if (plan == Premium.LEGEND) {
             Text(
-                "You have everything. Thank you for supporting Mizu! 💙",
+                stringResource(R.string.premium_all),
                 color = MizuColors.Text, fontSize = 16.sp, textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth()
             )
         } else {
             if (usesCodes) {
                 Text(
-                    if (plan == Premium.NONE) "Got a code? Enter it to unlock your package."
-                    else "Got a code for a bigger package? Enter it to upgrade.",
+                    stringResource(if (plan == Premium.NONE) R.string.premium_code_unlock else R.string.premium_code_upgrade),
                     color = MizuColors.Muted, fontSize = 15.sp
                 )
                 CodeButton(onCode)
             }
-            ProButton("See packages", onPlans)
+            ProButton(stringResource(R.string.see_packages), onPlans)
         }
     }
 }

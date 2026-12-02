@@ -8,11 +8,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.devinetech.mizu.data.Rarity
+import com.devinetech.mizu.data.nameRes
 import com.devinetech.mizu.ui.theme.MizuColors
 import com.devinetech.mizu.ui.theme.MizuShapes
 
@@ -60,7 +62,7 @@ fun RarityTag(
 ) {
     val style = rarity.style
     Text(
-        rarity.label.uppercase(),
+        stringResource(rarity.nameRes).uppercase(),
         modifier = modifier
             .clip(MizuShapes.Pill)
             .background(style.glow.copy(alpha = if (dim) 0.08f else 0.18f))

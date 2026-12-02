@@ -38,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -46,6 +47,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.devinetech.mizu.R
 import com.devinetech.mizu.data.Buddy
 import com.devinetech.mizu.notifications.Notifier
 import com.devinetech.mizu.ui.characters.CharacterCanvas
@@ -132,7 +134,7 @@ internal fun ReminderIntroContent(buddy: Buddy, onAccept: () -> Unit, onDecline:
             CharacterCanvas(buddy, 1f, Modifier.size(width = 170.dp, height = 204.dp), mood = Mood.HAPPY)
         }
         Text(
-            "Can ${buddy.name} send you little reminders?",
+            stringResource(R.string.ri_title, buddy.name),
             color = MizuColors.Text, fontSize = 26.sp, fontFamily = HeadingFont, lineHeight = 32.sp,
             fontWeight = FontWeight.Bold, textAlign = TextAlign.Center
         )
@@ -140,9 +142,9 @@ internal fun ReminderIntroContent(buddy: Buddy, onAccept: () -> Unit, onDecline:
         ReminderSample(buddy)
 
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.m)) {
-            Point("💧", "Log a drink right from the notification")
-            Point("🌙", "Only during the hours you choose")
-            Point("🤫", "Never just after a drink, or once your water goal is done")
+            Point("💧", stringResource(R.string.ri_log))
+            Point("🌙", stringResource(R.string.ri_hours))
+            Point("🤫", stringResource(R.string.ri_never))
         }
 
         Button(
@@ -150,9 +152,9 @@ internal fun ReminderIntroContent(buddy: Buddy, onAccept: () -> Unit, onDecline:
             modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
             shape = MizuShapes.Control,
             colors = ButtonDefaults.buttonColors(containerColor = MizuColors.Button, contentColor = MizuColors.OnButton)
-        ) { Text("Yes, remind me", fontWeight = FontWeight.Bold, fontSize = 17.sp) }
+        ) { Text(stringResource(R.string.ri_yes), fontWeight = FontWeight.Bold, fontSize = 17.sp) }
         TextButton(onClick = onDecline, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-            Text("Not now", color = MizuColors.Muted, fontSize = 15.sp)
+            Text(stringResource(R.string.not_now), color = MizuColors.Muted, fontSize = 15.sp)
         }
     }
 }
@@ -184,8 +186,8 @@ internal fun ReminderSample(buddy: Buddy) {
                 contentAlignment = Alignment.Center
             ) { CharacterCanvas(buddy, 1f, Modifier.size(width = 34.dp, height = 41.dp)) }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("${buddy.name} could use a sip", color = MizuColors.Text, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                Text("Looking a little dry… just one sip? 🥺", color = MizuColors.Muted, fontSize = 14.sp)
+                Text(stringResource(R.string.ri_sample_title, buddy.name), color = MizuColors.Text, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                Text(stringResource(R.string.ri_sample_text), color = MizuColors.Muted, fontSize = 14.sp)
                 Text("+250 ml", color = MizuColors.Link, fontWeight = FontWeight.Bold, fontSize = 14.sp)
             }
         }

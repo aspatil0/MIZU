@@ -5,6 +5,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.devinetech.mizu.cloud.CloudError
 import com.devinetech.mizu.cloud.SyncStatus
 import com.devinetech.mizu.data.PasswordStrength
+import com.devinetech.mizu.data.Premium
 import com.devinetech.mizu.data.ProfileDraft
 import com.devinetech.mizu.data.accountErrors
 import com.devinetech.mizu.data.emailError
@@ -30,6 +31,7 @@ class MessagesTest {
         CloudError.entries.forEach { add(it.message) }
         SyncStatus.entries.forEach { add(it.label) }
         PasswordStrength.entries.forEach { add(it.label) }
+        Premium.entries.forEach { addAll(it.perks) }
         listOf("", "nope", "a@b").forEach { e -> emailError(e)?.let(::add) }
         listOf("", "abc", "abcdefgh", "12345678").forEach { p -> passwordError(p)?.let(::add) }
         nameError("")?.let(::add)

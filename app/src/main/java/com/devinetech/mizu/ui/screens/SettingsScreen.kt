@@ -73,6 +73,7 @@ import com.devinetech.mizu.data.isKid
 import com.devinetech.mizu.data.nameRes
 import com.devinetech.mizu.data.neededPlan
 import com.devinetech.mizu.data.profileMinAge
+import com.devinetech.mizu.data.subRes
 import com.devinetech.mizu.data.today
 import com.devinetech.mizu.data.todayBuddy
 import com.devinetech.mizu.ui.MizuViewModel
@@ -124,10 +125,10 @@ private fun FillThemePicker(
                     Box(Modifier.height(92.dp).clearAndSetSemantics {}) {
                         ThemedFill(theme, buddy, progress = 0.72f, bumpKey = 0)
                     }
-                    Text(theme.label, color = MizuColors.Text, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    Text(stringResource(theme.nameRes), color = MizuColors.Text, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                     if (!plan.includes(theme)) GoldTag(theme.neededPlan().label)
                     Text(
-                        theme.sub, color = MizuColors.Muted, fontSize = 12.sp, lineHeight = 15.sp,
+                        stringResource(theme.subRes), color = MizuColors.Muted, fontSize = 12.sp, lineHeight = 15.sp,
                         textAlign = TextAlign.Center
                     )
                 }
@@ -203,17 +204,21 @@ private fun SettingsMain(
                 SectionLabel(stringResource(R.string.settings_profile))
                 Text(profile.name, color = MizuColors.Text, fontSize = 20.sp, fontFamily = HeadingFont, fontWeight = FontWeight.Bold)
                 Text(
-                    "${profile.age} yrs · ${profile.heightCm} cm · ${profile.weightKg} kg · ${profile.activity.label}",
+                    stringResource(
+                        R.string.settings_profile_line, profile.age, profile.heightCm, profile.weightKg.toString(),
+                        stringResource(profile.activity.nameRes)
+                    ),
                     color = MizuColors.Muted
                 )
                 val water = stringResource(
                     R.string.settings_water, String.format(Locale.US, "%.1f", Targets.waterMl(profile) / 1000f)
                 )
                 val kidMode = stringResource(R.string.settings_kid_mode)
+                val goalName = stringResource(profile.goal.nameRes)
                 Text(
                     buildString {
                         append(water)
-                        if (!profile.isKid) append(" · ${Targets.kcal(profile)} kcal · ${profile.goal.label}")
+                        if (!profile.isKid) append(" · ${Targets.kcal(profile)} kcal · $goalName")
                         else append(" · $kidMode")
                     },
                     color = MizuColors.Link, fontWeight = FontWeight.Bold

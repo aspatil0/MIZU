@@ -44,6 +44,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -53,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.devinetech.mizu.R
 import com.devinetech.mizu.data.AppData
 import com.devinetech.mizu.data.Buddies
 import com.devinetech.mizu.data.Buddy
@@ -147,7 +149,7 @@ internal fun CardReveal(buddy: Buddy, data: AppData, onDismiss: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(Space.m)
             ) {
                 Text(
-                    "GOAL COMPLETE!",
+                    stringResource(R.string.reveal_goal),
                     color = MizuColors.AmberText, fontWeight = FontWeight.ExtraBold,
                     fontSize = 17.sp, letterSpacing = 1.5.sp, textAlign = TextAlign.Center
                 )
@@ -167,14 +169,14 @@ internal fun CardReveal(buddy: Buddy, data: AppData, onDismiss: () -> Unit) {
                 RevealText(buddy)
                 Text(
                     when {
-                        data.collected.size >= Buddies.all.size -> "You've collected the whole crew. Legend!"
+                        data.collected.size >= Buddies.all.size -> stringResource(R.string.reveal_all)
                         data.hasNewDailyBuddy() ->
-                            "${buddy.name} is part of your crew. Come back tomorrow to meet your next buddy!"
-                        else -> "${buddy.name} is part of your crew. Keep your streak going!"
+                            stringResource(R.string.reveal_tomorrow, buddy.name)
+                        else -> stringResource(R.string.reveal_streak, buddy.name)
                     },
                     color = MizuColors.Muted, fontSize = 14.sp, textAlign = TextAlign.Center
                 )
-                RevealButton("Yay!", style.glow, onDismiss)
+                RevealButton(stringResource(R.string.reveal_yay), style.glow, onDismiss)
             }
         }
         Confetti(Modifier.matchParentSize())
@@ -244,7 +246,7 @@ internal fun LegendaryReveal(buddy: Buddy, onDismiss: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(Space.m, Alignment.CenterVertically)
         ) {
             Text(
-                "LEGENDARY BUDDY",
+                stringResource(R.string.reveal_legendary),
                 modifier = Modifier.graphicsLayer { alpha = words.value },
                 color = style.glow, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, letterSpacing = 3.sp
             )
@@ -274,11 +276,11 @@ internal fun LegendaryReveal(buddy: Buddy, onDismiss: () -> Unit) {
             ) {
                 RevealText(buddy, onDark = true)
                 Text(
-                    "Your reward for a ${buddy.streakDays}-day streak. ${buddy.name} is yours to keep.",
+                    stringResource(R.string.reveal_reward, buddy.streakDays ?: 0, buddy.name),
                     color = MizuColors.OnDark, fontSize = 15.sp, textAlign = TextAlign.Center
                 )
                 // Only tappable once it can be seen.
-                RevealButton("Incredible!", style.glow) { if (words.value > 0.5f) onDismiss() }
+                RevealButton(stringResource(R.string.reveal_incredible), style.glow) { if (words.value > 0.5f) onDismiss() }
             }
         }
         if (revealed) Confetti(Modifier.matchParentSize(), originY = 0.42f)

@@ -50,7 +50,19 @@ internal val MESSAGES: Map<String, Int> = mapOf(
     "Not saving. Please log in again." to R.string.msg_sync_signed_out,
     "Not saving. Please update Mizu." to R.string.msg_sync_update,
     "Not saved yet. Mizu will try again." to R.string.msg_sync_failed,
-    "Check your inbox! If that email has an account, we've sent a link to reset its password." to R.string.msg_reset_sent
+    "Check your inbox! If that email has an account, we've sent a link to reset its password." to R.string.msg_reset_sent,
+    "The first 20 buddies" to R.string.perk_first_20,
+    "The Buddy theme" to R.string.perk_buddy_theme,
+    "Standard reminders" to R.string.perk_standard_reminders,
+    "Buddies 1–40" to R.string.perk_buddies_40,
+    "Tree theme" to R.string.perk_tree_theme,
+    "All 60 buddies" to R.string.perk_all_60,
+    "All fill themes" to R.string.perk_all_themes,
+    "Custom reminders" to R.string.perk_custom_reminders,
+    "Discipline score" to R.string.perk_discipline,
+    "Everything in Pro" to R.string.perk_everything_pro,
+    "Golden skins for Legendary buddies" to R.string.perk_golden,
+    "A Legend badge in the Dojo" to R.string.perk_legend_badge
 )
 
 /** [message] in the app's language, if it's one of the known ones. */

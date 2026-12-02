@@ -45,6 +45,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -59,6 +60,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.devinetech.mizu.R
 import com.devinetech.mizu.data.AppData
 import com.devinetech.mizu.data.Buddies
 import com.devinetech.mizu.data.CodeLimits
@@ -170,12 +172,12 @@ internal fun CodeEntryContent(
         ) {
             CharacterCanvas(Buddies.byId("inspector_ink"), 1f, Modifier.height(150.dp))
             Text(
-                "Enter your code", modifier = Modifier.semantics { heading() },
+                stringResource(R.string.code_title), modifier = Modifier.semantics { heading() },
                 color = MizuColors.Text, fontSize = 28.sp, fontFamily = HeadingFont,
                 fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center
             )
             Text(
-                "Type the ${CodeLimits.LENGTH}-digit code you were sent.",
+                stringResource(R.string.code_sub, CodeLimits.LENGTH),
                 color = MizuColors.Muted, fontSize = 16.sp, textAlign = TextAlign.Center
             )
             PinInput(
@@ -198,21 +200,23 @@ internal fun CodeEntryContent(
                 fontSize = 16.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center
             )
             TextButton(onClick = onClose, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text("Not now", color = MizuColors.Muted, fontSize = 16.sp)
+                Text(stringResource(R.string.not_now), color = MizuColors.Muted, fontSize = 16.sp)
             }
         }
         IconButton(
             onClick = onClose,
             modifier = Modifier.align(Alignment.TopEnd).systemBarsPadding().padding(Space.s)
-        ) { Icon(Icons.Filled.Close, contentDescription = "Close", tint = MizuColors.Text) }
+        ) { Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.guide_close), tint = MizuColors.Text) }
     }
 }
 
+@Composable
 private fun message(result: RedeemResult?, waitMs: Long): String = when {
-    waitMs > 0 -> "Too many tries. You can try again in ${(waitMs + 999) / 1000} s."
+    waitMs > 0 -> stringResource(R.string.code_wait, ((waitMs + 999) / 1000).toInt())
     result is RedeemResult.Invalid ->
-        "Invalid code. ${result.triesLeft} ${if (result.triesLeft == 1) "try" else "tries"} left."
-    result is RedeemResult.AlreadyIncluded -> "You already have this with ${result.current.label}."
+        if (result.triesLeft == 1) stringResource(R.string.code_invalid_one)
+        else stringResource(R.string.code_invalid_many, result.triesLeft)
+    result is RedeemResult.AlreadyIncluded -> stringResource(R.string.code_already, result.current.label)
     else -> ""
 }
 
@@ -221,6 +225,7 @@ private fun message(result: RedeemResult?, waitMs: Long): String = when {
 private fun PinInput(
     value: String, enabled: Boolean, error: Boolean, onChange: (String) -> Unit, modifier: Modifier
 ) {
+    val codeLabel = stringResource(R.string.code_label, CodeLimits.LENGTH)
     val focus = remember { FocusRequester() }
     LaunchedEffect(enabled) { if (enabled) runCatching { focus.requestFocus() } }
     BasicTextField(
@@ -231,7 +236,7 @@ private fun PinInput(
         },
         modifier = modifier
             .focusRequester(focus)
-            .semantics { contentDescription = "${CodeLimits.LENGTH}-digit code" },
+            .semantics { contentDescription = codeLabel },
         enabled = enabled,
         singleLine = true,
         textStyle = TextStyle(color = Color.Transparent),
@@ -321,7 +326,7 @@ internal fun PremiumCelebration(plan: Premium, onClose: () -> Unit) {
                 )
             }
             Text(
-                "Mizu ${plan.label} unlocked!",
+                stringResource(R.string.code_unlocked, plan.label),
                 modifier = Modifier.semantics {
                     heading()
                     liveRegion = LiveRegionMode.Polite
@@ -331,11 +336,11 @@ internal fun PremiumCelebration(plan: Premium, onClose: () -> Unit) {
                 fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center
             )
             Text(
-                "Thank you for supporting Mizu! Here's what you get:",
+                stringResource(R.string.code_thanks),
                 color = MizuColors.Text, fontSize = 17.sp, textAlign = TextAlign.Center
             )
             Box(Modifier.widthIn(max = 420.dp)) { PerkList(plan) }
-            ProButton("Let's go!", onClose, Modifier.fillMaxWidth().widthIn(max = 420.dp))
+            ProButton(stringResource(R.string.code_go), onClose, Modifier.fillMaxWidth().widthIn(max = 420.dp))
         }
         Confetti(Modifier.matchParentSize())
     }

@@ -234,7 +234,7 @@ fun UpgradeFlow(
 
     Column(Modifier.fillMaxSize().systemBarsPadding().imePadding()) {
         Box(Modifier.padding(horizontal = Space.screen, vertical = Space.m)) {
-            RoundIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", goBack)
+            RoundIconButton(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back), goBack)
         }
         Box(Modifier.weight(1f)) {
             StepPage(stringResource(R.string.backup_title), stringResource(R.string.everything_comes)) {
