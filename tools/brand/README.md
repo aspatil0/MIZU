@@ -1,0 +1,20 @@
+# Brand assets
+
+`mizu_logo_source.png` is the official Mizu logo (1254 × 1254). It has a rounded frame with black
+corners baked in, so nothing uses it directly. `make_icons.py` makes everything from it:
+
+| Output | Used for |
+|---|---|
+| `out/mizu_scene_1024.png`, `res/drawable-nodpi/mizu_scene.webp` | The whole scene without the frame: splash, Welcome, the store |
+| `out/mizu_icon_crop_1024.png` | Head and shoulders: the part a launcher shows |
+| `res/drawable-nodpi/ic_launcher_fg.webp`, `ic_launcher_bg.webp` | Adaptive launcher icon layers (432 px = 108 dp) |
+| `res/drawable/ic_launcher_mono.xml` | Android 13+ themed icon: a plain drop (hand-made, not generated) |
+| `docs/store/icon_512.png` | Play Store icon: square, no frame (Google rounds it) |
+| `docs/store/feature_1024x500.png` | Play Store feature graphic |
+| `icon_preview.png` | The icon at 192, 96, 64 and 48 px in three launcher shapes. Check the face is readable at 48 px |
+
+Run it from the repo root with `python tools/brand/make_icons.py` (needs Pillow). It fails if any
+frame black is left in the corners. The source PNG stays in `tools/`, out of the APK.
+
+A threshold silhouette of Mizu for the themed icon didn't work (blue hair on a blue drop), so the
+themed icon is a plain drop.
