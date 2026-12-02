@@ -335,7 +335,7 @@ private fun DetailSheet(
     onClose: () -> Unit
 ) {
     val closeLabel = stringResource(R.string.guide_close)
-    val paneTitle = if (entry.known) entry.buddy.name else stringResource(R.string.crew_locked_buddy)
+    val sheetTitle = if (entry.known) entry.buddy.name else stringResource(R.string.crew_locked_buddy)
     val buddy = entry.buddy
     val style = buddy.rarity.style
     Box(
@@ -355,7 +355,7 @@ private fun DetailSheet(
                 Modifier
                     .animateEnterExit(slideInVertically { it }, slideOutVertically { it })
                     .fillMaxWidth()
-                    .semantics { paneTitle = paneTitle }
+                    .semantics { paneTitle = sheetTitle }
                     // Taps on the sheet shouldn't reach the background and close it.
                     .clickable(remember { MutableInteractionSource() }, indication = null, onClick = {})
             },

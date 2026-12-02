@@ -78,6 +78,7 @@ fun Paywall(
 ) {
     val activity = LocalActivity.current
     var message by remember { mutableStateOf<String?>(null) }
+    val noBrowser = stringResource(R.string.pay_no_browser)
 
     Dialog(
         onDismissRequest = onClose,
@@ -93,7 +94,7 @@ fun Paywall(
                 else if (activity != null) vm.purchase(activity, plan) { result ->
                     message = when (result) {
                         PurchaseResult.UNAVAILABLE ->
-                            stringResource(R.string.pay_no_browser)
+                            noBrowser
                         else -> null
                     }
                 }
