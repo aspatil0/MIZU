@@ -65,6 +65,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.currentStateAsState
 import com.devinetech.mizu.R
 import com.devinetech.mizu.data.AppData
 import com.devinetech.mizu.data.Buddies
@@ -86,12 +88,13 @@ import com.devinetech.mizu.data.isKid
 import com.devinetech.mizu.data.isOverWarning
 import com.devinetech.mizu.data.kcal
 import com.devinetech.mizu.data.emoji
+import com.devinetech.mizu.data.line
 import com.devinetech.mizu.data.mealTypeAt
+import com.devinetech.mizu.data.moodFor
 import com.devinetech.mizu.data.nameRes
 import com.devinetech.mizu.data.proteinG
 import com.devinetech.mizu.data.message
 import com.devinetech.mizu.data.shownMl
-import com.devinetech.mizu.data.speech
 import com.devinetech.mizu.data.streak
 import com.devinetech.mizu.data.today
 import com.devinetech.mizu.data.updates
@@ -102,6 +105,7 @@ import com.devinetech.mizu.ui.characters.Mood
 import com.devinetech.mizu.ui.components.FactCard
 import com.devinetech.mizu.ui.components.GlassSurface
 import com.devinetech.mizu.ui.components.MizuCard
+import com.devinetech.mizu.ui.components.MoodAvatar
 import com.devinetech.mizu.ui.components.ProgressBar
 import com.devinetech.mizu.ui.components.QuickAddCard
 import com.devinetech.mizu.ui.components.RollingNumber
@@ -116,6 +120,8 @@ import com.devinetech.mizu.ui.theme.MizuColors
 import com.devinetech.mizu.ui.theme.MizuShapes
 import com.devinetech.mizu.ui.theme.Space
 import java.time.LocalTime
+import java.time.ZonedDateTime
+import kotlinx.coroutines.delay
 
 class HomeActions(
     val onMenu: () -> Unit = {},
@@ -125,7 +131,8 @@ class HomeActions(
     val onAdd: (Drink, Int) -> Unit = { _, _ -> },
     val onUndo: () -> Unit = {},
     val onMealAdd: (MealType, String, Int, Int) -> Unit = { _, _, _, _ -> },
-    val onMealRemove: (Long) -> Unit = {}
+    val onMealRemove: (Long) -> Unit = {},
+    val onComebackSeen: () -> Unit = {}
 )
 
 /**
@@ -153,7 +160,8 @@ fun HomeScreen(data: AppData, log: DayLog, actions: HomeActions, startMenu: Meal
         if (log.isDone) GoalAchieved(log)
         if (log.isOverWarning) TooMuchWater()
 
-        SectionHeader(stringResource(R.string.home_water_title), log.speech().text())
+        SectionHeader(stringResource(R.string.home_water_title))
+        MoodRow(data, actions.onComebackSeen)
         QuickAddCard(log, drinkIndex, { drinkIndex = it }, actions.onAdd, actions.onUndo)
 
         SectionHeader(stringResource(R.string.home_meals)) {
@@ -331,6 +339,32 @@ private fun WaterMeter(log: DayLog) {
             stringResource(R.string.home_of_goal, formatMl(log.waterGoalMl)),
             color = MizuColors.Muted, fontSize = 13.sp, fontWeight = FontWeight.Bold
         )
+    }
+}
+
+/**
+ * Mizu's face for the current mood, and what Mizu says. It's worked out again after every change
+ * and whenever the app comes back to the screen. A comeback shows its moment once.
+ */
+@Composable
+private fun MoodRow(data: AppData, onComebackSeen: () -> Unit) {
+    val state by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    val mood = remember(data, state) { moodFor(data, ZonedDateTime.now()) }
+    val comeback = data.pendingComeback
+    val haptics = rememberHaptics()
+    if (comeback) {
+        LaunchedEffect(Unit) {
+            haptics.confirm()
+            delay(3500)
+            onComebackSeen()
+        }
+    }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s)) {
+        SpeechBubble(
+            if (comeback) stringResource(R.string.mood_comeback) else mood.line().text(),
+            Modifier.weight(1f)
+        )
+        MoodAvatar(mood, Modifier.size(92.dp), comeback = comeback)
     }
 }
 

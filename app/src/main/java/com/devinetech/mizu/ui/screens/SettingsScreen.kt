@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Warning
@@ -30,6 +31,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -241,6 +243,22 @@ private fun SettingsMain(
         }
 
         LanguageCard()
+        MizuCard {
+            SectionLabel(stringResource(R.string.settings_moods))
+            Row(
+                Modifier.fillMaxWidth().toggleable(
+                    value = data.showSadMoods, role = Role.Switch, onValueChange = { vm.setShowSadMoods(it) }
+                ),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    stringResource(R.string.settings_sad_moods), modifier = Modifier.weight(1f),
+                    color = MizuColors.Text, fontSize = 16.sp, fontWeight = FontWeight.Bold
+                )
+                Switch(checked = data.showSadMoods, onCheckedChange = null)
+            }
+            Text(stringResource(R.string.settings_sad_moods_note), color = MizuColors.Muted, fontSize = 13.sp, lineHeight = 18.sp)
+        }
 
         MizuCard {
             SectionLabel(stringResource(R.string.settings_fill))

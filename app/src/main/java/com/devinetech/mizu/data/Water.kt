@@ -1,5 +1,8 @@
 package com.devinetech.mizu.data
 
+import java.time.Instant
+import java.time.ZoneId
+
 /** Every limit on logging water. Change them here only. */
 object WaterLimits {
     /** A second add this soon after the last one is treated as an accidental double tap. */
@@ -69,13 +72,17 @@ fun AppData.checkWater(ml: Int, now: Long, confirmed: Boolean = false): WaterChe
  * and the save happen together and very fast taps can't slip between them.
  */
 fun AppData.tryLogWater(
-    drink: Drink, ml: Int, now: Long = System.currentTimeMillis(), confirmed: Boolean = false
+    drink: Drink, ml: Int, now: Long = System.currentTimeMillis(), confirmed: Boolean = false,
+    zone: ZoneId = ZoneId.systemDefault()
 ): WaterResult {
     val d = withToday()
     val check = d.checkWater(ml, now, confirmed)
     if (check != WaterCheck.OK || d.todayLog() == null) return WaterResult(this, check)
     val wasOver = d.todayLog()?.isOverWarning == true
+    val at = Instant.ofEpochMilli(now).atZone(zone)
+    val moodBefore = moodFor(d, at)
     val after = (if (confirmed) d.copy(burstConfirmedAt = now) else d).logWater(drink, ml, now)
+        .withComeback(moodBefore, at)
     return WaterResult(after, check, crossedWarning = !wasOver && after.todayLog()?.isOverWarning == true)
 }
 

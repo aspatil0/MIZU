@@ -228,5 +228,11 @@ data class AppData(
     /** This user's entry as it is in the cloud, or null if there isn't one. */
     val publishedEntry: BoardEntry? = null,
     /** They hid on this phone, and their entry hasn't been deleted yet. See [withHidden]. */
-    val removeEntry: Boolean = false
+    val removeEntry: Boolean = false,
+    /** Settings > Mizu's moods. Off: Mizu never looks sadder than thirsty. See Mood.kt. */
+    val showSadMoods: Boolean = true,
+    /** The last day a drink brought Mizu back from grey, so it's celebrated once a day at most. */
+    val comebackDay: String = "",
+    /** That comeback hasn't been shown yet. */
+    val pendingComeback: Boolean = false
 )

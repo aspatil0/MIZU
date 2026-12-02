@@ -316,6 +316,10 @@ class MizuViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setFillTheme(theme: FillTheme) = update { it.copy(fillTheme = theme) }
 
+    fun setShowSadMoods(on: Boolean) = update { it.copy(showSadMoods = on) }
+
+    fun comebackSeen() = update { it.copy(pendingComeback = false) }
+
     // ---- Mizu Premium ----
 
     /** False once another EntitlementRepository replaces codes. The code screens then disappear. */

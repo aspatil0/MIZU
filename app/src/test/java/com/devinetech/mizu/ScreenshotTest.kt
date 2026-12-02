@@ -2,8 +2,10 @@ package com.devinetech.mizu
 
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -11,7 +13,9 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -83,6 +87,9 @@ import com.devinetech.mizu.ui.screens.CardReveal
 import com.devinetech.mizu.ui.screens.ChangePasswordPage
 import com.devinetech.mizu.ui.screens.CodeEntryContent
 import com.devinetech.mizu.ui.screens.FoodMenuContent
+import com.devinetech.mizu.ui.components.MoodAvatar
+import com.devinetech.mizu.data.line
+import com.devinetech.mizu.data.MizuMood
 import com.devinetech.mizu.ui.screens.CrewScreen
 import com.devinetech.mizu.ui.screens.DeleteAccountPage
 import com.devinetech.mizu.ui.screens.FinishSignUpScreen
@@ -174,6 +181,35 @@ class ScreenshotTest {
     fun homeWholeDone() = home("home_whole_done", sampleData(1.17f))
     @Test @Config(qualifiers = "w411dp-h1560dp-xhdpi")
     fun homeWholeDark() = home("home_whole_dark", sampleData(0.56f), dark = true)
+
+    // Mizu's eight moods with the stand-in art, and the comeback halfway through.
+    @Test @Config(qualifiers = "w411dp-h1000dp-xhdpi")
+    fun moods() = shot("moods", 1200) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            MizuMood.entries.chunked(4).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    row.forEach { mood ->
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            MoodAvatar(mood, Modifier.size(84.dp))
+                            Text(mood.name.lowercase(), fontSize = 12.sp)
+                        }
+                    }
+                }
+            }
+            Text(MizuMood.entries.joinToString("
+") { it.line().en() }, fontSize = 13.sp)
+            MoodAvatar(MizuMood.THIRSTY, Modifier.size(120.dp), comeback = true)
+        }
+    }
+    @Test @Config(qualifiers = "w411dp-h2000dp-xhdpi")
+    fun homeEvaporated() = home("home_mood_evaporated", sampleData(0f).let { d ->
+        // The past days moved five days back: nothing logged since.
+        val past = d.days.filterKeys { it != d.todayKey() }.entries.associate { (k, v) ->
+            val date = java.time.LocalDate.parse(k).minusDays(5).toString()
+            date to v.copy(date = date)
+        }
+        d.copy(days = past + (d.todayKey() to d.todayLog()!!))
+    })
 
     // The redesigned Home: the whole page in each language, kid mode, and the food menu.
     @Test @Config(qualifiers = "hi-w411dp-h2000dp-xhdpi")

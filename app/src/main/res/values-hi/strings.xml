@@ -1190,4 +1190,30 @@
     <!-- Settings: about the app -->
     <!-- REVIEW -->
     <string name="about_version">संस्करण %1$s (बिल्ड %2$d)</string>
+
+    <!-- Mizu's moods: what Mizu says on Home. Dramatic but kind, never about dying. -->
+    <!-- REVIEW -->
+    <string name="mood_overjoyed">पूरे हफ़्ते लक्ष्य पूरा! मैं चमक रहा हूँ! ✨</string>
+    <!-- REVIEW -->
+    <string name="mood_happy">लक्ष्य पूरा! मुझे बहुत अच्छा लग रहा है 💙</string>
+    <!-- REVIEW -->
+    <string name="mood_fine">ताज़गी महसूस हो रही है। घूँट लेते रहें! 💧</string>
+    <!-- REVIEW -->
+    <string name="mood_grumpy">मैं 3 घंटे से इंतज़ार कर रहा हूँ… 😠 एक घूँट?</string>
+    <!-- REVIEW -->
+    <string name="mood_thirsty">बहुत प्यास लगी है… एक गिलास, प्लीज़? 🥺</string>
+    <!-- REVIEW -->
+    <string name="mood_drying">आपकी स्ट्रीक सूख रही है! मुझे आपकी ज़रूरत है 🥺</string>
+    <!-- REVIEW -->
+    <string name="mood_faded">मैं धूसर हो गया हूँ… एक गिलास मेरा रंग वापस ला देगा 💙</string>
+    <!-- REVIEW -->
+    <string name="mood_evaporated">श्श… मैं लगभग भाप बन गया हूँ। वापस आएँगे? 💧</string>
+    <!-- REVIEW -->
+    <string name="mood_comeback">आप वापस आ गए! 💙</string>
+    <!-- REVIEW -->
+    <string name="settings_moods">Mizu के मूड</string>
+    <!-- REVIEW -->
+    <string name="settings_sad_moods">उदास मूड दिखाएँ</string>
+    <!-- REVIEW -->
+    <string name="settings_sad_moods_note">बंद: Mizu कभी प्यासे से ज़्यादा उदास नहीं दिखेगा।</string>
 </resources>
