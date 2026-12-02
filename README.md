@@ -28,7 +28,7 @@ Builds 1 to 12 each used a different random key. If you have one of those instal
 | **Liquid fill:** parallax waves, slosh, bubbles, splashes and a golden finish, all masked to the buddy. Light ripples on Android 13+. | `ui/fill/` |
 | **60 buddies** in four rarities, each with its own story, card frame and unlock animation. Legendary ones get a full-screen reveal. | `data/Buddies.kt`, `ui/screens/CrewScreen.kt`, `ui/screens/BuddyReveal.kt` |
 | **Fill themes:** Buddy, Tree (it grows and blossoms) and Body | `ui/fill/ThemedFill.kt`, `ui/fill/TreeFill.kt` |
-| **Reminders:** water, meals and a 20:00 streak saver, with **+250 ml** and **+ Meal** buttons and 68 playful lines | `notifications/`, `data/Reminders.kt`, `res/values/strings.xml` |
+| **Reminders:** water, meals and a 20:00 streak saver, with **+250 ml** and **+ Meal** buttons. Playful lines in English, Hinglish, Hindi or Marathi (Reminders › Reminder language), 60+ each. The Hindi and Marathi lines are drafts marked `REVIEW` for a native speaker | `notifications/`, `data/Reminders.kt`, `res/values/strings.xml`, `res/values/reminders_*.xml` |
 | **Did you know?** 120 facts: one a day on Home, and some in reminders | `data/Facts.kt`, `ui/components/FactCard.kt` |
 | **Discipline score** with a 7-day trend | `data/Discipline.kt`, `ui/components/DisciplineCard.kt` |
 | **Welcome guide:** four pages for new users, which can be skipped, then the Welcome screen: create an account, log in or continue as a guest. Reopen it from Settings, Profile or the menu | `data/Welcome.kt`, `ui/screens/WelcomeScreen.kt` |

@@ -94,8 +94,21 @@ data class ReminderSettings(
     val breakfastMin: Int = 8 * 60 + 30,
     val lunchMin: Int = 13 * 60,
     val dinnerMin: Int = 19 * 60 + 30,
-    val streakSaver: Boolean = true
+    val streakSaver: Boolean = true,
+    val voice: ReminderVoice = ReminderVoice.ENGLISH
 )
+
+/**
+ * The language of reminder lines, separate from the app's own language. The lines are in
+ * res/values/strings.xml and reminders_<voice>.xml. Never rename a constant: it's saved.
+ */
+@Serializable
+enum class ReminderVoice(val label: String, val sample: String) {
+    ENGLISH("English", "Psst, {buddy} saved you the first sip. 💧"),
+    HINGLISH("Hinglish", "Ek glass aur, phir streak pakki 🔥"),
+    HINDI("हिंदी", "बस एक घूँट? {buddy} की प्यारी सी गुज़ारिश है।"),
+    MARATHI("मराठी", "थोडं पाणी पी ना 🥺 {buddy} वाट बघतोय")
+}
 
 @Serializable
 enum class AppTheme(val label: String) { LIGHT("Light"), DARK("Dark"), SYSTEM("Match phone") }

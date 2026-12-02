@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+        Marathi reminder lines, chosen in Reminders > Reminder language. Same rules as the
+        English lines in strings.xml: only {name}, {buddy}, {left} and {streak}, cute and kind,
+        nothing about body, weight or looks, and no health claims. Never repeat a line.
+        Talk to the user without gendered verbs, and prefer phrasing that works for any buddy.
+        These are drafts. A native speaker should check every line before release.
+    -->
+    <!-- REVIEW -->
+    <string-array name="titles_cheerful_marathi">
+        <item>{buddy} आज एकदम खुश आहे ✨</item>
+        <item>{buddy}कडून नमस्कार! 👋</item>
+        <item>{buddy}चा मूड भारी आहे</item>
+        <item>पाण्याची वेळ, {name}! 💧</item>
+    </string-array>
+    <!-- REVIEW -->
+    <string-array name="lines_cheerful_marathi">
+        <item>ऐक ना {name}, फक्त {left} ml बाकी. {buddy}चा तुझ्यावर पूर्ण विश्वास आहे!</item>
+        <item>पाण्याची वेळ! पहिला घोट {buddy}ने तुझ्यासाठी राखून ठेवलाय 💧</item>
+        <item>नमस्कार {name}! {buddy}ला थोडासा शिडकावा हवाय.</item>
+        <item>एक घोट तुझा, एक आनंदाचा डान्स {buddy}चा.</item>
+        <item>{buddy}ने छोटासा डान्स केला. बहुतेक पावसाचा डान्स होता 🌧️</item>
+        <item>सामुराई कधीच पाणी विसरत नाही. आज सामुराई हो, {name}.</item>
+        <item>नवा ग्लास, नवी सुरुवात. {buddy} तयार आहे!</item>
+        <item>छोट्या छोट्या घोटांनी मोठे मित्र भरतात. {left} ml बाकी!</item>
+        <item>आजचं मिशन: एक ग्लास पाणी. बक्षीस: एकदम खुश {buddy}.</item>
+        <item>चीअर्स {name}! 🥂 {buddy}सोबत (पाण्याने, अर्थातच).</item>
+        <item>{streak} दिवसांची स्ट्रीक तुला छान शोभते. एक घोट होऊन जाऊ दे!</item>
+        <item>{buddy}ने तुझ्यासाठी एक फलक बनवलाय: \"पाणी?\" आणि सोबत छोटंसं हृदय.</item>
+        <item>आळस झटक, हस, घोट घे. {buddy}ची दुसरी स्टेप सुरू झालीय.</item>
+        <item>तुझी बाटली तुझी आठवण काढतेय. {buddy}ने स्वतः पाहिलंय.</item>
+    </string-array>
+    <!-- REVIEW -->
+    <string-array name="titles_pleading_marathi">
+        <item>{buddy}ला तहान लागली आहे 🥺</item>
+        <item>{buddy}ची एक छोटीशी विनंती</item>
+        <item>फक्त एक घोट, {name}?</item>
+        <item>{buddy}चा संयम संपत आलाय</item>
+    </string-array>
+    <!-- REVIEW -->
+    <string-array name="lines_pleading_marathi">
+        <item>{name}, थोडं पाणी पी ना 🥺 {buddy} वाट बघतोय</item>
+        <item>{buddy}ची नजर कधीपासून बाटलीवर आहे. प्लीज.</item>
+        <item>{name}? मी {buddy}. फक्त विचारायचं होतं, पाणी अजून आवडतं ना?</item>
+        <item>{left} ml बाकी. {buddy}ने दोनदा मोजलं, वाटलं कमी होईल.</item>
+        <item>{buddy}च्या दोन्ही हातांत रिकामा कप आहे. दोन्ही हातांत, {name}!</item>
+        <item>एक छोटासा घोट होऊन जाऊ दे? {buddy}ची लाडाची विनंती आहे.</item>
+        <item>{buddy}ने धीर धरायचं वचन दिलं होतं. खूप अवघड जातंय 🥺</item>
+        <item>ग्लास उचल, आणि {buddy}चा डान्स पक्का. मदत कर ना?</item>
+        <item>{buddy}ने तुझं पाणी पितानाचं चित्र काढलंय. फ्रिजवर लावलंय.</item>
+        <item>तुझी {streak} दिवसांची स्ट्रीकपण थोडी तहानलेली आहे. हाय म्हणतेय 👋</item>
+        <item>फक्त एक ग्लास. {buddy}ला एवढंच हवंय. मग कदाचित अजून एक 😅</item>
+        <item>{buddy}ने दिवसभर चमकत्या डोळ्यांचा सराव केलाय. एकदा बघ ना.</item>
+        <item>आपण करू शकतो, {name}. {left} ml बाकी. {buddy}सोबत एक घोट?</item>
+    </string-array>
+    <!-- REVIEW -->
+    <string-array name="titles_dramatic_marathi">
+        <item>{buddy}चा फुल ड्रामा मोड 🎭</item>
+        <item>{buddy}ने एक दुःखी गाणं लिहिलंय</item>
+        <item>ब्रेकिंग न्यूज: {buddy} बेशुद्ध (अभिनय आहे)</item>
+        <item>{buddy}चा तातडीचा संदेश 📢</item>
+    </string-array>
+    <!-- REVIEW -->
+    <string-array name="lines_dramatic_marathi">
+        <item>{buddy}ची नवी कविता: \"रिकामा ग्लास\". खूप लांब आहे 📜</item>
+        <item>नद्यांना {buddy}चं प्रेम सांगा… (किंवा फक्त एक घोट घे, {name}.)</item>
+        <item>छोटासा सोफा, त्यावर {buddy}, आणि फक्त {left} ml ची आशा.</item>
+        <item>हाच तो मोठा सीन, {name}. तू, एक ग्लास, आणि खिडकीत {buddy}. बाहेर पाऊस 🌧️</item>
+        <item>{buddy}ची नजर दूर क्षितिजावर आहे. तिथे तुझी पाण्याची बाटली आहे.</item>
+        <item>कुठेतरी व्हायोलिन वाजतंय. {buddy}ने बोलावलंय 🎻</item>
+        <item>तुझी {streak} दिवसांची स्ट्रीक {buddy}ला पानाने वारा घालतेय. पाणी आण, {name}!</item>
+        <item>{buddy}ने छोटी सुटकेस भरली, मग परत उघडली. तुझ्याशिवाय कुठेच नाही! घोट?</item>
+        <item>राज्य तहानलेलं आहे, रात्र गडद आहे, आणि एक हिरो हवाय: {name}!</item>
+        <item>{buddy} हळूच \"पाणी\" म्हणालं… मग चोरून पाहिलं की तू ऐकलंस का.</item>
+        <item>प्लॉट ट्विस्ट: एक ग्लास पाणी, आणि सगळे टाळ्या वाजवतात 👏 हा ट्विस्ट तुझ्या हातात आहे.</item>
+        <item>{buddy} आणि हॅपी एंडिंगमध्ये फक्त {left} ml आहेत. काही दबाव नाही. बरं, थोडासा.</item>
+        <item>शेवटचा सीन, {name}. संगीत सुरू, ग्लास वर, {buddy}ला वाचव!</item>
+    </string-array>
+    <!-- REVIEW -->
+    <string-array name="titles_streak_marathi">
+        <item>{streak} दिवसांची स्ट्रीक: शेवटची संधी! 🔥</item>
+        <item>{buddy}ची ड्युटी: स्ट्रीक वाचवा 🛡️</item>
+    </string-array>
+    <!-- REVIEW -->
+    <string-array name="lines_streak_marathi">
+        <item>अजून एक ग्लास, मग स्ट्रीक पक्की 🔥</item>
+        <item>तुझी {streak} दिवसांची स्ट्रीक धोक्यात आहे! {buddy}चे पूर्ण प्रयत्न चालू आहेत…</item>
+        <item>सलग {streak} दिवस, आणि {buddy}ला प्रत्येक दिवस आठवतो. आजही पूर्ण करूया!</item>
+        <item>अजून वेळ आहे, {name}. {buddy}ने स्ट्रीकवर ऊबदार शाल पांघरली आहे 🔥</item>
+        <item>{streak} दिवस झाले, {name}! फक्त एक शेवटचा प्रयत्न, मग {buddy}च्या टाळ्या 👏</item>
+        <item>{buddy}ने तुझ्या {streak} दिवसांच्या स्ट्रीकसाठी पणती लावलीय. तिला तेवत ठेवूया 🪔</item>
+    </string-array>
+    <!-- REVIEW -->
+    <string-array name="titles_new_streak_marathi">
+        <item>पहिला दिवस आज रात्रीपासून 🌱</item>
+        <item>{buddy}कडे एक प्लॅन आहे</item>
+    </string-array>
+    <!-- REVIEW -->
+    <string-array name="lines_new_streak_marathi">
+        <item>प्रत्येक मोठ्या स्ट्रीकचा एक पहिला दिवस असतो, {name}. {buddy}चं मत: आज!</item>
+        <item>आजचं पूर्ण करायला अजून वेळ आहे. {buddy}कडे कॉन्फेटी तयार आहे 🎉</item>
+        <item>नवी स्ट्रीक फक्त एका छान संध्याकाळीवर आहे. {buddy}पण सोबत आहे!</item>
+        <item>{buddy}ने चांदीच्या कागदाची ट्रॉफी बनवलीय. त्यावर लिहिलंय \"पहिला दिवस\". हवीय?</item>
+    </string-array>
+    <!-- REVIEW -->
+    <string-array name="titles_breakfast_marathi">
+        <item>{buddy}सोबत नाश्ता? 🍳</item>
+    </string-array>
+    <!-- REVIEW -->
+    <string-array name="lines_breakfast_marathi">
+        <item>सुप्रभात {name}! {buddy}ने टेबल मांडलंय. आज काय बनलंय?</item>
+        <item>{buddy}ला नाश्त्याचा वास येतोय. तुझा आहे का? लॉग कर!</item>
+        <item>बेंटोचा पहिला डबा वाट बघतोय. {buddy}कडे छोटासा चमचा तयार आहे.</item>
+        <item>उठा आणि खा! {buddy}ला तुझ्या नाश्त्याबद्दल ऐकायचंय.</item>
+    </string-array>
+    <!-- REVIEW -->
+    <string-array name="titles_lunch_marathi">
+        <item>{buddy}सोबत जेवण? 🍱</item>
+    </string-array>
+    <!-- REVIEW -->
+    <string-array name="lines_lunch_marathi">
+        <item>{buddy}चा फंडा: भरलेला बेंटो, खुश योद्धा 🍱</item>
+        <item>नाश्त्यापासून {buddy}च्या डोक्यात फक्त जेवण आहे. तुझ्याही?</item>
+        <item>थांब, ताट घे, मजा कर. मग {buddy}ला मेन्यू सांग.</item>
+        <item>बेंटोचा जेवणाचा डबा एकटा वाटतोय, {name}. भरूया?</item>
+    </string-array>
+    <!-- REVIEW -->
+    <string-array name="titles_dinner_marathi">
+        <item>{buddy}सोबत रात्रीचं जेवण? 🍲</item>
+    </string-array>
+    <!-- REVIEW -->
+    <string-array name="lines_dinner_marathi">
+        <item>रात्रीच्या जेवणाची वेळ, {name}! {buddy}ची खुर्ची आणि हसू दोन्ही तयार आहेत.</item>
+        <item>आज जेवणात काय आहे? {buddy}चा अंदाज नेहमी वरण-भातच असतो 😄</item>
+        <item>फक्त एक डबा अजून, आणि बेंटो पूर्ण. {buddy}ला हॅपी एंडिंग आवडते.</item>
+        <item>{buddy}च्या मते सगळ्यात छान मसाला म्हणजे छान सोबत. एकत्र जेवण लॉग करूया?</item>
+    </string-array>
+    <!-- REVIEW -->
+    <string name="missing_water_marathi">पूर्ण करण्यासाठी: {left} ml पाणी.</string>
+</resources>

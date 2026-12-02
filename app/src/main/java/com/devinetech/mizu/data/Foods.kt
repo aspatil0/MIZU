@@ -353,7 +353,8 @@ fun searchFoods(query: String, foods: List<Food> = FOODS): List<Food> {
 enum class ThaliPart(val title: String, val short: String, val emoji: String, val foodId: String, val start: Int) {
     DAL("Dal", "dal", "🥣", "dal", 1),
     RICE("Rice", "rice", "🍚", "rice", 1),
-    ROTI("Roti", "roti", "🫓", "roti", 2),
+    // 🫓 would be closer, but phones before Android 11 show it as an empty box.
+    ROTI("Roti", "roti", "🥞", "roti", 2),
     SABZI("Sabzi", "sabzi", "🥘", "mixed_sabzi", 1),
     SALAD("Salad", "salad", "🥗", "salad", 1),
     CURD("Curd", "curd", "🥛", "curd", 0),

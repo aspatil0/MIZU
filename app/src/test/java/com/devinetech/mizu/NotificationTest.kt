@@ -16,14 +16,19 @@ import com.devinetech.mizu.data.DRINKS
 import com.devinetech.mizu.data.FixedReminder
 import com.devinetech.mizu.data.MizuRepository
 import com.devinetech.mizu.data.ReminderSettings
+import com.devinetech.mizu.data.ReminderVoice
 import com.devinetech.mizu.data.WaterLimits
 import com.devinetech.mizu.data.hydrationMl
+import com.devinetech.mizu.data.lineValues
 import com.devinetech.mizu.data.logWater
 import com.devinetech.mizu.data.todayLog
 import com.devinetech.mizu.data.withToday
 import com.devinetech.mizu.notifications.AddWaterReceiver
+import com.devinetech.mizu.notifications.LineKind
 import com.devinetech.mizu.notifications.Notifier
 import com.devinetech.mizu.notifications.ReminderScheduler
+import com.devinetech.mizu.notifications.missingWaterLine
+import com.devinetech.mizu.notifications.reminderArrays
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -67,19 +72,40 @@ class NotificationTest {
     private fun Notification.title() = extras.getCharSequence(Notification.EXTRA_TITLE).toString()
 
     @Test
-    fun `there are more than 60 unique lines using only known placeholders`() {
-        val arrays = listOf(
-            R.array.lines_cheerful, R.array.lines_pleading, R.array.lines_dramatic, R.array.lines_streak,
-            R.array.lines_new_streak, R.array.lines_breakfast, R.array.lines_lunch, R.array.lines_dinner
-        )
-        val lines = arrays.flatMap { app.resources.getStringArray(it).toList() }
-        assertTrue("only ${lines.size} lines", lines.size >= 60)
-        assertEquals("a line is in two lists", lines.size, lines.toSet().size)
+    fun `every voice has more than 60 unique lines using only known placeholders`() {
         val known = setOf("{name}", "{buddy}", "{left}", "{streak}")
-        val used = lines.flatMap { line -> Regex("\\{[^}]*\\}").findAll(line).map { it.value } }.toSet()
-        assertTrue("unknown placeholders: ${used - known}", known.containsAll(used))
-        assertTrue("new-streak lines can't mention a streak length",
-            app.resources.getStringArray(R.array.lines_new_streak).none { "{streak}" in it })
+        ReminderVoice.entries.forEach { voice ->
+            val arrays = LineKind.entries.map { reminderArrays(voice, it) }
+            val lines = arrays.flatMap { app.resources.getStringArray(it.second).toList() }
+            val titles = arrays.flatMap { app.resources.getStringArray(it.first).toList() }
+            assertTrue("$voice has only ${lines.size} lines", lines.size >= 60)
+            assertEquals("$voice: a line is in two lists", lines.size, lines.toSet().size)
+            assertTrue(voice.name, arrays.all { (t, l) -> app.resources.getStringArray(t).isNotEmpty() &&
+                app.resources.getStringArray(l).isNotEmpty() })
+            val all = lines + titles + app.getString(missingWaterLine(voice)) + voice.sample
+            val used = all.flatMap { line -> Regex("\\{[^}]*\\}").findAll(line).map { it.value } }.toSet()
+            assertTrue("$voice: unknown placeholders ${used - known}", known.containsAll(used))
+            assertTrue("$voice: new-streak lines can't mention a streak length",
+                app.resources.getStringArray(reminderArrays(voice, LineKind.NEW_STREAK).second).none { "{streak}" in it })
+            assertTrue("$voice: no stray escapes", all.none { "\\" in it })
+        }
+    }
+
+    @Test
+    fun `reminders use the chosen voice, and only English ones add a fact`() = runBlocking {
+        repo.update { it.copy(reminders = it.reminders.copy(voice = ReminderVoice.MARATHI)) }
+        val marathi = (0 until 3).flatMap { kind ->
+            app.resources.getStringArray(reminderArrays(ReminderVoice.MARATHI, LineKind.entries[kind]).second).toList()
+        }
+        repeat(10) { seed ->
+            Notifier(app, repo, Random(seed)).showWater(saved())
+            val n = shown(Notifier.ID_WATER)!!
+            assertTrue(n.text(), marathi.any { line -> saved().lineValues().fill(line) == n.text() })
+            assertFalse("Did you know?" in n.extras.getCharSequence(Notification.EXTRA_BIG_TEXT).toString())
+            assertFalse("{" in n.title() + n.text())
+        }
+        Notifier(app, repo).showFixed(saved(), FixedReminder.STREAK_SAVER)
+        assertTrue(shown(Notifier.ID_STREAK)!!.text().endsWith("पाणी."))
     }
 
     @Test

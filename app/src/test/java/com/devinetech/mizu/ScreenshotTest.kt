@@ -44,6 +44,7 @@ import com.devinetech.mizu.data.RANKS
 import com.devinetech.mizu.data.Rarity
 import com.devinetech.mizu.data.RedeemResult
 import com.devinetech.mizu.data.ReminderSettings
+import com.devinetech.mizu.data.ReminderVoice
 import com.devinetech.mizu.data.Sex
 import com.devinetech.mizu.data.THALI_START
 import com.devinetech.mizu.data.ThaliPart
@@ -292,6 +293,12 @@ class ScreenshotTest {
 
     @Test fun reminderIntro() =
         shot("reminder_intro") { ReminderIntroContent(Buddies.byId("rexi"), {}, {}) }
+    @Test @Config(qualifiers = "w411dp-h2000dp-xhdpi") fun remindersMarathi() = shot("reminders_marathi") {
+        RemindersScreen(
+            ReminderSettings(enabled = true, voice = ReminderVoice.MARATHI),
+            Buddies.byId("mizu"), plan = Premium.NONE, onPro = {}, onChange = {}, onTest = {}, onBack = {}
+        )
+    }
     @Test fun reminders() = shot("reminders") {
         RemindersScreen(
             ReminderSettings(enabled = true, intervalMin = 45, quietDays = listOf(7), endMin = 18 * 60),

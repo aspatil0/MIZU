@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+        Hinglish reminder lines, chosen in Reminders > Reminder language. Same rules as the
+        English lines in strings.xml: only {name}, {buddy}, {left} and {streak}, cute and kind,
+        nothing about body, weight or looks, and no health claims. Never repeat a line.
+        Talk to the user without gendered verbs, and prefer phrasing that works for any buddy.
+        These are drafts. A native speaker should check every line before release.
+    -->
+    <!-- REVIEW -->
+    <string-array name="titles_cheerful_hinglish">
+        <item>{buddy} ka mood ekdum mast hai ✨</item>
+        <item>{buddy} ne hi bola! 👋</item>
+        <item>{buddy} ki taraf se ek chhota sa wave</item>
+        <item>Paani time, {name}! 💧</item>
+    </string-array>
+    <!-- REVIEW -->
+    <string-array name="lines_cheerful_hinglish">
+        <item>Psst {name}, bas {left} ml aur. {buddy} ko tum pe full bharosa hai!</item>
+        <item>Paani ka time! Pehla sip {buddy} ne tumhare liye bachaya hai 💧</item>
+        <item>Hello {name}! {buddy} ko ek chhota sa splash chahiye.</item>
+        <item>Ek sip tumhara, ek happy dance {buddy} ka.</item>
+        <item>{buddy} ne thoda sa dance kiya. Shayad baarish wala dance tha 🌧️</item>
+        <item>Samurai kabhi paani skip nahi karta. Aaj samurai ban jao, {name}.</item>
+        <item>Naya glass, nayi shuruaat. {buddy} ready hai!</item>
+        <item>Chhote sips se bade buddies bharte hain. {left} ml baaki!</item>
+        <item>Aaj ka mission: ek glass paani. Inaam: ekdum khush {buddy}.</item>
+        <item>Cheers {name}! 🥂 {buddy} ke saath (paani se, obviously).</item>
+        <item>{streak} din ki streak tum pe bahut jachti hai. Ek sip ho jaye!</item>
+        <item>{buddy} ne tumhare liye ek board banaya hai: \"Paani?\" aur ek chhota sa dil.</item>
+        <item>Stretch, smile, sip. {buddy} ka step two shuru ho chuka hai.</item>
+        <item>Tumhari bottle tumhe miss kar rahi hai. {buddy} ne confirm kiya hai.</item>
+    </string-array>
+    <!-- REVIEW -->
+    <string-array name="titles_pleading_hinglish">
+        <item>{buddy} ko pyaas lagi hai 🥺</item>
+        <item>{buddy} ki puppy eyes ON hain</item>
+        <item>{buddy} ki bas ek request</item>
+        <item>{buddy} ka patience test ho raha hai</item>
+    </string-array>
+    <!-- REVIEW -->
+    <string-array name="lines_pleading_hinglish">
+        <item>Bhai, paani pi le 🥺 {buddy} sookh raha hai</item>
+        <item>{buddy} ki nazar kab se bottle pe hai… bas ek sip, please?</item>
+        <item>{name}? Yeh {buddy} hai. Bas poochna tha, paani abhi bhi pasand hai na?</item>
+        <item>{left} ml baaki. {buddy} ne do baar gina, socha shayad kam ho jaye.</item>
+        <item>{buddy} ke dono haathon mein khaali cup hai. Dono haathon mein, {name}!</item>
+        <item>Ek chhota sa sip ho jaye? {buddy} ki pyaari si request hai.</item>
+        <item>{buddy} ne patience rakhne ka promise kiya tha. Bahut mushkil ho raha hai 🥺</item>
+        <item>Glass uthao, aur {buddy} ka dance pakka. Help karo na?</item>
+        <item>{buddy} ne tumhari paani peete hue drawing banayi hai. Fridge pe lagi hai.</item>
+        <item>Tumhari {streak} din ki streak bhi thodi pyaasi hai. Hi bol rahi hai 👋</item>
+        <item>Bas ek glass. {buddy} ko bas itna chahiye. Phir shayad ek aur 😅</item>
+        <item>{buddy} ne pura din shiny aankhon ki practice ki hai. Ek baar dekh lo na.</item>
+        <item>Hum kar sakte hain, {name}. {left} ml baaki. {buddy} ke saath ek sip?</item>
+    </string-array>
+    <!-- REVIEW -->
+    <string-array name="titles_dramatic_hinglish">
+        <item>{buddy} full drama mode mein 🎭</item>
+        <item>{buddy} ne ek dard bhara gaana likha hai</item>
+        <item>Breaking news: {buddy} behosh (acting hai)</item>
+        <item>{buddy} ka urgent message 📢</item>
+    </string-array>
+    <!-- REVIEW -->
+    <string-array name="lines_dramatic_hinglish">
+        <item>{buddy} ki nayi kavita: \"Khaali Glass\". Bahut lambi hai 📜</item>
+        <item>Nadiyon ko {buddy} ka pyaar dena… (Ya bas ek sip le lo, {name}.)</item>
+        <item>Chhota sa sofa, uspe {buddy}, aur bas {left} ml ki ummeed.</item>
+        <item>Yeh hai bada scene, {name}. Tum, ek glass, aur khidki pe {buddy}. Bahar baarish 🌧️</item>
+        <item>{buddy} ki nazar door kahin hai. Wahan tumhari water bottle hai.</item>
+        <item>Kahin ek violin baj raha hai. {buddy} ne bulaya hai 🎻</item>
+        <item>Tumhari {streak} din ki streak {buddy} ko patte se hawa kar rahi hai. Paani lao, {name}!</item>
+        <item>{buddy} ne chhota sa suitcase pack kiya, phir khol diya. Tumhare bina kahin nahi! Sip?</item>
+        <item>Raaj pyaasa hai, raat gehri hai, aur ek hero chahiye: {name}!</item>
+        <item>{buddy} ne dheere se \"paani\" bola… phir chupke se dekha ki tumne suna ya nahi.</item>
+        <item>Plot twist: ek glass paani, aur sab taaliyan bajaate hain 👏 Yeh twist tumhare haath mein hai.</item>
+        <item>{buddy} aur happy ending ke beech bas {left} ml hai. No pressure. Okay, thoda sa pressure.</item>
+        <item>Final scene, {name}. Music on, glass up, {buddy} ko bachao!</item>
+    </string-array>
+    <!-- REVIEW -->
+    <string-array name="titles_streak_hinglish">
+        <item>{streak} din ki streak: last call! 🔥</item>
+        <item>{buddy} ki duty: streak bachao 🛡️</item>
+    </string-array>
+    <!-- REVIEW -->
+    <string-array name="lines_streak_hinglish">
+        <item>Ek glass aur, phir streak pakki 🔥</item>
+        <item>Tumhari {streak} din ki streak khatre mein hai! {buddy} ki poori koshish chal rahi hai…</item>
+        <item>Lagataar {streak} din, aur {buddy} ko har ek yaad hai. Aaj bhi poora karte hain!</item>
+        <item>Abhi bhi time hai, {name}. {buddy} ne streak ko kambal odha diya hai 🔥</item>
+        <item>{streak} din ho gaye, {name}! Bas ek last push, phir {buddy} ki taaliyan 👏</item>
+        <item>{buddy} ne tumhari {streak} din ki streak ke liye diya jalaya hai. Jalne dete hain 🪔</item>
+    </string-array>
+    <!-- REVIEW -->
+    <string-array name="titles_new_streak_hinglish">
+        <item>Day one aaj raat se 🌱</item>
+        <item>{buddy} ka ek plan hai</item>
+    </string-array>
+    <!-- REVIEW -->
+    <string-array name="lines_new_streak_hinglish">
+        <item>Har badi streak ka ek day one hota hai, {name}. {buddy} ka vote: aaj!</item>
+        <item>Aaj poora karne ka time abhi bhi hai. {buddy} confetti leke ready 🎉</item>
+        <item>Nayi streak bas ek achhi shaam door hai. {buddy} in hai!</item>
+        <item>{buddy} ne foil se trophy banayi hai. Uspe likha hai \"Day 1\". Chahiye?</item>
+    </string-array>
+    <!-- REVIEW -->
+    <string-array name="titles_breakfast_hinglish">
+        <item>{buddy} ke saath nashta? 🍳</item>
+    </string-array>
+    <!-- REVIEW -->
+    <string-array name="lines_breakfast_hinglish">
+        <item>Good morning {name}! {buddy} ne table laga diya. Aaj kya bana hai?</item>
+        <item>{buddy} ko nashte ki khushboo aa rahi hai. Tumhara hai? Log karo!</item>
+        <item>Bento ka pehla dabba wait kar raha hai. {buddy} chhota sa chammach leke ready.</item>
+        <item>Utho aur khao! {buddy} ko tumhara nashta jaanna hai.</item>
+    </string-array>
+    <!-- REVIEW -->
+    <string-array name="titles_lunch_hinglish">
+        <item>{buddy} ke saath lunch? 🍱</item>
+    </string-array>
+    <!-- REVIEW -->
+    <string-array name="lines_lunch_hinglish">
+        <item>{buddy} ka funda: bhara bento, khush warrior 🍱</item>
+        <item>{buddy} ke dimaag mein nashte ke baad se sirf lunch hai. Tumhare bhi?</item>
+        <item>Ruko, plate lo, maze karo. Phir {buddy} ko menu batao.</item>
+        <item>Bento ka lunch wala dabba akela lag raha hai, {name}. Bhar dein?</item>
+    </string-array>
+    <!-- REVIEW -->
+    <string-array name="titles_dinner_hinglish">
+        <item>{buddy} ke saath dinner? 🍲</item>
+    </string-array>
+    <!-- REVIEW -->
+    <string-array name="lines_dinner_hinglish">
+        <item>Dinner time, {name}! {buddy} ki kursi aur smile dono ready hain.</item>
+        <item>Dinner mein kya hai? {buddy} ka guess hamesha dal hi hota hai 😄</item>
+        <item>Bas ek dabba aur, aur bento poora. {buddy} ko happy endings pasand hain.</item>
+        <item>{buddy} ke hisaab se sabse achha masala hai achhi company. Saath mein dinner log karein?</item>
+    </string-array>
+    <!-- REVIEW -->
+    <string name="missing_water_hinglish">Poora karne ke liye: {left} ml paani.</string>
+</resources>

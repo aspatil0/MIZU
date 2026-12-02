@@ -26,6 +26,7 @@ import com.devinetech.mizu.data.Facts
 import com.devinetech.mizu.data.FixedReminder
 import com.devinetech.mizu.data.MealType
 import com.devinetech.mizu.data.MizuRepository
+import com.devinetech.mizu.data.ReminderVoice
 import com.devinetech.mizu.data.Tone
 import com.devinetech.mizu.data.hydrationMl
 import com.devinetech.mizu.data.lineValues
@@ -49,14 +50,17 @@ class Notifier(
     private val manager = NotificationManagerCompat.from(app)
 
     suspend fun showWater(data: AppData, now: LocalDateTime = LocalDateTime.now()) {
-        val (titles, lines) = when (data.reminderTone(now)) {
-            Tone.CHEERFUL -> R.array.titles_cheerful to R.array.lines_cheerful
-            Tone.PLEADING -> R.array.titles_pleading to R.array.lines_pleading
-            Tone.DRAMATIC -> R.array.titles_dramatic to R.array.lines_dramatic
+        val kind = when (data.reminderTone(now)) {
+            Tone.CHEERFUL -> LineKind.CHEERFUL
+            Tone.PLEADING -> LineKind.PLEADING
+            Tone.DRAMATIC -> LineKind.DRAMATIC
         }
+        val voice = data.reminders.voice
+        val (titles, lines) = reminderArrays(voice, kind)
         val text = data.pick("water", lines)
-        // About one reminder in three also brings a fact, shown when it's expanded.
-        val fact = if (random.nextInt(3) == 0) Facts.water.random(random) else null
+        // About one reminder in three also brings a fact, shown when it's expanded. The facts are
+        // only in English, so they'd look out of place in the other voices.
+        val fact = if (voice == ReminderVoice.ENGLISH && random.nextInt(3) == 0) Facts.water.random(random) else null
         val expanded = if (fact == null) text else text + "\n\n" + app.getString(R.string.did_you_know, fact)
         post(ID_WATER, base(data, CHANNEL_WATER, data.pick("water_title", titles), text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(expanded))
@@ -71,11 +75,14 @@ class Notifier(
     }
 
     private suspend fun showMeal(data: AppData, reminder: FixedReminder, meal: MealType) {
-        val (titles, lines) = when (reminder) {
-            FixedReminder.BREAKFAST -> R.array.titles_breakfast to R.array.lines_breakfast
-            FixedReminder.LUNCH -> R.array.titles_lunch to R.array.lines_lunch
-            else -> R.array.titles_dinner to R.array.lines_dinner
-        }
+        val (titles, lines) = reminderArrays(
+            data.reminders.voice,
+            when (reminder) {
+                FixedReminder.BREAKFAST -> LineKind.BREAKFAST
+                FixedReminder.LUNCH -> LineKind.LUNCH
+                else -> LineKind.DINNER
+            }
+        )
         val key = meal.name
         post(ID_MEAL, base(data, CHANNEL_MEALS, data.pick("${key}_title", titles), data.pick(key, lines), meal)
             .addAction(addMealAction(meal))
@@ -84,10 +91,9 @@ class Notifier(
 
     private suspend fun showStreakSaver(data: AppData) {
         val values = data.lineValues()
-        val (titles, lines) =
-            if (values.streak > 0) R.array.titles_streak to R.array.lines_streak
-            else R.array.titles_new_streak to R.array.lines_new_streak
-        val text = data.pick("streak", lines) + " " + values.fill(app.getString(R.string.missing_water))
+        val voice = data.reminders.voice
+        val (titles, lines) = reminderArrays(voice, if (values.streak > 0) LineKind.STREAK else LineKind.NEW_STREAK)
+        val text = data.pick("streak", lines) + " " + values.fill(app.getString(missingWaterLine(voice)))
         post(ID_STREAK, base(data, CHANNEL_STREAK, data.pick("streak_title", titles), text)
             .withWaterProgress(data)
             .addAction(addWaterAction())

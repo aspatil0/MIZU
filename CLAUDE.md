@@ -129,7 +129,9 @@ separate CI job, so check that both jobs pass. `RulesMatchAppTest` checks that t
 - WorkManager can't repeat more often than every 15 minutes. Check the rules again when a worker
   runs, and queue the next fixed reminder before doing anything that could fail.
 - Reminder lines: use only `{name}`, `{buddy}`, `{left}` and `{streak}`, and escape apostrophes as `\'`.
-  Never put the same line in two lists.
+  Never put the same line in two lists. Each `ReminderVoice` has its own lines (English in `strings.xml`,
+  the others in `reminders_<voice>.xml`, listed in `ReminderLines.kt`). Speak to the user without
+  gendered verbs, and mark Hindi and Marathi lines `<!-- REVIEW -->` until a native speaker checks them.
 - **Vectors are `buddy_<id>.xml` and pictures are `char_<id>.webp`.** They must never share a name:
   Android would choose between them by screen density, and the vector loader crashes on a picture.
   Draw buddies with `CharacterCanvas` or `rememberBuddyPainter(buddy)`, so both kinds work.

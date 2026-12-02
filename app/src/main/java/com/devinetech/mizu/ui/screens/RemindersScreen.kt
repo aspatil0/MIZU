@@ -55,11 +55,13 @@ import com.devinetech.mizu.data.MIN_REMINDER_INTERVAL
 import com.devinetech.mizu.data.Premium
 import com.devinetech.mizu.data.REMINDER_INTERVALS
 import com.devinetech.mizu.data.ReminderSettings
+import com.devinetech.mizu.data.ReminderVoice
 import com.devinetech.mizu.data.STREAK_SAVER_MINUTE
 import com.devinetech.mizu.data.customReminders
 import com.devinetech.mizu.data.formatInterval
 import com.devinetech.mizu.data.intervalFor
 import com.devinetech.mizu.data.isActiveMinute
+import com.devinetech.mizu.ui.components.ChoiceRow
 import com.devinetech.mizu.ui.components.MizuCard
 import com.devinetech.mizu.ui.components.MizuField
 import com.devinetech.mizu.ui.components.ScreenHeader
@@ -124,6 +126,7 @@ fun RemindersScreen(
                 IntervalCard(settings, plan, onPro, onChange)
                 HoursCard(settings, onChange)
                 MealsCard(settings, onChange)
+                VoiceCard(settings, buddy, onChange)
                 MizuCard {
                     SwitchRow(
                         "Streak saver",
@@ -209,6 +212,19 @@ private fun IntervalCard(
             }
         }
         Text("The timer starts again after every drink.", color = MizuColors.Muted, fontSize = 14.sp)
+    }
+}
+
+/** The language of the reminder lines, with an example of each. */
+@Composable
+private fun VoiceCard(settings: ReminderSettings, buddy: Buddy, onChange: (ReminderSettings) -> Unit) {
+    MizuCard {
+        SectionLabel("Reminder language")
+        ChoiceRow(ReminderVoice.entries, settings.voice, { it.label }) { onChange(settings.copy(voice = it)) }
+        Text(
+            "“${settings.voice.sample.replace("{buddy}", buddy.name)}”",
+            color = MizuColors.Muted, fontSize = 14.sp, lineHeight = 20.sp
+        )
     }
 }
 

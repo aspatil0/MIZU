@@ -5,6 +5,7 @@ import com.devinetech.mizu.data.AppMode
 import com.devinetech.mizu.data.FillTheme
 import com.devinetech.mizu.data.MizuJson
 import com.devinetech.mizu.data.Premium
+import com.devinetech.mizu.data.ReminderVoice
 import com.devinetech.mizu.data.StartStep
 import com.devinetech.mizu.data.hydrationMl
 import com.devinetech.mizu.data.isDone
@@ -43,6 +44,7 @@ class SavedDataTest {
         // Fields added since then start at their defaults.
         assertEquals(Premium.NONE, d.premium)
         assertFalse(d.reminders.enabled)
+        assertEquals(ReminderVoice.ENGLISH, d.reminders.voice)
         assertTrue(d.pendingReveals.isEmpty())
         assertFalse(d.introSeen)
         assertEquals(AppMode.NONE, d.mode)
