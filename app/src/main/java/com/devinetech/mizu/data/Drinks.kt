@@ -3,7 +3,8 @@ package com.devinetech.mizu.data
 /** What a serving comes in. `ServingIcon.kt` has a picture for each. */
 enum class Container {
     SMALL_GLASS, GLASS, LARGE_GLASS, BOTTLE, LARGE_BOTTLE,
-    TEA_GLASS, SMALL_CUP, CUP, LARGE_CUP, MUG, COCONUT, CARTON
+    TEA_GLASS, SMALL_CUP, CUP, LARGE_CUP, MUG, COCONUT, CARTON,
+    SMALL_TEA_GLASS, SMALL_KULHAD, KULHAD, LARGE_KULHAD, SMALL_TUMBLER, TUMBLER, KATORI
 }
 
 class Serving(val ml: Int, val label: String, val container: Container)
@@ -19,6 +20,7 @@ class Serving(val ml: Int, val label: String, val container: Container)
  * @param color must show up inside a white cup, so milk is a warm cream.
  * @param detail more about its water. Say what's in the drink, and never make health claims.
  * @param servings the four quick-add sizes, smallest first.
+ * @param sweet has a lot of sugar, so a friendly note says so. Never use it to scold.
  */
 class Drink(
     val id: String,
@@ -28,7 +30,8 @@ class Drink(
     val waterPercent: Int,
     val color: Long,
     val detail: String,
-    val servings: List<Serving>
+    val servings: List<Serving>,
+    val sweet: Boolean = false
 )
 
 /**
@@ -40,6 +43,9 @@ class Drink(
  * and coconut water 170174 (94.99 %, 240 g; one coconut holds about 206 g). Tea and coffee with
  * milk and sugar depend on the recipe, so theirs are estimates. Plain black tea (173227) is
  * almost all water.
+ *
+ * The Indian drinks depend even more on the recipe, so most are estimates. Each one's comment
+ * says how it was worked out.
  */
 val DRINKS = listOf(
     Drink(
@@ -89,7 +95,8 @@ val DRINKS = listOf(
             Serving(200, "Juice box", Container.CARTON),
             Serving(250, "Glass", Container.GLASS),
             Serving(500, "Large glass", Container.LARGE_GLASS)
-        )
+        ),
+        sweet = true
     ),
     Drink(
         "coffee", "Coffee", "coffee", "Coffee with milk and sugar", 90, 0xFF8A5A3C,
@@ -100,8 +107,140 @@ val DRINKS = listOf(
             Serving(200, "Big cup", Container.LARGE_CUP),
             Serving(300, "Mug", Container.MUG)
         )
+    ),
+    // Estimate: stronger, milkier and sweeter than a normal cup of tea.
+    Drink(
+        "cutting_chai", "Cutting", "cutting chai", "Cutting chai", 88, 0xFFB97A45,
+        "An estimate for strong, sweet chai with milk.",
+        listOf(
+            Serving(60, "Small cutting", Container.SMALL_TEA_GLASS),
+            Serving(90, "Cutting", Container.TEA_GLASS),
+            Serving(150, "Cup", Container.CUP),
+            Serving(200, "Big cup", Container.LARGE_CUP)
+        )
+    ),
+    // Estimate: like tea with milk and sugar, but often a little thicker.
+    Drink(
+        "kulhad_chai", "Kulhad", "kulhad chai", "Kulhad chai", 89, 0xFFC4864F,
+        "An estimate for chai with milk and sugar, served in a clay cup.",
+        listOf(
+            Serving(80, "Small kulhad", Container.SMALL_KULHAD),
+            Serving(120, "Kulhad", Container.KULHAD),
+            Serving(150, "Cup", Container.CUP),
+            Serving(180, "Big kulhad", Container.LARGE_KULHAD)
+        )
+    ),
+    // Estimate: coffee decoction topped up with plenty of boiled milk and some sugar.
+    Drink(
+        "filter_coffee", "Filter coffee", "filter coffee", "Filter coffee", 88, 0xFF9A6A47,
+        "An estimate for decoction with boiled milk and sugar.",
+        listOf(
+            Serving(80, "Small tumbler", Container.SMALL_TUMBLER),
+            Serving(120, "Tumbler", Container.TUMBLER),
+            Serving(150, "Cup", Container.CUP),
+            Serving(200, "Big cup", Container.LARGE_CUP)
+        )
+    ),
+    // Estimate: water with lemon juice and about a tablespoon of sugar per glass.
+    Drink(
+        "nimbu_pani", "Nimbu pani", "nimbu pani", "Nimbu pani", 94, 0xFFE8F07A,
+        "An estimate for lemon water with some sugar and salt.",
+        listOf(
+            Serving(150, "Small glass", Container.SMALL_GLASS),
+            Serving(250, "Glass", Container.GLASS),
+            Serving(500, "Large glass", Container.LARGE_GLASS),
+            Serving(750, "Bottle", Container.BOTTLE)
+        ),
+        sweet = true
+    ),
+    // Estimate: curd thinned with about three times as much water, with salt and spices.
+    Drink(
+        "chaas", "Chaas", "chaas", "Chaas (buttermilk)", 95, 0xFFE9F2E6,
+        "An estimate for curd thinned with water. The rest is milk sugar, protein and a little fat.",
+        listOf(
+            Serving(150, "Small glass", Container.SMALL_GLASS),
+            Serving(200, "Pack", Container.CARTON),
+            Serving(250, "Glass", Container.GLASS),
+            Serving(500, "Large glass", Container.LARGE_GLASS)
+        )
+    ),
+    // Estimate: thick curd blended with sugar and a little water or milk.
+    Drink(
+        "sweet_lassi", "Lassi", "sweet lassi", "Sweet lassi", 80, 0xFFF6E7C1,
+        "An estimate for thick curd blended with sugar. The rest is milk sugar, sugar, fat and protein.",
+        listOf(
+            Serving(200, "Small glass", Container.SMALL_GLASS),
+            Serving(250, "Glass", Container.GLASS),
+            Serving(300, "Kulhad", Container.LARGE_KULHAD),
+            Serving(400, "Large glass", Container.LARGE_GLASS)
+        ),
+        sweet = true
+    ),
+    // Estimate: fresh cane juice is roughly 13 to 18 % sugar by weight, and heavier than water.
+    Drink(
+        "sugarcane", "Sugarcane", "sugarcane juice", "Sugarcane juice", 87, 0xFFB9D98A,
+        "An estimate. The rest is mostly the cane's own sugar.",
+        listOf(
+            Serving(150, "Small glass", Container.SMALL_GLASS),
+            Serving(250, "Glass", Container.GLASS),
+            Serving(500, "Large glass", Container.LARGE_GLASS),
+            Serving(750, "Bottle", Container.BOTTLE)
+        ),
+        sweet = true
+    ),
+    // Estimate: water with roasted cumin, mint, black salt and a little sugar or tamarind.
+    Drink(
+        "jaljeera", "Jaljeera", "jaljeera", "Jaljeera", 97, 0xFF9CCB6B,
+        "An estimate. It's water with spices, salt and a little sugar.",
+        listOf(
+            Serving(150, "Small glass", Container.SMALL_GLASS),
+            Serving(250, "Glass", Container.GLASS),
+            Serving(500, "Large glass", Container.LARGE_GLASS),
+            Serving(750, "Bottle", Container.BOTTLE)
+        )
+    ),
+    // Estimate: kokum syrup diluted with water. Shop syrups are mostly sugar.
+    Drink(
+        "kokum_sharbat", "Kokum", "kokum sharbat", "Kokum sharbat", 90, 0xFFB73A6E,
+        "An estimate for kokum syrup mixed with water. The rest is mostly sugar.",
+        listOf(
+            Serving(150, "Small glass", Container.SMALL_GLASS),
+            Serving(250, "Glass", Container.GLASS),
+            Serving(500, "Large glass", Container.LARGE_GLASS),
+            Serving(750, "Bottle", Container.BOTTLE)
+        ),
+        sweet = true
+    ),
+    // Estimate: kokum water mixed with coconut milk, about two parts to one.
+    Drink(
+        "sol_kadhi", "Sol kadhi", "sol kadhi", "Sol kadhi", 87, 0xFFE59AB5,
+        "An estimate for kokum with coconut milk. The rest is mostly coconut fat.",
+        listOf(
+            Serving(100, "Katori", Container.KATORI),
+            Serving(150, "Small glass", Container.SMALL_GLASS),
+            Serving(250, "Glass", Container.GLASS),
+            Serving(500, "Large glass", Container.LARGE_GLASS)
+        )
+    ),
+    // Estimate: cooked raw-mango pulp with sugar and spices, diluted with water.
+    Drink(
+        "aam_panna", "Aam panna", "aam panna", "Aam panna", 88, 0xFFC8D96A,
+        "An estimate for raw mango pulp with sugar, mixed with water.",
+        listOf(
+            Serving(150, "Small glass", Container.SMALL_GLASS),
+            Serving(200, "Pack", Container.CARTON),
+            Serving(250, "Glass", Container.GLASS),
+            Serving(500, "Large glass", Container.LARGE_GLASS)
+        ),
+        sweet = true
     )
 )
+
+/** The drinks whose water comes from USDA food data. The guide names them. */
+const val USDA_DRINKS = "Milk, juice and coconut water"
+
+/** Shown on sweet drinks. Kind, never scolding. */
+const val SUGAR_NOTE = "Sweet drink 🍬. Water is still Mizu's favourite."
 
 fun drinkById(id: String) = DRINKS.firstOrNull { it.id == id } ?: DRINKS.first()
 

@@ -159,6 +159,60 @@ def icon_carton(a):
         a.fill(drop(50, 60, 86, 12), '#FFFFFF', 0.95)))
 
 
+CLAY, CLAY_RIM, CLAY_LINE = '#D9824F', '#EBA77C', '#7A3416'
+STEEL, STEEL_DARK, STEEL_LINE = '#D3DDE8', '#AEBBCB', '#4F6178'
+
+
+def _drink_top(a, cx, y, rx, ry, rim, line):
+    """The top of a cup or bowl in its own material, with the drink inside."""
+    a.shape(el(cx, y, rx, ry), rim, out=line, w=4)
+    a.fill(el(cx, y + 0.8, rx - 5, ry - 3), WATER)
+    a.fill(el(cx - rx * 0.24, y - 0.4, rx * 0.36, (ry - 3) * 0.42), WATER_LIGHT)
+
+
+def _kulhad(a, top, half_top, half_bottom):
+    """A clay cup: wide at the top, narrow at the base, with a darker band of wet clay."""
+    cup = poly([(50 - half_top, top), (50 + half_top, top), (50 + half_bottom, 108), (50 - half_bottom, 108)],
+               [3, 3, 9, 9])
+    a.shape(cup, CLAY, out=CLAY_LINE, w=4, inner=lambda: (
+        a.fill(rr(0, 92, 100, 30, 0), CLAY_LINE, 0.22),
+        a.line(curve((50 - half_top + 9, top + 13), (50 - half_bottom + 6, 96)), '#FFFFFF', 4, 0.4)))
+    _drink_top(a, 50, top, half_top, 8.5, CLAY_RIM, CLAY_LINE)
+    _steam(a, (42, 58), top - 13)
+
+
+def icon_kulhad(a):
+    """For kulhad chai and lassi."""
+    _kulhad(a, 54, 30, 19)
+
+
+def icon_kulhad_large(a):
+    _kulhad(a, 38, 34, 21)
+
+
+def icon_tumbler(a):
+    """A South Indian steel tumbler standing in its bowl (davara), for filter coffee."""
+    a.shape(el(50, 84, 40, 8), STEEL_DARK, out=STEEL_LINE, w=4)
+    tumbler = poly([(31, 32), (69, 32), (64, 102), (36, 102)], [3, 3, 6, 6])
+    a.shape(tumbler, STEEL, out=STEEL_LINE, w=4, inner=lambda: (
+        a.line(curve((39, 44), (41, 92)), '#FFFFFF', 4.4, 0.9)))
+    _drink_top(a, 50, 32, 19, 7, STEEL, STEEL_LINE)
+    bowl = poly([(10, 84), (90, 84), (79, 110), (21, 110)], [2, 2, 12, 12])
+    a.shape(bowl, STEEL, out=STEEL_LINE, w=4, inner=lambda: (
+        a.line(curve((20, 91), (30, 103)), '#FFFFFF', 4, 0.9)))
+    _steam(a, (43, 57), 19)
+
+
+def icon_katori(a):
+    """A small steel bowl, for sol kadhi."""
+    a.shape(el(50, 104, 17, 5), STEEL_DARK, out=STEEL_LINE, w=4)
+    bowl = poly([(13, 64), (87, 64), (73, 101), (27, 101)], [2, 2, 16, 16])
+    a.shape(bowl, STEEL, out=STEEL_LINE, w=4, inner=lambda: (
+        a.line(curve((22, 72), (32, 93)), '#FFFFFF', 4.4, 0.9)))
+    _drink_top(a, 50, 64, 37, 10, STEEL, STEEL_LINE)
+
+
 ALL.update({f.__name__: f for f in (
     icon_glass, icon_glass_large, icon_bottle, icon_bottle_large,
-    icon_tea_glass, icon_cup, icon_cup_large, icon_mug, icon_coconut, icon_carton)})
+    icon_tea_glass, icon_cup, icon_cup_large, icon_mug, icon_coconut, icon_carton,
+    icon_kulhad, icon_kulhad_large, icon_tumbler, icon_katori)})

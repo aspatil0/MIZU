@@ -30,6 +30,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.devinetech.mizu.data.DRINKS
 import com.devinetech.mizu.data.Drink
+import com.devinetech.mizu.data.SUGAR_NOTE
+import com.devinetech.mizu.data.USDA_DRINKS
 import com.devinetech.mizu.data.isAllWater
 import com.devinetech.mizu.data.waterIn
 import com.devinetech.mizu.data.waterShare
@@ -61,6 +63,12 @@ fun DrinkInfo(drink: Drink, modifier: Modifier = Modifier) {
                     "${drink.detail} Only the water counts towards your goal.",
                     color = MizuColors.Muted, fontSize = 12.sp, lineHeight = 16.sp
                 )
+                if (drink.sweet) {
+                    Text(
+                        SUGAR_NOTE, color = MizuColors.AmberText, fontSize = 12.sp, lineHeight = 16.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
             }
             IconButton(onClick = { showGuide = true }) {
                 Icon(Icons.Outlined.Info, contentDescription = "How drinks count", tint = MizuColors.Link)
@@ -114,16 +122,16 @@ internal fun DrinkGuide(modifier: Modifier = Modifier) {
                     }
                     ProgressBar(drink.waterPercent / 100f, MizuColors.Accent)
                     Text(
-                        drink.waterShare.replaceFirstChar(Char::uppercase),
+                        drink.waterShare.replaceFirstChar(Char::uppercase) + if (drink.sweet) " · sweet 🍬" else "",
                         color = MizuColors.Muted, fontSize = 12.sp, lineHeight = 16.sp
                     )
                 }
             }
         }
         Text(
-            "These amounts are approximate. Milk, juice and coconut water are based on USDA food data. " +
-                "Tea and coffee are estimates that depend on the recipe. Without milk and sugar, " +
-                "they're almost all water.",
+            "These amounts are approximate. $USDA_DRINKS are based on USDA food data. " +
+                "The others are estimates that depend on the recipe. Without milk and sugar, " +
+                "tea and coffee are almost all water.",
             color = MizuColors.Muted, fontSize = 13.sp, lineHeight = 18.sp
         )
         Text(

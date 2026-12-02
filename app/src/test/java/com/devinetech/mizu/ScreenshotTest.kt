@@ -199,6 +199,16 @@ class ScreenshotTest {
     @Test fun addMilk() = addDrink("add_milk", "milk")
     @Test fun addJuice() = addDrink("add_juice", "juice")
     @Test fun addCoffee() = addDrink("add_coffee", "coffee")
+    @Test fun addKulhad() = addDrink("add_kulhad", "kulhad_chai")
+    @Test fun addFilterCoffee() = addDrink("add_filter_coffee", "filter_coffee", dark = true)
+    @Test fun addLassi() = addDrink("add_lassi", "sweet_lassi", amount = "300")
+    @Test fun addSugarcaneDark() = addDrink("add_sugarcane_dark", "sugarcane", dark = true)
+    @Test fun addSolKadhi() = addDrink("add_sol_kadhi", "sol_kadhi")
+    @Test @Config(qualifiers = "w360dp-h900dp-xhdpi")
+    fun addChaasLargeText() {
+        RuntimeEnvironment.setFontScale(1.3f)
+        addDrink("add_chaas_large_text", "chaas")
+    }
 
     // The longest undo label, on a normal phone and on a small one with large text.
     @Test fun quickAddTea() = quickAdd("quick_add_tea")
@@ -219,9 +229,9 @@ class ScreenshotTest {
         }
     }
 
-    @Test fun drinkGuide() = drinkGuide("drink_guide")
-    @Test fun drinkGuideDark() = drinkGuide("drink_guide_dark", dark = true)
-    @Test @Config(qualifiers = "w360dp-h1100dp-xhdpi")
+    @Test @Config(qualifiers = "w411dp-h2400dp-xhdpi") fun drinkGuide() = drinkGuide("drink_guide")
+    @Test @Config(qualifiers = "w411dp-h2400dp-xhdpi") fun drinkGuideDark() = drinkGuide("drink_guide_dark", dark = true)
+    @Test @Config(qualifiers = "w360dp-h3200dp-xhdpi")
     fun drinkGuideLargeText() {
         RuntimeEnvironment.setFontScale(1.3f)
         drinkGuide("drink_guide_large_text")

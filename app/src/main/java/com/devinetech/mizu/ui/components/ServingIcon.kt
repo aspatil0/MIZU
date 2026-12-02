@@ -36,11 +36,20 @@ internal val Container.icon: Int
         Container.MUG -> R.drawable.icon_mug
         Container.COCONUT -> R.drawable.icon_coconut
         Container.CARTON -> R.drawable.icon_carton
+        Container.SMALL_TEA_GLASS -> R.drawable.icon_tea_glass
+        Container.SMALL_KULHAD, Container.KULHAD -> R.drawable.icon_kulhad
+        Container.LARGE_KULHAD -> R.drawable.icon_kulhad_large
+        Container.SMALL_TUMBLER, Container.TUMBLER -> R.drawable.icon_tumbler
+        Container.KATORI -> R.drawable.icon_katori
     }
 
-/** Small glasses and cups use the same picture as the normal ones, drawn smaller. */
+/** Small sizes use the same picture as the normal ones, drawn smaller. */
 private val Container.scale: Float
-    get() = if (this == Container.SMALL_GLASS || this == Container.SMALL_CUP) 0.78f else 1f
+    get() = when (this) {
+        Container.SMALL_GLASS, Container.SMALL_CUP, Container.SMALL_TEA_GLASS,
+        Container.SMALL_KULHAD, Container.SMALL_TUMBLER -> 0.78f
+        else -> 1f
+    }
 
 /** A serving's picture, with the drink in its own colour. It's decorative: label its button. */
 @Composable

@@ -11,6 +11,8 @@ import androidx.test.core.app.ApplicationProvider
 import com.devinetech.mizu.data.AppData
 import com.devinetech.mizu.data.Container
 import com.devinetech.mizu.data.DRINKS
+import com.devinetech.mizu.data.SUGAR_NOTE
+import com.devinetech.mizu.data.USDA_DRINKS
 import com.devinetech.mizu.data.WaterCheck
 import com.devinetech.mizu.data.WaterEntry
 import com.devinetech.mizu.data.WaterLimits
@@ -18,6 +20,7 @@ import com.devinetech.mizu.data.addLabel
 import com.devinetech.mizu.data.drinkById
 import com.devinetech.mizu.data.drunkMl
 import com.devinetech.mizu.data.hydrationMl
+import com.devinetech.mizu.data.isAllWater
 import com.devinetech.mizu.data.isDone
 import com.devinetech.mizu.data.logWater
 import com.devinetech.mizu.data.todayKey
@@ -53,7 +56,12 @@ class DrinksTest {
     fun `each drink counts only its water`() {
         val in250 = DRINKS.associate { it.id to it.waterIn(250) }
         assertEquals(
-            mapOf("water" to 250, "coconut" to 240, "tea" to 225, "milk" to 228, "juice" to 233, "coffee" to 225),
+            mapOf(
+                "water" to 250, "coconut" to 240, "tea" to 225, "milk" to 228, "juice" to 233, "coffee" to 225,
+                "cutting_chai" to 220, "kulhad_chai" to 223, "filter_coffee" to 220, "nimbu_pani" to 235,
+                "chaas" to 238, "sweet_lassi" to 200, "sugarcane" to 218, "jaljeera" to 243,
+                "kokum_sharbat" to 225, "sol_kadhi" to 218, "aam_panna" to 220
+            ),
             in250
         )
     }
@@ -95,6 +103,25 @@ class DrinksTest {
             assertTrue(drink.id, drink.waterPercent in 1..100)
         }
         assertEquals(listOf("Cutting chai", "Cup", "Big cup", "Mug"), tea.servings.map { it.label })
+    }
+
+    @Test
+    fun `estimates say so, and only data-based drinks are named as USDA`() {
+        val usda = setOf("milk", "juice", "coconut")
+        assertEquals("Milk, juice and coconut water", USDA_DRINKS)
+        DRINKS.filter { it.id !in usda && !it.isAllWater && it.id != "tea" && it.id != "coffee" }
+            .forEach { assertTrue(it.id, "estimate" in it.detail.lowercase()) }
+        DRINKS.forEach { assertTrue(it.id, it.detail.endsWith(".")) }
+    }
+
+    @Test
+    fun `sweet drinks get a kind note, and the others don't`() {
+        assertEquals(
+            setOf("juice", "nimbu_pani", "sweet_lassi", "sugarcane", "kokum_sharbat", "aam_panna"),
+            DRINKS.filter { it.sweet }.map { it.id }.toSet()
+        )
+        assertEquals("Sweet drink 🍬. Water is still Mizu's favourite.", SUGAR_NOTE)
+        listOf("bad", "avoid", "unhealthy", "should", "don't").forEach { assertFalse(it, it in SUGAR_NOTE.lowercase()) }
     }
 
     @Test
