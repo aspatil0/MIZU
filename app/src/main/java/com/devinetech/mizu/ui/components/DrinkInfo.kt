@@ -24,10 +24,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.devinetech.mizu.R
 import com.devinetech.mizu.data.DRINKS
 import com.devinetech.mizu.data.Drink
 import com.devinetech.mizu.data.SUGAR_NOTE
@@ -35,6 +37,7 @@ import com.devinetech.mizu.data.USDA_DRINKS
 import com.devinetech.mizu.data.isAllWater
 import com.devinetech.mizu.data.waterIn
 import com.devinetech.mizu.data.waterShare
+import com.devinetech.mizu.ui.components.text
 import com.devinetech.mizu.ui.theme.MizuColors
 import com.devinetech.mizu.ui.theme.MizuShapes
 import com.devinetech.mizu.ui.theme.Space
@@ -55,23 +58,23 @@ fun DrinkInfo(drink: Drink, modifier: Modifier = Modifier) {
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Text(
-                    "${drink.name} · ${drink.waterShare}", color = MizuColors.Text,
+                    "${drink.name} · ${drink.waterShare.text()}", color = MizuColors.Text,
                     fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold
                 )
                 ProgressBar(drink.waterPercent / 100f, MizuColors.Accent)
                 Text(
-                    "${drink.detail} Only the water counts towards your goal.",
+                    stringResource(R.string.drink_info_detail, drink.detail),
                     color = MizuColors.Muted, fontSize = 12.sp, lineHeight = 16.sp
                 )
                 if (drink.sweet) {
                     Text(
-                        SUGAR_NOTE, color = MizuColors.AmberText, fontSize = 12.sp, lineHeight = 16.sp,
+                        SUGAR_NOTE.text(), color = MizuColors.AmberText, fontSize = 12.sp, lineHeight = 16.sp,
                         fontWeight = FontWeight.Bold
                     )
                 }
             }
             IconButton(onClick = { showGuide = true }) {
-                Icon(Icons.Outlined.Info, contentDescription = "How drinks count", tint = MizuColors.Link)
+                Icon(Icons.Outlined.Info, contentDescription = stringResource(R.string.drink_how), tint = MizuColors.Link)
             }
         }
     }
@@ -81,11 +84,11 @@ fun DrinkInfo(drink: Drink, modifier: Modifier = Modifier) {
         AlertDialog(
             onDismissRequest = { showGuide = false },
             containerColor = MizuColors.Card,
-            title = { Text("How drinks count", color = MizuColors.Text) },
+            title = { Text(stringResource(R.string.drink_how), color = MizuColors.Text) },
             text = { DrinkGuide(Modifier.verticalScroll(rememberScrollState())) },
             confirmButton = {
                 TextButton(onClick = { showGuide = false }) {
-                    Text("Got it", color = MizuColors.Link, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.got_it), color = MizuColors.Link, fontWeight = FontWeight.Bold)
                 }
             }
         )
@@ -99,7 +102,7 @@ private const val GUIDE_ML = 250
 internal fun DrinkGuide(modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Space.m)) {
         Text(
-            "Mizu counts only the water in each drink. Here's how much is in $GUIDE_ML ml:",
+            stringResource(R.string.guide_intro, GUIDE_ML),
             color = MizuColors.Text, fontSize = 15.sp, lineHeight = 20.sp
         )
         DRINKS.forEach { drink ->
@@ -122,20 +125,19 @@ internal fun DrinkGuide(modifier: Modifier = Modifier) {
                     }
                     ProgressBar(drink.waterPercent / 100f, MizuColors.Accent)
                     Text(
-                        drink.waterShare.replaceFirstChar(Char::uppercase) + if (drink.sweet) " · sweet 🍬" else "",
+                        drink.waterShare.text().replaceFirstChar(Char::uppercase) +
+                            if (drink.sweet) " · " + stringResource(R.string.sweet_tag) else "",
                         color = MizuColors.Muted, fontSize = 12.sp, lineHeight = 16.sp
                     )
                 }
             }
         }
         Text(
-            "These amounts are approximate. $USDA_DRINKS are based on USDA food data. " +
-                "The others are estimates that depend on the recipe. Without milk and sugar, " +
-                "tea and coffee are almost all water.",
+            stringResource(R.string.guide_sources, USDA_DRINKS),
             color = MizuColors.Muted, fontSize = 13.sp, lineHeight = 18.sp
         )
         Text(
-            "Mizu's safety limits still count the whole drink.",
+            stringResource(R.string.guide_safety),
             color = MizuColors.Muted, fontSize = 13.sp, lineHeight = 18.sp
         )
     }

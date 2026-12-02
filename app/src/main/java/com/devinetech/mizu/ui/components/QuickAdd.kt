@@ -45,6 +45,7 @@ import com.devinetech.mizu.data.isAllWater
 import com.devinetech.mizu.data.undoLabel
 import com.devinetech.mizu.data.undosLeft
 import com.devinetech.mizu.data.waterIn
+import com.devinetech.mizu.ui.components.text
 import com.devinetech.mizu.ui.theme.HeadingFont
 import com.devinetech.mizu.ui.theme.MizuColors
 import com.devinetech.mizu.ui.theme.MizuShapes
@@ -55,6 +56,7 @@ import com.devinetech.mizu.ui.theme.Space
 fun ServingButtons(drink: Drink, onAdd: (ml: Int) -> Unit, modifier: Modifier = Modifier) {
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.s)) {
         drink.servings.forEach { serving ->
+            val label = drink.addLabel(serving.ml).text()
             Column(
                 Modifier.weight(1f),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -63,7 +65,7 @@ fun ServingButtons(drink: Drink, onAdd: (ml: Int) -> Unit, modifier: Modifier = 
                 Surface(
                     onClick = { onAdd(serving.ml) },
                     modifier = Modifier.size(64.dp).softShadow(CircleShape).semantics {
-                        contentDescription = drink.addLabel(serving.ml)
+                        contentDescription = label
                     },
                     shape = CircleShape,
                     color = MizuColors.CardHi
@@ -160,7 +162,7 @@ fun QuickAddCard(
                     enabled = log.undosLeft() > 0
                 ) {
                     Text(
-                        log.undoLabel(), fontSize = 14.sp,
+                        log.undoLabel().text(), fontSize = 14.sp,
                         color = if (log.undosLeft() > 0) MizuColors.Link else MizuColors.Muted
                     )
                 }

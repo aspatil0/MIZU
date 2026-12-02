@@ -23,6 +23,7 @@ class LanguageTest {
         assertEquals(AppLanguage.HINDI, appLanguageFor("hi"))
         assertEquals(AppLanguage.HINDI, appLanguageFor("hi-IN"))
         assertEquals(AppLanguage.MARATHI, appLanguageFor("mr-IN,en"))
+        assertEquals(AppLanguage.MARATHI, appLanguageFor(AppLanguage.MARATHI.tag))
         assertEquals(AppLanguage.ENGLISH, appLanguageFor("en-GB"))
         assertEquals("not offered, so it follows the phone", AppLanguage.SYSTEM, appLanguageFor("fr"))
     }
@@ -43,6 +44,8 @@ class LanguageTest {
     @Test
     fun `Android's language list matches the choices`() {
         val config = File(res, "xml/locales_config.xml").readText()
-        AppLanguage.entries.filter { it.tag.isNotEmpty() }.forEach { assertTrue(it.tag, "\"${it.tag}\"" in config) }
+        AppLanguage.entries.filter { it.tag.isNotEmpty() }.forEach {
+            assertTrue(it.tag, "\"${it.tag.substringBefore('-')}\"" in config)
+        }
     }
 }

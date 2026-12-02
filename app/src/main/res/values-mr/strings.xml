@@ -176,4 +176,146 @@
     <string name="upd_reminders_off">रिमाइंडर बंद आहेत</string>
     <!-- REVIEW -->
     <string name="upd_reminders_text">%1$sकडून छोटे-छोटे इशारे मिळण्यासाठी ते चालू करा.</string>
+
+    <!-- Meals, the thali builder, drinks and the menu -->
+    <!-- REVIEW -->
+    <string name="meal_breakfast">नाश्ता</string>
+    <!-- REVIEW -->
+    <string name="meal_lunch">दुपारचं जेवण</string>
+    <!-- REVIEW -->
+    <string name="meal_snacks">खाऊ</string>
+    <!-- REVIEW -->
+    <string name="meal_dinner">रात्रीचं जेवण</string>
+    <!-- REVIEW -->
+    <string name="page_meals">जेवण</string>
+    <!-- REVIEW -->
+    <string name="page_crew">माझे मित्र</string>
+    <!-- REVIEW -->
+    <string name="page_dojo">डोजो</string>
+    <!-- REVIEW -->
+    <string name="page_reminders">रिमाइंडर</string>
+    <!-- REVIEW -->
+    <string name="page_premium">प्रीमियम</string>
+    <!-- REVIEW -->
+    <string name="page_settings">सेटिंग्ज</string>
+    <!-- REVIEW -->
+    <string name="page_guide">Mizu कसं काम करतं</string>
+    <!-- REVIEW -->
+    <string name="page_account">अकाउंट</string>
+    <!-- REVIEW -->
+    <string name="package_name">%1$s पॅकेज</string>
+    <!-- REVIEW -->
+    <string name="meals_left">आज %1$s kcal बाकी</string>
+    <!-- REVIEW -->
+    <string name="meals_over">आज %1$s kcal जास्त</string>
+    <!-- REVIEW -->
+    <string name="meals_protein">प्रथिने</string>
+    <!-- REVIEW -->
+    <string name="meals_healthy">आज लॉग केलेलं पौष्टिक जेवण</string>
+    <!-- REVIEW -->
+    <string name="meals_tap_box">ते जेवण लॉग करण्यासाठी आणि तुमचा बेंटो भरण्यासाठी एखाद्या डब्यावर टॅप करा</string>
+    <!-- REVIEW -->
+    <string name="meals_discipline_note">जेवणाच्या वेळेच्या आसपास लॉग केलेलं जेवण तुमचा डिसिप्लिन स्कोअर वाढवतं. स्ट्रीकसाठी फक्त पाण्याचं ध्येय लागतं.</string>
+    <!-- REVIEW -->
+    <string name="meals_tap_to_log">लॉग करण्यासाठी टॅप करा</string>
+    <!-- REVIEW -->
+    <string name="meals_items_one">1 पदार्थ · %1$s kcal</string>
+    <!-- REVIEW -->
+    <string name="meals_items_many">%1$d पदार्थ · %2$s kcal</string>
+    <!-- REVIEW -->
+    <string name="meals_logged">लॉग केलेलं</string>
+    <!-- REVIEW -->
+    <string name="meals_remove">%1$s काढा</string>
+    <!-- REVIEW -->
+    <string name="meals_build_thali">🍛  थाळी बनवा</string>
+    <!-- REVIEW -->
+    <string name="meals_search">शोधा, उदा. पोहे, चपाती, भाजी</string>
+    <!-- REVIEW -->
+    <string name="meals_how_much">किती?</string>
+    <!-- REVIEW -->
+    <string name="meals_no_match">काही सापडलं नाही. खाली त्याच्या नावाने जोडा.</string>
+    <!-- REVIEW -->
+    <string name="meals_tap_food">जोडण्यासाठी पदार्थावर टॅप करा.</string>
+    <!-- REVIEW -->
+    <string name="meals_rough">कॅलरी आणि प्रथिने घरगुती प्रमाणाचा ढोबळ अंदाज आहेत.</string>
+    <!-- REVIEW -->
+    <string name="meals_something_else">आणखी काही</string>
+    <!-- REVIEW -->
+    <string name="meals_food">पदार्थ</string>
+    <!-- REVIEW -->
+    <string name="meals_add_to">%1$sमध्ये जोडा</string>
+    <!-- REVIEW -->
+    <string name="thali_back">%1$s वर परत</string>
+    <!-- REVIEW -->
+    <string name="thali_title">थाळी बनवा</string>
+    <!-- REVIEW -->
+    <string name="thali_each">%1$s · प्रत्येकी %2$d kcal</string>
+    <!-- REVIEW -->
+    <string name="thali_less">%1$s कमी करा</string>
+    <!-- REVIEW -->
+    <string name="thali_more">%1$s वाढवा</string>
+    <!-- REVIEW -->
+    <string name="thali_empty">तुमच्या थाळीत काहीतरी जोडा.</string>
+    <!-- REVIEW -->
+    <string name="thali_total">सुमारे %1$s kcal · %2$d g प्रथिने</string>
+    <!-- REVIEW -->
+    <string name="thali_add">थाळी %1$sमध्ये जोडा</string>
+    <!-- REVIEW -->
+    <string name="another_amount">दुसरं प्रमाण</string>
+    <!-- REVIEW -->
+    <string name="add">जोडा</string>
+    <!-- REVIEW -->
+    <string name="custom_range">%1$d ते %2$d ml</string>
+    <!-- REVIEW -->
+    <string name="updates_title">आजचे अपडेट्स</string>
+    <!-- REVIEW -->
+    <string name="drink_share_all">100% पाणी</string>
+    <!-- REVIEW -->
+    <string name="drink_share_about">सुमारे %1$d%% पाणी</string>
+    <!-- REVIEW -->
+    <string name="drink_info_detail">%1$s फक्त पाणी तुमच्या ध्येयात मोजलं जातं.</string>
+    <!-- REVIEW -->
+    <string name="drink_how">पेयं कशी मोजली जातात</string>
+    <!-- REVIEW -->
+    <string name="got_it">समजलं</string>
+    <!-- REVIEW -->
+    <string name="guide_intro">Mizu प्रत्येक पेयातलं फक्त पाणी मोजतं. %1$d ml मध्ये इतकं पाणी असतं:</string>
+    <!-- REVIEW -->
+    <string name="guide_sources">ही प्रमाणं अंदाजे आहेत. %1$s USDA च्या अन्न माहितीवर आधारित आहेत. बाकीचे अंदाज आहेत आणि ते पाककृतीवर अवलंबून आहेत. दूध आणि साखरेशिवाय चहा आणि कॉफी जवळजवळ पूर्ण पाणीच असतात.</string>
+    <!-- REVIEW -->
+    <string name="guide_safety">Mizu च्या सुरक्षा मर्यादा तरीही पूर्ण पेय मोजतात.</string>
+    <!-- REVIEW -->
+    <string name="sweet_tag">गोड 🍬</string>
+    <!-- REVIEW -->
+    <string name="sugar_note">गोड पेय 🍬. Mizuला अजूनही पाणीच सगळ्यात आवडतं.</string>
+    <!-- REVIEW -->
+    <string name="water_text_all">%1$s ml %2$s मध्ये %3$s ml पाणी आहे.</string>
+    <!-- REVIEW -->
+    <string name="water_text">%1$s ml %2$s मध्ये सुमारे %3$s ml पाणी आहे.</string>
+    <!-- REVIEW -->
+    <string name="add_label_all">%2$s चे %1$d मिलीलीटर जोडा</string>
+    <!-- REVIEW -->
+    <string name="add_label_part">%2$s चे %1$d मिलीलीटर जोडा, ज्यात सुमारे %3$d मिलीलीटर पाणी आहे</string>
+    <!-- REVIEW -->
+    <string name="undo_none">आता आणखी अनडू नाही</string>
+    <!-- REVIEW -->
+    <string name="undo_last">अनडू %1$s +%2$s ml</string>
+    <!-- REVIEW -->
+    <string name="undo_more">अनडू %1$s +%2$s ml (आणखी %3$d)</string>
+    <!-- REVIEW -->
+    <string name="burst_q_title">एकदम खूप झालं</string>
+    <!-- REVIEW -->
+    <string name="burst_q_text">खरंच हे प्यायलंत का? चुकून टॅप झालं असेल, तर अनडू निवडा आणि हे %1$s ml %2$s जोडलं जाणार नाही.</string>
+    <!-- REVIEW -->
+    <string name="yes">हो</string>
+    <!-- REVIEW -->
+    <string name="undo">अनडू</string>
+    <!-- REVIEW -->
+    <string name="plenty_title">आज तुम्ही भरपूर पाणी प्यायलं आहे 💙</string>
+    <!-- REVIEW -->
+    <string name="plenty_text">हे तुमच्या ध्येयाच्या %1$d पट आहे. खूप पटकन जास्त पाणी पिणं हानिकारक ठरू शकतं, म्हणून थोडी विश्रांती घ्या आणि तहान लागली तर हळूहळू घोट घ्या.</string>
+    <!-- REVIEW -->
+    <string name="cap_app_title">आजसाठी इतकंच 💙</string>
+    <!-- REVIEW -->
+    <string name="cap_app_text">Mizu दिवसाला %1$d लिटरपर्यंतच लॉग करतं, आणि हे पेय त्यापेक्षा जास्त होईल. आता विश्रांती. उद्या भेटूया!</string>
 </resources>

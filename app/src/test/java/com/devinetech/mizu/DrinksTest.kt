@@ -120,8 +120,8 @@ class DrinksTest {
             setOf("juice", "nimbu_pani", "sweet_lassi", "sugarcane", "kokum_sharbat", "aam_panna"),
             DRINKS.filter { it.sweet }.map { it.id }.toSet()
         )
-        assertEquals("Sweet drink 🍬. Water is still Mizu's favourite.", SUGAR_NOTE)
-        listOf("bad", "avoid", "unhealthy", "should", "don't").forEach { assertFalse(it, it in SUGAR_NOTE.lowercase()) }
+        assertEquals("Sweet drink 🍬. Water is still Mizu's favourite.", SUGAR_NOTE.en())
+        listOf("bad", "avoid", "unhealthy", "should", "don't").forEach { assertFalse(it, it in SUGAR_NOTE.en().lowercase()) }
     }
 
     @Test
@@ -146,7 +146,7 @@ class DrinksTest {
         val old = WaterEntry(1, t0, "coffee", ml = 250, hydrationMl = 200)
         val d = fresh.copy(days = mapOf(fresh.todayKey() to fresh.log().copy(water = listOf(old))))
         assertEquals(200, d.withToday().log().hydrationMl)
-        assertEquals("Undo Coffee +200 ml", d.log().undoLabel())
+        assertEquals("Undo Coffee +200 ml", d.log().undoLabel().en())
         assertEquals(425, d.logWater(drinkById("coffee"), 250, t0 + minute).log().hydrationMl)
     }
 
@@ -166,23 +166,23 @@ class DrinksTest {
     fun `undo names the drink and takes off what it added`() {
         val d = fresh.logWater(DRINKS.first(), 250, t0).logWater(tea, 150, t0 + minute)
         assertEquals(385, d.log().hydrationMl)
-        assertEquals("Undo Tea +135 ml (1 more)", d.log().undoLabel())
+        assertEquals("Undo Tea +135 ml (1 more)", d.log().undoLabel().en())
 
         val undone = d.undoWater(t0 + 2 * minute)
         assertEquals(250, undone.log().hydrationMl)
-        assertEquals("Undo Water +250 ml", undone.log().undoLabel())
-        assertEquals("No more undos", fresh.log().undoLabel())
+        assertEquals("Undo Water +250 ml", undone.log().undoLabel().en())
+        assertEquals("No more undos", fresh.log().undoLabel().en())
     }
 
     @Test
     fun `the wording gives the real amounts`() {
-        assertEquals("about 90% water", tea.waterShare)
-        assertEquals("100% water", DRINKS.first().waterShare)
-        assertEquals("1,000 ml of tea has about 900 ml of water.", tea.waterText(1000))
-        assertEquals("200 ml of coconut water has about 192 ml of water.", drinkById("coconut").waterText(200))
-        assertEquals("Add 250 millilitres of water", DRINKS.first().addLabel(250))
+        assertEquals("about 90% water", tea.waterShare.en())
+        assertEquals("100% water", DRINKS.first().waterShare.en())
+        assertEquals("1,000 ml of tea has about 900 ml of water.", tea.waterText(1000).en())
+        assertEquals("200 ml of coconut water has about 192 ml of water.", drinkById("coconut").waterText(200).en())
+        assertEquals("Add 250 millilitres of water", DRINKS.first().addLabel(250).en())
         assertEquals(
-            "Add 150 millilitres of tea, with about 135 millilitres of water", tea.addLabel(150)
+            "Add 150 millilitres of tea, with about 135 millilitres of water", tea.addLabel(150).en()
         )
     }
 

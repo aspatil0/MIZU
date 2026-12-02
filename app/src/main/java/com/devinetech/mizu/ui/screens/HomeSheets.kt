@@ -1,5 +1,6 @@
 package com.devinetech.mizu.ui.screens
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -38,11 +39,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.devinetech.mizu.R
 import com.devinetech.mizu.data.AppData
 import com.devinetech.mizu.data.DRINKS
 import com.devinetech.mizu.data.Drink
@@ -66,16 +69,20 @@ import com.devinetech.mizu.ui.theme.MizuShapes
 import com.devinetech.mizu.ui.theme.Space
 
 /** Full screens that open on top of the tabs. */
-enum class Page(val title: String, val icon: ImageVector) {
-    MEALS("Meals", Icons.Filled.ShoppingCart),
-    CREW("My crew", Icons.Filled.Face),
-    DOJO("The Dojo", Icons.Filled.Person),
-    REMINDERS("Reminders", Icons.Filled.Notifications),
-    PREMIUM("Premium", Icons.Filled.Star),
-    SETTINGS("Settings", Icons.Filled.Settings),
-    GUIDE("How Mizu works", Icons.Filled.Info),
-    ACCOUNT("Account", Icons.Filled.AccountCircle)
+enum class Page(@StringRes val titleRes: Int, val icon: ImageVector) {
+    MEALS(R.string.page_meals, Icons.Filled.ShoppingCart),
+    CREW(R.string.page_crew, Icons.Filled.Face),
+    DOJO(R.string.page_dojo, Icons.Filled.Person),
+    REMINDERS(R.string.page_reminders, Icons.Filled.Notifications),
+    PREMIUM(R.string.page_premium, Icons.Filled.Star),
+    SETTINGS(R.string.page_settings, Icons.Filled.Settings),
+    GUIDE(R.string.page_guide, Icons.Filled.Info),
+    ACCOUNT(R.string.page_account, Icons.Filled.AccountCircle)
 }
+
+/** The page's name in the app's language. */
+val Page.title: String
+    @Composable get() = stringResource(titleRes)
 
 /** The menu behind the button at the top left of Home. */
 @Composable
@@ -94,7 +101,7 @@ fun MenuDrawer(data: AppData, onPage: (Page) -> Unit) {
                         fontFamily = HeadingFont, fontWeight = FontWeight.SemiBold
                     )
                     if (data.premium != Premium.NONE) {
-                        Text("${data.premium.label} package", color = MizuColors.AmberText, fontSize = 14.sp)
+                        Text(stringResource(R.string.package_name, data.premium.label), color = MizuColors.AmberText, fontSize = 14.sp)
                     }
                 }
             }
@@ -135,7 +142,7 @@ private fun MizuSheet(title: String, onDismiss: () -> Unit, content: @Composable
 /** The raised + button: the usual servings, or any amount. */
 @Composable
 fun AddWaterSheet(onAdd: (Drink, Int) -> Unit, onDismiss: () -> Unit) {
-    MizuSheet("Add water", onDismiss) { AddWaterContent(onAdd, onDismiss) }
+    MizuSheet(stringResource(R.string.add_water_label), onDismiss) { AddWaterContent(onAdd, onDismiss) }
 }
 
 /** The amounts allowed in the "Another amount" box. */
@@ -157,7 +164,7 @@ internal fun AddWaterContent(
             onAdd(drink, it)
             onDismiss()
         })
-        SectionLabel("Another amount")
+        SectionLabel(stringResource(R.string.another_amount))
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Space.m)
@@ -174,16 +181,16 @@ internal fun AddWaterContent(
                 colors = ButtonDefaults.buttonColors(
                     containerColor = MizuColors.Button, contentColor = MizuColors.OnButton
                 )
-            ) { Text("Add", fontWeight = FontWeight.SemiBold, fontSize = 17.sp) }
+            ) { Text(stringResource(R.string.add), fontWeight = FontWeight.SemiBold, fontSize = 17.sp) }
         }
         if (ml != null && !drink.isAllWater) {
             Text(
-                drink.waterText(ml), color = MizuColors.Link, fontSize = 14.sp, lineHeight = 18.sp,
+                drink.waterText(ml).text(), color = MizuColors.Link, fontSize = 14.sp, lineHeight = 18.sp,
                 fontWeight = FontWeight.Bold
             )
         } else {
             Text(
-                "From ${CUSTOM_ML.first} to ${CUSTOM_ML.last} ml", color = MizuColors.Muted, fontSize = 13.sp
+                stringResource(R.string.custom_range, CUSTOM_ML.first, CUSTOM_ML.last), color = MizuColors.Muted, fontSize = 13.sp
             )
         }
     }
@@ -192,7 +199,7 @@ internal fun AddWaterContent(
 /** The bell. */
 @Composable
 fun UpdatesSheet(updates: List<Update>, onOpen: (UpdateKind) -> Unit, onDismiss: () -> Unit) {
-    MizuSheet("Today's updates", onDismiss) { UpdatesContent(updates, onOpen) }
+    MizuSheet(stringResource(R.string.updates_title), onDismiss) { UpdatesContent(updates, onOpen) }
 }
 
 @Composable

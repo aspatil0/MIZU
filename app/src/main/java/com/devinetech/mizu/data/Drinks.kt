@@ -1,5 +1,7 @@
 package com.devinetech.mizu.data
 
+import com.devinetech.mizu.R
+
 /** What a serving comes in. `ServingIcon.kt` has a picture for each. */
 enum class Container {
     SMALL_GLASS, GLASS, LARGE_GLASS, BOTTLE, LARGE_BOTTLE,
@@ -240,7 +242,7 @@ val DRINKS = listOf(
 const val USDA_DRINKS = "Milk, juice and coconut water"
 
 /** Shown on sweet drinks. Kind, never scolding. */
-const val SUGAR_NOTE = "Sweet drink 🍬. Water is still Mizu's favourite."
+val SUGAR_NOTE = Txt(R.string.sugar_note)
 
 fun drinkById(id: String) = DRINKS.firstOrNull { it.id == id } ?: DRINKS.first()
 
@@ -251,21 +253,23 @@ fun Drink.waterIn(ml: Int): Int = (ml * waterPercent + 50) / 100
 val Drink.isAllWater: Boolean get() = waterPercent == 100
 
 /** "about 90% water" */
-val Drink.waterShare: String get() = if (isAllWater) "100% water" else "about $waterPercent% water"
+val Drink.waterShare: Txt
+    get() = if (isAllWater) Txt(R.string.drink_share_all) else Txt(R.string.drink_share_about, waterPercent)
 
 /** "150 ml of tea has about 135 ml of water." */
-fun Drink.waterText(ml: Int): String =
-    "${formatMl(ml)} ml of $noun has ${if (isAllWater) "" else "about "}${formatMl(waterIn(ml))} ml of water."
+fun Drink.waterText(ml: Int): Txt =
+    Txt(if (isAllWater) R.string.water_text_all else R.string.water_text, formatMl(ml), noun, formatMl(waterIn(ml)))
 
 /** What TalkBack says for a serving button. */
-fun Drink.addLabel(ml: Int): String =
-    "Add $ml millilitres of $noun" + if (isAllWater) "" else ", with about ${waterIn(ml)} millilitres of water"
+fun Drink.addLabel(ml: Int): Txt =
+    if (isAllWater) Txt(R.string.add_label_all, ml, noun) else Txt(R.string.add_label_part, ml, noun, waterIn(ml))
 
 /** "Undo Tea +135 ml (4 more)": the amount that will come off today's total. */
-fun DayLog.undoLabel(): String {
+fun DayLog.undoLabel(): Txt {
     val left = undosLeft()
     val last = water.lastOrNull()
-    if (last == null || left == 0) return "No more undos"
-    val label = "Undo ${drinkById(last.drinkId).name} +${formatMl(last.hydrationMl)} ml"
-    return if (left == 1) label else "$label (${left - 1} more)"
+    if (last == null || left == 0) return Txt(R.string.undo_none)
+    val name = drinkById(last.drinkId).name
+    return if (left == 1) Txt(R.string.undo_last, name, formatMl(last.hydrationMl))
+    else Txt(R.string.undo_more, name, formatMl(last.hydrationMl), left - 1)
 }

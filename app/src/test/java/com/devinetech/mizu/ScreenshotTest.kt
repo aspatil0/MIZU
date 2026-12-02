@@ -205,6 +205,9 @@ class ScreenshotTest {
             MizuCard(Modifier.padding(16.dp)) { ThaliBuilder(MealType.LUNCH, kid, {}, {}, start) }
         }
     @Test @Config(qualifiers = "w411dp-h1100dp-xhdpi") fun thali() = thaliShot("thali")
+    @Test @Config(qualifiers = "mr-w411dp-h1100dp-xhdpi") fun thaliMarathi() = thaliShot("thali_marathi")
+    @Test @Config(qualifiers = "hi-w411dp-h1400dp-xhdpi") fun addMealHindi() = addMeal("add_meal_hindi", "chapati")
+    @Test @Config(qualifiers = "hi-w411dp-h1100dp-xhdpi") fun addWaterHindi() = addDrink("add_water_hindi", "sweet_lassi", amount = "300")
     @Test @Config(qualifiers = "w411dp-h1100dp-xhdpi") fun thaliDark() = thaliShot("thali_dark", dark = true)
     @Test @Config(qualifiers = "w411dp-h1100dp-xhdpi") fun thaliKid() = thaliShot("thali_kid", kid = true)
     @Test @Config(qualifiers = "w411dp-h1100dp-xhdpi")

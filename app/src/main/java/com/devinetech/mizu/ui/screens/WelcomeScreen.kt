@@ -72,6 +72,7 @@ import com.devinetech.mizu.ui.components.ServingIcon
 import com.devinetech.mizu.ui.components.WeekDrops
 import com.devinetech.mizu.ui.components.rememberHaptics
 import com.devinetech.mizu.ui.components.slidePage
+import com.devinetech.mizu.ui.components.text
 import com.devinetech.mizu.ui.theme.HeadingFont
 import com.devinetech.mizu.ui.theme.MizuColors
 import com.devinetech.mizu.ui.theme.MizuShapes
@@ -276,7 +277,7 @@ private fun DrinksDemo() {
         DrinkPicker(index, { index = it })
         ServingIcon(serving, drink, Modifier.size(width = 110.dp, height = 132.dp))
         Text(
-            drink.waterText(serving.ml), color = MizuColors.Text, fontSize = 17.sp, lineHeight = 23.sp,
+            drink.waterText(serving.ml).text(), color = MizuColors.Text, fontSize = 17.sp, lineHeight = 23.sp,
             fontWeight = FontWeight.Bold, textAlign = TextAlign.Center
         )
         ProgressBar(drink.waterPercent / 100f, MizuColors.Accent, height = 12)

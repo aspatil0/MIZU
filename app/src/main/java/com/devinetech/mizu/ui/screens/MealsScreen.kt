@@ -54,6 +54,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -65,6 +66,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.devinetech.mizu.R
 import com.devinetech.mizu.data.DayLog
 import com.devinetech.mizu.data.FOODS
 import com.devinetech.mizu.data.LoggedFood
@@ -82,12 +84,11 @@ import com.devinetech.mizu.data.formatMl
 import com.devinetech.mizu.data.isKid
 import com.devinetech.mizu.data.kcal
 import com.devinetech.mizu.data.logged
+import com.devinetech.mizu.data.nameRes
 import com.devinetech.mizu.data.portionCount
 import com.devinetech.mizu.data.proteinG
 import com.devinetech.mizu.data.searchFoods
-import com.devinetech.mizu.data.streak
 import com.devinetech.mizu.data.thali
-import com.devinetech.mizu.data.today
 import com.devinetech.mizu.ui.MizuViewModel
 import com.devinetech.mizu.ui.components.MizuCard
 import com.devinetech.mizu.ui.components.MizuField
@@ -130,7 +131,7 @@ fun MealsScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Space.l)
     ) {
-        ScreenHeader("Meals", onBack)
+        ScreenHeader(stringResource(R.string.page_meals), onBack)
         MizuCard {
             if (!kid) {
                 Row(verticalAlignment = Alignment.Bottom) {
@@ -140,25 +141,29 @@ fun MealsScreen(
                 }
                 val left = log.kcalGoal - log.kcal
                 Text(
-                    if (left >= 0) "${formatMl(left)} kcal left today" else "${formatMl(-left)} kcal over today",
+                    if (left >= 0) stringResource(R.string.meals_left, formatMl(left))
+                    else stringResource(R.string.meals_over, formatMl(-left)),
                     color = MizuColors.Muted, fontSize = 14.sp, fontWeight = FontWeight.Bold
                 )
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.s)) {
                     val proteinGoal = Targets.proteinG(profile)
                     Row {
-                        Text("Protein", color = MizuColors.Text, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                        Text(
+                            stringResource(R.string.meals_protein), color = MizuColors.Text, fontWeight = FontWeight.Bold,
+                            modifier = Modifier.weight(1f)
+                        )
                         Text("${log.proteinG} / $proteinGoal g", color = MizuColors.Muted)
                     }
                     ProgressBar(log.proteinG / proteinGoal.toFloat().coerceAtLeast(1f), MizuColors.Pink)
                 }
             } else {
                 RollingNumber(log.meals.size, MizuColors.AmberText, 46.sp)
-                Text("healthy meals logged today", color = MizuColors.Muted, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.meals_healthy), color = MizuColors.Muted, fontWeight = FontWeight.Bold)
             }
         }
 
         Text(
-            "Tap a box to log that meal and fill your bento",
+            stringResource(R.string.meals_tap_box),
             color = MizuColors.Muted, fontSize = 14.sp, textAlign = TextAlign.Center
         )
         Column(
@@ -185,7 +190,7 @@ fun MealsScreen(
             }
         }
         Text(
-            "Meals logged near mealtime raise your Discipline score. Your streak only needs your water goal.",
+            stringResource(R.string.meals_discipline_note),
             color = MizuColors.Muted, fontSize = 13.sp, textAlign = TextAlign.Center
         )
         Spacer(Modifier.height(8.dp))
@@ -234,16 +239,17 @@ private fun BentoBox(
         ) {
             Spacer(Modifier.weight(1f))
             Text(
-                type.label,
+                stringResource(type.nameRes),
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
                 color = if (filled) MizuColors.AmberInk else MizuColors.WoodText
             )
             Text(
                 when {
-                    !filled -> "Tap to log"
+                    !filled -> stringResource(R.string.meals_tap_to_log)
                     kid -> entries.joinToString { it.name }.take(40)
-                    else -> "${entries.size} item${if (entries.size > 1) "s" else ""} · ${formatMl(entries.sumOf { it.kcal })} kcal"
+                    entries.size == 1 -> stringResource(R.string.meals_items_one, formatMl(entries.sumOf { it.kcal }))
+                    else -> stringResource(R.string.meals_items_many, entries.size, formatMl(entries.sumOf { it.kcal }))
                 },
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,
@@ -315,18 +321,18 @@ internal fun AddMealContent(
 
     Column(verticalArrangement = Arrangement.spacedBy(Space.m)) {
         Text(
-            type.label, color = MizuColors.Text, fontSize = 24.sp, fontFamily = HeadingFont,
+            stringResource(type.nameRes), color = MizuColors.Text, fontSize = 24.sp, fontFamily = HeadingFont,
             fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() }
         )
 
         if (entries.isNotEmpty()) {
-            SectionLabel("Logged")
+            SectionLabel(stringResource(R.string.meals_logged))
             entries.forEach { e ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(e.name, color = MizuColors.Text, modifier = Modifier.weight(1f))
                     if (!kid) Text("${e.kcal} kcal", color = MizuColors.Muted)
                     IconButton(onClick = { onRemove(e.id) }) {
-                        Icon(Icons.Filled.Delete, contentDescription = "Remove ${e.name}", tint = MizuColors.Muted)
+                        Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.meals_remove, e.name), tint = MizuColors.Muted)
                     }
                 }
             }
@@ -337,10 +343,10 @@ internal fun AddMealContent(
             modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
             shape = MizuShapes.Control,
             border = BorderStroke(1.5.dp, MizuColors.Amber)
-        ) { Text("🍛  Build a thali", color = MizuColors.Text, fontWeight = FontWeight.Bold) }
+        ) { Text(stringResource(R.string.meals_build_thali), color = MizuColors.Text, fontWeight = FontWeight.Bold) }
 
-        SectionLabel("Quick add")
-        MizuField("Search, e.g. poha, chapati, भाजी", query, { query = it.take(40) }, Modifier.fillMaxWidth(), KeyboardType.Text)
+        SectionLabel(stringResource(R.string.quick_add))
+        MizuField(stringResource(R.string.meals_search), query, { query = it.take(40) }, Modifier.fillMaxWidth(), KeyboardType.Text)
         if (query.isBlank()) {
             LazyRow(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(Space.s)) {
                 items(Region.entries) { r ->
@@ -348,7 +354,7 @@ internal fun AddMealContent(
                 }
             }
         }
-        Text("How much?", color = MizuColors.Muted, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.meals_how_much), color = MizuColors.Muted, fontSize = 13.sp, fontWeight = FontWeight.Bold)
         Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(Space.s)) {
             PORTION_STEPS.forEach { step ->
                 PillChoice(portionCount(step), step == quarters, Modifier.weight(1f)) { quarters = step }
@@ -356,7 +362,7 @@ internal fun AddMealContent(
         }
         if (shown.isEmpty()) {
             Text(
-                "No match. Add it below with its own name.", color = MizuColors.Muted, fontSize = 14.sp
+                stringResource(R.string.meals_no_match), color = MizuColors.Muted, fontSize = 14.sp
             )
         }
         FlowRow(
@@ -383,13 +389,13 @@ internal fun AddMealContent(
             }
         }
         Text(
-            if (kid) "Tap a food to add it." else "Calories and protein are rough guides for a home portion.",
+            stringResource(if (kid) R.string.meals_tap_food else R.string.meals_rough),
             color = MizuColors.Muted, fontSize = 12.sp
         )
 
-        SectionLabel("Something else")
+        SectionLabel(stringResource(R.string.meals_something_else))
         Row(horizontalArrangement = Arrangement.spacedBy(Space.m), verticalAlignment = Alignment.CenterVertically) {
-            MizuField("Food", customName, { customName = it.take(30) }, Modifier.weight(1.6f), KeyboardType.Text)
+            MizuField(stringResource(R.string.meals_food), customName, { customName = it.take(30) }, Modifier.weight(1.6f), KeyboardType.Text)
             if (!kid) {
                 MizuField("kcal", customKcal, { customKcal = it.filter(Char::isDigit).take(4) }, Modifier.weight(1f))
             }
@@ -405,7 +411,7 @@ internal fun AddMealContent(
             shape = MizuShapes.Control,
             colors = ButtonDefaults.buttonColors(containerColor = MizuColors.Amber, contentColor = MizuColors.AmberInk)
         ) {
-            Text("Add to ${type.label}", fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.meals_add_to, stringResource(type.nameRes)), fontWeight = FontWeight.Bold)
         }
     }
 }
@@ -424,10 +430,13 @@ internal fun ThaliBuilder(
     Column(verticalArrangement = Arrangement.spacedBy(Space.m)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s)) {
             IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back to ${type.label}", tint = MizuColors.Text)
+                Icon(
+                    Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = stringResource(R.string.thali_back, stringResource(type.nameRes)), tint = MizuColors.Text
+                )
             }
             Text(
-                "Build a thali", color = MizuColors.Text, fontSize = 24.sp, fontFamily = HeadingFont,
+                stringResource(R.string.thali_title), color = MizuColors.Text, fontSize = 24.sp, fontFamily = HeadingFont,
                 fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() }
             )
         }
@@ -443,11 +452,11 @@ internal fun ThaliBuilder(
                 Column(Modifier.weight(1f)) {
                     Text(part.title, color = MizuColors.Text, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                     Text(
-                        food.portion.amount(4) + if (kid) "" else " · ${food.kcal} kcal each",
+                        if (kid) food.portion.amount(4) else stringResource(R.string.thali_each, food.portion.amount(4), food.kcal),
                         color = MizuColors.Muted, fontSize = 12.sp
                     )
                 }
-                StepButton("−", "Less ${part.short}", enabled = n > 0) {
+                StepButton("−", stringResource(R.string.thali_less, part.short), enabled = n > 0) {
                     counts = ArrayList(counts).also { it[i] = n - 1 }
                 }
                 Text(
@@ -455,7 +464,7 @@ internal fun ThaliBuilder(
                     textAlign = TextAlign.Center,
                     modifier = Modifier.width(28.dp).semantics { contentDescription = "$n ${part.short}" }
                 )
-                StepButton("+", "More ${part.short}", enabled = n < THALI_MAX) {
+                StepButton("+", stringResource(R.string.thali_more, part.short), enabled = n < THALI_MAX) {
                     counts = ArrayList(counts).also { it[i] = n + 1 }
                 }
             }
@@ -463,9 +472,9 @@ internal fun ThaliBuilder(
         Surface(Modifier.fillMaxWidth(), shape = MizuShapes.Control, color = MizuColors.Inset) {
             Text(
                 when {
-                    meal == null -> "Add something to your thali."
+                    meal == null -> stringResource(R.string.thali_empty)
                     kid -> meal.name
-                    else -> "${meal.name}\nAbout ${formatMl(meal.kcal)} kcal · ${meal.proteinG} g protein"
+                    else -> meal.name + "\n" + stringResource(R.string.thali_total, formatMl(meal.kcal), meal.proteinG)
                 },
                 color = MizuColors.Text, fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(Space.m)
@@ -477,7 +486,7 @@ internal fun ThaliBuilder(
             modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
             shape = MizuShapes.Control,
             colors = ButtonDefaults.buttonColors(containerColor = MizuColors.Amber, contentColor = MizuColors.AmberInk)
-        ) { Text("Add thali to ${type.label}", fontWeight = FontWeight.Bold) }
+        ) { Text(stringResource(R.string.thali_add, stringResource(type.nameRes)), fontWeight = FontWeight.Bold) }
     }
 }
 

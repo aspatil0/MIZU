@@ -8,7 +8,9 @@ enum class AppLanguage(val tag: String, val nativeName: String) {
     SYSTEM("", ""),
     ENGLISH("en", "English"),
     HINDI("hi", "हिंदी"),
-    MARATHI("mr", "मराठी")
+    // Ordinary 0 to 9 digits, like the rest of the app: Marathi would otherwise use ० to ९ in some
+    // places and not others.
+    MARATHI("mr-u-nu-latn", "मराठी")
 }
 
 /** The choice from Android's language tags, such as "mr" or "hi-IN". Anything else follows the phone. */

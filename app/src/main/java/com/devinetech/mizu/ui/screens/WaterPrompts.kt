@@ -4,7 +4,9 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import com.devinetech.mizu.R
 import com.devinetech.mizu.data.Drink
 import com.devinetech.mizu.data.WaterLimits
 import com.devinetech.mizu.data.formatMl
@@ -24,28 +26,21 @@ fun WaterPromptDialog(prompt: WaterPrompt, onYes: (WaterPrompt.ConfirmBurst) -> 
         is WaterPrompt.ConfirmBurst -> AlertDialog(
             onDismissRequest = onDismiss,
             containerColor = MizuColors.Card,
-            title = { Text("That's a lot at once") },
-            text = {
-                Text(
-                    "Did you really drink this? If it was an extra tap, choose Undo and this " +
-                        "${formatMl(prompt.ml)} ml of ${prompt.drink.noun} won't be added."
-                )
-            },
+            title = { Text(stringResource(R.string.burst_q_title)) },
+            text = { Text(stringResource(R.string.burst_q_text, formatMl(prompt.ml), prompt.drink.noun)) },
             confirmButton = {
-                TextButton(onClick = { onYes(prompt) }) { Text("Yes", fontWeight = FontWeight.Bold) }
+                TextButton(onClick = { onYes(prompt) }) { Text(stringResource(R.string.yes), fontWeight = FontWeight.Bold) }
             },
-            dismissButton = { TextButton(onClick = onDismiss) { Text("Undo") } }
+            dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.undo)) } }
         )
         WaterPrompt.TooMuch -> Message(
-            "You've had plenty today 💙",
-            "That's ${WaterLimits.WARN_PERCENT / 100} times your goal. Drinking too much water quickly " +
-                "can be harmful, so take a break and sip slowly if you're thirsty.",
+            stringResource(R.string.plenty_title),
+            stringResource(R.string.plenty_text, WaterLimits.WARN_PERCENT / 100),
             onDismiss
         )
         WaterPrompt.DailyCap -> Message(
-            "That's it for today 💙",
-            "Mizu logs up to ${WaterLimits.DAILY_CAP_ML / 1000} litres a day, and this drink would go over. " +
-                "Time to rest. See you tomorrow!",
+            stringResource(R.string.cap_app_title),
+            stringResource(R.string.cap_app_text, WaterLimits.DAILY_CAP_ML / 1000),
             onDismiss
         )
     }
@@ -57,5 +52,5 @@ private fun Message(title: String, text: String, onDismiss: () -> Unit) = AlertD
     containerColor = MizuColors.Card,
     title = { Text(title) },
     text = { Text(text) },
-    confirmButton = { TextButton(onClick = onDismiss) { Text("Got it", fontWeight = FontWeight.Bold) } }
+    confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.got_it), fontWeight = FontWeight.Bold) } }
 )
