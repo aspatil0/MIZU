@@ -446,4 +446,174 @@
     <string name="fact_title">तुम्हाला माहिती आहे का?</string>
     <!-- REVIEW -->
     <string name="fact_swipe">आणखी पाहण्यासाठी स्वाइप करा</string>
+
+    <!-- The welcome guide, profile setup and guest screens -->
+    <!-- REVIEW -->
+    <string name="guide_skip">वगळा</string>
+    <!-- REVIEW -->
+    <string name="guide_get_started">सुरू करा</string>
+    <!-- REVIEW -->
+    <string name="guide_close">बंद करा</string>
+    <!-- REVIEW -->
+    <string name="guide_done">झालं</string>
+    <!-- REVIEW -->
+    <string name="guide_next">पुढे</string>
+    <!-- REVIEW -->
+    <string name="guide_page">पान %2$d पैकी %1$d</string>
+    <!-- REVIEW -->
+    <string name="guide_fill_title">पाणी प्या, तुमच्या मित्राला भरा</string>
+    <!-- REVIEW -->
+    <string name="guide_fill_text">प्रत्येक पेयाने आजचा मित्र भरतो. इथे करून पाहा! हा फक्त सराव आहे, त्यामुळे काहीही सेव्ह होत नाही.</string>
+    <!-- REVIEW -->
+    <string name="guide_drinks_title">प्रत्येक पेयातलं पाणी मोजलं जातं</string>
+    <!-- REVIEW -->
+    <string name="guide_drinks_text">चहा, दूध, ज्यूस आणि बरंच काही: Mizu प्रत्येक पेयातलं फक्त पाणी जोडतं. किती ते पाहण्यासाठी एक निवडा.</string>
+    <!-- REVIEW -->
+    <string name="guide_streaks_title">स्ट्रीक बनवा, नवे मित्र भेटा</string>
+    <!-- REVIEW -->
+    <string name="guide_streaks_text">दिवसाचा मित्र मिळवण्यासाठी आणि स्ट्रीक चालू ठेवण्यासाठी पाण्याचं ध्येय गाठा. पहिले %1$d मित्र मोफत आहेत, आणि पॅकेजमध्ये आणखी मिळतात.</string>
+    <!-- REVIEW -->
+    <string name="guide_meals_title">जेवण लॉग करा, हलके रिमाइंडर मिळवा</string>
+    <!-- REVIEW -->
+    <string name="guide_meals_text">बेंटो डबा भरण्यासाठी एखाद्या जेवणावर टॅप करा. तुम्ही चालू करेपर्यंत रिमाइंडर बंद राहतात, आणि वेळा तुम्ही निवडता.</string>
+    <!-- REVIEW -->
+    <string name="guide_goal_reached">ध्येय पूर्ण! 🎉</string>
+    <!-- REVIEW -->
+    <string name="guide_glasses">%2$d पैकी %1$d ग्लास</string>
+    <!-- REVIEW -->
+    <string name="guide_try_again">पुन्हा करा</string>
+    <!-- REVIEW -->
+    <string name="guide_add_glass">एक ग्लास जोडा</string>
+    <!-- REVIEW -->
+    <string name="guide_four_days">सलग 4 दिवस!</string>
+    <!-- REVIEW -->
+    <string name="guide_example_week">4 दिवसांच्या स्ट्रीकचा एक उदाहरण आठवडा</string>
+    <!-- REVIEW -->
+    <string name="welcome_tagline">प्या. तुमच्या मित्राला भरा. स्ट्रीक बनवा.</string>
+    <!-- REVIEW -->
+    <string name="create_account">अकाउंट तयार करा</string>
+    <!-- REVIEW -->
+    <string name="log_in">लॉग इन करा</string>
+    <!-- REVIEW -->
+    <string name="continue_as_guest">गेस्ट म्हणून पुढे चला</string>
+    <!-- REVIEW -->
+    <string name="onb_welcome">Mizu मध्ये तुमचं स्वागत आहे</string>
+    <!-- REVIEW -->
+    <string name="onb_edit">तुमची ध्येयं बदला</string>
+    <!-- REVIEW -->
+    <string name="onb_intro">रोजची पाणी आणि आहाराची ध्येयं मिळवण्यासाठी Mizu ला तुमच्याबद्दल सांगा.</string>
+    <!-- REVIEW -->
+    <string name="field_name">तुमचं नाव</string>
+    <!-- REVIEW -->
+    <string name="field_age">वय</string>
+    <!-- REVIEW -->
+    <string name="field_height">उंची (cm)</string>
+    <!-- REVIEW -->
+    <string name="field_weight">वजन (kg)</string>
+    <!-- REVIEW -->
+    <string name="field_target">ध्येय (kg)</string>
+    <!-- REVIEW -->
+    <string name="adults_only">अकाउंट फक्त %1$d वर्षं किंवा त्याहून जास्त वयाच्या लोकांसाठी आहेत.</string>
+    <!-- REVIEW -->
+    <string name="onb_sex">लिंग</string>
+    <!-- REVIEW -->
+    <string name="onb_goal">तुमचं ध्येय</string>
+    <!-- REVIEW -->
+    <string name="onb_active">तुम्ही किती सक्रिय आहात?</string>
+    <!-- REVIEW -->
+    <string name="onb_climate">हवामान</string>
+    <!-- REVIEW -->
+    <string name="onb_start">माझा प्रवास सुरू करा</string>
+    <!-- REVIEW -->
+    <string name="onb_save">ध्येयं सेव्ह करा</string>
+    <!-- REVIEW -->
+    <string name="back">मागे</string>
+    <!-- REVIEW -->
+    <string name="sex_male">पुरुष</string>
+    <!-- REVIEW -->
+    <string name="sex_female">स्त्री</string>
+    <!-- REVIEW -->
+    <string name="goal_lose">चरबी कमी करा</string>
+    <!-- REVIEW -->
+    <string name="goal_maintain">फिट राहा</string>
+    <!-- REVIEW -->
+    <string name="goal_build">स्नायू वाढवा</string>
+    <!-- REVIEW -->
+    <string name="act_light">हलकी</string>
+    <!-- REVIEW -->
+    <string name="act_light_sub">बैठं काम, थोडा व्यायाम</string>
+    <!-- REVIEW -->
+    <string name="act_moderate">मध्यम</string>
+    <!-- REVIEW -->
+    <string name="act_moderate_sub">आठवड्यातून 3–4 वेळा व्यायाम</string>
+    <!-- REVIEW -->
+    <string name="act_intense">जास्त</string>
+    <!-- REVIEW -->
+    <string name="act_intense_sub">रोज प्रशिक्षण किंवा कष्टाचं काम</string>
+    <!-- REVIEW -->
+    <string name="climate_mild">सौम्य</string>
+    <!-- REVIEW -->
+    <string name="climate_hot">उष्ण / दमट</string>
+    <!-- REVIEW -->
+    <string name="theme_light">लाइट</string>
+    <!-- REVIEW -->
+    <string name="theme_dark">डार्क</string>
+    <!-- REVIEW -->
+    <string name="theme_system">फोनप्रमाणे</string>
+    <!-- REVIEW -->
+    <string name="guest_chip">गेस्ट</string>
+    <!-- REVIEW -->
+    <string name="guest_risk">गेस्ट मोड तुमची प्रगती फक्त याच फोनवर सेव्ह करतो. तुम्ही Mizu अनइन्स्टॉल केलं, ॲप डेटा पुसला किंवा फोन बदलला, तर तुमचा पाण्याचा इतिहास, जेवण, स्ट्रीक, बॅज आणि मित्र कायमचे हरवतील.</string>
+    <!-- REVIEW -->
+    <string name="guest_risk_create">गेस्ट मोड तुमची प्रगती फक्त याच फोनवर सेव्ह करतो. तुम्ही Mizu अनइन्स्टॉल केलं, ॲप डेटा पुसला किंवा फोन बदलला, तर तुमचा पाण्याचा इतिहास, जेवण, स्ट्रीक, बॅज आणि मित्र कायमचे हरवतील. सगळं बॅकअप करण्यासाठी कधीही मोफत अकाउंट तयार करा.</string>
+    <!-- REVIEW -->
+    <string name="guest_before">पुढे जाण्यापूर्वी</string>
+    <!-- REVIEW -->
+    <string name="create_instead">त्याऐवजी अकाउंट तयार करा</string>
+    <!-- REVIEW -->
+    <string name="go_back">मागे जा</string>
+    <!-- REVIEW -->
+    <string name="keep_safe">ते सुरक्षित ठेवा 💙</string>
+    <!-- REVIEW -->
+    <string name="not_now">आत्ता नको</string>
+    <!-- REVIEW -->
+    <string name="premium_needs">प्रीमियमसाठी अकाउंट लागतं</string>
+    <!-- REVIEW -->
+    <string name="premium_needs_text">फोन बदलला तरी यामुळे तुमचं पॅकेज सुरक्षित राहतं. अकाउंट तयार करणं मोफत आहे, आणि तुमची सगळी प्रगती सोबत येते.</string>
+    <!-- REVIEW -->
+    <string name="keep_free">तुम्ही Mizu मोफत वापरत राहू शकता.</string>
+    <!-- REVIEW -->
+    <string name="backup_title">माझ्या प्रगतीचा बॅकअप घ्या</string>
+    <!-- REVIEW -->
+    <string name="create_free">मोफत अकाउंट तयार करा</string>
+    <!-- REVIEW -->
+    <string name="dojo_locked_create">लीडरबोर्डमध्ये सामील होण्यासाठी अकाउंट तयार करा</string>
+    <!-- REVIEW -->
+    <string name="dojo_locked_needs">लीडरबोर्डसाठी अकाउंट लागतं</string>
+    <!-- REVIEW -->
+    <string name="dojo_locked_young">तुमच्या स्ट्रीक, रँक आणि बॅज तरीही चालतात!</string>
+    <!-- REVIEW -->
+    <string name="everything_comes">सगळं तुमच्यासोबत येतं!</string>
+    <!-- REVIEW -->
+    <string name="creating_account">तुमचं अकाउंट तयार होतंय…</string>
+    <!-- REVIEW -->
+    <string name="have_account_log_in">आधीच अकाउंट आहे? लॉग इन करा</string>
+    <!-- REVIEW -->
+    <string name="create_to_backup">तुमच्या प्रगतीचा बॅकअप घेण्यासाठी अकाउंट तयार करा</string>
+    <!-- REVIEW -->
+    <string name="progress_here">तुमची प्रगती अजूनही इथेच आहे!</string>
+    <!-- REVIEW -->
+    <string name="safe_on_phone">आत्तापर्यंतचं सगळं या फोनवर सुरक्षित आहे, आणि ते सगळं तुमच्यासोबत येतं.</string>
+    <!-- REVIEW -->
+    <string name="have_account">माझं आधीच अकाउंट आहे</string>
+    <!-- REVIEW -->
+    <string name="safe_in_cloud">तुमची सगळी प्रगती आता क्लाउडमध्ये सुरक्षित आहे ✓</string>
+    <!-- REVIEW -->
+    <string name="continue_button">पुढे चला</string>
+    <!-- REVIEW -->
+    <string name="nudge_buddy">%1$sला गमावू नका! तुमचे मित्र सुरक्षित ठेवण्यासाठी अकाउंट तयार करा.</string>
+    <!-- REVIEW -->
+    <string name="nudge_buddies">तुमच्या मित्रांना गमावू नका! त्यांना सुरक्षित ठेवण्यासाठी अकाउंट तयार करा.</string>
+    <!-- REVIEW -->
+    <string name="nudge_streak">तुमची %1$d दिवसांची स्ट्रीक जपण्यासारखी आहे 🔥 मोफत बॅकअप घ्या.</string>
 </resources>

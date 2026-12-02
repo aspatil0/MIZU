@@ -42,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -53,12 +54,15 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.devinetech.mizu.R
 import com.devinetech.mizu.data.Buddies
 import com.devinetech.mizu.data.DRINKS
 import com.devinetech.mizu.data.GuidePage
 import com.devinetech.mizu.data.MealType
 import com.devinetech.mizu.data.WeekDay
 import com.devinetech.mizu.data.drinkById
+import com.devinetech.mizu.data.textTxt
+import com.devinetech.mizu.data.titleTxt
 import com.devinetech.mizu.data.waterText
 import com.devinetech.mizu.ui.characters.CharacterCanvas
 import com.devinetech.mizu.ui.characters.FillingCharacter
@@ -108,7 +112,7 @@ fun WelcomeFlow(
             // On the guide's first page. On the others, GuideScreen goes back a page first.
             BackHandler(enabled = introSeen) { showGuide = false }
             GuideScreen(
-                "Skip", "Get started",
+                stringResource(R.string.guide_skip), stringResource(R.string.guide_get_started),
                 onClose = {
                     onIntroDone()
                     showGuide = false
@@ -150,8 +154,9 @@ fun GuideScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             // One drop per page, filled up to this one.
+            val pageLabel = stringResource(R.string.guide_page, current + 1, last + 1)
             Row(
-                Modifier.clearAndSetSemantics { contentDescription = "Page ${current + 1} of ${last + 1}" },
+                Modifier.clearAndSetSemantics { contentDescription = pageLabel },
                 horizontalArrangement = Arrangement.spacedBy(Space.s)
             ) {
                 repeat(last + 1) { i -> Drop(filled = i <= current, Modifier.size(width = 18.dp, height = 22.dp)) }
@@ -178,16 +183,16 @@ fun GuideScreen(
                     GuidePage.MEALS -> MealsDemo()
                 }
                 Text(
-                    page.title, modifier = Modifier.padding(top = Space.s).semantics { heading() },
+                    page.titleTxt.text(), modifier = Modifier.padding(top = Space.s).semantics { heading() },
                     color = MizuColors.Text, fontSize = 28.sp, lineHeight = 34.sp,
                     fontFamily = HeadingFont, fontWeight = FontWeight.SemiBold
                 )
-                Text(page.text, color = MizuColors.Muted, fontSize = 16.sp, lineHeight = 23.sp)
+                Text(page.textTxt.text(), color = MizuColors.Muted, fontSize = 16.sp, lineHeight = 23.sp)
             }
         }
 
         MainButton(
-            if (current == last) lastLabel else "Next",
+            if (current == last) lastLabel else stringResource(R.string.guide_next),
             onClick = { if (current == last) onClose() else goTo(current + 1) },
             modifier = Modifier.padding(horizontal = Space.screen, vertical = Space.l)
         )
@@ -238,7 +243,7 @@ private fun FillDemo() {
             Modifier.size(width = 170.dp, height = 204.dp)
         )
         Text(
-            if (full) "Goal reached! 🎉" else "$glasses of $DEMO_GLASSES glasses",
+            if (full) stringResource(R.string.guide_goal_reached) else stringResource(R.string.guide_glasses, glasses, DEMO_GLASSES),
             color = if (full) MizuColors.AmberText else MizuColors.Text,
             fontSize = 17.sp, fontWeight = FontWeight.Bold
         )
@@ -259,7 +264,7 @@ private fun FillDemo() {
             ) {
                 if (!full) ServingIcon(water.servings.first(), water, Modifier.size(width = 30.dp, height = 36.dp))
                 Text(
-                    if (full) "Try again" else "Add a glass",
+                    if (full) stringResource(R.string.guide_try_again) else stringResource(R.string.guide_add_glass),
                     color = MizuColors.Link, fontSize = 16.sp, fontWeight = FontWeight.Bold
                 )
             }
@@ -299,9 +304,10 @@ private fun StreaksDemo() {
             // Still to collect.
             CharacterCanvas(Buddies.byId("snowpuff"), 0f, Modifier.weight(1f))
         }
-        Text("4 days in a row!", color = MizuColors.AmberText, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.guide_four_days), color = MizuColors.AmberText, fontSize = 17.sp, fontWeight = FontWeight.Bold)
         // TalkBack would otherwise read this example as the user's own week.
-        Box(Modifier.clearAndSetSemantics { contentDescription = "An example week with a 4-day streak" }) {
+        val example = stringResource(R.string.guide_example_week)
+        Box(Modifier.clearAndSetSemantics { contentDescription = example }) {
             WeekDrops(SampleWeek)
         }
     }
@@ -369,7 +375,7 @@ fun WelcomeScreen(onCreate: () -> Unit, onLogin: () -> Unit, onGuest: () -> Unit
         TextButton(
             onClick = onGuide,
             modifier = Modifier.align(Alignment.End).padding(end = Space.s, top = Space.s).heightIn(min = 48.dp)
-        ) { Text("How Mizu works", color = MizuColors.Link, fontSize = 15.sp, fontWeight = FontWeight.Bold) }
+        ) { Text(stringResource(R.string.page_guide), color = MizuColors.Link, fontSize = 15.sp, fontWeight = FontWeight.Bold) }
 
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
             // Leaves room for the name and tagline on small phones and with large text.
@@ -396,7 +402,7 @@ fun WelcomeScreen(onCreate: () -> Unit, onLogin: () -> Unit, onGuest: () -> Unit
                     fontFamily = HeadingFont, fontWeight = FontWeight.SemiBold
                 )
                 Text(
-                    "Drink. Fill your buddy. Build your streak.",
+                    stringResource(R.string.welcome_tagline),
                     color = MizuColors.Muted, fontSize = 18.sp, lineHeight = 25.sp, textAlign = TextAlign.Center
                 )
             }
@@ -406,7 +412,7 @@ fun WelcomeScreen(onCreate: () -> Unit, onLogin: () -> Unit, onGuest: () -> Unit
             Modifier.fillMaxWidth().padding(horizontal = Space.screen, vertical = Space.l),
             verticalArrangement = Arrangement.spacedBy(Space.s)
         ) {
-            MainButton("Create account", onCreate)
+            MainButton(stringResource(R.string.create_account), onCreate)
             OutlinedButton(
                 onClick = onLogin,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
@@ -415,9 +421,9 @@ fun WelcomeScreen(onCreate: () -> Unit, onLogin: () -> Unit, onGuest: () -> Unit
                 colors = ButtonDefaults.outlinedButtonColors(
                     containerColor = MizuColors.Card, contentColor = MizuColors.Link
                 )
-            ) { Text("Log in", fontWeight = FontWeight.Bold, fontSize = 17.sp) }
+            ) { Text(stringResource(R.string.log_in), fontWeight = FontWeight.Bold, fontSize = 17.sp) }
             TextButton(onClick = onGuest, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                Text("Continue as guest", color = MizuColors.Muted, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.continue_as_guest), color = MizuColors.Muted, fontSize = 16.sp, fontWeight = FontWeight.Bold)
             }
         }
     }

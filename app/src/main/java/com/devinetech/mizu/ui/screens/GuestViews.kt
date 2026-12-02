@@ -35,18 +35,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.devinetech.mizu.R
 import com.devinetech.mizu.cloud.CloudError
 import com.devinetech.mizu.data.Buddies
 import com.devinetech.mizu.data.MIN_ACCOUNT_AGE
 import com.devinetech.mizu.data.Profile
 import com.devinetech.mizu.data.accountErrors
-import com.devinetech.mizu.data.guestWarning
+import com.devinetech.mizu.data.guestWarningTxt
 import com.devinetech.mizu.ui.AccountWork
 import com.devinetech.mizu.ui.characters.CharacterCanvas
 import com.devinetech.mizu.ui.characters.Mood
@@ -54,19 +56,19 @@ import com.devinetech.mizu.ui.components.LightRays
 import com.devinetech.mizu.ui.components.MizuCard
 import com.devinetech.mizu.ui.components.RoundIconButton
 import com.devinetech.mizu.ui.components.ScreenHeader
+import com.devinetech.mizu.ui.components.text
 import com.devinetech.mizu.ui.isBusy
 import com.devinetech.mizu.ui.theme.HeadingFont
 import com.devinetech.mizu.ui.theme.MizuColors
 import com.devinetech.mizu.ui.theme.MizuShapes
 import com.devinetech.mizu.ui.theme.Space
 
-private const val ADULTS_ONLY = "Accounts are only for people aged $MIN_ACCOUNT_AGE or over."
 
 /** A small reminder that nothing is backed up. */
 @Composable
 fun GuestChip(modifier: Modifier = Modifier) {
     Text(
-        "Guest",
+        stringResource(R.string.guest_chip),
         modifier = modifier
             .clip(MizuShapes.Pill)
             .background(MizuColors.CardHi)
@@ -79,25 +81,25 @@ fun GuestChip(modifier: Modifier = Modifier) {
 // Pop-ups. Never put a text box in one.
 // ---------------------------------------------------------------------------
 
-/** Shown before guest mode starts. Without [canCreate], there's no "Create account instead". */
+/** Shown before guest mode starts. Without [canCreate], there's no button to create an account instead. */
 @Composable
 fun GuestWarningDialog(
     canCreate: Boolean, onCreate: () -> Unit, onGuest: () -> Unit, onDismiss: () -> Unit
 ) = AlertDialog(
     onDismissRequest = onDismiss,
     containerColor = MizuColors.Card,
-    icon = { Icon(Icons.Filled.Warning, contentDescription = "Warning", tint = MizuColors.AmberText) },
-    title = { Text("Before you continue") },
-    text = { Text(guestWarning(canCreate), Modifier.verticalScroll(rememberScrollState())) },
+    icon = { Icon(Icons.Filled.Warning, contentDescription = stringResource(R.string.settings_warning), tint = MizuColors.AmberText) },
+    title = { Text(stringResource(R.string.guest_before)) },
+    text = { Text(guestWarningTxt(canCreate).text(), Modifier.verticalScroll(rememberScrollState())) },
     confirmButton = {
-        if (canCreate) PrimaryButton("Create account instead", onCreate)
-        else PrimaryButton("Continue as guest", onGuest)
+        if (canCreate) PrimaryButton(stringResource(R.string.create_instead), onCreate)
+        else PrimaryButton(stringResource(R.string.continue_as_guest), onGuest)
     },
     dismissButton = {
         if (canCreate) {
-            TextButton(onClick = onGuest) { Text("Continue as guest", color = MizuColors.Link) }
+            TextButton(onClick = onGuest) { Text(stringResource(R.string.continue_as_guest), color = MizuColors.Link) }
         } else {
-            TextButton(onClick = onDismiss) { Text("Go back", color = MizuColors.Muted) }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.go_back), color = MizuColors.Muted) }
         }
     }
 )
@@ -122,10 +124,10 @@ internal fun TooYoungPrompts(onGuest: () -> Unit, onDismiss: () -> Unit) {
 fun NudgeDialog(text: String, onCreate: () -> Unit, onDismiss: () -> Unit) = AlertDialog(
     onDismissRequest = onDismiss,
     containerColor = MizuColors.Card,
-    title = { Text("Keep it safe 💙") },
+    title = { Text(stringResource(R.string.keep_safe)) },
     text = { Text(text) },
-    confirmButton = { PrimaryButton("Create account", onCreate) },
-    dismissButton = { TextButton(onClick = onDismiss) { Text("Not now", color = MizuColors.Muted) } }
+    confirmButton = { PrimaryButton(stringResource(R.string.create_account), onCreate) },
+    dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.not_now), color = MizuColors.Muted) } }
 )
 
 /** A guest tried to buy a package or enter a code. */
@@ -133,20 +135,19 @@ fun NudgeDialog(text: String, onCreate: () -> Unit, onDismiss: () -> Unit) = Ale
 fun PremiumNeedsAccountDialog(canCreate: Boolean, onCreate: () -> Unit, onDismiss: () -> Unit) = AlertDialog(
     onDismissRequest = onDismiss,
     containerColor = MizuColors.Card,
-    title = { Text("Premium needs an account") },
+    title = { Text(stringResource(R.string.premium_needs)) },
     text = {
         Text(
-            if (canCreate) "It keeps your package safe if you change phones. Creating one is free, and all " +
-                "your progress comes with you."
-            else "$ADULTS_ONLY You can keep using Mizu for free."
+            if (canCreate) stringResource(R.string.premium_needs_text)
+            else stringResource(R.string.adults_only, MIN_ACCOUNT_AGE) + " " + stringResource(R.string.keep_free)
         )
     },
     confirmButton = {
-        if (canCreate) PrimaryButton("Create account", onCreate)
-        else TextButton(onClick = onDismiss) { Text("Got it", color = MizuColors.Link, fontWeight = FontWeight.Bold) }
+        if (canCreate) PrimaryButton(stringResource(R.string.create_account), onCreate)
+        else TextButton(onClick = onDismiss) { Text(stringResource(R.string.got_it), color = MizuColors.Link, fontWeight = FontWeight.Bold) }
     },
     dismissButton = {
-        if (canCreate) TextButton(onClick = onDismiss) { Text("Not now", color = MizuColors.Muted) }
+        if (canCreate) TextButton(onClick = onDismiss) { Text(stringResource(R.string.not_now), color = MizuColors.Muted) }
     }
 )
 
@@ -164,13 +165,13 @@ fun BackUpCard(canCreate: Boolean, onCreate: () -> Unit) {
         ) {
             Icon(Icons.Filled.Warning, contentDescription = null, tint = MizuColors.AmberText)
             Text(
-                if (canCreate) "Back up my progress" else "Saved only on this phone",
+                stringResource(if (canCreate) R.string.backup_title else R.string.settings_saved_on_phone),
                 modifier = Modifier.semantics { heading() }, color = MizuColors.Text,
                 fontSize = 19.sp, fontFamily = HeadingFont, fontWeight = FontWeight.SemiBold
             )
         }
-        Text(guestWarning(canCreate), color = MizuColors.Muted, fontSize = 14.sp, lineHeight = 20.sp)
-        if (canCreate) MainButton("Create a free account", onCreate)
+        Text(guestWarningTxt(canCreate).text(), color = MizuColors.Muted, fontSize = 14.sp, lineHeight = 20.sp)
+        if (canCreate) MainButton(stringResource(R.string.create_free), onCreate)
     }
 }
 
@@ -181,7 +182,7 @@ fun LockedDojo(canCreate: Boolean, onCreate: () -> Unit, onBack: () -> Unit) {
         Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState()).padding(Space.screen),
         verticalArrangement = Arrangement.spacedBy(Space.l)
     ) {
-        ScreenHeader("The Dojo", onBack)
+        ScreenHeader(stringResource(R.string.page_dojo), onBack)
         MizuCard {
             Column(
                 Modifier.fillMaxWidth(),
@@ -191,15 +192,15 @@ fun LockedDojo(canCreate: Boolean, onCreate: () -> Unit, onBack: () -> Unit) {
                 CharacterCanvas(Buddies.byId("mizu"), 1f, Modifier.size(width = 120.dp, height = 144.dp))
                 Icon(Icons.Filled.Lock, contentDescription = null, tint = MizuColors.Accent)
                 Text(
-                    if (canCreate) "Create an account to join the leaderboard" else "The leaderboard needs an account",
+                    stringResource(if (canCreate) R.string.dojo_locked_create else R.string.dojo_locked_needs),
                     color = MizuColors.Text, fontSize = 20.sp, lineHeight = 26.sp, fontFamily = HeadingFont,
                     fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center
                 )
                 if (canCreate) {
-                    MainButton("Create account", onCreate)
+                    MainButton(stringResource(R.string.create_account), onCreate)
                 } else {
                     Text(
-                        "$ADULTS_ONLY Your streaks, ranks and badges still work!",
+                        stringResource(R.string.adults_only, MIN_ACCOUNT_AGE) + " " + stringResource(R.string.dojo_locked_young),
                         color = MizuColors.Muted, fontSize = 15.sp, lineHeight = 21.sp, textAlign = TextAlign.Center
                     )
                 }
@@ -236,7 +237,7 @@ fun UpgradeFlow(
             RoundIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", goBack)
         }
         Box(Modifier.weight(1f)) {
-            StepPage("Back up my progress", "Everything comes with you!") {
+            StepPage(stringResource(R.string.backup_title), stringResource(R.string.everything_comes)) {
                 AccountFields(
                     name = name, onName = { name = it.take(20) },
                     email = email,
@@ -258,7 +259,7 @@ fun UpgradeFlow(
                     ErrorCard(failure.message) {
                         if (failure == CloudError.EMAIL_IN_USE) {
                             TextButton(onClick = { onLogin(email) }) {
-                                Text("Log in", color = MizuColors.Link, fontWeight = FontWeight.Bold)
+                                Text(stringResource(R.string.log_in), color = MizuColors.Link, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -266,7 +267,7 @@ fun UpgradeFlow(
             }
         }
         MainButton(
-            if (working) "Creating your account…" else "Create account",
+            stringResource(if (working) R.string.creating_account else R.string.create_account),
             onClick = {
                 tried = true
                 if (errors.isEmpty()) onSubmit(email, password, profile.copy(name = name.trim()))
@@ -279,7 +280,7 @@ fun UpgradeFlow(
             modifier = Modifier.fillMaxWidth().padding(bottom = Space.s).heightIn(min = 48.dp)
         ) {
             Text(
-                "Already have an account? Log in", fontSize = 15.sp, fontWeight = FontWeight.Bold,
+                stringResource(R.string.have_account_log_in), fontSize = 15.sp, fontWeight = FontWeight.Bold,
                 color = if (working) MizuColors.Muted else MizuColors.Link
             )
         }
@@ -307,14 +308,14 @@ fun BackUpPromptScreen(canCreate: Boolean, onCreate: () -> Unit, onLogin: () -> 
                 Buddies.byId("mizu"), 1f, Modifier.size(width = 150.dp, height = 180.dp), mood = Mood.HAPPY
             )
             Text(
-                if (canCreate) "Create an account to back up your progress" else "Your progress is still here!",
+                stringResource(if (canCreate) R.string.create_to_backup else R.string.progress_here),
                 modifier = Modifier.semantics { heading() },
                 color = MizuColors.Text, fontSize = 28.sp, lineHeight = 35.sp,
                 fontFamily = HeadingFont, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center
             )
             Text(
-                if (canCreate) "Everything you've done so far is safe on this phone, and it all comes with you."
-                else guestWarning(canCreateAccount = false),
+                if (canCreate) stringResource(R.string.safe_on_phone)
+                else guestWarningTxt(canCreateAccount = false).text(),
                 color = MizuColors.Muted, fontSize = 16.sp, lineHeight = 23.sp, textAlign = TextAlign.Center
             )
         }
@@ -323,10 +324,10 @@ fun BackUpPromptScreen(canCreate: Boolean, onCreate: () -> Unit, onLogin: () -> 
             verticalArrangement = Arrangement.spacedBy(Space.s)
         ) {
             if (canCreate) {
-                MainButton("Create account", onCreate)
+                MainButton(stringResource(R.string.create_account), onCreate)
                 TextButton(onClick = onLogin, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                     Text(
-                        "I already have an account", color = MizuColors.Link, fontSize = 16.sp,
+                        stringResource(R.string.have_account), color = MizuColors.Link, fontSize = 16.sp,
                         fontWeight = FontWeight.Bold
                     )
                 }
@@ -334,12 +335,12 @@ fun BackUpPromptScreen(canCreate: Boolean, onCreate: () -> Unit, onLogin: () -> 
                     onClick = { warning = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                 ) {
                     Text(
-                        "Continue as guest", color = MizuColors.Muted, fontSize = 16.sp,
+                        stringResource(R.string.continue_as_guest), color = MizuColors.Muted, fontSize = 16.sp,
                         fontWeight = FontWeight.Bold
                     )
                 }
             } else {
-                MainButton("Continue as guest", onGuest) // the warning is already on this page
+                MainButton(stringResource(R.string.continue_as_guest), onGuest) // the warning is already on this page
             }
         }
     }
@@ -375,11 +376,11 @@ fun BackedUpScreen(onContinue: () -> Unit) {
             CharacterCanvas(mizu, 1f, Modifier.size(width = 170.dp, height = 204.dp), mood = Mood.HAPPY)
         }
         Text(
-            "All your progress is now safe in the cloud ✓",
+            stringResource(R.string.safe_in_cloud),
             modifier = Modifier.semantics { heading() },
             color = MizuColors.Text, fontSize = 28.sp, lineHeight = 35.sp,
             fontFamily = HeadingFont, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center
         )
-        MainButton("Continue", onContinue)
+        MainButton(stringResource(R.string.continue_button), onContinue)
     }
 }

@@ -520,6 +520,10 @@ class ScreenshotTest {
     }
 
     @Test fun welcome() = welcome("welcome")
+    @Test @Config(qualifiers = "hi-w411dp-h900dp-xhdpi") fun welcomeHindi() = welcome("welcome_hindi")
+    @Test @Config(qualifiers = "mr-w411dp-h900dp-xhdpi") fun guideMarathi() = guide("guide_marathi", 2)
+    @Test @Config(qualifiers = "hi-w411dp-h1600dp-xhdpi")
+    fun onboardingHindi() = shot("onboarding_hindi") { OnboardingScreen(initial = null, onSave = {}) }
     @Test fun welcomeDark() = welcome("welcome_dark", dark = true)
     @Test @Config(qualifiers = "w360dp-h640dp-xhdpi") fun welcomeSmallPhone() = welcome("welcome_small_phone")
     @Test @Config(qualifiers = "w360dp-h800dp-xhdpi")

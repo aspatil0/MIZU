@@ -70,6 +70,7 @@ import com.devinetech.mizu.data.hasAccount
 import com.devinetech.mizu.data.includes
 import com.devinetech.mizu.data.isGuest
 import com.devinetech.mizu.data.isKid
+import com.devinetech.mizu.data.nameRes
 import com.devinetech.mizu.data.neededPlan
 import com.devinetech.mizu.data.profileMinAge
 import com.devinetech.mizu.data.today
@@ -227,7 +228,8 @@ private fun SettingsMain(
 
         MizuCard {
             SectionLabel(stringResource(R.string.settings_look))
-            ChoiceRow(AppTheme.entries, data.appTheme, { it.label }, vm::setAppTheme)
+            val themeNames = AppTheme.entries.associateWith { stringResource(it.nameRes) }
+            ChoiceRow(AppTheme.entries, data.appTheme, { themeNames.getValue(it) }, vm::setAppTheme)
         }
 
         LanguageCard()

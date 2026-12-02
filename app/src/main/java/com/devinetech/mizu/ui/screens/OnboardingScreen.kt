@@ -29,10 +29,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.devinetech.mizu.R
 import com.devinetech.mizu.data.Activity
 import com.devinetech.mizu.data.Buddies
 import com.devinetech.mizu.data.Climate
@@ -41,6 +43,8 @@ import com.devinetech.mizu.data.MIN_ACCOUNT_AGE
 import com.devinetech.mizu.data.Profile
 import com.devinetech.mizu.data.ProfileDraft
 import com.devinetech.mizu.data.Sex
+import com.devinetech.mizu.data.nameRes
+import com.devinetech.mizu.data.subRes
 import com.devinetech.mizu.ui.characters.CharacterCanvas
 import com.devinetech.mizu.ui.components.ChoiceRow
 import com.devinetech.mizu.ui.components.MissionCard
@@ -95,46 +99,48 @@ fun OnboardingScreen(
             CharacterCanvas(Buddies.byId("mizu"), 0.6f, Modifier.size(width = 64.dp, height = 77.dp))
             Column {
                 Text(
-                    if (initial == null) "Welcome to Mizu" else "Edit your goals",
+                    stringResource(if (initial == null) R.string.onb_welcome else R.string.onb_edit),
                     fontSize = 26.sp, fontFamily = HeadingFont, fontWeight = FontWeight.Bold, color = MizuColors.Text
                 )
                 Text(
-                    "Tell Mizu about yourself to get your daily water and food goals.",
+                    stringResource(R.string.onb_intro),
                     color = MizuColors.Muted, fontSize = 14.sp
                 )
             }
         }
 
-        MizuField("Your name", name, { name = it.take(20) }, Modifier.fillMaxWidth(), KeyboardType.Text)
+        MizuField(stringResource(R.string.field_name), name, { name = it.take(20) }, Modifier.fillMaxWidth(), KeyboardType.Text)
         Row(horizontalArrangement = Arrangement.spacedBy(Space.m)) {
-            MizuField("Age", age, { age = it.filter(Char::isDigit).take(3) }, Modifier.weight(1f))
-            MizuField("Height (cm)", height, { height = it.filter(Char::isDigit).take(3) }, Modifier.weight(1f))
+            MizuField(stringResource(R.string.field_age), age, { age = it.filter(Char::isDigit).take(3) }, Modifier.weight(1f))
+            MizuField(stringResource(R.string.field_height), height, { height = it.filter(Char::isDigit).take(3) }, Modifier.weight(1f))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(Space.m)) {
-            MizuField("Weight (kg)", weight, { weight = it.take(5) }, Modifier.weight(1f), KeyboardType.Decimal)
+            MizuField(stringResource(R.string.field_weight), weight, { weight = it.take(5) }, Modifier.weight(1f), KeyboardType.Decimal)
             if (!kid) {
-                MizuField("Target (kg)", target, { target = it.take(5) }, Modifier.weight(1f), KeyboardType.Decimal)
+                MizuField(stringResource(R.string.field_target), target, { target = it.take(5) }, Modifier.weight(1f), KeyboardType.Decimal)
             }
         }
 
         if (minAge >= MIN_ACCOUNT_AGE && ageI in ProfileDraft.AGES && ageI < minAge) {
             Text(
-                "Accounts are only for people aged $MIN_ACCOUNT_AGE or over.",
+                stringResource(R.string.adults_only, MIN_ACCOUNT_AGE),
                 color = MizuColors.Red, fontSize = 14.sp
             )
         }
 
-        SectionLabel("Sex")
-        ChoiceRow(Sex.entries, sex, { it.label }) { sex = it }
+        SectionLabel(stringResource(R.string.onb_sex))
+        val sexNames = Sex.entries.associateWith { stringResource(it.nameRes) }
+        ChoiceRow(Sex.entries, sex, { sexNames.getValue(it) }) { sex = it }
 
         AnimatedVisibility(visible = !kid) {
             Column(verticalArrangement = Arrangement.spacedBy(Space.m)) {
-                SectionLabel("Your goal")
-                ChoiceRow(Goal.entries, goal, { it.label }) { goal = it }
+                SectionLabel(stringResource(R.string.onb_goal))
+                val goalNames = Goal.entries.associateWith { stringResource(it.nameRes) }
+                ChoiceRow(Goal.entries, goal, { goalNames.getValue(it) }) { goal = it }
             }
         }
 
-        SectionLabel("How active are you?")
+        SectionLabel(stringResource(R.string.onb_active))
         Column(verticalArrangement = Arrangement.spacedBy(Space.s)) {
             Activity.entries.forEach { a ->
                 val on = a == activity
@@ -150,15 +156,16 @@ fun OnboardingScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(a.label, fontWeight = FontWeight.ExtraBold, color = MizuColors.Text)
-                        Text(a.sub, fontSize = 13.sp, color = MizuColors.Muted)
+                        Text(stringResource(a.nameRes), fontWeight = FontWeight.ExtraBold, color = MizuColors.Text)
+                        Text(stringResource(a.subRes), fontSize = 13.sp, color = MizuColors.Muted)
                     }
                 }
             }
         }
 
-        SectionLabel("Climate")
-        ChoiceRow(Climate.entries, climate, { it.label }) { climate = it }
+        SectionLabel(stringResource(R.string.onb_climate))
+        val climateNames = Climate.entries.associateWith { stringResource(it.nameRes) }
+        ChoiceRow(Climate.entries, climate, { climateNames.getValue(it) }) { climate = it }
 
         if (preview != null) MissionCard(preview)
 
@@ -169,11 +176,14 @@ fun OnboardingScreen(
             shape = MizuShapes.Control,
             colors = ButtonDefaults.buttonColors(containerColor = MizuColors.Button, contentColor = MizuColors.OnButton)
         ) {
-            Text(if (initial == null) "Start my journey" else "Save goals", fontWeight = FontWeight.Bold, fontSize = 17.sp)
+            Text(
+                stringResource(if (initial == null) R.string.onb_start else R.string.onb_save),
+                fontWeight = FontWeight.Bold, fontSize = 17.sp
+            )
         }
         if (onCancel != null) {
             TextButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) {
-                Text(if (initial == null) "Back" else "Cancel", color = MizuColors.Muted)
+                Text(stringResource(if (initial == null) R.string.back else R.string.cancel), color = MizuColors.Muted)
             }
         }
         Spacer(Modifier.height(8.dp))

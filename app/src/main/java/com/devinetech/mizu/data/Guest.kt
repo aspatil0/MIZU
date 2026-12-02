@@ -1,5 +1,7 @@
 package com.devinetech.mizu.data
 
+import com.devinetech.mizu.R
+
 /*
  * Guest mode: everything works, but it's saved only on this phone. Accounts are 18+, so never
  * suggest one to anyone younger.
@@ -38,13 +40,10 @@ fun AppData.nextNudge(): Nudge? = when {
 
 fun AppData.withNudgeSeen(nudge: Nudge): AppData = copy(nudgesSeen = (nudgesSeen + nudge.name).distinct())
 
-fun AppData.nudgeText(nudge: Nudge): String = when (nudge) {
-    Nudge.FIRST_BUDDY -> {
-        val buddy = collected.lastOrNull()?.let { Buddies.byId(it).name } ?: "your buddies"
-        "Don't lose $buddy! Create an account to keep your crew safe."
-    }
-    Nudge.STREAK -> "Your ${streak().days.coerceAtLeast(NUDGE_STREAK_DAYS)}-day streak is worth protecting 🔥 " +
-        "Back it up for free."
+fun AppData.nudgeText(nudge: Nudge): Txt = when (nudge) {
+    Nudge.FIRST_BUDDY ->
+        collected.lastOrNull()?.let { Txt(R.string.nudge_buddy, Buddies.byId(it).name) } ?: Txt(R.string.nudge_buddies)
+    Nudge.STREAK -> Txt(R.string.nudge_streak, streak().days.coerceAtLeast(NUDGE_STREAK_DAYS))
 }
 
 // ---------- When buddies and badges were earned ----------

@@ -28,6 +28,7 @@ fun AppData.backToWelcome(): AppData = if (profile == null) copy(mode = AppMode.
  * The welcome guide, in order. Keep it true to the app: no made-up reviews or user numbers,
  * and no health claims. It's shown before we know the user's age, so it never mentions calories.
  */
+/** [title] and [text] are the English, for tests. Screens show [titleRes] and [textRes]. */
 enum class GuidePage(val title: String, val text: String) {
     FILL(
         "Drink water, fill your buddy",

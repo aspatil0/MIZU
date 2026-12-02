@@ -62,6 +62,7 @@ import com.devinetech.mizu.ui.components.BottomTab
 import com.devinetech.mizu.ui.components.HomeSkeleton
 import com.devinetech.mizu.ui.components.mizuBackdrop
 import com.devinetech.mizu.ui.components.slidePage
+import com.devinetech.mizu.ui.components.text
 import com.devinetech.mizu.ui.screens.AccountActions
 import com.devinetech.mizu.ui.screens.AccountScreen
 import com.devinetech.mizu.ui.screens.AddWaterSheet
@@ -280,7 +281,7 @@ fun MizuApp(vm: MizuViewModel, showSplash: Boolean = false) {
         }
         val showing = nudge
         if (showing != null && d != null && d.canCreateAccount) {
-            NudgeDialog(d.nudgeText(showing), onCreate = backUp, onDismiss = { nudge = null })
+            NudgeDialog(d.nudgeText(showing).text(), onCreate = backUp, onDismiss = { nudge = null })
         }
     }
 }
@@ -531,7 +532,7 @@ private fun PageContent(
             val sync by vm.syncStatus.collectAsStateWithLifecycle()
             SettingsScreen(d, vm, onBack, onPage, onPro, onBackUp, sync)
         }
-        Page.GUIDE -> GuideScreen("Close", "Done", onClose = onBack)
+        Page.GUIDE -> GuideScreen(stringResource(R.string.guide_close), stringResource(R.string.guide_done), onClose = onBack)
         Page.ACCOUNT -> {
             val work by vm.accountWork.collectAsStateWithLifecycle()
             val sync by vm.syncStatus.collectAsStateWithLifecycle()

@@ -11,6 +11,7 @@ import com.devinetech.mizu.data.AppMode
 import com.devinetech.mizu.data.DRINKS
 import com.devinetech.mizu.data.DayLog
 import com.devinetech.mizu.data.FillTheme
+import com.devinetech.mizu.data.GuidePage
 import com.devinetech.mizu.data.MealType
 import com.devinetech.mizu.data.MizuRepository
 import com.devinetech.mizu.data.Nudge
@@ -21,6 +22,7 @@ import com.devinetech.mizu.data.asGuest
 import com.devinetech.mizu.data.badges
 import com.devinetech.mizu.data.canCreateAccount
 import com.devinetech.mizu.data.guestWarning
+import com.devinetech.mizu.data.guestWarningTxt
 import com.devinetech.mizu.data.hydrationMl
 import com.devinetech.mizu.data.logMeal
 import com.devinetech.mizu.data.logWater
@@ -29,6 +31,8 @@ import com.devinetech.mizu.data.nudgeText
 import com.devinetech.mizu.data.points
 import com.devinetech.mizu.data.startStep
 import com.devinetech.mizu.data.streak
+import com.devinetech.mizu.data.textTxt
+import com.devinetech.mizu.data.titleTxt
 import com.devinetech.mizu.data.todayKey
 import com.devinetech.mizu.data.todayLog
 import com.devinetech.mizu.data.undoWater
@@ -94,6 +98,12 @@ class GuestTest {
         assertFalse(guest.copy(mode = AppMode.ACCOUNT).canCreateAccount)
         assertTrue("create a free account" in guestWarning(canCreateAccount = true).lowercase())
         assertFalse("account" in guestWarning(canCreateAccount = false))
+        // The screens show these, and the English must stay the same as guestWarning().
+        listOf(true, false).forEach { assertEquals(guestWarning(it), guestWarningTxt(it).en()) }
+        GuidePage.entries.forEach {
+            assertEquals(it.title, it.titleTxt.en())
+            assertEquals(it.text, it.textTxt.en())
+        }
     }
 
     // ---------- Reminders ----------
@@ -103,7 +113,7 @@ class GuestTest {
         assertNull(guest.nextNudge())
         val first = guest.copy(collected = listOf("mizu"))
         assertEquals(Nudge.FIRST_BUDDY, first.nextNudge())
-        assertEquals("Don't lose Mizu! Create an account to keep your crew safe.", first.nudgeText(Nudge.FIRST_BUDDY))
+        assertEquals("Don't lose Mizu! Create an account to keep your crew safe.", first.nudgeText(Nudge.FIRST_BUDDY).en())
         val seen = first.withNudgeSeen(Nudge.FIRST_BUDDY)
         assertNull(seen.nextNudge())
         assertEquals(seen, seen.withNudgeSeen(Nudge.FIRST_BUDDY))
@@ -112,7 +122,7 @@ class GuestTest {
         val streak = guestWith(days = 3)
         assertEquals(Nudge.STREAK, streak.nextNudge())
         assertEquals(
-            "Your 3-day streak is worth protecting 🔥 Back it up for free.", streak.nudgeText(Nudge.STREAK)
+            "Your 3-day streak is worth protecting 🔥 Back it up for free.", streak.nudgeText(Nudge.STREAK).en()
         )
         assertNull(streak.withNudgeSeen(Nudge.STREAK).nextNudge())
     }
