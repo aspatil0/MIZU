@@ -40,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
@@ -50,6 +51,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.devinetech.mizu.R
 import com.devinetech.mizu.data.AppData
 import com.devinetech.mizu.data.Buddies
 import com.devinetech.mizu.data.MAX_WEEKLY_POINTS
@@ -63,6 +65,7 @@ import com.devinetech.mizu.ui.components.GlassSurface
 import com.devinetech.mizu.ui.components.GoldTag
 import com.devinetech.mizu.ui.components.MizuCard
 import com.devinetech.mizu.ui.components.ScreenHeader
+import com.devinetech.mizu.ui.components.text
 import com.devinetech.mizu.ui.isBusy
 import com.devinetech.mizu.ui.theme.HeadingFont
 import com.devinetech.mizu.ui.theme.MizuColors
@@ -123,12 +126,12 @@ fun LeaderboardScreen(
         contentPadding = PaddingValues(Space.screen),
         verticalArrangement = Arrangement.spacedBy(Space.m)
     ) {
-        item { ScreenHeader("The Dojo", onBack) }
+        item { ScreenHeader(stringResource(R.string.page_dojo), onBack) }
         item {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("This week", color = MizuColors.Text, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.dojo_this_week), color = MizuColors.Text, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 Text(
-                    data.boardUpdated(now) ?: if (work.isBusy) "Loading…" else "",
+                    data.boardUpdated(now)?.text() ?: if (work.isBusy) stringResource(R.string.dojo_loading) else "",
                     color = MizuColors.Muted, fontSize = 13.sp, fontWeight = FontWeight.Bold
                 )
             }
@@ -152,7 +155,7 @@ fun LeaderboardScreen(
             item {
                 ErrorCard(work.error.message) {
                     TextButton(onClick = actions.refresh) {
-                        Text("Try again", color = MizuColors.Link, fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.guide_try_again), color = MizuColors.Link, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -167,8 +170,7 @@ fun LeaderboardScreen(
         }
         item {
             Text(
-                "+10 pts per drink · +25 per meal · ×2 on days you reach your goal\n" +
-                    "Points start again every Monday. The most you can have is ${pts(MAX_WEEKLY_POINTS)}.",
+                stringResource(R.string.dojo_rules, pts(MAX_WEEKLY_POINTS)),
                 color = MizuColors.Muted, fontSize = 12.sp, lineHeight = 17.sp, textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
             )
@@ -211,12 +213,12 @@ private fun NicknameCard(realName: String, seed: Int?, onJoin: (String) -> Unit,
 
     MizuCard {
         Text(
-            if (onCancel == null) "Choose a nickname to join" else "Choose a new nickname",
+            stringResource(if (onCancel == null) R.string.dojo_choose_join else R.string.dojo_choose_new),
             modifier = Modifier.semantics { heading() }, color = MizuColors.Text,
             fontSize = 20.sp, fontFamily = HeadingFont, fontWeight = FontWeight.SemiBold
         )
         Text(
-            "Your real name is never shown. Other people can see only your nickname, rank, streak and weekly points.",
+            stringResource(R.string.dojo_real_name),
             color = MizuColors.Muted, fontSize = 14.sp, lineHeight = 20.sp
         )
         Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(Space.s)) {
@@ -240,14 +242,14 @@ private fun NicknameCard(realName: String, seed: Int?, onJoin: (String) -> Unit,
         TextButton(onClick = {
             chosen = ""
             round++
-        }) { Text("Show me more", color = MizuColors.Link, fontWeight = FontWeight.Bold) }
+        }) { Text(stringResource(R.string.dojo_more), color = MizuColors.Link, fontWeight = FontWeight.Bold) }
         MainButton(
-            if (onCancel == null) "Join the leaderboard" else "Save",
+            stringResource(if (onCancel == null) R.string.dojo_join else R.string.save),
             onClick = { onJoin(chosen) }, enabled = chosen in ideas
         )
         if (onCancel != null) {
             TextButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) {
-                Text("Cancel", color = MizuColors.Muted)
+                Text(stringResource(R.string.cancel), color = MizuColors.Muted)
             }
         }
     }
@@ -257,13 +259,13 @@ private fun NicknameCard(realName: String, seed: Int?, onJoin: (String) -> Unit,
 @Composable
 private fun YouCard(nickname: String, onChange: () -> Unit, onHide: () -> Unit) {
     MizuCard {
-        Text("You're $nickname", color = MizuColors.Text, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+        Text(stringResource(R.string.dojo_you_are, nickname), color = MizuColors.Text, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.s)) {
             TextButton(onClick = onChange) {
-                Text("Change nickname", color = MizuColors.Link, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.dojo_change), color = MizuColors.Link, fontWeight = FontWeight.Bold)
             }
             TextButton(onClick = onHide) {
-                Text("Hide me", color = MizuColors.Link, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.dojo_hide), color = MizuColors.Link, fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -274,22 +276,21 @@ private fun YouCard(nickname: String, onChange: () -> Unit, onHide: () -> Unit) 
 private fun HiddenCard(waiting: Boolean, onShow: () -> Unit) {
     MizuCard {
         Text(
-            if (waiting) "Hiding you…" else "You're hidden",
+            stringResource(if (waiting) R.string.dojo_hiding else R.string.dojo_hidden),
             color = MizuColors.Text, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold
         )
         Text(
-            if (waiting) "Other people can still see you until Mizu connects to the internet and removes you."
-            else "You're off the leaderboard. It can take up to an hour to disappear from other people's phones.",
+            stringResource(if (waiting) R.string.dojo_waiting else R.string.dojo_off),
             color = MizuColors.Muted, fontSize = 14.sp, lineHeight = 20.sp
         )
-        TextButton(onClick = onShow) { Text("Show me again", color = MizuColors.Link, fontWeight = FontWeight.Bold) }
+        TextButton(onClick = onShow) { Text(stringResource(R.string.dojo_show_again), color = MizuColors.Link, fontWeight = FontWeight.Bold) }
     }
 }
 
 @Composable
 private fun EmptyBoard() {
     EmptyState(
-        Buddies.byId("mizu"), "No one here yet. Invite your friends!", "Be the first on this week's leaderboard."
+        Buddies.byId("mizu"), stringResource(R.string.dojo_empty_title), stringResource(R.string.dojo_empty_text)
     )
 }
 
@@ -316,7 +317,7 @@ private fun PodiumSpot(player: Player, place: Int, height: Dp, modifier: Modifie
         Avatar(player, if (place == 1) 62.dp else 50.dp)
         if (player.legend) GoldTag("👑 Legend")
         Text(
-            if (player.isYou) "You" else player.name,
+            if (player.isYou) stringResource(R.string.name_you) else player.name,
             color = if (player.isYou) MizuColors.Link else MizuColors.Text,
             fontWeight = FontWeight.ExtraBold, fontSize = 14.sp, lineHeight = 18.sp,
             textAlign = TextAlign.Center, maxLines = 3, overflow = TextOverflow.Ellipsis
@@ -335,7 +336,7 @@ private fun PodiumSpot(player: Player, place: Int, height: Dp, modifier: Modifie
                     color = when (place) { 1 -> MizuColors.AmberText; 2 -> MizuColors.Muted; else -> MizuColors.Bronze },
                     fontSize = if (place == 1) 28.sp else 22.sp, fontWeight = FontWeight.Bold
                 )
-                Text("${pts(player.points)} pts", color = MizuColors.Muted, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.dojo_pts, pts(player.points)), color = MizuColors.Muted, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -368,13 +369,13 @@ private fun PlayerRow(place: String, player: Player) {
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
-                        if (player.isYou) "${player.name} (you)" else player.name,
+                        if (player.isYou) stringResource(R.string.dojo_you_row, player.name) else player.name,
                         color = MizuColors.Text, fontWeight = FontWeight.ExtraBold,
                         maxLines = 3, overflow = TextOverflow.Ellipsis
                     )
                     if (player.legend) GoldTag("👑 Legend")
                 }
-                Text("${player.rank} · ${player.streak}-day streak", color = MizuColors.Muted, fontSize = 12.sp)
+                Text(stringResource(R.string.dojo_rank_streak, player.rank, player.streak), color = MizuColors.Muted, fontSize = 12.sp)
             }
             Text(
                 pts(player.points),

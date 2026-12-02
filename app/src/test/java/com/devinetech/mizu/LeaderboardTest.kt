@@ -238,10 +238,10 @@ class LeaderboardTest {
         assertFalse(user.copy(board = Board("2020-W01", time, emptyList())).isBoardFresh(time))
 
         assertNull(user.boardUpdated(time))
-        assertEquals("Updated just now", at(59_000).boardUpdated(time))
-        assertEquals("Updated 1 min ago", at(60_000).boardUpdated(time))
-        assertEquals("Updated 59 min ago", at(BOARD_CACHE_MS - 1).boardUpdated(time))
-        assertEquals("Updated over 1 hour ago", at(BOARD_CACHE_MS).boardUpdated(time))
+        assertEquals("Updated just now", at(59_000).boardUpdated(time)!!.en())
+        assertEquals("Updated 1 min ago", at(60_000).boardUpdated(time)!!.en())
+        assertEquals("Updated 59 min ago", at(BOARD_CACHE_MS - 1).boardUpdated(time)!!.en())
+        assertEquals("Updated over 1 hour ago", at(BOARD_CACHE_MS).boardUpdated(time)!!.en())
     }
 
     // ---------- Publishing and downloading ----------

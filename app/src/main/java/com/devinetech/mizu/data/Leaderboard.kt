@@ -1,5 +1,6 @@
 package com.devinetech.mizu.data
 
+import com.devinetech.mizu.R
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.temporal.IsoFields
@@ -101,12 +102,12 @@ fun AppData.isBoardFresh(now: Long): Boolean =
     board?.let { it.weekId == weekId(today()) && now - it.fetchedAt in 0 until BOARD_CACHE_MS } == true
 
 /** "Updated 5 min ago", or null if this week's leaderboard hasn't been downloaded. */
-fun AppData.boardUpdated(now: Long): String? {
+fun AppData.boardUpdated(now: Long): Txt? {
     val at = board?.takeIf { it.weekId == weekId(today()) }?.fetchedAt ?: return null
     return when (val minutes = ((now - at) / 60_000).coerceAtLeast(0)) {
-        0L -> "Updated just now"
-        in 1L..59L -> "Updated $minutes min ago"
-        else -> "Updated over 1 hour ago"
+        0L -> Txt(R.string.board_just_now)
+        in 1L..59L -> Txt(R.string.board_minutes, minutes.toInt())
+        else -> Txt(R.string.board_hour)
     }
 }
 

@@ -40,6 +40,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -49,6 +50,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.devinetech.mizu.R
 import com.devinetech.mizu.data.Buddy
 import com.devinetech.mizu.data.MAX_REMINDER_INTERVAL
 import com.devinetech.mizu.data.MIN_REMINDER_INTERVAL
@@ -100,10 +102,12 @@ fun RemindersScreen(
             .navigationBarsPadding(),
         verticalArrangement = Arrangement.spacedBy(Space.l)
     ) {
-        ScreenHeader("Reminders", onBack)
+        ScreenHeader(stringResource(R.string.page_reminders), onBack)
 
         MizuCard {
-            SwitchRow("Remind me", "Little nudges from ${buddy.name}", settings.enabled) { on ->
+            SwitchRow(
+                stringResource(R.string.rem_remind_me), stringResource(R.string.rem_nudges, buddy.name), settings.enabled
+            ) { on ->
                 when {
                     !on -> onChange(settings.copy(enabled = false))
                     access.granted -> turnOn()
@@ -112,11 +116,11 @@ fun RemindersScreen(
             }
             if (!access.granted) {
                 Text(
-                    "Notifications for Mizu are turned off on this phone.",
+                    stringResource(R.string.rem_notifs_off),
                     color = MizuColors.AmberText, fontSize = 14.sp
                 )
                 TextButton(onClick = { context.openNotificationSettings() }) {
-                    Text("Open phone settings", color = MizuColors.Link, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.rem_open_settings), color = MizuColors.Link, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -129,8 +133,8 @@ fun RemindersScreen(
                 VoiceCard(settings, buddy, onChange)
                 MizuCard {
                     SwitchRow(
-                        "Streak saver",
-                        "A last call at ${timeLabel(STREAK_SAVER_MINUTE)} if today isn't complete yet",
+                        stringResource(R.string.rem_streak_saver),
+                        stringResource(R.string.rem_streak_saver_sub, timeLabel(STREAK_SAVER_MINUTE)),
                         settings.streakSaver
                     ) { onChange(settings.copy(streakSaver = it)) }
                     OutsideHoursNote(settings, STREAK_SAVER_MINUTE.takeIf { settings.streakSaver })
@@ -140,10 +144,10 @@ fun RemindersScreen(
                     enabled = access.granted,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                 ) {
-                    Text("Send a test reminder", color = MizuColors.Link, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.rem_test), color = MizuColors.Link, fontWeight = FontWeight.Bold)
                 }
                 Text(
-                    "Android may deliver reminders a few minutes late to save battery.",
+                    stringResource(R.string.rem_late),
                     color = MizuColors.Muted, fontSize = 13.sp, textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -172,7 +176,7 @@ private fun IntervalCard(
     val interval = settings.intervalFor(plan)
     val custom = interval !in REMINDER_INTERVALS
     MizuCard {
-        SectionLabel("Remind me every")
+        SectionLabel(stringResource(R.string.rem_every))
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(Space.s),
             verticalArrangement = Arrangement.spacedBy(Space.s)
@@ -184,9 +188,9 @@ private fun IntervalCard(
             }
             Chip(
                 when {
-                    !plan.customReminders -> "Custom (${Premium.PRO.label})"
-                    custom -> "Custom: ${formatInterval(interval)}"
-                    else -> "Custom"
+                    !plan.customReminders -> stringResource(R.string.rem_custom_pro, Premium.PRO.label)
+                    custom -> stringResource(R.string.rem_custom_set, formatInterval(interval))
+                    else -> stringResource(R.string.rem_custom)
                 },
                 custom
             ) { if (plan.customReminders) editing = true else onPro() }
@@ -195,23 +199,23 @@ private fun IntervalCard(
         if (editing) {
             var text by rememberSaveable { mutableStateOf(settings.intervalMin.toString()) }
             val minutes = text.toIntOrNull()?.takeIf { it in MIN_REMINDER_INTERVAL..MAX_REMINDER_INTERVAL }
-            MizuField("Minutes", text, { text = it.filter(Char::isDigit).take(3) }, Modifier.fillMaxWidth())
+            MizuField(stringResource(R.string.rem_minutes), text, { text = it.filter(Char::isDigit).take(3) }, Modifier.fillMaxWidth())
             Text(
-                "From $MIN_REMINDER_INTERVAL to $MAX_REMINDER_INTERVAL minutes",
+                stringResource(R.string.rem_range, MIN_REMINDER_INTERVAL, MAX_REMINDER_INTERVAL),
                 color = MizuColors.Muted, fontSize = 14.sp
             )
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = { editing = false }) { Text("Cancel", color = MizuColors.Muted) }
+                TextButton(onClick = { editing = false }) { Text(stringResource(R.string.cancel), color = MizuColors.Muted) }
                 TextButton(
                     enabled = minutes != null,
                     onClick = {
                         minutes?.let { onChange(settings.copy(intervalMin = it)) }
                         editing = false
                     }
-                ) { Text("Save") }
+                ) { Text(stringResource(R.string.save)) }
             }
         }
-        Text("The timer starts again after every drink.", color = MizuColors.Muted, fontSize = 14.sp)
+        Text(stringResource(R.string.rem_timer), color = MizuColors.Muted, fontSize = 14.sp)
     }
 }
 
@@ -219,7 +223,7 @@ private fun IntervalCard(
 @Composable
 private fun VoiceCard(settings: ReminderSettings, buddy: Buddy, onChange: (ReminderSettings) -> Unit) {
     MizuCard {
-        SectionLabel("Reminder language")
+        SectionLabel(stringResource(R.string.rem_language))
         ChoiceRow(ReminderVoice.entries, settings.voice, { it.label }) { onChange(settings.copy(voice = it)) }
         Text(
             "“${settings.voice.sample.replace("{buddy}", buddy.name)}”",
@@ -231,20 +235,21 @@ private fun VoiceCard(settings: ReminderSettings, buddy: Buddy, onChange: (Remin
 @Composable
 private fun HoursCard(settings: ReminderSettings, onChange: (ReminderSettings) -> Unit) {
     MizuCard {
-        SectionLabel("Active hours")
-        TimeRow("From", settings.startMin) { onChange(settings.copy(startMin = it)) }
-        TimeRow("Until", settings.endMin) { onChange(settings.copy(endMin = it)) }
+        SectionLabel(stringResource(R.string.rem_hours))
+        TimeRow(stringResource(R.string.rem_from), settings.startMin) { onChange(settings.copy(startMin = it)) }
+        TimeRow(stringResource(R.string.rem_until), settings.endMin) { onChange(settings.copy(endMin = it)) }
         if (settings.startMin == settings.endMin) {
             Text(
-                "The two times are the same, so reminders can come all day.",
+                stringResource(R.string.rem_same),
                 color = MizuColors.Muted, fontSize = 14.sp
             )
         }
-        SectionLabel("Quiet days", Modifier.padding(top = 6.dp))
+        SectionLabel(stringResource(R.string.rem_quiet), Modifier.padding(top = 6.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             DayOfWeek.entries.forEach { day ->
                 val quiet = day.value in settings.quietDays
                 val name = day.getDisplayName(TextStyle.FULL, Locale.getDefault())
+                val quietLabel = stringResource(R.string.rem_quiet_label, name)
                 Box(
                     Modifier
                         .weight(1f)
@@ -253,7 +258,7 @@ private fun HoursCard(settings: ReminderSettings, onChange: (ReminderSettings) -
                             val days = if (on) settings.quietDays + day.value else settings.quietDays - day.value
                             onChange(settings.copy(quietDays = days.sorted()))
                         }
-                        .semantics(mergeDescendants = true) { contentDescription = "$name, quiet day" },
+                        .semantics(mergeDescendants = true) { contentDescription = quietLabel },
                     contentAlignment = Alignment.Center
                 ) {
                     Surface(
@@ -274,8 +279,7 @@ private fun HoursCard(settings: ReminderSettings, onChange: (ReminderSettings) -
             }
         }
         Text(
-            if (settings.quietDays.size == 7) "Every day is quiet, so no reminders will be sent."
-            else "No reminders on the days you pick.",
+            stringResource(if (settings.quietDays.size == 7) R.string.rem_all_quiet else R.string.rem_quiet_note),
             color = MizuColors.Muted, fontSize = 14.sp
         )
     }
@@ -284,16 +288,16 @@ private fun HoursCard(settings: ReminderSettings, onChange: (ReminderSettings) -
 @Composable
 private fun MealsCard(settings: ReminderSettings, onChange: (ReminderSettings) -> Unit) {
     MizuCard {
-        SwitchRow("Meal reminders", "Skipped if you've already logged that meal", settings.mealsEnabled) {
+        SwitchRow(stringResource(R.string.rem_meals), stringResource(R.string.rem_meals_sub), settings.mealsEnabled) {
             onChange(settings.copy(mealsEnabled = it))
         }
         AnimatedVisibility(visible = settings.mealsEnabled) {
             Column(verticalArrangement = Arrangement.spacedBy(Space.s)) {
-                TimeRow("Breakfast", settings.breakfastMin) { onChange(settings.copy(breakfastMin = it)) }
+                TimeRow(stringResource(R.string.meal_breakfast), settings.breakfastMin) { onChange(settings.copy(breakfastMin = it)) }
                 OutsideHoursNote(settings, settings.breakfastMin)
-                TimeRow("Lunch", settings.lunchMin) { onChange(settings.copy(lunchMin = it)) }
+                TimeRow(stringResource(R.string.meal_lunch), settings.lunchMin) { onChange(settings.copy(lunchMin = it)) }
                 OutsideHoursNote(settings, settings.lunchMin)
-                TimeRow("Dinner", settings.dinnerMin) { onChange(settings.copy(dinnerMin = it)) }
+                TimeRow(stringResource(R.string.meal_dinner), settings.dinnerMin) { onChange(settings.copy(dinnerMin = it)) }
                 OutsideHoursNote(settings, settings.dinnerMin)
             }
         }
@@ -305,7 +309,7 @@ private fun MealsCard(settings: ReminderSettings, onChange: (ReminderSettings) -
 private fun OutsideHoursNote(settings: ReminderSettings, minute: Int?) {
     if (minute != null && !settings.isActiveMinute(minute)) {
         Text(
-            "${timeLabel(minute)} is outside your active hours, so this one won't be sent.",
+            stringResource(R.string.rem_outside, timeLabel(minute)),
             color = MizuColors.AmberText, fontSize = 13.sp
         )
     }
@@ -400,9 +404,9 @@ private fun TimeRow(label: String, minute: Int, onPick: (Int) -> Unit) {
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MizuColors.Button, contentColor = MizuColors.OnButton
                     )
-                ) { Text("Set time", fontWeight = FontWeight.Bold) }
+                ) { Text(stringResource(R.string.rem_set_time), fontWeight = FontWeight.Bold) }
             },
-            dismissButton = { TextButton(onClick = { picking = false }) { Text("Cancel") } }
+            dismissButton = { TextButton(onClick = { picking = false }) { Text(stringResource(R.string.cancel)) } }
         )
     }
 }

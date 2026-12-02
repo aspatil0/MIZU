@@ -840,4 +840,112 @@
     <string name="strength_label">पासवर्डची ताकद: %1$s</string>
     <!-- REVIEW -->
     <string name="cloud_nc_text">या आवृत्तीत अकाउंट उपलब्ध नाहीत. तुम्ही Mizu गेस्ट म्हणून वापरू शकता.</string>
+
+    <!-- Reminders and the Dojo -->
+    <!-- REVIEW -->
+    <string name="rem_remind_me">आठवण करून द्या</string>
+    <!-- REVIEW -->
+    <string name="rem_nudges">%1$sकडून छोटे-छोटे इशारे</string>
+    <!-- REVIEW -->
+    <string name="rem_notifs_off">या फोनवर Mizu च्या सूचना बंद आहेत.</string>
+    <!-- REVIEW -->
+    <string name="rem_open_settings">फोन सेटिंग्ज उघडा</string>
+    <!-- REVIEW -->
+    <string name="rem_streak_saver">स्ट्रीक सेव्हर</string>
+    <!-- REVIEW -->
+    <string name="rem_streak_saver_sub">आज पूर्ण झालं नसेल, तर %1$s वाजता शेवटची आठवण</string>
+    <!-- REVIEW -->
+    <string name="rem_test">एक चाचणी रिमाइंडर पाठवा</string>
+    <!-- REVIEW -->
+    <string name="rem_late">बॅटरी वाचवण्यासाठी Android रिमाइंडर काही मिनिटं उशिरा पाठवू शकतं.</string>
+    <!-- REVIEW -->
+    <string name="rem_every">इतक्या वेळाने आठवण करा</string>
+    <!-- REVIEW -->
+    <string name="rem_custom_pro">कस्टम (%1$s)</string>
+    <!-- REVIEW -->
+    <string name="rem_custom_set">कस्टम: %1$s</string>
+    <!-- REVIEW -->
+    <string name="rem_custom">कस्टम</string>
+    <!-- REVIEW -->
+    <string name="rem_minutes">मिनिटं</string>
+    <!-- REVIEW -->
+    <string name="rem_range">%1$d ते %2$d मिनिटं</string>
+    <!-- REVIEW -->
+    <string name="save">सेव्ह करा</string>
+    <!-- REVIEW -->
+    <string name="rem_timer">प्रत्येक पेयानंतर टायमर पुन्हा सुरू होतो.</string>
+    <!-- REVIEW -->
+    <string name="rem_language">रिमाइंडरची भाषा</string>
+    <!-- REVIEW -->
+    <string name="rem_hours">सक्रिय वेळ</string>
+    <!-- REVIEW -->
+    <string name="rem_from">पासून</string>
+    <!-- REVIEW -->
+    <string name="rem_until">पर्यंत</string>
+    <!-- REVIEW -->
+    <string name="rem_same">दोन्ही वेळा सारख्या आहेत, त्यामुळे रिमाइंडर दिवसभर येऊ शकतात.</string>
+    <!-- REVIEW -->
+    <string name="rem_quiet">शांत दिवस</string>
+    <!-- REVIEW -->
+    <string name="rem_quiet_label">%1$s, शांत दिवस</string>
+    <!-- REVIEW -->
+    <string name="rem_all_quiet">प्रत्येक दिवस शांत आहे, त्यामुळे कोणताही रिमाइंडर पाठवला जाणार नाही.</string>
+    <!-- REVIEW -->
+    <string name="rem_quiet_note">तुम्ही निवडलेल्या दिवशी रिमाइंडर नाहीत.</string>
+    <!-- REVIEW -->
+    <string name="rem_meals">जेवणाचे रिमाइंडर</string>
+    <!-- REVIEW -->
+    <string name="rem_meals_sub">ते जेवण आधीच लॉग केलं असेल, तर येणार नाही</string>
+    <!-- REVIEW -->
+    <string name="rem_outside">%1$s तुमच्या सक्रिय वेळेबाहेर आहे, त्यामुळे हा पाठवला जाणार नाही.</string>
+    <!-- REVIEW -->
+    <string name="rem_set_time">वेळ सेट करा</string>
+    <!-- REVIEW -->
+    <string name="dojo_this_week">हा आठवडा</string>
+    <!-- REVIEW -->
+    <string name="dojo_loading">लोड होत आहे…</string>
+    <!-- REVIEW -->
+    <string name="dojo_rules">+10 गुण प्रत्येक पेय · +25 प्रत्येक जेवण · ध्येय गाठलेल्या दिवशी ×2\nगुण दर सोमवारी पुन्हा सुरू होतात. जास्तीत जास्त %1$s असू शकतात.</string>
+    <!-- REVIEW -->
+    <string name="dojo_choose_join">सामील होण्यासाठी एक टोपणनाव निवडा</string>
+    <!-- REVIEW -->
+    <string name="dojo_choose_new">नवं टोपणनाव निवडा</string>
+    <!-- REVIEW -->
+    <string name="dojo_real_name">तुमचं खरं नाव कधीच दाखवलं जात नाही. इतरांना फक्त तुमचं टोपणनाव, रँक, स्ट्रीक आणि आठवड्याचे गुण दिसतात.</string>
+    <!-- REVIEW -->
+    <string name="dojo_more">आणखी दाखवा</string>
+    <!-- REVIEW -->
+    <string name="dojo_join">लीडरबोर्डमध्ये सामील व्हा</string>
+    <!-- REVIEW -->
+    <string name="dojo_you_are">तुम्ही %1$s आहात</string>
+    <!-- REVIEW -->
+    <string name="dojo_change">टोपणनाव बदला</string>
+    <!-- REVIEW -->
+    <string name="dojo_hide">मला लपवा</string>
+    <!-- REVIEW -->
+    <string name="dojo_hiding">तुम्हाला लपवलं जात आहे…</string>
+    <!-- REVIEW -->
+    <string name="dojo_hidden">तुम्ही लीडरबोर्डवर दिसत नाही</string>
+    <!-- REVIEW -->
+    <string name="dojo_waiting">Mizu इंटरनेटला जोडून तुम्हाला काढेपर्यंत इतरांना तुम्ही दिसू शकता.</string>
+    <!-- REVIEW -->
+    <string name="dojo_off">तुम्ही आता लीडरबोर्डवर नाही. इतरांच्या फोनवरून जाण्यासाठी एक तास लागू शकतो.</string>
+    <!-- REVIEW -->
+    <string name="dojo_show_again">मला पुन्हा दाखवा</string>
+    <!-- REVIEW -->
+    <string name="dojo_pts">%1$s गुण</string>
+    <!-- REVIEW -->
+    <string name="dojo_you_row">%1$s (तुम्ही)</string>
+    <!-- REVIEW -->
+    <string name="dojo_rank_streak">%1$s · %2$d दिवसांची स्ट्रीक</string>
+    <!-- REVIEW -->
+    <string name="dojo_empty_title">अजून इथे कोणी नाही. तुमच्या मित्रांना बोलवा!</string>
+    <!-- REVIEW -->
+    <string name="dojo_empty_text">या आठवड्याच्या लीडरबोर्डवर पहिले व्हा.</string>
+    <!-- REVIEW -->
+    <string name="board_just_now">आत्ताच अपडेट झालं</string>
+    <!-- REVIEW -->
+    <string name="board_minutes">%1$d मिनिटांपूर्वी अपडेट झालं</string>
+    <!-- REVIEW -->
+    <string name="board_hour">एका तासापेक्षा आधी अपडेट झालं</string>
 </resources>

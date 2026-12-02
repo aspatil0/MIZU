@@ -304,6 +304,12 @@ class ScreenshotTest {
             Buddies.byId("mizu"), plan = Premium.NONE, onPro = {}, onChange = {}, onTest = {}, onBack = {}
         )
     }
+    @Test @Config(qualifiers = "hi-w411dp-h2000dp-xhdpi") fun remindersHindi() = shot("reminders_hindi") {
+        RemindersScreen(
+            ReminderSettings(enabled = true, intervalMin = 45, quietDays = listOf(7), endMin = 18 * 60, voice = ReminderVoice.HINDI),
+            Buddies.byId("rexi"), plan = Premium.PRO, onPro = {}, onChange = {}, onTest = {}, onBack = {}
+        )
+    }
     @Test fun reminders() = shot("reminders") {
         RemindersScreen(
             ReminderSettings(enabled = true, intervalMin = 45, quietDays = listOf(7), endMin = 18 * 60),
@@ -343,6 +349,8 @@ class ScreenshotTest {
     }
 
     @Test @Config(qualifiers = "w411dp-h1400dp-xhdpi") fun dojo() = dojoShot("dojo")
+    @Test @Config(qualifiers = "hi-w411dp-h1400dp-xhdpi") fun dojoHindi() = dojoShot("dojo_hindi")
+    @Test @Config(qualifiers = "mr-w411dp-h1000dp-xhdpi") fun dojoJoinMarathi() = dojoShot("dojo_join_marathi", dojoData().copy(nickname = ""))
     @Test @Config(qualifiers = "w411dp-h1400dp-xhdpi") fun dojoDark() = dojoShot("dojo_dark", dark = true)
     @Test fun dojoJoin() = dojoShot("dojo_join", dojoData().copy(nickname = ""))
     @Test fun dojoHidden() = dojoShot("dojo_hidden", dojoData().copy(hideFromBoard = true))
