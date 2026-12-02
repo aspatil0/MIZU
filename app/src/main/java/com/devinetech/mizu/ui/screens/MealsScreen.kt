@@ -95,7 +95,6 @@ import com.devinetech.mizu.ui.components.ProgressBar
 import com.devinetech.mizu.ui.components.RollingNumber
 import com.devinetech.mizu.ui.components.ScreenHeader
 import com.devinetech.mizu.ui.components.SectionLabel
-import com.devinetech.mizu.ui.components.formatMl
 import com.devinetech.mizu.ui.components.rememberHaptics
 import com.devinetech.mizu.ui.theme.HeadingFont
 import com.devinetech.mizu.ui.theme.MizuColors
