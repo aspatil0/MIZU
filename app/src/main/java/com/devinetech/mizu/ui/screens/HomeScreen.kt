@@ -41,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -84,7 +85,10 @@ import com.devinetech.mizu.data.isGuest
 import com.devinetech.mizu.data.isKid
 import com.devinetech.mizu.data.isOverWarning
 import com.devinetech.mizu.data.kcal
+import com.devinetech.mizu.data.emoji
 import com.devinetech.mizu.data.mealTypeAt
+import com.devinetech.mizu.data.nameRes
+import com.devinetech.mizu.data.proteinG
 import com.devinetech.mizu.data.message
 import com.devinetech.mizu.data.shownMl
 import com.devinetech.mizu.data.speech
