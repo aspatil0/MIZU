@@ -58,8 +58,8 @@ class DrinksTest {
         assertEquals(
             mapOf(
                 "water" to 250, "coconut" to 240, "tea" to 225, "milk" to 228, "juice" to 233, "coffee" to 225,
-                "cutting_chai" to 220, "kulhad_chai" to 223, "filter_coffee" to 220, "nimbu_pani" to 235,
-                "chaas" to 238, "sweet_lassi" to 200, "sugarcane" to 218, "jaljeera" to 243,
+                "cutting_chai" to 220, "kulhad_chai" to 223, "filter_coffee" to 220, "nimbu_pani" to 230,
+                "chaas" to 233, "sweet_lassi" to 200, "sugarcane" to 208, "jaljeera" to 243,
                 "kokum_sharbat" to 225, "sol_kadhi" to 218, "aam_panna" to 220
             ),
             in250
@@ -78,7 +78,11 @@ class DrinksTest {
     @Test
     fun `the percentages are by volume and match the food data`() {
         val cupMl = 236.588
-        mapOf("milk" to (88.13 to 244.0), "juice" to (88.30 to 248.0), "coconut" to (94.99 to 240.0))
+        // Survey foods give grams per fl oz: 31 g per fl oz is 248 g per cup.
+        mapOf(
+            "milk" to (88.13 to 244.0), "juice" to (88.30 to 248.0), "coconut" to (94.99 to 240.0),
+            "sugarcane" to (79.6 to 248.0), "chaas" to (89.8 to 244.0), "nimbu_pani" to (87.9 to 248.0)
+        )
             .forEach { (id, food) ->
                 val (waterPer100g, gramsPerCup) = food
                 assertEquals(id, waterPer100g * gramsPerCup / cupMl, drinkById(id).waterPercent.toDouble(), 0.51)
@@ -107,8 +111,8 @@ class DrinksTest {
 
     @Test
     fun `estimates say so, and only data-based drinks are named as USDA`() {
-        val usda = setOf("milk", "juice", "coconut")
-        assertEquals("Milk, juice and coconut water", USDA_DRINKS)
+        val usda = setOf("milk", "juice", "coconut", "chaas", "nimbu_pani", "sugarcane")
+        assertEquals("Milk, juice, coconut water, chaas, nimbu pani and sugarcane juice", USDA_DRINKS)
         DRINKS.filter { it.id !in usda && !it.isAllWater && it.id != "tea" && it.id != "coffee" }
             .forEach { assertTrue(it.id, "estimate" in it.detail.lowercase()) }
         DRINKS.forEach { assertTrue(it.id, it.detail.endsWith(".")) }

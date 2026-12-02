@@ -46,8 +46,10 @@ class Drink(
  * milk and sugar depend on the recipe, so theirs are estimates. Plain black tea (173227) is
  * almost all water.
  *
- * The Indian drinks depend even more on the recipe, so most are estimates. Each one's comment
- * says how it was worked out.
+ * Survey (FNDDS) foods give grams per fl oz or cup too: sugar cane beverage 2710606 (79.6 %,
+ * 31 g per fl oz), buttermilk 2705393 (89.8 %, 244 g per cup) for chaas, and lemonade, fruit
+ * juice drink 2710570 (87.9 %, 31 g per fl oz) for nimbu pani. The other Indian drinks have no
+ * USDA match, so they're estimates. Each one's comment says how it was worked out.
  */
 val DRINKS = listOf(
     Drink(
@@ -143,10 +145,10 @@ val DRINKS = listOf(
             Serving(200, "Big cup", Container.LARGE_CUP)
         )
     ),
-    // Estimate: water with lemon juice and about a tablespoon of sugar per glass.
+    // USDA lemonade. Nimbu pani with less sugar has a little more water.
     Drink(
-        "nimbu_pani", "Nimbu pani", "nimbu pani", "Nimbu pani", 94, 0xFFE8F07A,
-        "An estimate for lemon water with some sugar and salt.",
+        "nimbu_pani", "Nimbu pani", "nimbu pani", "Nimbu pani", 92, 0xFFE8F07A,
+        "Lemon water with sugar. The rest is mostly sugar.",
         listOf(
             Serving(150, "Small glass", Container.SMALL_GLASS),
             Serving(250, "Glass", Container.GLASS),
@@ -155,10 +157,10 @@ val DRINKS = listOf(
         ),
         sweet = true
     ),
-    // Estimate: curd thinned with about three times as much water, with salt and spices.
+    // USDA buttermilk. Homemade chaas is often thinner, with a little more water.
     Drink(
-        "chaas", "Chaas", "chaas", "Chaas (buttermilk)", 95, 0xFFE9F2E6,
-        "An estimate for curd thinned with water. The rest is milk sugar, protein and a little fat.",
+        "chaas", "Chaas", "chaas", "Chaas (buttermilk)", 93, 0xFFE9F2E6,
+        "The rest is milk sugar, protein and a little fat.",
         listOf(
             Serving(150, "Small glass", Container.SMALL_GLASS),
             Serving(200, "Pack", Container.CARTON),
@@ -178,10 +180,10 @@ val DRINKS = listOf(
         ),
         sweet = true
     ),
-    // Estimate: fresh cane juice is roughly 13 to 18 % sugar by weight, and heavier than water.
+    // USDA sugar cane beverage.
     Drink(
-        "sugarcane", "Sugarcane", "sugarcane juice", "Sugarcane juice", 87, 0xFFB9D98A,
-        "An estimate. The rest is mostly the cane's own sugar.",
+        "sugarcane", "Sugarcane", "sugarcane juice", "Sugarcane juice", 83, 0xFFB9D98A,
+        "The rest is mostly the cane's own sugar.",
         listOf(
             Serving(150, "Small glass", Container.SMALL_GLASS),
             Serving(250, "Glass", Container.GLASS),
@@ -239,7 +241,7 @@ val DRINKS = listOf(
 )
 
 /** The drinks whose water comes from USDA food data. The guide names them. */
-const val USDA_DRINKS = "Milk, juice and coconut water"
+const val USDA_DRINKS = "Milk, juice, coconut water, chaas, nimbu pani and sugarcane juice"
 
 /** Shown on sweet drinks. Kind, never scolding. */
 val SUGAR_NOTE = Txt(R.string.sugar_note)
