@@ -82,6 +82,7 @@ import com.devinetech.mizu.ui.screens.BoardActions
 import com.devinetech.mizu.ui.screens.CardReveal
 import com.devinetech.mizu.ui.screens.ChangePasswordPage
 import com.devinetech.mizu.ui.screens.CodeEntryContent
+import com.devinetech.mizu.ui.screens.FoodMenuContent
 import com.devinetech.mizu.ui.screens.CrewScreen
 import com.devinetech.mizu.ui.screens.DeleteAccountPage
 import com.devinetech.mizu.ui.screens.FinishSignUpScreen
@@ -173,6 +174,21 @@ class ScreenshotTest {
     fun homeWholeDone() = home("home_whole_done", sampleData(1.17f))
     @Test @Config(qualifiers = "w411dp-h1560dp-xhdpi")
     fun homeWholeDark() = home("home_whole_dark", sampleData(0.56f), dark = true)
+
+    // The redesigned Home: the whole page in each language, kid mode, and the food menu.
+    @Test @Config(qualifiers = "hi-w411dp-h2000dp-xhdpi")
+    fun homeWholeHindi() = home("home_whole_hindi", sampleData(0.3f))
+    @Test @Config(qualifiers = "mr-w411dp-h2000dp-xhdpi")
+    fun homeWholeMarathiDark() = home("home_whole_marathi_dark", sampleData(0.8f), dark = true)
+    @Test @Config(qualifiers = "w411dp-h2000dp-xhdpi")
+    fun homeWholeKid() = home("home_whole_kid", sampleData(0.56f).let { it.copy(profile = it.profile!!.copy(age = 10)) })
+    @Test @Config(qualifiers = "w411dp-h1600dp-xhdpi")
+    fun foodMenu() = shot("food_menu") {
+        val d = sampleData(0.4f)
+        MizuCard(Modifier.padding(16.dp)) {
+            FoodMenuContent(MealType.LUNCH, d.todayLog()!!, kid = false, onAdd = { _, _, _, _ -> }, onRemove = {})
+        }
+    }
 
     // Large text on a small phone: nothing may be cut off.
     @Test @Config(qualifiers = "w360dp-h2100dp-xhdpi")

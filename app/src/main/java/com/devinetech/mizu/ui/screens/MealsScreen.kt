@@ -80,6 +80,7 @@ import com.devinetech.mizu.data.THALI_START
 import com.devinetech.mizu.data.Targets
 import com.devinetech.mizu.data.ThaliPart
 import com.devinetech.mizu.data.amount
+import com.devinetech.mizu.data.emoji
 import com.devinetech.mizu.data.formatMl
 import com.devinetech.mizu.data.isKid
 import com.devinetech.mizu.data.kcal
@@ -284,6 +285,63 @@ private fun AddMealSheet(
                 .padding(bottom = 24.dp)
                 .navigationBarsPadding()
         ) { AddMealContent(type, entries, kid, onAdd, onRemove) }
+    }
+}
+
+/** Home's food menu: choose the meal, then the same foods, search and thali as the Meals page. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun FoodMenuSheet(
+    start: MealType,
+    log: DayLog,
+    kid: Boolean,
+    onAdd: (MealType, String, Int, Int) -> Unit,
+    onRemove: (Long) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = MizuColors.Card
+    ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = Space.screen)
+                .padding(bottom = 24.dp)
+                .navigationBarsPadding()
+        ) { FoodMenuContent(start, log, kid, onAdd, onRemove) }
+    }
+}
+
+/** Separate from the sheet so it can be tested on its own. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun FoodMenuContent(
+    start: MealType,
+    log: DayLog,
+    kid: Boolean,
+    onAdd: (MealType, String, Int, Int) -> Unit,
+    onRemove: (Long) -> Unit
+) {
+    var type by rememberSaveable { mutableStateOf(start) }
+    Column(verticalArrangement = Arrangement.spacedBy(Space.m)) {
+        SectionLabel(stringResource(R.string.food_menu_which))
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(Space.s),
+            verticalArrangement = Arrangement.spacedBy(Space.s)
+        ) {
+            MealType.entries.forEach { t ->
+                PillChoice("${t.emoji} ${stringResource(t.nameRes)}", t == type) { type = t }
+            }
+        }
+        AddMealContent(
+            type, log.meals.filter { it.type == type }, kid,
+            onAdd = { name, kcal, protein -> onAdd(type, name, kcal, protein) },
+            onRemove = onRemove
+        )
     }
 }
 
@@ -512,7 +570,7 @@ private fun StepButton(symbol: String, label: String, enabled: Boolean, onClick:
 
 /** A small choice that looks like the drink picker's. */
 @Composable
-private fun PillChoice(label: String, on: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+internal fun PillChoice(label: String, on: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Surface(
         selected = on,
         onClick = onClick,

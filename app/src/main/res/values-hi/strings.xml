@@ -1172,4 +1172,18 @@
     <string name="goal_title">लक्ष्य पूरा! 🎉</string>
     <!-- REVIEW -->
     <string name="goal_text">{buddy} भरा हुआ और ख़ुश है। साथ में जश्न मनाने के लिए टैप करें!</string>
+
+    <!-- The redesigned Home: sections and the food menu -->
+    <!-- REVIEW -->
+    <string name="home_water_title">पानी</string>
+    <!-- REVIEW -->
+    <string name="home_streak_title">आपकी स्ट्रीक</string>
+    <!-- REVIEW -->
+    <string name="food_menu">🍽️ खाने का मेन्यू</string>
+    <!-- REVIEW -->
+    <string name="food_menu_which">कौन-सा भोजन?</string>
+    <!-- REVIEW -->
+    <string name="home_meals_all">सभी भोजन देखें</string>
+    <!-- REVIEW -->
+    <string name="home_kcal_line">%1$s / %2$s kcal · %3$d g प्रोटीन</string>
 </resources>

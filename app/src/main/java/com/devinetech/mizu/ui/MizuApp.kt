@@ -453,7 +453,9 @@ private fun MainShell(
                             onMeals = { open(Page.MEALS) },
                             onGoals = { tab = GOALS_TAB },
                             onAdd = { drink, ml -> vm.addWater(drink, ml) },
-                            onUndo = vm::undoWater
+                            onUndo = vm::undoWater,
+                            onMealAdd = { type, name, kcal, protein -> vm.addMeal(type, name, kcal, protein) },
+                            onMealRemove = { vm.removeMeal(it) }
                         )
                         Tabs(tab, d, log, actions, open, onPro, Modifier.fillMaxSize().padding(padding))
                     }

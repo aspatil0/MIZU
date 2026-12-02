@@ -1,6 +1,8 @@
 package com.devinetech.mizu
 
 import com.devinetech.mizu.data.FOODS
+import com.devinetech.mizu.data.MealType
+import com.devinetech.mizu.data.mealTypeAt
 import com.devinetech.mizu.data.Portion
 import com.devinetech.mizu.data.Region
 import com.devinetech.mizu.data.THALI_MAX
@@ -21,6 +23,16 @@ import org.junit.Test
 class FoodsTest {
 
     private fun first(query: String) = searchFoods(query).firstOrNull()?.id
+
+    @Test
+    fun `the food menu opens on the meal for the time of day`() {
+        assertEquals(MealType.BREAKFAST, mealTypeAt(7))
+        assertEquals(MealType.LUNCH, mealTypeAt(13))
+        assertEquals(MealType.SNACKS, mealTypeAt(17))
+        assertEquals(MealType.DINNER, mealTypeAt(21))
+        assertEquals("a midnight snack counts as dinner", MealType.DINNER, mealTypeAt(1))
+        (0..23).forEach { mealTypeAt(it) } // every hour has a meal
+    }
 
     @Test
     fun `there are about 150 foods, in every region`() {

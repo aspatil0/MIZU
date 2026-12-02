@@ -733,4 +733,12 @@
     <string name="fill_tree_sub">Grow a sapling</string>
     <string name="fill_body">Body</string>
     <string name="fill_body_sub">Fill like a glass</string>
+
+    <!-- The redesigned Home: sections and the food menu -->
+    <string name="home_water_title">Water</string>
+    <string name="home_streak_title">Your streak</string>
+    <string name="food_menu">🍽️ Food menu</string>
+    <string name="food_menu_which">Which meal?</string>
+    <string name="home_meals_all">See all meals</string>
+    <string name="home_kcal_line">%1$s / %2$s kcal · %3$d g protein</string>
 </resources>
