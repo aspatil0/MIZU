@@ -3,12 +3,17 @@ package com.devinetech.mizu
 import com.devinetech.mizu.data.FOODS
 import com.devinetech.mizu.data.Portion
 import com.devinetech.mizu.data.Region
+import com.devinetech.mizu.data.THALI_MAX
+import com.devinetech.mizu.data.THALI_START
+import com.devinetech.mizu.data.ThaliPart
 import com.devinetech.mizu.data.amount
 import com.devinetech.mizu.data.foodById
 import com.devinetech.mizu.data.logged
 import com.devinetech.mizu.data.portionCount
 import com.devinetech.mizu.data.searchFoods
+import com.devinetech.mizu.data.thali
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -83,6 +88,21 @@ class FoodsTest {
         assertEquals("idli", first("iddli"))
         assertTrue(searchFoods("biriyani").map { it.id }.containsAll(listOf("veg_biryani", "chicken_biryani")))
         assertTrue(searchFoods("biryani").map { it.id }.containsAll(listOf("veg_biryani", "chicken_biryani")))
+    }
+
+    @Test
+    fun `a thali is logged as one meal with every part`() {
+        val usual = thali(THALI_START)!!
+        assertEquals("Thali (dal, rice, 2× roti, sabzi, salad)", usual.name)
+        val parts = listOf("dal" to 1, "rice" to 1, "roti" to 2, "mixed_sabzi" to 1, "salad" to 1)
+        assertEquals(parts.sumOf { (id, n) -> foodById(id)!!.kcal * n }, usual.kcal)
+        assertEquals(parts.sumOf { (id, n) -> foodById(id)!!.proteinG * n }, usual.proteinG)
+
+        val big = thali(listOf(2, 0, 3, 1, 0, 1, 1))!!
+        assertEquals("Thali (2× dal, 3× roti, sabzi, curd, sweet)", big.name)
+        assertNull("an empty thali can't be added", thali(List(ThaliPart.entries.size) { 0 }))
+        assertEquals(ThaliPart.entries.size, THALI_START.size)
+        ThaliPart.entries.forEach { assertTrue(it.name, foodById(it.foodId) != null && it.start in 0..THALI_MAX) }
     }
 
     @Test

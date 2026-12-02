@@ -34,6 +34,7 @@ import com.devinetech.mizu.data.AppTheme
 import com.devinetech.mizu.data.DRINKS
 import com.devinetech.mizu.data.Goal
 import com.devinetech.mizu.data.GuidePage
+import com.devinetech.mizu.data.MealType
 import com.devinetech.mizu.data.MizuRepository
 import com.devinetech.mizu.data.Nudge
 import com.devinetech.mizu.data.PendingSignUp
@@ -806,6 +807,16 @@ class AppLaunchTest {
         launch(Intent(app, MainActivity::class.java).putExtra(MainActivity.EXTRA_MEAL, "LUNCH")).use {
             waitForText("QUICK ADD")
             assertTrue(rule.onAllNodesWithText("Add to Lunch").fetchSemanticsNodes().isNotEmpty())
+
+            tapText("🍛  Build a thali")
+            waitForText("Add thali to Lunch")
+            tapLabel("More curd")
+            tapText("Add thali to Lunch")
+            waitFor("the thali") { saved().todayLog()?.meals.orEmpty().isNotEmpty() }
+            val meal = saved().todayLog()!!.meals.single()
+            assertEquals(MealType.LUNCH, meal.type)
+            assertEquals("Thali (dal, rice, 2× roti, sabzi, salad, curd)", meal.name)
+            waitForText("QUICK ADD")
         }
     }
 

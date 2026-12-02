@@ -45,6 +45,8 @@ import com.devinetech.mizu.data.Rarity
 import com.devinetech.mizu.data.RedeemResult
 import com.devinetech.mizu.data.ReminderSettings
 import com.devinetech.mizu.data.Sex
+import com.devinetech.mizu.data.THALI_START
+import com.devinetech.mizu.data.ThaliPart
 import com.devinetech.mizu.data.WaterEntry
 import com.devinetech.mizu.data.drinkById
 import com.devinetech.mizu.data.today
@@ -107,6 +109,7 @@ import com.devinetech.mizu.ui.screens.SettingsScreen
 import com.devinetech.mizu.ui.screens.SignUpFlow
 import com.devinetech.mizu.ui.screens.SplashOverlay
 import com.devinetech.mizu.ui.screens.SyncRow
+import com.devinetech.mizu.ui.screens.ThaliBuilder
 import com.devinetech.mizu.ui.screens.UpdatesContent
 import com.devinetech.mizu.ui.screens.UpgradeFlow
 import com.devinetech.mizu.ui.screens.WelcomeScreen
@@ -194,6 +197,20 @@ class ScreenshotTest {
         }
 
     @Test @Config(qualifiers = "w411dp-h1400dp-xhdpi") fun addMeal() = addMeal("add_meal")
+    private fun thaliShot(name: String, kid: Boolean = false, dark: Boolean = false, start: List<Int> = THALI_START) =
+        shot(name, dark = dark) {
+            MizuCard(Modifier.padding(16.dp)) { ThaliBuilder(MealType.LUNCH, kid, {}, {}, start) }
+        }
+    @Test @Config(qualifiers = "w411dp-h1100dp-xhdpi") fun thali() = thaliShot("thali")
+    @Test @Config(qualifiers = "w411dp-h1100dp-xhdpi") fun thaliDark() = thaliShot("thali_dark", dark = true)
+    @Test @Config(qualifiers = "w411dp-h1100dp-xhdpi") fun thaliKid() = thaliShot("thali_kid", kid = true)
+    @Test @Config(qualifiers = "w411dp-h1100dp-xhdpi")
+    fun thaliEmpty() = thaliShot("thali_empty", start = List(ThaliPart.entries.size) { 0 })
+    @Test @Config(qualifiers = "w360dp-h1400dp-xhdpi")
+    fun thaliLargeText() {
+        RuntimeEnvironment.setFontScale(1.3f)
+        thaliShot("thali_large_text")
+    }
     @Test @Config(qualifiers = "w411dp-h1400dp-xhdpi") fun addMealDark() = addMeal("add_meal_dark", dark = true)
     @Test @Config(qualifiers = "w411dp-h1400dp-xhdpi") fun addMealSearch() = addMeal("add_meal_search", "chapati")
     @Test @Config(qualifiers = "w411dp-h1400dp-xhdpi") fun addMealKid() = addMeal("add_meal_kid", "bhaji", kid = true)

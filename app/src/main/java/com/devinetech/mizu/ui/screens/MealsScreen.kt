@@ -22,12 +22,15 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -35,6 +38,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -51,6 +55,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
@@ -62,12 +67,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.devinetech.mizu.data.DayLog
 import com.devinetech.mizu.data.FOODS
+import com.devinetech.mizu.data.LoggedFood
 import com.devinetech.mizu.data.MealEntry
 import com.devinetech.mizu.data.MealType
 import com.devinetech.mizu.data.PORTION_STEPS
 import com.devinetech.mizu.data.Profile
 import com.devinetech.mizu.data.Region
+import com.devinetech.mizu.data.THALI_MAX
+import com.devinetech.mizu.data.THALI_START
 import com.devinetech.mizu.data.Targets
+import com.devinetech.mizu.data.ThaliPart
 import com.devinetech.mizu.data.amount
 import com.devinetech.mizu.data.formatMl
 import com.devinetech.mizu.data.isKid
@@ -77,6 +86,7 @@ import com.devinetech.mizu.data.portionCount
 import com.devinetech.mizu.data.proteinG
 import com.devinetech.mizu.data.searchFoods
 import com.devinetech.mizu.data.streak
+import com.devinetech.mizu.data.thali
 import com.devinetech.mizu.data.today
 import com.devinetech.mizu.ui.MizuViewModel
 import com.devinetech.mizu.ui.components.MizuCard
@@ -85,6 +95,7 @@ import com.devinetech.mizu.ui.components.ProgressBar
 import com.devinetech.mizu.ui.components.RollingNumber
 import com.devinetech.mizu.ui.components.ScreenHeader
 import com.devinetech.mizu.ui.components.SectionLabel
+import com.devinetech.mizu.ui.components.formatMl
 import com.devinetech.mizu.ui.components.rememberHaptics
 import com.devinetech.mizu.ui.theme.HeadingFont
 import com.devinetech.mizu.ui.theme.MizuColors
@@ -283,13 +294,22 @@ internal fun AddMealContent(
     kid: Boolean,
     onAdd: (String, Int, Int) -> Unit,
     onRemove: (Long) -> Unit,
-    startQuery: String = ""
+    startQuery: String = "",
+    startThali: Boolean = false
 ) {
     var query by rememberSaveable { mutableStateOf(startQuery) }
     var region by rememberSaveable { mutableStateOf(Region.EVERYDAY) }
     var quarters by rememberSaveable { mutableIntStateOf(4) }
     var customName by rememberSaveable { mutableStateOf("") }
     var customKcal by rememberSaveable { mutableStateOf("") }
+    var building by rememberSaveable { mutableStateOf(startThali) }
+    if (building) {
+        ThaliBuilder(type, kid, onAdd = {
+            onAdd(it.name, it.kcal, it.proteinG)
+            building = false
+        }, onBack = { building = false })
+        return
+    }
     val shown = remember(query, region) {
         if (query.isBlank()) FOODS.filter { it.region == region } else searchFoods(query)
     }
@@ -312,6 +332,13 @@ internal fun AddMealContent(
                 }
             }
         }
+
+        OutlinedButton(
+            onClick = { building = true },
+            modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
+            shape = MizuShapes.Control,
+            border = BorderStroke(1.5.dp, MizuColors.Amber)
+        ) { Text("🍛  Build a thali", color = MizuColors.Text, fontWeight = FontWeight.Bold) }
 
         SectionLabel("Quick add")
         MizuField("Search, e.g. poha, chapati, भाजी", query, { query = it.take(40) }, Modifier.fillMaxWidth(), KeyboardType.Text)
@@ -380,6 +407,97 @@ internal fun AddMealContent(
             colors = ButtonDefaults.buttonColors(containerColor = MizuColors.Amber, contentColor = MizuColors.AmberInk)
         ) {
             Text("Add to ${type.label}", fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+/**
+ * Steppers for each part of a thali, then one button that logs it all as one meal. Kid mode
+ * never shows calories, so it shows only the amounts.
+ */
+@Composable
+internal fun ThaliBuilder(
+    type: MealType, kid: Boolean, onAdd: (LoggedFood) -> Unit, onBack: () -> Unit, start: List<Int> = THALI_START
+) {
+    var counts by rememberSaveable { mutableStateOf(ArrayList(start)) }
+    val meal = thali(counts)
+
+    Column(verticalArrangement = Arrangement.spacedBy(Space.m)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s)) {
+            IconButton(onClick = onBack) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back to ${type.label}", tint = MizuColors.Text)
+            }
+            Text(
+                "Build a thali", color = MizuColors.Text, fontSize = 24.sp, fontFamily = HeadingFont,
+                fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() }
+            )
+        }
+        ThaliPart.entries.forEachIndexed { i, part ->
+            val n = counts[i]
+            val food = part.food
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Space.m)
+            ) {
+                Text(part.emoji, fontSize = 26.sp, modifier = Modifier.clearAndSetSemantics {})
+                Column(Modifier.weight(1f)) {
+                    Text(part.title, color = MizuColors.Text, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text(
+                        food.portion.amount(4) + if (kid) "" else " · ${food.kcal} kcal each",
+                        color = MizuColors.Muted, fontSize = 12.sp
+                    )
+                }
+                StepButton("−", "Less ${part.short}", enabled = n > 0) {
+                    counts = ArrayList(counts).also { it[i] = n - 1 }
+                }
+                Text(
+                    "$n", color = MizuColors.Text, fontSize = 18.sp, fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.width(28.dp).semantics { contentDescription = "$n ${part.short}" }
+                )
+                StepButton("+", "More ${part.short}", enabled = n < THALI_MAX) {
+                    counts = ArrayList(counts).also { it[i] = n + 1 }
+                }
+            }
+        }
+        Surface(Modifier.fillMaxWidth(), shape = MizuShapes.Control, color = MizuColors.Inset) {
+            Text(
+                when {
+                    meal == null -> "Add something to your thali."
+                    kid -> meal.name
+                    else -> "${meal.name}\nAbout ${formatMl(meal.kcal)} kcal · ${meal.proteinG} g protein"
+                },
+                color = MizuColors.Text, fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(Space.m)
+            )
+        }
+        Button(
+            onClick = { meal?.let(onAdd) },
+            enabled = meal != null,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
+            shape = MizuShapes.Control,
+            colors = ButtonDefaults.buttonColors(containerColor = MizuColors.Amber, contentColor = MizuColors.AmberInk)
+        ) { Text("Add thali to ${type.label}", fontWeight = FontWeight.Bold) }
+    }
+}
+
+@Composable
+private fun StepButton(symbol: String, label: String, enabled: Boolean, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.size(44.dp).semantics { contentDescription = label },
+        shape = CircleShape,
+        color = if (enabled) MizuColors.CardHi else MizuColors.Inset,
+        border = BorderStroke(1.dp, if (enabled) MizuColors.Accent else MizuColors.Line)
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Text(
+                symbol, fontSize = 22.sp, fontWeight = FontWeight.Bold,
+                color = if (enabled) MizuColors.Link else MizuColors.Muted,
+                modifier = Modifier.clearAndSetSemantics {}
+            )
         }
     }
 }

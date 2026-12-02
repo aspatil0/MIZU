@@ -341,3 +341,40 @@ fun searchFoods(query: String, foods: List<Food> = FOODS): List<Food> {
         .sortedBy { it.second }
         .map { it.first }
 }
+
+// ---------------------------------------------------------------- thali
+
+/**
+ * The parts of a thali, each counted in whole portions of one of the foods above.
+ *
+ * @param emoji decorative only.
+ * @param short its name in the logged meal, such as "Thali (2× roti, dal, rice)".
+ */
+enum class ThaliPart(val title: String, val short: String, val emoji: String, val foodId: String, val start: Int) {
+    DAL("Dal", "dal", "🥣", "dal", 1),
+    RICE("Rice", "rice", "🍚", "rice", 1),
+    ROTI("Roti", "roti", "🫓", "roti", 2),
+    SABZI("Sabzi", "sabzi", "🥘", "mixed_sabzi", 1),
+    SALAD("Salad", "salad", "🥗", "salad", 1),
+    CURD("Curd", "curd", "🥛", "curd", 0),
+    SWEET("Sweet", "sweet", "🍮", "gulab_jamun", 0);
+
+    val food: Food get() = foodById(foodId) ?: error("No food called $foodId")
+}
+
+const val THALI_MAX = 6
+
+/** A usual thali to start from. The order matches [ThaliPart]. */
+val THALI_START: List<Int> = ThaliPart.entries.map { it.start }
+
+/** One meal with everything in it, or null if it's empty. [counts] is in [ThaliPart] order. */
+fun thali(counts: List<Int>): LoggedFood? {
+    val parts = ThaliPart.entries.zip(counts).filter { it.second > 0 }
+    if (parts.isEmpty()) return null
+    return LoggedFood(
+        "Thali (" + parts.joinToString(", ") { (part, n) -> if (n > 1) "$n× ${part.short}" else part.short } + ")",
+        parts.sumOf { (part, n) -> part.food.kcal * n },
+        parts.sumOf { (part, n) -> part.food.proteinG * n }
+    )
+}
+
