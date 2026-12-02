@@ -16,5 +16,6 @@ enum class AppLanguage(val tag: String, val nativeName: String) {
 /** The choice from Android's language tags, such as "mr" or "hi-IN". Anything else follows the phone. */
 fun appLanguageFor(tags: String): AppLanguage {
     val first = tags.split(',').firstOrNull()?.trim()?.substringBefore('-')?.lowercase().orEmpty()
-    return AppLanguage.entries.firstOrNull { it.tag.isNotEmpty() && it.tag == first } ?: AppLanguage.SYSTEM
+    return AppLanguage.entries.firstOrNull { it.tag.isNotEmpty() && it.tag.substringBefore('-') == first }
+        ?: AppLanguage.SYSTEM
 }

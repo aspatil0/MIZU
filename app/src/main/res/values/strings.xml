@@ -273,7 +273,7 @@
     <string name="meals_items_many">%1$d items · %2$s kcal</string>
     <string name="meals_logged">Logged</string>
     <string name="meals_remove">Remove %1$s</string>
-    <string name="meals_build_thali">🍛  Build a thali</string>
+    <string name="meals_build_thali">🍛 Build a thali</string>
     <string name="meals_search">Search, e.g. poha, chapati, भाजी</string>
     <string name="meals_how_much">How much?</string>
     <string name="meals_no_match">No match. Add it below with its own name.</string>

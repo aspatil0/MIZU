@@ -808,7 +808,7 @@ class AppLaunchTest {
             waitForText("QUICK ADD")
             assertTrue(rule.onAllNodesWithText("Add to Lunch").fetchSemanticsNodes().isNotEmpty())
 
-            tapText("🍛  Build a thali")
+            tapText("🍛 Build a thali")
             waitForText("Add thali to Lunch")
             tapLabel("More curd")
             tapText("Add thali to Lunch")
