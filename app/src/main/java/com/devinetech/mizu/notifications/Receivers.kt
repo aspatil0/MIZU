@@ -10,6 +10,7 @@ import com.devinetech.mizu.data.WaterCheck
 import com.devinetech.mizu.data.WaterResult
 import com.devinetech.mizu.data.tryLogWater
 import com.devinetech.mizu.data.withToday
+import com.devinetech.mizu.widget.MizuWidget
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -60,6 +61,7 @@ class AddWaterReceiver : BroadcastReceiver() {
                 WaterCheck.DAILY_CAP -> notifier.showDailyCap(data)
                 WaterCheck.TOO_FAST, null -> Unit // an accidental double tap
             }
+            MizuWidget.refresh(app)
         }
     }
 }

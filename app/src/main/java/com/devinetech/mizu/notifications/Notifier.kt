@@ -30,13 +30,16 @@ import com.devinetech.mizu.data.ReminderVoice
 import com.devinetech.mizu.data.Tone
 import com.devinetech.mizu.data.hydrationMl
 import com.devinetech.mizu.data.lineValues
+import com.devinetech.mizu.data.moodFor
 import com.devinetech.mizu.data.pickLine
 import com.devinetech.mizu.data.reminderTone
 import com.devinetech.mizu.data.todayBuddy
 import com.devinetech.mizu.data.todayLog
 import com.devinetech.mizu.ui.characters.ArtFit
 import com.devinetech.mizu.ui.characters.BuddyImages
+import com.devinetech.mizu.ui.components.moodBitmap
 import java.time.LocalDateTime
+import java.time.ZonedDateTime
 import kotlin.random.Random
 
 /** Builds and shows every notification. The rules for when to show one live in data/Reminders.kt. */
@@ -50,7 +53,8 @@ class Notifier(
     private val manager = NotificationManagerCompat.from(app)
 
     suspend fun showWater(data: AppData, now: LocalDateTime = LocalDateTime.now()) {
-        val kind = when (data.reminderTone(now)) {
+        // A grumpy, thirsty or greyed-out Mizu says so. Otherwise the tone follows the time of day.
+        val kind = moodLines(moodFor(data, ZonedDateTime.now())) ?: when (data.reminderTone(now)) {
             Tone.CHEERFUL -> LineKind.CHEERFUL
             Tone.PLEADING -> LineKind.PLEADING
             Tone.DRAMATIC -> LineKind.DRAMATIC
@@ -153,7 +157,7 @@ class Notifier(
         return NotificationCompat.Builder(app, channel)
             .setSmallIcon(R.drawable.ic_stat_drop)
             .setColor(buddy.accent.toInt())
-            .setLargeIcon(buddyIcon(buddy))
+            .setLargeIcon(moodBitmap(app, moodFor(data, ZonedDateTime.now())) ?: buddyIcon(buddy))
             .setContentTitle(title)
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))

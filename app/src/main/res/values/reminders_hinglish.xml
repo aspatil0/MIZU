@@ -138,4 +138,72 @@
     </string-array>
     <!-- REVIEW -->
     <string name="missing_water_hinglish">Poora karne ke liye: {left} ml paani.</string>
+
+    <!-- Mizu's moods (data/Mood.kt): water reminders use these instead when Mizu is grumpy,
+         thirsty, drying, faded or evaporated. Dramatic but cute, never about dying. -->
+    <!-- REVIEW -->
+    <string-array name="titles_mood_grumpy_hinglish">
+        <item>Mizu ka mood off hai 😠</item>
+        <item>Ahem. Mizu abhi bhi wait kar raha hai…</item>
+        <item>3 ghante, {name}. Mizu ne gine hain.</item>
+    </string-array>
+    <!-- REVIEW -->
+    <string-array name="lines_mood_grumpy_hinglish">
+        <item>Mizu 3 ghante se wait kar raha hai… 😠 Ek sip?</item>
+        <item>Itna wait karke Mizu ke goggles dhundhle ho gaye. Paani please!</item>
+        <item>Mizu ne chhota sa gussa wala face banaya hai. Ek glass se theek ho jayega 💧</item>
+        <item>Bas {left} ml aur, aur Mizu ne bahut patience rakha hai. Zyaadatar.</item>
+    </string-array>
+    <!-- REVIEW -->
+    <string-array name="titles_mood_thirsty_hinglish">
+        <item>Mizu ko thodi pyaas lagi hai 🥺</item>
+        <item>Psst… Mizu ka drop khaali ho raha hai</item>
+        <item>Mizu ke liye ek sip?</item>
+    </string-array>
+    <!-- REVIEW -->
+    <string-array name="lines_mood_thirsty_hinglish">
+        <item>Mizu ka paani ka drop kam ho raha hai. Ek glass se full ho jayega 💧</item>
+        <item>Mizu baar baar bottle ko dekh raha hai… phir tumhe. {left} ml baaki!</item>
+        <item>Aadha din nikal gaya aur Mizu ka drop abhi bhi kam hai. Bhar do, {name}?</item>
+        <item>Mizu pyaas se thoda jhuk gaya hai. Pata hai kya help karega 💧</item>
+    </string-array>
+    <!-- REVIEW -->
+    <string-array name="titles_mood_drying_hinglish">
+        <item>Streak sookh rahi hai! 🥺</item>
+        <item>Aaj raat Mizu ko tumhari zaroorat hai</item>
+        <item>{streak} din daav pe hain 🔥</item>
+    </string-array>
+    <!-- REVIEW -->
+    <string-array name="lines_mood_drying_hinglish">
+        <item>Tumhari streak sookh rahi hai! Mizu ko tumhari zaroorat hai 🥺</item>
+        <item>Mizu sookh ke paseene paseene ho raha hai. {left} ml se {streak} din ki streak bach jayegi!</item>
+        <item>Shaam ho gayi aur Mizu ka drop lagbhag khaali hai. Ek aur glass, {name}?</item>
+        <item>{streak} din ko sookhne mat do! Mizu tika hua hai 💦</item>
+    </string-array>
+    <!-- REVIEW -->
+    <string-array name="titles_mood_faded_hinglish">
+        <item>Mizu grey ho gaya…</item>
+        <item>Mizu ka rang kahan gaya?</item>
+        <item>Mizu tumhe miss kar raha hai 💙</item>
+    </string-array>
+    <!-- REVIEW -->
+    <string-array name="lines_mood_faded_hinglish">
+        <item>Mizu grey ho gaya… ek glass se uska rang wapas aa jayega 💙</item>
+        <item>Kal chhoot gaya aur Mizu pheeka pad gaya. Aaj ek sip aur blue wapas!</item>
+        <item>Mizu ke baalon ki chamak chali gayi. Ek glass, {name}, aur sab wapas 💧</item>
+        <item>Grey Mizu ka rang nahi hai. Blue wapas laaoge?</item>
+    </string-array>
+    <!-- REVIEW -->
+    <string-array name="titles_mood_evaporated_hinglish">
+        <item>Mizu lagbhag bhaap ban gaya 💨</item>
+        <item>Psst… koi hai?</item>
+        <item>Mizu ne tumhari jagah sambhaal ke rakhi hai 💙</item>
+    </string-array>
+    <!-- REVIEW -->
+    <string-array name="lines_mood_evaporated_hinglish">
+        <item>Psst… Mizu lagbhag bhaap ban gaya hai. Ek glass aur woh wapas! 💧</item>
+        <item>Kuch din ho gaye. Mizu ab bas ek chhota sa dhuaan hai. Wapas aao, {name}?</item>
+        <item>Tumhare aane tak Mizu ek chhote baadal ki tarah so raha hai. Ek sip se jaag jayega ☁️</item>
+        <item>Mizu ne tumhare liye fresh start bachaya hai. Koi pressure nahi, bas ek glass 💙</item>
+    </string-array>
 </resources>

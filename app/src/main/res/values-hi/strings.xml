@@ -1216,4 +1216,20 @@
     <string name="settings_sad_moods">उदास मूड दिखाएँ</string>
     <!-- REVIEW -->
     <string name="settings_sad_moods_note">बंद: Mizu कभी प्यासे से ज़्यादा उदास नहीं दिखेगा।</string>
+
+    <!-- The home-screen widget -->
+    <!-- REVIEW -->
+    <string name="widget_wide">Mizu + पानी</string>
+    <!-- REVIEW -->
+    <string name="widget_small_desc">Mizu का मूड और आज का पानी</string>
+    <!-- REVIEW -->
+    <string name="widget_wide_desc">Mizu, आज का पानी, आपकी स्ट्रीक और +250 ml</string>
+    <!-- REVIEW -->
+    <string name="widget_open">शुरू करने के लिए Mizu खोलें</string>
+    <!-- REVIEW -->
+    <string name="widget_prompt_title">Mizu को होम स्क्रीन पर लगाएँ</string>
+    <!-- REVIEW -->
+    <string name="widget_prompt_text">Mizu का मूड और आज का पानी एक नज़र में देखें, और एक टैप में 250 ml जोड़ें।</string>
+    <!-- REVIEW -->
+    <string name="widget_prompt_add">विजेट लगाएँ</string>
 </resources>

@@ -1,5 +1,7 @@
 package com.devinetech.mizu.ui.screens
 
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -53,6 +55,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -105,6 +108,7 @@ import com.devinetech.mizu.ui.characters.Mood
 import com.devinetech.mizu.ui.components.FactCard
 import com.devinetech.mizu.ui.components.GlassSurface
 import com.devinetech.mizu.ui.components.MizuCard
+import com.devinetech.mizu.ui.components.MizuLogo
 import com.devinetech.mizu.ui.components.MoodAvatar
 import com.devinetech.mizu.ui.components.ProgressBar
 import com.devinetech.mizu.ui.components.QuickAddCard
@@ -119,6 +123,7 @@ import com.devinetech.mizu.ui.theme.HeadingFont
 import com.devinetech.mizu.ui.theme.MizuColors
 import com.devinetech.mizu.ui.theme.MizuShapes
 import com.devinetech.mizu.ui.theme.Space
+import com.devinetech.mizu.widget.WideWidgetReceiver
 import java.time.LocalTime
 import java.time.ZonedDateTime
 import kotlinx.coroutines.delay
@@ -132,7 +137,8 @@ class HomeActions(
     val onUndo: () -> Unit = {},
     val onMealAdd: (MealType, String, Int, Int) -> Unit = { _, _, _, _ -> },
     val onMealRemove: (Long) -> Unit = {},
-    val onComebackSeen: () -> Unit = {}
+    val onComebackSeen: () -> Unit = {},
+    val onWidgetPromptSeen: () -> Unit = {}
 )
 
 /**
@@ -171,6 +177,7 @@ fun HomeScreen(data: AppData, log: DayLog, actions: HomeActions, startMenu: Meal
 
         SectionHeader(stringResource(R.string.home_streak_title))
         StreakCard(streak, data.week(), buddy, actions.onGoals)
+        if (!data.widgetPromptSeen && canPinWidget()) WidgetPrompt(actions.onWidgetPromptSeen)
         FactCard(data.today().toEpochDay())
         Spacer(Modifier.height(Space.s))
     }
@@ -520,6 +527,43 @@ private fun StreakCard(streak: Streak, week: List<WeekDay>, buddy: Buddy, onClic
                 StreakFlame(streak, Modifier.height(36.dp))
             }
             WeekDrops(week)
+        }
+    }
+}
+
+/** Whether this launcher can add a widget from inside the app. */
+@Composable
+private fun canPinWidget(): Boolean {
+    val context = LocalContext.current
+    return remember { runCatching { AppWidgetManager.getInstance(context).isRequestPinAppWidgetSupported }.getOrDefault(false) }
+}
+
+/** Shown once: "Add Mizu to your home screen". Either button hides it for good. */
+@Composable
+private fun WidgetPrompt(onSeen: () -> Unit) {
+    val context = LocalContext.current
+    MizuCard {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.m)) {
+            MizuLogo(Modifier.size(52.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    stringResource(R.string.widget_prompt_title), color = MizuColors.Text, fontSize = 17.sp,
+                    fontFamily = HeadingFont, fontWeight = FontWeight.SemiBold
+                )
+                Text(stringResource(R.string.widget_prompt_text), color = MizuColors.Muted, fontSize = 14.sp, lineHeight = 19.sp)
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            TextButton(onClick = onSeen) { Text(stringResource(R.string.not_now), color = MizuColors.Muted) }
+            TextButton(onClick = {
+                runCatching {
+                    AppWidgetManager.getInstance(context)
+                        .requestPinAppWidget(ComponentName(context, WideWidgetReceiver::class.java), null, null)
+                }
+                onSeen()
+            }) {
+                Text(stringResource(R.string.widget_prompt_add), color = MizuColors.Link, fontWeight = FontWeight.Bold)
+            }
         }
     }
 }

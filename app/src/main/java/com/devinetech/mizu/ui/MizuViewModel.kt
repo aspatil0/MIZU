@@ -320,6 +320,8 @@ class MizuViewModel(app: Application) : AndroidViewModel(app) {
 
     fun comebackSeen() = update { it.copy(pendingComeback = false) }
 
+    fun widgetPromptSeen() = update { it.copy(widgetPromptSeen = true) }
+
     // ---- Mizu Premium ----
 
     /** False once another EntitlementRepository replaces codes. The code screens then disappear. */

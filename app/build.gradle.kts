@@ -112,6 +112,9 @@ dependencies {
     // Reminders
     implementation("androidx.work:work-runtime-ktx:2.10.5")
 
+    // The home-screen widget. Draws from saved data only, and sends nothing anywhere.
+    implementation("androidx.glance:glance-appwidget:1.1.1")
+
     debugImplementation("androidx.compose.ui:ui-tooling")
 
     // JVM tests: rules, saved-data safety and rendered screens

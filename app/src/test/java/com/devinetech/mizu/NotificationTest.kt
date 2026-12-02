@@ -12,6 +12,8 @@ import androidx.work.WorkManager
 import androidx.work.testing.SynchronousExecutor
 import androidx.work.testing.WorkManagerTestInitHelper
 import com.devinetech.mizu.data.AppData
+import com.devinetech.mizu.data.WaterEntry
+import com.devinetech.mizu.data.DayLog
 import com.devinetech.mizu.data.DRINKS
 import com.devinetech.mizu.data.FixedReminder
 import com.devinetech.mizu.data.MizuRepository
@@ -94,8 +96,10 @@ class NotificationTest {
     @Test
     fun `reminders use the chosen voice, and only English ones add a fact`() = runBlocking {
         repo.update { it.copy(reminders = it.reminders.copy(voice = ReminderVoice.MARATHI)) }
-        val marathi = (0 until 3).flatMap { kind ->
-            app.resources.getStringArray(reminderArrays(ReminderVoice.MARATHI, LineKind.entries[kind]).second).toList()
+        // The time-of-day lines, or Mizu's mood lines if a grumpy or thirsty Mizu has something to say.
+        val kinds = listOf(LineKind.CHEERFUL, LineKind.PLEADING, LineKind.DRAMATIC) + LineKind.entries.drop(8)
+        val marathi = kinds.flatMap { kind ->
+            app.resources.getStringArray(reminderArrays(ReminderVoice.MARATHI, kind).second).toList()
         }
         repeat(10) { seed ->
             Notifier(app, repo, Random(seed)).showWater(saved())
@@ -117,6 +121,27 @@ class NotificationTest {
         assertFalse("unfilled placeholder in: ${n.text()}", "{" in n.title() + n.text())
         assertNotNull(n.getLargeIcon())
         assertEquals(listOf("+250 ml"), n.actions.map { it.title.toString() })
+    }
+
+    @Test
+    fun `days away make Mizu's reminders evaporated, or only thirsty with sad moods off`() = runBlocking {
+        val away = java.time.LocalDate.now().minusDays(5)
+        val old = DayLog(
+            date = away.toString(), characterId = "mizu", waterGoalMl = 2000, kcalGoal = 2000,
+            water = listOf(WaterEntry(1, System.currentTimeMillis() - 5 * 86_400_000L, "water", 2000, 2000))
+        )
+        repo.update { it.copy(days = it.days + (away.toString() to old)) }
+        fun lines(kind: LineKind) = app.resources.getStringArray(reminderArrays(ReminderVoice.ENGLISH, kind).second)
+            .map { saved().lineValues().fill(it) }
+        Notifier(app, repo, Random(1)).showWater(saved())
+        val n = shown(Notifier.ID_WATER)!!
+        assertTrue(n.text(), lines(LineKind.EVAPORATED).any { n.text().startsWith(it) })
+        assertNotNull("Mizu's face for the mood", n.getLargeIcon())
+
+        repo.update { it.copy(showSadMoods = false) }
+        Notifier(app, repo, Random(2)).showWater(saved())
+        val calm = shown(Notifier.ID_WATER)!!
+        assertTrue(calm.text(), lines(LineKind.THIRSTY).any { calm.text().startsWith(it) })
     }
 
     @Test

@@ -234,5 +234,7 @@ data class AppData(
     /** The last day a drink brought Mizu back from grey, so it's celebrated once a day at most. */
     val comebackDay: String = "",
     /** That comeback hasn't been shown yet. */
-    val pendingComeback: Boolean = false
+    val pendingComeback: Boolean = false,
+    /** "Add Mizu to your home screen" has been shown (it's shown once). */
+    val widgetPromptSeen: Boolean = false
 )

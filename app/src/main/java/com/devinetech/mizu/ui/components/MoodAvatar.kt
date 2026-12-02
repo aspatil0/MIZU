@@ -51,18 +51,34 @@ import kotlin.math.sin
 fun moodArt(context: Context, mood: MizuMood): Int =
     context.resources.getIdentifier("mizu_mood_" + mood.name.lowercase(), "drawable", context.packageName)
 
-private fun saturation(s: Float) = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(s) })
+private fun saturation(s: Float): FloatArray {
+    val r = 0.213f
+    val g = 0.715f
+    val b = 0.072f
+    return floatArrayOf(
+        r + (1 - r) * s, g - g * s, b - b * s, 0f, 0f,
+        r - r * s, g + (1 - g) * s, b - b * s, 0f, 0f,
+        r - r * s, g - g * s, b + (1 - b) * s, 0f, 0f,
+        0f, 0f, 0f, 1f, 0f
+    )
+}
 
-/** Colour changes for the stand-in art, made from the logo. Real mood art is drawn as it is. */
-private val Overjoyed = ColorFilter.colorMatrix(
-    ColorMatrix(floatArrayOf(1.08f, 0f, 0f, 0f, 14f, 0f, 1.04f, 0f, 0f, 8f, 0f, 0f, 0.9f, 0f, 0f, 0f, 0f, 0f, 1f, 0f))
-)
-private val Grumpy = ColorFilter.colorMatrix(
-    ColorMatrix(floatArrayOf(1.1f, 0.1f, 0f, 0f, 18f, 0f, 0.86f, 0f, 0f, 0f, 0f, 0f, 0.78f, 0f, 0f, 0f, 0f, 0f, 1f, 0f))
-)
-private val Thirsty = saturation(0.6f)
-private val Drying = saturation(0.3f)
-private val Grey = saturation(0f)
+private val GREY = saturation(0f)
+
+/**
+ * The colour change for each mood on the stand-in art made from the logo, as a 4 x 5 colour
+ * matrix, or null for none. Notifications use the same numbers. Real mood art is drawn as it is.
+ */
+fun moodColours(mood: MizuMood): FloatArray? = when (mood) {
+    MizuMood.OVERJOYED -> floatArrayOf(1.08f, 0f, 0f, 0f, 14f, 0f, 1.04f, 0f, 0f, 8f, 0f, 0f, 0.9f, 0f, 0f, 0f, 0f, 0f, 1f, 0f)
+    MizuMood.HAPPY, MizuMood.FINE -> null
+    MizuMood.GRUMPY -> floatArrayOf(1.1f, 0.1f, 0f, 0f, 18f, 0f, 0.86f, 0f, 0f, 0f, 0f, 0f, 0.78f, 0f, 0f, 0f, 0f, 0f, 1f, 0f)
+    MizuMood.THIRSTY -> saturation(0.6f)
+    MizuMood.DRYING -> saturation(0.3f)
+    MizuMood.FADED, MizuMood.EVAPORATED -> GREY
+}
+
+private val Grey = ColorFilter.colorMatrix(ColorMatrix(GREY))
 
 /**
  * Mizu's face for [mood]. Until the real mood art exists, it's the logo with a colour change and
@@ -118,14 +134,7 @@ fun MoodAvatar(mood: MizuMood, modifier: Modifier = Modifier, comeback: Boolean 
         if (art != 0) {
             Image(painterResource(art), null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
         } else {
-            val filter = when (mood) {
-                MizuMood.OVERJOYED -> Overjoyed
-                MizuMood.HAPPY, MizuMood.FINE -> null
-                MizuMood.GRUMPY -> Grumpy
-                MizuMood.THIRSTY -> Thirsty
-                MizuMood.DRYING -> Drying
-                MizuMood.FADED, MizuMood.EVAPORATED -> Grey
-            }
+            val filter = remember(mood) { moodColours(mood)?.let { ColorFilter.colorMatrix(ColorMatrix(it)) } }
             val face = painterResource(R.drawable.ic_launcher_fg)
             Box(
                 Modifier

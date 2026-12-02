@@ -2,10 +2,16 @@ package com.devinetech.mizu.notifications
 
 import androidx.annotation.StringRes
 import com.devinetech.mizu.R
+import com.devinetech.mizu.data.MizuMood
 import com.devinetech.mizu.data.ReminderVoice
 
 /** Each kind of reminder has its own titles and lines. */
-enum class LineKind { CHEERFUL, PLEADING, DRAMATIC, STREAK, NEW_STREAK, BREAKFAST, LUNCH, DINNER }
+enum class LineKind {
+    CHEERFUL, PLEADING, DRAMATIC, STREAK, NEW_STREAK, BREAKFAST, LUNCH, DINNER,
+
+    // Mizu's moods. Water reminders use these when Mizu is in one of them.
+    GRUMPY, THIRSTY, DRYING, FADED, EVAPORATED
+}
 
 /**
  * The titles and lines for one kind of reminder, in [voice]. English is in strings.xml, and
@@ -21,6 +27,11 @@ fun reminderArrays(voice: ReminderVoice, kind: LineKind): Pair<Int, Int> = when 
         LineKind.BREAKFAST -> R.array.titles_breakfast to R.array.lines_breakfast
         LineKind.LUNCH -> R.array.titles_lunch to R.array.lines_lunch
         LineKind.DINNER -> R.array.titles_dinner to R.array.lines_dinner
+        LineKind.GRUMPY -> R.array.titles_mood_grumpy to R.array.lines_mood_grumpy
+        LineKind.THIRSTY -> R.array.titles_mood_thirsty to R.array.lines_mood_thirsty
+        LineKind.DRYING -> R.array.titles_mood_drying to R.array.lines_mood_drying
+        LineKind.FADED -> R.array.titles_mood_faded to R.array.lines_mood_faded
+        LineKind.EVAPORATED -> R.array.titles_mood_evaporated to R.array.lines_mood_evaporated
     }
     ReminderVoice.HINGLISH -> when (kind) {
         LineKind.CHEERFUL -> R.array.titles_cheerful_hinglish to R.array.lines_cheerful_hinglish
@@ -31,6 +42,11 @@ fun reminderArrays(voice: ReminderVoice, kind: LineKind): Pair<Int, Int> = when 
         LineKind.BREAKFAST -> R.array.titles_breakfast_hinglish to R.array.lines_breakfast_hinglish
         LineKind.LUNCH -> R.array.titles_lunch_hinglish to R.array.lines_lunch_hinglish
         LineKind.DINNER -> R.array.titles_dinner_hinglish to R.array.lines_dinner_hinglish
+        LineKind.GRUMPY -> R.array.titles_mood_grumpy_hinglish to R.array.lines_mood_grumpy_hinglish
+        LineKind.THIRSTY -> R.array.titles_mood_thirsty_hinglish to R.array.lines_mood_thirsty_hinglish
+        LineKind.DRYING -> R.array.titles_mood_drying_hinglish to R.array.lines_mood_drying_hinglish
+        LineKind.FADED -> R.array.titles_mood_faded_hinglish to R.array.lines_mood_faded_hinglish
+        LineKind.EVAPORATED -> R.array.titles_mood_evaporated_hinglish to R.array.lines_mood_evaporated_hinglish
     }
     ReminderVoice.HINDI -> when (kind) {
         LineKind.CHEERFUL -> R.array.titles_cheerful_hindi to R.array.lines_cheerful_hindi
@@ -41,6 +57,11 @@ fun reminderArrays(voice: ReminderVoice, kind: LineKind): Pair<Int, Int> = when 
         LineKind.BREAKFAST -> R.array.titles_breakfast_hindi to R.array.lines_breakfast_hindi
         LineKind.LUNCH -> R.array.titles_lunch_hindi to R.array.lines_lunch_hindi
         LineKind.DINNER -> R.array.titles_dinner_hindi to R.array.lines_dinner_hindi
+        LineKind.GRUMPY -> R.array.titles_mood_grumpy_hindi to R.array.lines_mood_grumpy_hindi
+        LineKind.THIRSTY -> R.array.titles_mood_thirsty_hindi to R.array.lines_mood_thirsty_hindi
+        LineKind.DRYING -> R.array.titles_mood_drying_hindi to R.array.lines_mood_drying_hindi
+        LineKind.FADED -> R.array.titles_mood_faded_hindi to R.array.lines_mood_faded_hindi
+        LineKind.EVAPORATED -> R.array.titles_mood_evaporated_hindi to R.array.lines_mood_evaporated_hindi
     }
     ReminderVoice.MARATHI -> when (kind) {
         LineKind.CHEERFUL -> R.array.titles_cheerful_marathi to R.array.lines_cheerful_marathi
@@ -51,6 +72,11 @@ fun reminderArrays(voice: ReminderVoice, kind: LineKind): Pair<Int, Int> = when 
         LineKind.BREAKFAST -> R.array.titles_breakfast_marathi to R.array.lines_breakfast_marathi
         LineKind.LUNCH -> R.array.titles_lunch_marathi to R.array.lines_lunch_marathi
         LineKind.DINNER -> R.array.titles_dinner_marathi to R.array.lines_dinner_marathi
+        LineKind.GRUMPY -> R.array.titles_mood_grumpy_marathi to R.array.lines_mood_grumpy_marathi
+        LineKind.THIRSTY -> R.array.titles_mood_thirsty_marathi to R.array.lines_mood_thirsty_marathi
+        LineKind.DRYING -> R.array.titles_mood_drying_marathi to R.array.lines_mood_drying_marathi
+        LineKind.FADED -> R.array.titles_mood_faded_marathi to R.array.lines_mood_faded_marathi
+        LineKind.EVAPORATED -> R.array.titles_mood_evaporated_marathi to R.array.lines_mood_evaporated_marathi
     }
 }
 
@@ -61,4 +87,14 @@ fun missingWaterLine(voice: ReminderVoice): Int = when (voice) {
     ReminderVoice.HINGLISH -> R.string.missing_water_hinglish
     ReminderVoice.HINDI -> R.string.missing_water_hindi
     ReminderVoice.MARATHI -> R.string.missing_water_marathi
+}
+
+/** The mood's own reminder lines, or null if Mizu is fine or happy and the usual lines fit. */
+fun moodLines(mood: MizuMood): LineKind? = when (mood) {
+    MizuMood.GRUMPY -> LineKind.GRUMPY
+    MizuMood.THIRSTY -> LineKind.THIRSTY
+    MizuMood.DRYING -> LineKind.DRYING
+    MizuMood.FADED -> LineKind.FADED
+    MizuMood.EVAPORATED -> LineKind.EVAPORATED
+    MizuMood.FINE, MizuMood.HAPPY, MizuMood.OVERJOYED -> null
 }

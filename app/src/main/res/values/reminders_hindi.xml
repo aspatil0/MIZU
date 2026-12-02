@@ -138,4 +138,72 @@
     </string-array>
     <!-- REVIEW -->
     <string name="missing_water_hindi">पूरा करने के लिए: {left} ml पानी।</string>
+
+    <!-- Mizu's moods (data/Mood.kt): water reminders use these instead when Mizu is grumpy,
+         thirsty, drying, faded or evaporated. Dramatic but cute, never about dying. -->
+    <!-- REVIEW -->
+    <string-array name="titles_mood_grumpy_hindi">
+        <item>Mizu का मूड ख़राब है 😠</item>
+        <item>अहम। Mizu अब भी इंतज़ार में है…</item>
+        <item>3 घंटे, {name}। Mizu ने गिने हैं।</item>
+    </string-array>
+    <!-- REVIEW -->
+    <string-array name="lines_mood_grumpy_hindi">
+        <item>Mizu 3 घंटे से इंतज़ार कर रहा है… 😠 एक घूँट?</item>
+        <item>इतने इंतज़ार से Mizu के गॉगल्स धुंधले हो गए। पानी, प्लीज़!</item>
+        <item>Mizu ने छोटा सा नाराज़ चेहरा बनाया है। एक गिलास से ठीक हो जाएगा 💧</item>
+        <item>बस {left} ml बाक़ी, और Mizu ने बहुत सब्र रखा है। ज़्यादातर।</item>
+    </string-array>
+    <!-- REVIEW -->
+    <string-array name="titles_mood_thirsty_hindi">
+        <item>Mizu को थोड़ी प्यास लगी है 🥺</item>
+        <item>श्श… Mizu की बूँद ख़ाली हो रही है</item>
+        <item>Mizu के लिए एक घूँट?</item>
+    </string-array>
+    <!-- REVIEW -->
+    <string-array name="lines_mood_thirsty_hindi">
+        <item>Mizu की पानी की बूँद कम हो रही है। एक गिलास से भर जाएगी 💧</item>
+        <item>Mizu बार-बार बोतल को देखता है… फिर {name} को। {left} ml बाक़ी!</item>
+        <item>आधा दिन बीत गया और Mizu की बूँद अब भी कम है। भर दें, {name}?</item>
+        <item>Mizu प्यास से थोड़ा झुक गया है। पता है क्या मदद करेगा 💧</item>
+    </string-array>
+    <!-- REVIEW -->
+    <string-array name="titles_mood_drying_hindi">
+        <item>स्ट्रीक सूख रही है! 🥺</item>
+        <item>आज रात Mizu को {name} की ज़रूरत है</item>
+        <item>{streak} दिन दाँव पर हैं 🔥</item>
+    </string-array>
+    <!-- REVIEW -->
+    <string-array name="lines_mood_drying_hindi">
+        <item>स्ट्रीक सूख रही है! Mizu को {name} की ज़रूरत है 🥺</item>
+        <item>Mizu सूखकर पसीने-पसीने हो रहा है। {left} ml से {streak} दिन की स्ट्रीक बच जाएगी!</item>
+        <item>शाम हो गई और Mizu की बूँद लगभग ख़ाली है। एक गिलास और, {name}?</item>
+        <item>{streak} दिनों को सूखने मत दो! Mizu डटा हुआ है 💦</item>
+    </string-array>
+    <!-- REVIEW -->
+    <string-array name="titles_mood_faded_hindi">
+        <item>Mizu धूसर हो गया…</item>
+        <item>Mizu का रंग कहाँ गया?</item>
+        <item>Mizu को {name} की याद आ रही है 💙</item>
+    </string-array>
+    <!-- REVIEW -->
+    <string-array name="lines_mood_faded_hindi">
+        <item>Mizu धूसर हो गया… एक गिलास से उसका रंग लौट आएगा 💙</item>
+        <item>कल छूट गया और Mizu फीका पड़ गया। आज एक घूँट, और नीला रंग वापस!</item>
+        <item>Mizu के बालों की चमक चली गई। एक गिलास, {name}, और सब वापस 💧</item>
+        <item>धूसर Mizu का रंग नहीं है। नीला वापस लाएँ?</item>
+    </string-array>
+    <!-- REVIEW -->
+    <string-array name="titles_mood_evaporated_hindi">
+        <item>Mizu लगभग भाप बन गया 💨</item>
+        <item>श्श… कोई है?</item>
+        <item>Mizu ने {name} की जगह सँभालकर रखी है 💙</item>
+    </string-array>
+    <!-- REVIEW -->
+    <string-array name="lines_mood_evaporated_hindi">
+        <item>श्श… Mizu लगभग भाप बन गया है। एक गिलास और वह वापस! 💧</item>
+        <item>कुछ दिन हो गए। Mizu अब बस एक छोटा सा धुआँ है। वापसी हो, {name}?</item>
+        <item>वापसी तक Mizu एक छोटे बादल की तरह सो रहा है। एक घूँट से जाग जाएगा ☁️</item>
+        <item>Mizu ने एक नई शुरुआत बचाकर रखी है। कोई दबाव नहीं, बस एक गिलास 💙</item>
+    </string-array>
 </resources>

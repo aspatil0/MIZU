@@ -758,4 +758,72 @@
     <string name="settings_moods">Mizu\'s moods</string>
     <string name="settings_sad_moods">Show sad moods</string>
     <string name="settings_sad_moods_note">Off: Mizu never looks sadder than thirsty.</string>
+
+    <!-- Mizu's moods (data/Mood.kt): water reminders use these instead when Mizu is grumpy,
+         thirsty, drying, faded or evaporated. Dramatic but cute, never about dying. -->
+    <string-array name="titles_mood_grumpy">
+        <item>Mizu is tapping his foot 😠</item>
+        <item>Ahem. Mizu is still waiting…</item>
+        <item>3 hours, {name}. Mizu counted.</item>
+    </string-array>
+    <string-array name="lines_mood_grumpy">
+        <item>Mizu has been waiting 3 hours… 😠 One sip?</item>
+        <item>Mizu\'s goggles are fogging up from all this waiting. Water, please!</item>
+        <item>Mizu made a tiny grumpy face. One glass fixes it 💧</item>
+        <item>{left} ml to go, and Mizu has been very patient. Mostly.</item>
+    </string-array>
+    <string-array name="titles_mood_thirsty">
+        <item>Mizu is a little thirsty 🥺</item>
+        <item>Psst… Mizu\'s drop is low</item>
+        <item>A sip for Mizu?</item>
+    </string-array>
+    <string-array name="lines_mood_thirsty">
+        <item>Mizu\'s water drop is running low. A glass would fill it right up 💧</item>
+        <item>Mizu keeps looking at the bottle… and then at you. {left} ml to go!</item>
+        <item>Half the day gone and Mizu\'s drop is still low. Top it up, {name}?</item>
+        <item>Mizu is doing the thirsty little droop. You know what helps 💧</item>
+    </string-array>
+    <string-array name="titles_mood_drying">
+        <item>Your streak is drying up! 🥺</item>
+        <item>Mizu needs you tonight</item>
+        <item>{streak} days are at stake 🔥</item>
+    </string-array>
+    <string-array name="lines_mood_drying">
+        <item>Your streak is drying up! Mizu needs you 🥺</item>
+        <item>Mizu is getting all dry and sweaty. {left} ml saves the {streak}-day streak!</item>
+        <item>The evening\'s here and Mizu\'s drop is almost empty. One more glass, {name}?</item>
+        <item>Don\'t let {streak} days dry out! Mizu is holding on 💦</item>
+    </string-array>
+    <string-array name="titles_mood_faded">
+        <item>Mizu turned grey…</item>
+        <item>Where did Mizu\'s colour go?</item>
+        <item>Mizu misses you 💙</item>
+    </string-array>
+    <string-array name="lines_mood_faded">
+        <item>Mizu turned grey… one glass brings his colour back 💙</item>
+        <item>Yesterday slipped by and Mizu went all faded. A sip today and the blue comes back!</item>
+        <item>Mizu\'s hair has lost its sparkle. One glass, {name}, and it\'s back 💧</item>
+        <item>Grey isn\'t Mizu\'s colour. Bring the blue back?</item>
+    </string-array>
+    <string-array name="titles_mood_evaporated">
+        <item>Mizu has nearly evaporated 💨</item>
+        <item>Psst… is anyone there?</item>
+        <item>Mizu kept your seat warm 💙</item>
+    </string-array>
+    <string-array name="lines_mood_evaporated">
+        <item>Psst… Mizu has nearly evaporated. One glass and he\'s back! 💧</item>
+        <item>It\'s been a few days. Mizu is just a little puff of mist now. Come back, {name}?</item>
+        <item>Mizu is napping as a tiny cloud until you return. One sip wakes him up ☁️</item>
+        <item>Mizu saved you a fresh start. No pressure, just one glass 💙</item>
+    </string-array>
+
+    <!-- The home-screen widget -->
+    <string name="widget_small">Mizu</string>
+    <string name="widget_wide">Mizu + water</string>
+    <string name="widget_small_desc">Mizu\'s mood and today\'s water</string>
+    <string name="widget_wide_desc">Mizu, today\'s water, your streak and +250 ml</string>
+    <string name="widget_open">Open Mizu to start</string>
+    <string name="widget_prompt_title">Add Mizu to your home screen</string>
+    <string name="widget_prompt_text">See Mizu\'s mood and today\'s water at a glance, and add 250 ml with one tap.</string>
+    <string name="widget_prompt_add">Add widget</string>
 </resources>

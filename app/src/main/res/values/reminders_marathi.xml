@@ -138,4 +138,72 @@
     </string-array>
     <!-- REVIEW -->
     <string name="missing_water_marathi">पूर्ण करण्यासाठी: {left} ml पाणी.</string>
+
+    <!-- Mizu's moods (data/Mood.kt): water reminders use these instead when Mizu is grumpy,
+         thirsty, drying, faded or evaporated. Dramatic but cute, never about dying. -->
+    <!-- REVIEW -->
+    <string-array name="titles_mood_grumpy_marathi">
+        <item>Mizuचा मूड बिघडलाय 😠</item>
+        <item>अहम. Mizu अजून वाट बघतोय…</item>
+        <item>3 तास, {name}. Mizuने मोजलेत.</item>
+    </string-array>
+    <!-- REVIEW -->
+    <string-array name="lines_mood_grumpy_marathi">
+        <item>Mizu 3 तासांपासून वाट बघतोय… 😠 एक घोट?</item>
+        <item>इतकी वाट बघून Mizuचे गॉगल्स धूसर झाले. पाणी, प्लीज!</item>
+        <item>Mizuने छोटासा रागीट चेहरा केलाय. एका ग्लासने ठीक होईल 💧</item>
+        <item>फक्त {left} ml बाकी, आणि Mizuने खूप धीर धरलाय. बहुतेक.</item>
+    </string-array>
+    <!-- REVIEW -->
+    <string-array name="titles_mood_thirsty_marathi">
+        <item>Mizuला थोडी तहान लागलीये 🥺</item>
+        <item>श्श… Mizuचा थेंब रिकामा होतोय</item>
+        <item>Mizuसाठी एक घोट?</item>
+    </string-array>
+    <!-- REVIEW -->
+    <string-array name="lines_mood_thirsty_marathi">
+        <item>Mizuचा पाण्याचा थेंब कमी होतोय. एका ग्लासने भरून जाईल 💧</item>
+        <item>Mizu सारखा बाटलीकडे बघतोय… मग {name}कडे. {left} ml बाकी!</item>
+        <item>अर्धा दिवस गेला आणि Mizuचा थेंब अजून कमीच आहे. भरून टाकूया, {name}?</item>
+        <item>Mizu तहानेने थोडा वाकलाय. काय मदत करेल ते माहितीये 💧</item>
+    </string-array>
+    <!-- REVIEW -->
+    <string-array name="titles_mood_drying_marathi">
+        <item>स्ट्रीक सुकतेय! 🥺</item>
+        <item>आज रात्री Mizuला {name}ची गरज आहे</item>
+        <item>{streak} दिवस पणाला लागलेत 🔥</item>
+    </string-array>
+    <!-- REVIEW -->
+    <string-array name="lines_mood_drying_marathi">
+        <item>स्ट्रीक सुकतेय! Mizuला {name}ची गरज आहे 🥺</item>
+        <item>Mizu सुकून घामाघूम झालाय. {left} ml ने {streak} दिवसांची स्ट्रीक वाचेल!</item>
+        <item>संध्याकाळ झाली आणि Mizuचा थेंब जवळजवळ रिकामा आहे. अजून एक ग्लास, {name}?</item>
+        <item>{streak} दिवस सुकू देऊ नका! Mizu टिकून आहे 💦</item>
+    </string-array>
+    <!-- REVIEW -->
+    <string-array name="titles_mood_faded_marathi">
+        <item>Mizu करडा झाला…</item>
+        <item>Mizuचा रंग कुठे गेला?</item>
+        <item>Mizuला {name}ची आठवण येतेय 💙</item>
+    </string-array>
+    <!-- REVIEW -->
+    <string-array name="lines_mood_faded_marathi">
+        <item>Mizu करडा झाला… एका ग्लासने त्याचा रंग परत येईल 💙</item>
+        <item>काल राहून गेलं आणि Mizu फिका पडला. आज एक घोट, आणि निळा रंग परत!</item>
+        <item>Mizuच्या केसांची चमक गेली. एक ग्लास, {name}, आणि सगळं परत 💧</item>
+        <item>करडा हा Mizuचा रंग नाही. निळा परत आणूया?</item>
+    </string-array>
+    <!-- REVIEW -->
+    <string-array name="titles_mood_evaporated_marathi">
+        <item>Mizu जवळजवळ वाफ झालाय 💨</item>
+        <item>श्श… कोणी आहे का?</item>
+        <item>Mizuने {name}ची जागा जपून ठेवलीये 💙</item>
+    </string-array>
+    <!-- REVIEW -->
+    <string-array name="lines_mood_evaporated_marathi">
+        <item>श्श… Mizu जवळजवळ वाफ झालाय. एक ग्लास आणि तो परत! 💧</item>
+        <item>काही दिवस झाले. Mizu आता फक्त धुक्याचा छोटा ढग आहे. परत येऊया, {name}?</item>
+        <item>परत येईपर्यंत Mizu एका छोट्या ढगासारखा झोपलाय. एका घोटाने जागा होईल ☁️</item>
+        <item>Mizuने नवी सुरुवात राखून ठेवलीये. कसलाही दबाव नाही, फक्त एक ग्लास 💙</item>
+    </string-array>
 </resources>

@@ -30,12 +30,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -57,6 +59,7 @@ import com.devinetech.mizu.data.startStep
 import com.devinetech.mizu.data.todayBuddy
 import com.devinetech.mizu.data.todayLog
 import com.devinetech.mizu.data.updates
+import com.devinetech.mizu.data.widgetState
 import com.devinetech.mizu.ui.characters.LocalGoldenSkins
 import com.devinetech.mizu.ui.components.BottomBar
 import com.devinetech.mizu.ui.components.BottomTab
@@ -104,8 +107,10 @@ import com.devinetech.mizu.ui.screens.WaterPromptDialog
 import com.devinetech.mizu.ui.screens.WelcomeFlow
 import com.devinetech.mizu.ui.screens.rememberNotificationAccess
 import com.devinetech.mizu.ui.theme.MizuColors
+import com.devinetech.mizu.widget.MizuWidget
 import java.time.Duration
 import java.time.LocalDateTime
+import java.time.ZonedDateTime
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -401,6 +406,9 @@ private fun MainShell(
     val open: (Page) -> Unit = { page -> if (pages.lastOrNull() != page) pages = ArrayList(pages + page) }
     val back: () -> Unit = { pages = ArrayList(pages.dropLast(1)) }
 
+    val widgetShows = remember(d) { widgetState(d, ZonedDateTime.now()) }
+    val appContext = LocalContext.current.applicationContext
+    LaunchedEffect(widgetShows) { MizuWidget.refresh(appContext) }
     val mealToOpen by vm.mealToOpen.collectAsStateWithLifecycle()
     LaunchedEffect(mealToOpen) { if (mealToOpen != null) open(Page.MEALS) }
 
@@ -456,7 +464,8 @@ private fun MainShell(
                             onUndo = vm::undoWater,
                             onMealAdd = { type, name, kcal, protein -> vm.addMeal(type, name, kcal, protein) },
                             onMealRemove = { vm.removeMeal(it) },
-                            onComebackSeen = vm::comebackSeen
+                            onComebackSeen = vm::comebackSeen,
+                            onWidgetPromptSeen = vm::widgetPromptSeen
                         )
                         Tabs(tab, d, log, actions, open, onPro, Modifier.fillMaxSize().padding(padding))
                     }
