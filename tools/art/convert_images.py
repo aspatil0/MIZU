@@ -24,6 +24,18 @@ QUALITY = 88
 VISIBLE = 24      # the same as VISIBLE_ALPHA in BuddyImages.kt
 
 
+# Logo pictures made by tools/brand/make_icons.py. They're full squares with no transparency,
+# already WebP, and are left alone here.
+BRAND = ('ic_launcher_fg', 'ic_launcher_bg', 'mizu_scene', 'splash_logo')
+
+# Mizu's mood art, res/drawable-nodpi/mizu_mood_<mood>.webp, is checked like a character.
+MOODS = ('overjoyed', 'happy', 'fine', 'grumpy', 'thirsty', 'drying', 'faded', 'evaporated')
+
+
+def is_brand(name):
+    return os.path.splitext(name)[0] in BRAND
+
+
 def buddy_ids():
     path = os.path.join(MAIN, 'java', 'com', 'devinetech', 'mizu', 'data', 'Buddies.kt')
     with open(path, encoding='utf-8') as f:
@@ -33,9 +45,10 @@ def buddy_ids():
 def problem_with(name, image, ids):
     """Why this picture can't be used, or None."""
     stem = os.path.splitext(name)[0]
-    if not stem.startswith('char_') or stem[5:] not in ids:
-        return ('the name must be char_<id>, where <id> is a buddy id from Buddies.kt, all in '
-                'lowercase (for example char_mizu.png)')
+    is_mood = stem.startswith('mizu_mood_') and stem[10:] in MOODS
+    if not is_mood and (not stem.startswith('char_') or stem[5:] not in ids):
+        return ('the name must be char_<id>, where <id> is a buddy id from Buddies.kt, or '
+                'mizu_mood_<mood> (%s), all in lowercase (for example char_mizu.png)' % ', '.join(MOODS))
     if 'A' not in image.getbands() and 'transparency' not in image.info:
         return 'it has no transparent background, so it would show as a box'
     alpha = image.convert('RGBA').getchannel('A')
@@ -66,7 +79,7 @@ def convert(path, target):
 def main():
     folder = sys.argv[1] if len(sys.argv) > 1 else os.path.join(MAIN, 'res', 'drawable-nodpi')
     names = sorted(os.listdir(folder)) if os.path.isdir(folder) else []
-    pictures = [n for n in names if n.lower().endswith(('.png', '.webp', '.jpg', '.jpeg'))]
+    pictures = [n for n in names if n.lower().endswith(('.png', '.webp', '.jpg', '.jpeg')) and not is_brand(n)]
     ids = buddy_ids()
     failed = False
 
