@@ -196,8 +196,7 @@ class ScreenshotTest {
                     }
                 }
             }
-            Text(MizuMood.entries.joinToString("
-") { it.line().en() }, fontSize = 13.sp)
+            Text(MizuMood.entries.joinToString(" · ") { it.line().en() }, fontSize = 13.sp)
             MoodAvatar(MizuMood.THIRSTY, Modifier.size(120.dp), comeback = true)
         }
     }
