@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+        Hindi for the app screens. These are drafts: a native speaker must check every
+        string marked REVIEW before release. Anything missing here shows in English.
+    -->
+    <!-- REVIEW -->
+    <string name="settings_title">सेटिंग्स</string>
+    <!-- REVIEW -->
+    <string name="settings_profile">प्रोफ़ाइल</string>
+    <!-- REVIEW -->
+    <string name="settings_water">पानी %1$s लीटर</string>
+    <!-- REVIEW -->
+    <string name="settings_kid_mode">किड मोड</string>
+    <!-- REVIEW -->
+    <string name="settings_edit_goals">लक्ष्य बदलें</string>
+    <!-- REVIEW -->
+    <string name="settings_look">दिखावट</string>
+    <!-- REVIEW -->
+    <string name="settings_language">ऐप की भाषा</string>
+    <!-- REVIEW -->
+    <string name="settings_language_phone">फ़ोन की भाषा</string>
+    <!-- REVIEW -->
+    <string name="settings_language_note">खाने, पेय और साथियों के नाम, कहानियाँ और रोचक बातें अभी अंग्रेज़ी में ही रहेंगी।</string>
+    <!-- REVIEW -->
+    <string name="settings_fill">भरने की थीम</string>
+    <!-- REVIEW -->
+    <string name="settings_fill_text">चुनें कि पानी पीते समय क्या भरे। हर थीम में दिन का साथी फिर भी मिलता है।</string>
+    <!-- REVIEW -->
+    <string name="settings_saved_on_phone">सिर्फ़ इसी फ़ोन पर सेव है</string>
+    <!-- REVIEW -->
+    <string name="settings_reminders">रिमाइंडर</string>
+    <!-- REVIEW -->
+    <string name="settings_reminders_on">चालू, हर %1$s</string>
+    <!-- REVIEW -->
+    <string name="settings_reminders_off">बंद</string>
+    <!-- REVIEW -->
+    <string name="settings_premium">प्रीमियम</string>
+    <!-- REVIEW -->
+    <string name="settings_premium_unlock">और साथी, थीम और बहुत कुछ अनलॉक करें</string>
+    <!-- REVIEW -->
+    <string name="settings_premium_active">%1$s चालू है</string>
+    <!-- REVIEW -->
+    <string name="settings_guide_again">स्वागत गाइड फिर से देखें</string>
+    <!-- REVIEW -->
+    <string name="settings_your_data">आपका डेटा</string>
+    <!-- REVIEW -->
+    <string name="settings_saved_only">सब कुछ सिर्फ़ इसी फ़ोन पर सेव है।</string>
+    <!-- REVIEW -->
+    <string name="settings_leave_guest">गेस्ट मोड छोड़ें</string>
+    <!-- REVIEW -->
+    <string name="settings_reset_all">सारा डेटा रीसेट करें</string>
+    <!-- REVIEW -->
+    <string name="settings_about">Mizu के बारे में</string>
+    <!-- REVIEW -->
+    <string name="settings_read_privacy">प्राइवेसी पॉलिसी पढ़ें</string>
+    <!-- REVIEW -->
+    <string name="settings_warning">चेतावनी</string>
+    <!-- REVIEW -->
+    <string name="settings_reset_title">अपनी सारी प्रगति मिटा दें?</string>
+    <!-- REVIEW -->
+    <string name="settings_reset_text">इससे आपके लक्ष्य, पानी का इतिहास, खाना, स्ट्रीक, बैज और साथी हमेशा के लिए मिट जाएँगे। कोई बैकअप नहीं है, इसलिए इन्हें कोई वापस नहीं ला सकता।</string>
+    <!-- REVIEW -->
+    <string name="settings_reset_package">आपका %1$s पैकेज बना रहेगा।</string>
+    <!-- REVIEW -->
+    <string name="settings_delete_everything">सब कुछ मिटाएँ</string>
+    <!-- REVIEW -->
+    <string name="cancel">रद्द करें</string>
+</resources>

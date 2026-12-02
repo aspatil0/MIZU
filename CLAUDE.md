@@ -154,6 +154,10 @@ separate CI job, so check that both jobs pass. `RulesMatchAppTest` checks that t
   even before anyone types. Use a full page instead.
 - Text sizes use `sp`, and layouts must survive a 1.3× font scale.
 - Comments explain *why*. Keep user-facing text in plain, friendly English.
+- **App language** (`data/Language.kt`, `ui/AppLanguages.kt`): Android stores the choice through AppCompat,
+  so `MainActivity` stays an `AppCompatActivity` with an AppCompat theme. Screens being translated use
+  `stringResource`. Every string in `values-hi` and `values-mr` needs `<!-- REVIEW -->` until a native
+  speaker checks it, and needs an English original. Hindi screens use आप, and Marathi ones तुम्ही.
 
 ## Tests (`app/src/test`)
 

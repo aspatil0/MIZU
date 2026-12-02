@@ -40,6 +40,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.role
@@ -49,8 +50,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.devinetech.mizu.BuildConfig
+import com.devinetech.mizu.R
 import com.devinetech.mizu.cloud.SyncStatus
 import com.devinetech.mizu.data.AppData
+import com.devinetech.mizu.data.AppLanguage
 import com.devinetech.mizu.data.AppMode
 import com.devinetech.mizu.data.AppTheme
 import com.devinetech.mizu.data.Buddy
@@ -80,7 +83,9 @@ import com.devinetech.mizu.ui.components.MizuCard
 import com.devinetech.mizu.ui.components.ScreenHeader
 import com.devinetech.mizu.ui.components.SectionLabel
 import com.devinetech.mizu.ui.components.slidePage
+import com.devinetech.mizu.ui.currentAppLanguage
 import com.devinetech.mizu.ui.fill.ThemedFill
+import com.devinetech.mizu.ui.setAppLanguage
 import com.devinetech.mizu.ui.theme.HeadingFont
 import com.devinetech.mizu.ui.theme.MizuColors
 import com.devinetech.mizu.ui.theme.MizuShapes
@@ -188,22 +193,26 @@ private fun SettingsMain(
             .navigationBarsPadding(),
         verticalArrangement = Arrangement.spacedBy(Space.l)
     ) {
-        ScreenHeader("Settings", onBack) { if (data.isGuest) GuestChip() }
+        ScreenHeader(stringResource(R.string.settings_title), onBack) { if (data.isGuest) GuestChip() }
         if (!data.hasAccount) BackUpCard(data.canCreateAccount, onBackUp)
 
         if (profile != null) {
             MizuCard {
-                SectionLabel("Profile")
+                SectionLabel(stringResource(R.string.settings_profile))
                 Text(profile.name, color = MizuColors.Text, fontSize = 20.sp, fontFamily = HeadingFont, fontWeight = FontWeight.Bold)
                 Text(
                     "${profile.age} yrs · ${profile.heightCm} cm · ${profile.weightKg} kg · ${profile.activity.label}",
                     color = MizuColors.Muted
                 )
+                val water = stringResource(
+                    R.string.settings_water, String.format(Locale.US, "%.1f", Targets.waterMl(profile) / 1000f)
+                )
+                val kidMode = stringResource(R.string.settings_kid_mode)
                 Text(
                     buildString {
-                        append(String.format(Locale.US, "Water %.1f L", Targets.waterMl(profile) / 1000f))
+                        append(water)
                         if (!profile.isKid) append(" · ${Targets.kcal(profile)} kcal · ${profile.goal.label}")
-                        else append(" · Kid mode")
+                        else append(" · $kidMode")
                     },
                     color = MizuColors.Link, fontWeight = FontWeight.Bold
                 )
@@ -212,19 +221,21 @@ private fun SettingsMain(
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                     shape = MizuShapes.Control,
                     colors = ButtonDefaults.buttonColors(containerColor = MizuColors.Button, contentColor = MizuColors.OnButton)
-                ) { Text("Edit goals", fontWeight = FontWeight.Bold) }
+                ) { Text(stringResource(R.string.settings_edit_goals), fontWeight = FontWeight.Bold) }
             }
         }
 
         MizuCard {
-            SectionLabel("Look")
+            SectionLabel(stringResource(R.string.settings_look))
             ChoiceRow(AppTheme.entries, data.appTheme, { it.label }, vm::setAppTheme)
         }
 
+        LanguageCard()
+
         MizuCard {
-            SectionLabel("Fill theme")
+            SectionLabel(stringResource(R.string.settings_fill))
             Text(
-                "Choose what fills up as you drink. Every theme still collects the day's buddy.",
+                stringResource(R.string.settings_fill_text),
                 color = MizuColors.Muted, fontSize = 14.sp
             )
             FillThemePicker(
@@ -238,21 +249,28 @@ private fun SettingsMain(
         GlassSurface {
             Column {
                 MenuRow(
-                    Page.ACCOUNT.icon, Page.ACCOUNT.title, sync?.label ?: data.account?.email ?: "Saved only on this phone"
+                    Page.ACCOUNT.icon, Page.ACCOUNT.title,
+                    sync?.label ?: data.account?.email ?: stringResource(R.string.settings_saved_on_phone)
                 ) { onPage(Page.ACCOUNT) }
                 HorizontalDivider(Modifier.padding(horizontal = Space.l), color = MizuColors.Line)
                 MenuRow(
-                    Page.REMINDERS.icon, "Reminders",
-                    if (data.reminders.enabled) "On, every ${formatInterval(data.activeInterval)}" else "Off"
+                    Page.REMINDERS.icon, stringResource(R.string.settings_reminders),
+                    if (data.reminders.enabled) {
+                        stringResource(R.string.settings_reminders_on, formatInterval(data.activeInterval))
+                    } else {
+                        stringResource(R.string.settings_reminders_off)
+                    }
                 ) { onPage(Page.REMINDERS) }
                 HorizontalDivider(Modifier.padding(horizontal = Space.l), color = MizuColors.Line)
                 MenuRow(
-                    Page.PREMIUM.icon, "Premium",
-                    if (data.premium == Premium.NONE) "Unlock more buddies, themes and extras"
-                    else "${data.premium.label} is active"
+                    Page.PREMIUM.icon, stringResource(R.string.settings_premium),
+                    if (data.premium == Premium.NONE) stringResource(R.string.settings_premium_unlock)
+                    else stringResource(R.string.settings_premium_active, data.premium.label)
                 ) { onPage(Page.PREMIUM) }
                 HorizontalDivider(Modifier.padding(horizontal = Space.l), color = MizuColors.Line)
-                MenuRow(Page.GUIDE.icon, Page.GUIDE.title, "See the welcome guide again") { onPage(Page.GUIDE) }
+                MenuRow(Page.GUIDE.icon, Page.GUIDE.title, stringResource(R.string.settings_guide_again)) {
+                    onPage(Page.GUIDE)
+                }
             }
         }
 
@@ -280,22 +298,25 @@ private fun SettingsMain(
 
         // Account users can log out or delete their account instead.
         if (data.mode != AppMode.ACCOUNT) MizuCard {
-            SectionLabel("Your data")
+            SectionLabel(stringResource(R.string.settings_your_data))
             Text(
-                "Everything is saved only on this phone.",
+                stringResource(R.string.settings_saved_only),
                 color = MizuColors.Muted, fontSize = 14.sp
             )
             OutlinedButton(onClick = { confirmReset = true }, modifier = Modifier.fillMaxWidth()) {
-                Text(if (data.isGuest) "Leave guest mode" else "Reset all data", color = MizuColors.Red)
+                Text(
+                    stringResource(if (data.isGuest) R.string.settings_leave_guest else R.string.settings_reset_all),
+                    color = MizuColors.Red
+                )
             }
         }
 
         // Guests never see sign-up, so this is the only place they can find the policy.
         MizuCard {
-            SectionLabel("About Mizu")
+            SectionLabel(stringResource(R.string.settings_about))
             Text(HEALTH_NOTE, color = MizuColors.Muted, fontSize = 14.sp, lineHeight = 20.sp)
             TextButton(onClick = { runCatching { links.openUri(PRIVACY_URL) } }) { // does nothing if there's no browser
-                Text("Read the Privacy Policy", color = MizuColors.Link, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.settings_read_privacy), color = MizuColors.Link, fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -303,24 +324,41 @@ private fun SettingsMain(
     if (confirmReset) {
         AlertDialog(
             onDismissRequest = { confirmReset = false },
-            icon = { Icon(Icons.Filled.Warning, contentDescription = "Warning", tint = MizuColors.Red) },
-            title = { Text("Delete all your progress?") },
+            icon = {
+                Icon(Icons.Filled.Warning, contentDescription = stringResource(R.string.settings_warning), tint = MizuColors.Red)
+            },
+            title = { Text(stringResource(R.string.settings_reset_title)) },
             text = {
+                val stays = stringResource(R.string.settings_reset_package, data.premium.label)
                 Text(
-                    "This permanently deletes your goals, water history, meals, streaks, badges and buddies. " +
-                        "There's no backup, so nobody can get them back." +
-                        if (data.premium != Premium.NONE) " Your ${data.premium.label} package stays." else ""
+                    stringResource(R.string.settings_reset_text) +
+                        if (data.premium != Premium.NONE) " $stays" else ""
                 )
             },
             confirmButton = {
                 TextButton(onClick = { confirmReset = false; vm.resetAll() }) {
-                    Text("Delete everything", color = MizuColors.Red)
+                    Text(stringResource(R.string.settings_delete_everything), color = MizuColors.Red)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { confirmReset = false }) { Text("Cancel") }
+                TextButton(onClick = { confirmReset = false }) { Text(stringResource(R.string.cancel)) }
             },
             containerColor = MizuColors.Card
         )
     }
 }
+
+/** The app's language. Choosing one restarts the screen in it. */
+@Composable
+private fun LanguageCard() {
+    val current = remember { currentAppLanguage() }
+    val phone = stringResource(R.string.settings_language_phone)
+    MizuCard {
+        SectionLabel(stringResource(R.string.settings_language))
+        ChoiceRow(AppLanguage.entries, current, { if (it == AppLanguage.SYSTEM) phone else it.nativeName }) {
+            if (it != current) setAppLanguage(it)
+        }
+        Text(stringResource(R.string.settings_language_note), color = MizuColors.Muted, fontSize = 13.sp, lineHeight = 18.sp)
+    }
+}
+

@@ -157,4 +157,37 @@
         <item>One more box and the bento looks complete. {buddy} loves a happy ending.</item>
         <item>{buddy} says the best spice is good company. Log dinner together?</item>
     </string-array>
+
+    <!-- Settings. Every screen string has Hindi (values-hi) and Marathi (values-mr) drafts. -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_profile">Profile</string>
+    <string name="settings_water">Water %1$s L</string>
+    <string name="settings_kid_mode">Kid mode</string>
+    <string name="settings_edit_goals">Edit goals</string>
+    <string name="settings_look">Look</string>
+    <string name="settings_language">App language</string>
+    <string name="settings_language_phone">Phone\'s language</string>
+    <string name="settings_language_note">Food, drink and buddy names, stories and facts stay in English for now.</string>
+    <string name="settings_fill">Fill theme</string>
+    <string name="settings_fill_text">Choose what fills up as you drink. Every theme still collects the day\'s buddy.</string>
+    <string name="settings_saved_on_phone">Saved only on this phone</string>
+    <string name="settings_reminders">Reminders</string>
+    <string name="settings_reminders_on">On, every %1$s</string>
+    <string name="settings_reminders_off">Off</string>
+    <string name="settings_premium">Premium</string>
+    <string name="settings_premium_unlock">Unlock more buddies, themes and extras</string>
+    <string name="settings_premium_active">%1$s is active</string>
+    <string name="settings_guide_again">See the welcome guide again</string>
+    <string name="settings_your_data">Your data</string>
+    <string name="settings_saved_only">Everything is saved only on this phone.</string>
+    <string name="settings_leave_guest">Leave guest mode</string>
+    <string name="settings_reset_all">Reset all data</string>
+    <string name="settings_about">About Mizu</string>
+    <string name="settings_read_privacy">Read the Privacy Policy</string>
+    <string name="settings_warning">Warning</string>
+    <string name="settings_reset_title">Delete all your progress?</string>
+    <string name="settings_reset_text">This permanently deletes your goals, water history, meals, streaks, badges and buddies. There\'s no backup, so nobody can get them back.</string>
+    <string name="settings_reset_package">Your %1$s package stays.</string>
+    <string name="settings_delete_everything">Delete everything</string>
+    <string name="cancel">Cancel</string>
 </resources>

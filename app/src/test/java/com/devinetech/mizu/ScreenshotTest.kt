@@ -370,6 +370,12 @@ class ScreenshotTest {
     fun settingsAbout() = shot("settings_about") {
         SettingsScreen(sampleData(0.4f), vm, onBack = {}, onPage = {}, onPlans = {})
     }
+    @Test @Config(qualifiers = "hi-w411dp-h2000dp-xhdpi")
+    fun settingsHindi() = shot("settings_hindi") { SettingsScreen(sampleData(0.4f), vm, onBack = {}, onPage = {}, onPlans = {}) }
+    @Test @Config(qualifiers = "mr-w411dp-h2000dp-xhdpi")
+    fun settingsMarathi() = shot("settings_marathi", dark = true) {
+        SettingsScreen(sampleData(0.4f), vm, onBack = {}, onPage = {}, onPlans = {})
+    }
     @Test fun settingsFree() = shot("settings_free") { SettingsScreen(freeUser, vm, onBack = {}, onPage = {}, onPlans = {}) }
     @Test fun crewFree() = shot("crew_free_detail") { CrewScreen(freeUser, {}, {}, initialDetailId = "blaze") }
 

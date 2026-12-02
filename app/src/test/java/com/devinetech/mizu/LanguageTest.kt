@@ -1,0 +1,48 @@
+package com.devinetech.mizu
+
+import com.devinetech.mizu.data.AppLanguage
+import com.devinetech.mizu.data.appLanguageFor
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+
+/** The app's language setting, and its translations. */
+class LanguageTest {
+
+    private val res = generateSequence(File("").absoluteFile) { it.parentFile }
+        .first { File(it, "settings.gradle.kts").exists() }
+        .let { File(it, "app/src/main/res") }
+
+    private fun names(folder: String) =
+        Regex("<string name=\"([a-z0-9_]+)\"").findAll(File(res, "$folder/strings.xml").readText()).map { it.groupValues[1] }.toList()
+
+    @Test
+    fun `Android's language tags become a choice`() {
+        assertEquals(AppLanguage.SYSTEM, appLanguageFor(""))
+        assertEquals(AppLanguage.HINDI, appLanguageFor("hi"))
+        assertEquals(AppLanguage.HINDI, appLanguageFor("hi-IN"))
+        assertEquals(AppLanguage.MARATHI, appLanguageFor("mr-IN,en"))
+        assertEquals(AppLanguage.ENGLISH, appLanguageFor("en-GB"))
+        assertEquals("not offered, so it follows the phone", AppLanguage.SYSTEM, appLanguageFor("fr"))
+    }
+
+    @Test
+    fun `every translation has an English original, and is marked for review`() {
+        val english = names("values").toSet()
+        listOf("values-hi", "values-mr").forEach { folder ->
+            val text = File(res, "$folder/strings.xml").readText()
+            val translated = names(folder)
+            assertTrue(folder, translated.isNotEmpty())
+            assertTrue("$folder has strings English doesn't: ${translated - english}", english.containsAll(translated))
+            assertEquals("$folder: every string needs <!-- REVIEW -->", translated.size, Regex("<!-- REVIEW -->").findAll(text).count())
+            assertEquals(folder, translated.size, translated.toSet().size)
+        }
+    }
+
+    @Test
+    fun `Android's language list matches the choices`() {
+        val config = File(res, "xml/locales_config.xml").readText()
+        AppLanguage.entries.filter { it.tag.isNotEmpty() }.forEach { assertTrue(it.tag, "\"${it.tag}\"" in config) }
+    }
+}

@@ -3,11 +3,11 @@ package com.devinetech.mizu
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
-import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
@@ -19,7 +19,8 @@ import com.devinetech.mizu.ui.MizuViewModel
 import com.devinetech.mizu.ui.theme.MizuTheme
 import com.devinetech.mizu.ui.theme.isDarkTheme
 
-class MainActivity : ComponentActivity() {
+// AppCompat, so the app's own language can be chosen in Settings on every Android version.
+class MainActivity : AppCompatActivity() {
 
     private val vm: MizuViewModel by viewModels()
 

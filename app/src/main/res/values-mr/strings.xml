@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+        Marathi for the app screens. These are drafts: a native speaker must check every
+        string marked REVIEW before release. Anything missing here shows in English.
+    -->
+    <!-- REVIEW -->
+    <string name="settings_title">सेटिंग्ज</string>
+    <!-- REVIEW -->
+    <string name="settings_profile">प्रोफाइल</string>
+    <!-- REVIEW -->
+    <string name="settings_water">पाणी %1$s लिटर</string>
+    <!-- REVIEW -->
+    <string name="settings_kid_mode">किड मोड</string>
+    <!-- REVIEW -->
+    <string name="settings_edit_goals">ध्येय बदला</string>
+    <!-- REVIEW -->
+    <string name="settings_look">रूप</string>
+    <!-- REVIEW -->
+    <string name="settings_language">ॲपची भाषा</string>
+    <!-- REVIEW -->
+    <string name="settings_language_phone">फोनची भाषा</string>
+    <!-- REVIEW -->
+    <string name="settings_language_note">पदार्थ, पेयं आणि मित्रांची नावं, गोष्टी आणि माहिती सध्या इंग्रजीतच राहतील.</string>
+    <!-- REVIEW -->
+    <string name="settings_fill">भरण्याची थीम</string>
+    <!-- REVIEW -->
+    <string name="settings_fill_text">पाणी पिताना काय भरावं ते निवडा. प्रत्येक थीममध्ये दिवसाचा मित्र मिळतोच.</string>
+    <!-- REVIEW -->
+    <string name="settings_saved_on_phone">फक्त याच फोनवर सेव्ह आहे</string>
+    <!-- REVIEW -->
+    <string name="settings_reminders">रिमाइंडर</string>
+    <!-- REVIEW -->
+    <string name="settings_reminders_on">चालू, दर %1$s</string>
+    <!-- REVIEW -->
+    <string name="settings_reminders_off">बंद</string>
+    <!-- REVIEW -->
+    <string name="settings_premium">प्रीमियम</string>
+    <!-- REVIEW -->
+    <string name="settings_premium_unlock">आणखी मित्र, थीम आणि बरंच काही अनलॉक करा</string>
+    <!-- REVIEW -->
+    <string name="settings_premium_active">%1$s चालू आहे</string>
+    <!-- REVIEW -->
+    <string name="settings_guide_again">स्वागत मार्गदर्शक पुन्हा पाहा</string>
+    <!-- REVIEW -->
+    <string name="settings_your_data">तुमचा डेटा</string>
+    <!-- REVIEW -->
+    <string name="settings_saved_only">सगळं फक्त याच फोनवर सेव्ह आहे.</string>
+    <!-- REVIEW -->
+    <string name="settings_leave_guest">गेस्ट मोड सोडा</string>
+    <!-- REVIEW -->
+    <string name="settings_reset_all">सगळा डेटा रीसेट करा</string>
+    <!-- REVIEW -->
+    <string name="settings_about">Mizu बद्दल</string>
+    <!-- REVIEW -->
+    <string name="settings_read_privacy">प्रायव्हसी पॉलिसी वाचा</string>
+    <!-- REVIEW -->
+    <string name="settings_warning">इशारा</string>
+    <!-- REVIEW -->
+    <string name="settings_reset_title">तुमची सगळी प्रगती पुसायची?</string>
+    <!-- REVIEW -->
+    <string name="settings_reset_text">यामुळे तुमची ध्येयं, पाण्याचा इतिहास, जेवण, स्ट्रीक, बॅज आणि मित्र कायमचे पुसले जातील. बॅकअप नाही, त्यामुळे ते कोणीही परत आणू शकत नाही.</string>
+    <!-- REVIEW -->
+    <string name="settings_reset_package">तुमचं %1$s पॅकेज राहील.</string>
+    <!-- REVIEW -->
+    <string name="settings_delete_everything">सगळं पुसा</string>
+    <!-- REVIEW -->
+    <string name="cancel">रद्द करा</string>
+</resources>

@@ -1,5 +1,6 @@
 <resources>
-    <style name="Theme.Mizu" parent="android:Theme.Material.NoActionBar">
+    <!-- AppCompat, because MainActivity is an AppCompatActivity. Compose draws everything else. -->
+    <style name="Theme.Mizu" parent="Theme.AppCompat.Light.NoActionBar">
         <item name="android:windowBackground">@color/mizu_splash</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
