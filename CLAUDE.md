@@ -160,10 +160,25 @@ separate CI job, so check that both jobs pass. `RulesMatchAppTest` checks that t
 - Text sizes use `sp`, and layouts must survive a 1.3× font scale.
 - Comments explain *why*. Keep user-facing text in plain, friendly English.
 - **App language** (`data/Language.kt`, `ui/AppLanguages.kt`): Android stores the choice through AppCompat,
-  so `MainActivity` stays an `AppCompatActivity` with an AppCompat theme. Screens being translated use
+  so `MizuActivity` stays an `AppCompatActivity` with an AppCompat theme. Screens being translated use
   `stringResource`. Every string in `values-hi` and `values-mr` needs `<!-- REVIEW -->` until a native
   speaker checks it, and needs an English original. Hindi screens use आप, and Marathi ones तुम्ही. Numbers use 0 to 9 in every language: `MizuTheme` wraps
   screens in `LatinDigits`, so a phone set to Marathi doesn't mix ० to ९ into sentences.
+
+## Moods, the widget and app icons
+
+- **Mood** (`data/Mood.kt`): `moodFor` is the only place moods are worked out. Every drink counts.
+  A reached goal always wins, then the saddest mood that applies. Dramatic but cute: drying, faded,
+  evaporated, never dying or skulls. "Show sad moods" off means never below THIRSTY. A comeback
+  (a drink while grey) shows once a day, and Mizu stays in colour for the rest of that day.
+- Mood art is `res/drawable-nodpi/mizu_mood_<mood>.webp`, found by name (keep.xml keeps it). Until
+  it exists, `MoodAvatar` and `moodBitmap` make stand-ins from the logo with `moodColours`.
+- **Widget** (`widget/MizuWidget.kt`, Glance): it reads saved data only. Its +250 ml goes through
+  `AddWaterReceiver.addWater`, so the usual limits apply. Refresh it with `MizuWidget.refresh`.
+- **App icons:** one `activity-alias` per `AppIcon`, all opening `MizuActivity`. The classic alias is
+  called `.MainActivity` (the activity's old name) so home-screen icons survive updates. Never rename
+  an alias, never turn the classic one off in the manifest, and switch only through
+  `AppIconSwitcher` (new one on first, then the old one off, and never while the app is on screen).
 
 ## Tests (`app/src/test`)
 

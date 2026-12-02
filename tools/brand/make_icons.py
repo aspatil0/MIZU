@@ -127,6 +127,40 @@ def adaptive_preview(fg, bg, shape, size):
     return out
 
 
+def star(draw, cx, cy, r, colour):
+    """A four-pointed sparkle."""
+    t = r * 0.22
+    draw.polygon([(cx, cy - r), (cx + t, cy - t), (cx + r, cy), (cx + t, cy + t),
+                  (cx, cy + r), (cx - t, cy + t), (cx - r, cy), (cx - t, cy - t)], fill=colour)
+
+
+def sparkle(fg):
+    """Unlocked by a 7-day streak: a little brighter, with sparkles around the head."""
+    img = ImageEnhance.Brightness(ImageEnhance.Color(fg).enhance(1.15)).enhance(1.05).convert('RGBA')
+    glow = Image.new('RGBA', img.size, (0, 0, 0, 0))
+    d = ImageDraw.Draw(glow)
+    s = img.size[0]
+    # Inside the safe zone (the middle 61 %), around the face.
+    for x, y, r in ((0.30, 0.30, 0.07), (0.70, 0.27, 0.05), (0.74, 0.58, 0.06), (0.27, 0.66, 0.04), (0.55, 0.22, 0.035)):
+        star(d, x * s, y * s, r * s, (255, 247, 200, 255))
+    halo = glow.filter(ImageFilter.GaussianBlur(s * 0.012))
+    img = Image.alpha_composite(img, halo)
+    return Image.alpha_composite(img, glow).convert('RGB')
+
+
+def golden(fg):
+    """The Legend package's icon: the picture graded towards gold."""
+    grey = ImageOps.autocontrast(ImageOps.grayscale(fg), cutoff=1)
+    gold = ImageOps.colorize(grey, black=(74, 38, 4), mid=(232, 168, 36), white=(255, 246, 205))
+    return ImageEnhance.Contrast(Image.blend(fg, gold, 0.82)).enhance(1.08)
+
+
+def worried(fg):
+    """The mood icon after 20:00 when the streak is at risk: washed out and a little darker."""
+    pale = ImageEnhance.Color(fg).enhance(0.12)
+    return ImageEnhance.Brightness(pale).enhance(0.9)
+
+
 def main():
     if not os.path.exists(SOURCE):
         fail('no source picture at ' + SOURCE)
@@ -174,6 +208,11 @@ def main():
     save_webp(fg, os.path.join(RES, 'ic_launcher_fg.webp'))
     save_webp(bg, os.path.join(RES, 'ic_launcher_bg.webp'))
 
+    # 3b. The other app icons (Settings > App icon), made from the same layers. Each is a full
+    # foreground, because the picture covers the whole icon.
+    for name, made in (('sparkle', sparkle(fg)), ('golden', golden(fg)), ('worried', worried(fg))):
+        save_webp(made, os.path.join(RES, 'ic_launcher_fg_%s.webp' % name))
+
     # 4. Play Store icon: square, no corners rounded (Google does that), no frame.
     os.makedirs(STORE, exist_ok=True)
     crop_store = crop.resize((512, 512), Image.LANCZOS)
@@ -215,6 +254,15 @@ def main():
                 py_ = r * cell + (cell - size) // 2
                 sheet.paste(icon, (px_, py_), icon)
     sheet.save(os.path.join(BRAND, 'icon_preview.png'))
+
+    # The four app icons side by side, at 96 and 48 px.
+    variants = [fg, sparkle(fg), golden(fg), worried(fg)]
+    strip = Image.new('RGB', (4 * 140, 220), (236, 242, 248))
+    for i, v in enumerate(variants):
+        for size, y in ((96, 10), (48, 140)):
+            icon = adaptive_preview(v, bg, 'circle', size)
+            strip.paste(icon, (i * 140 + (140 - size) // 2, y), icon)
+    strip.save(os.path.join(BRAND, 'icon_variants_preview.png'))
 
     print('ok: scene, launcher crop, adaptive layers, store icon, feature graphic and preview written')
 

@@ -1,12 +1,12 @@
 <resources>
-    <!-- AppCompat, because MainActivity is an AppCompatActivity. Compose draws everything else. -->
+    <!-- AppCompat, because MizuActivity is an AppCompatActivity. Compose draws everything else. -->
     <style name="Theme.Mizu" parent="Theme.AppCompat.Light.NoActionBar">
         <item name="android:windowBackground">@color/mizu_splash</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
 
-    <!-- The launch theme. MainActivity switches to Theme.Mizu straight away. -->
+    <!-- The launch theme. MizuActivity switches to Theme.Mizu straight away. -->
     <style name="Theme.Mizu.Splash" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/mizu_splash</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/splash_icon</item>

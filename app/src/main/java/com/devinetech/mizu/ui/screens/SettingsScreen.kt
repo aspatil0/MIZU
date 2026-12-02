@@ -3,6 +3,7 @@ package com.devinetech.mizu.ui.screens
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,6 +22,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Warning
@@ -42,10 +44,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -56,10 +62,12 @@ import com.devinetech.mizu.BuildConfig
 import com.devinetech.mizu.R
 import com.devinetech.mizu.cloud.SyncStatus
 import com.devinetech.mizu.data.AppData
+import com.devinetech.mizu.data.AppIcon
 import com.devinetech.mizu.data.AppLanguage
 import com.devinetech.mizu.data.AppMode
 import com.devinetech.mizu.data.AppTheme
 import com.devinetech.mizu.data.Buddy
+import com.devinetech.mizu.data.CHOOSABLE_ICONS
 import com.devinetech.mizu.data.FillTheme
 import com.devinetech.mizu.data.HEALTH_NOTE
 import com.devinetech.mizu.data.PRIVACY_URL
@@ -70,6 +78,7 @@ import com.devinetech.mizu.data.activeTheme
 import com.devinetech.mizu.data.canCreateAccount
 import com.devinetech.mizu.data.formatInterval
 import com.devinetech.mizu.data.hasAccount
+import com.devinetech.mizu.data.iconUnlocked
 import com.devinetech.mizu.data.includes
 import com.devinetech.mizu.data.isGuest
 import com.devinetech.mizu.data.isKid
@@ -243,6 +252,7 @@ private fun SettingsMain(
         }
 
         LanguageCard()
+        AppIconCard(data, vm)
         MizuCard {
             SectionLabel(stringResource(R.string.settings_moods))
             Row(
@@ -386,6 +396,99 @@ private fun SettingsMain(
             },
             containerColor = MizuColors.Card
         )
+    }
+}
+
+/** Settings > App icon: Classic, Sparkle (7-day streak) and Golden (Legend), and the mood icon. */
+@Composable
+private fun AppIconCard(data: AppData, vm: MizuViewModel) {
+    MizuCard {
+        SectionLabel(stringResource(R.string.icon_title))
+        Row(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
+            CHOOSABLE_ICONS.forEach { icon ->
+                IconChoice(icon, chosen = data.appIcon == icon, unlocked = data.iconUnlocked(icon), Modifier.weight(1f)) {
+                    vm.setAppIcon(icon)
+                }
+            }
+        }
+        Text(stringResource(R.string.icon_when), color = MizuColors.Muted, fontSize = 13.sp, lineHeight = 18.sp)
+        Row(
+            Modifier.fillMaxWidth().toggleable(value = data.moodIcon, role = Role.Switch, onValueChange = { vm.setMoodIcon(it) }),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                stringResource(R.string.icon_mood), modifier = Modifier.weight(1f),
+                color = MizuColors.Text, fontSize = 16.sp, fontWeight = FontWeight.Bold
+            )
+            Switch(checked = data.moodIcon, onCheckedChange = null)
+        }
+        Text(stringResource(R.string.icon_mood_note), color = MizuColors.Muted, fontSize = 13.sp, lineHeight = 18.sp)
+    }
+}
+
+@Composable
+private fun IconChoice(icon: AppIcon, chosen: Boolean, unlocked: Boolean, modifier: Modifier, onChoose: () -> Unit) {
+    val name = stringResource(
+        when (icon) {
+            AppIcon.SPARKLE -> R.string.icon_sparkle
+            AppIcon.GOLDEN -> R.string.icon_golden
+            else -> R.string.icon_classic
+        }
+    )
+    val lock = when (icon) {
+        AppIcon.SPARKLE -> stringResource(R.string.icon_sparkle_lock)
+        AppIcon.GOLDEN -> stringResource(R.string.icon_golden_lock)
+        else -> ""
+    }
+    val label = when {
+        !unlocked -> stringResource(R.string.icon_locked, name, lock)
+        chosen -> stringResource(R.string.icon_chosen, name)
+        else -> name
+    }
+    Surface(
+        selected = chosen,
+        enabled = unlocked,
+        onClick = onChoose,
+        modifier = modifier.semantics(mergeDescendants = true) {
+            contentDescription = label
+            role = Role.RadioButton
+        },
+        shape = MizuShapes.Control,
+        color = if (chosen) MizuColors.CardHi else MizuColors.Inset,
+        border = BorderStroke(if (chosen) 2.dp else 1.dp, if (chosen) MizuColors.Accent else MizuColors.Line)
+    ) {
+        Column(
+            Modifier.padding(Space.s).clearAndSetSemantics {},
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(Space.xs)
+        ) {
+            Image(
+                painterResource(
+                    when (icon) {
+                        AppIcon.SPARKLE -> R.drawable.ic_launcher_fg_sparkle
+                        AppIcon.GOLDEN -> R.drawable.ic_launcher_fg_golden
+                        else -> R.drawable.ic_launcher_fg
+                    }
+                ),
+                contentDescription = null,
+                // The picture has a margin for the launcher's mask: zoom past it, like a launcher does.
+                modifier = Modifier
+                    .size(56.dp)
+                    .clip(CircleShape)
+                    .graphicsLayer {
+                        scaleX = 1.5f
+                        scaleY = 1.5f
+                        alpha = if (unlocked) 1f else 0.45f
+                    }
+            )
+            Text(name, color = MizuColors.Text, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            if (!unlocked) {
+                Text(
+                    "🔒 $lock", color = MizuColors.Muted, fontSize = 11.sp, lineHeight = 14.sp,
+                    textAlign = TextAlign.Center
+                )
+            }
+        }
     }
 }
 

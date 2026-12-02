@@ -101,6 +101,19 @@ Choose **Create account** and enter an age of 17. **Mizu should politely offer g
 3. Try both the light and dark looks, and make your phone's text larger. **Everything should stay readable.**
 4. Open the Privacy Policy from Settings. **The page should load.**
 
+### 12. Mizu's moods, the widget and app icons
+
+1. Open **Settings › App icon**. Classic is chosen. Sparkle says "Reach a 7-day streak" and Golden
+   says "Comes with Legend" until you unlock them.
+2. Choose an unlocked icon, then go to the home screen. After a few seconds the launcher shows the
+   new icon (some launchers take longer). Open the app from it: everything is still there.
+3. Turn on **Mood icon**. After 20:00, on a day your streak is at risk, the icon turns grey within an
+   hour. Reach your goal, leave the app, and it goes back.
+4. On Home, tap **Add widget** on "Add Mizu to your home screen", or add the Mizu widgets from the
+   launcher's widget list. Tap **+250 ml** on the 4 × 2 widget: the water goes up in the app too.
+5. Turn off **Settings › Mizu's moods › Show sad moods**: Mizu never looks sadder than thirsty.
+6. Restart the phone: the icon you chose and the widgets are still there.
+
 ## If something goes wrong
 
 Write down the test and step number, what you expected, what happened, the build number and your phone's Android version. Take a screenshot if you can, but **hide passwords, email addresses and keys before sharing it.** Crashes while you're logged in usually appear in **Firebase → Crashlytics** after you open Mizu again.

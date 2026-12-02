@@ -100,8 +100,8 @@ class AppLaunchTest {
         account = Account("uid", "asha@example.com", 1L)
     ).withToday()
 
-    private fun launch(intent: Intent = Intent(app, MainActivity::class.java)) =
-        ActivityScenario.launch<MainActivity>(intent)
+    private fun launch(intent: Intent = Intent(app, MizuActivity::class.java)) =
+        ActivityScenario.launch<MizuActivity>(intent)
 
     /** Keeps time moving until [condition] is true. Saved data loads on a background thread. */
     private fun waitFor(what: String, condition: () -> Boolean) {
@@ -707,7 +707,7 @@ class AppLaunchTest {
         }
     }
 
-    private fun pressBack(app: ActivityScenario<MainActivity>) {
+    private fun pressBack(app: ActivityScenario<MizuActivity>) {
         app.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         settle()
     }
@@ -804,7 +804,7 @@ class AppLaunchTest {
     @Test
     fun `the + Meal button goes straight to that meal`() {
         save(ready)
-        launch(Intent(app, MainActivity::class.java).putExtra(MainActivity.EXTRA_MEAL, "LUNCH")).use {
+        launch(Intent(app, MizuActivity::class.java).putExtra(MizuActivity.EXTRA_MEAL, "LUNCH")).use {
             waitForText("QUICK ADD")
             assertTrue(rule.onAllNodesWithText("Add to Lunch").fetchSemanticsNodes().isNotEmpty())
 

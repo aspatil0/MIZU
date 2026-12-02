@@ -48,7 +48,7 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import com.devinetech.mizu.MainActivity
+import com.devinetech.mizu.MizuActivity
 import com.devinetech.mizu.R
 import com.devinetech.mizu.data.MizuRepository
 import com.devinetech.mizu.data.WidgetState
@@ -115,7 +115,7 @@ private fun WidgetContent(state: WidgetState, face: Bitmap?, wide: Boolean) {
             .fillMaxSize()
             .background(ColorProvider(Sky))
             .cornerRadius(24.dp)
-            .clickable(actionStartActivity<MainActivity>())
+            .clickable(actionStartActivity<MizuActivity>())
             .padding(10.dp),
         contentAlignment = Alignment.Center
     ) {

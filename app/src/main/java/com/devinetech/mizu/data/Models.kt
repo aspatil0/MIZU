@@ -236,5 +236,9 @@ data class AppData(
     /** That comeback hasn't been shown yet. */
     val pendingComeback: Boolean = false,
     /** "Add Mizu to your home screen" has been shown (it's shown once). */
-    val widgetPromptSeen: Boolean = false
+    val widgetPromptSeen: Boolean = false,
+    /** The launcher icon chosen in Settings. See AppIcons.kt. */
+    val appIcon: AppIcon = AppIcon.CLASSIC,
+    /** Settings > App icon > Mood icon: worried in the evening while the streak is at risk. */
+    val moodIcon: Boolean = false
 )

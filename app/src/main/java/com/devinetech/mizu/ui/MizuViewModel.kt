@@ -17,6 +17,7 @@ import com.devinetech.mizu.cloud.SyncState
 import com.devinetech.mizu.cloud.SyncStatus
 import com.devinetech.mizu.cloud.syncStatus
 import com.devinetech.mizu.data.AppData
+import com.devinetech.mizu.data.AppIcon
 import com.devinetech.mizu.data.AppMode
 import com.devinetech.mizu.data.AppTheme
 import com.devinetech.mizu.data.Drink
@@ -45,6 +46,7 @@ import com.devinetech.mizu.data.withNudgeSeen
 import com.devinetech.mizu.data.withProfile
 import com.devinetech.mizu.data.withToday
 import com.devinetech.mizu.data.withUnlocks
+import com.devinetech.mizu.icons.IconWorker
 import com.devinetech.mizu.notifications.Notifier
 import com.devinetech.mizu.notifications.ReminderScheduler
 import com.devinetech.mizu.ui.screens.WaterPrompt
@@ -321,6 +323,14 @@ class MizuViewModel(app: Application) : AndroidViewModel(app) {
     fun comebackSeen() = update { it.copy(pendingComeback = false) }
 
     fun widgetPromptSeen() = update { it.copy(widgetPromptSeen = true) }
+
+    /** The launcher shows the new icon when the app leaves the screen (see AppIconSwitcher). */
+    fun setAppIcon(icon: AppIcon) = update { it.copy(appIcon = icon) }
+
+    fun setMoodIcon(on: Boolean) {
+        update { it.copy(moodIcon = on) }
+        if (on) IconWorker.schedule(getApplication()) else IconWorker.cancel(getApplication())
+    }
 
     // ---- Mizu Premium ----
 

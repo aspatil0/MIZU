@@ -1232,4 +1232,28 @@
     <string name="widget_prompt_text">Mizu चा मूड आणि आजचं पाणी एका नजरेत पाहा, आणि एका टॅपमध्ये 250 ml जोडा.</string>
     <!-- REVIEW -->
     <string name="widget_prompt_add">विजेट जोडा</string>
+
+    <!-- Settings: app icon -->
+    <!-- REVIEW -->
+    <string name="icon_title">ॲप आयकन</string>
+    <!-- REVIEW -->
+    <string name="icon_classic">क्लासिक</string>
+    <!-- REVIEW -->
+    <string name="icon_sparkle">स्पार्कल</string>
+    <!-- REVIEW -->
+    <string name="icon_golden">सोनेरी</string>
+    <!-- REVIEW -->
+    <string name="icon_sparkle_lock">7 दिवसांची स्ट्रीक गाठा</string>
+    <!-- REVIEW -->
+    <string name="icon_golden_lock">Legend सोबत मिळतो</string>
+    <!-- REVIEW -->
+    <string name="icon_chosen">%1$s, निवडलेला</string>
+    <!-- REVIEW -->
+    <string name="icon_locked">%1$s, लॉक: %2$s</string>
+    <!-- REVIEW -->
+    <string name="icon_when">नवा आयकन ॲपमधून बाहेर पडल्यावर दिसेल.</string>
+    <!-- REVIEW -->
+    <string name="icon_mood">मूड आयकन</string>
+    <!-- REVIEW -->
+    <string name="icon_mood_note">20:00 नंतर, स्ट्रीक धोक्यात असेल तर ध्येय पूर्ण होईपर्यंत किंवा दिवस संपेपर्यंत आयकन काळजीत दिसेल. काही लाँचर उशिरा बदलतात, आणि पिन केलेले शॉर्टकट पुन्हा जोडावे लागू शकतात.</string>
 </resources>

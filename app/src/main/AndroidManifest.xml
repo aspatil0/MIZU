@@ -21,16 +21,63 @@
         android:theme="@style/Theme.Mizu"
         android:localeConfig="@xml/locales_config">
         <activity
-            android:name=".MainActivity"
-            android:exported="true"
+            android:name=".MizuActivity"
+            android:exported="false"
             android:launchMode="singleTop"
             android:theme="@style/Theme.Mizu.Splash"
-            android:windowSoftInputMode="adjustResize">
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- The launcher icons (icons/AppIconSwitcher.kt). Only one is on at a time. The classic one
+             keeps the activity's old name, so icons already on people's home screens keep working.
+             Never rename these, and never turn the classic one off here. -->
+        <activity-alias
+            android:name=".MainActivity"
+            android:enabled="true"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:roundIcon="@mipmap/ic_launcher"
+            android:targetActivity=".MizuActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </activity>
+        </activity-alias>
+        <activity-alias
+            android:name=".IconSparkle"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_sparkle"
+            android:roundIcon="@mipmap/ic_launcher_sparkle"
+            android:targetActivity=".MizuActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".IconGolden"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_golden"
+            android:roundIcon="@mipmap/ic_launcher_golden"
+            android:targetActivity=".MizuActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".IconWorried"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_worried"
+            android:roundIcon="@mipmap/ic_launcher_worried"
+            android:targetActivity=".MizuActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
 
         <!-- Stops Firebase starting with the app. CloudSetup starts it when an account needs it. -->
         <provider

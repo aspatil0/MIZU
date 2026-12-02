@@ -18,7 +18,7 @@ import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
-import com.devinetech.mizu.MainActivity
+import com.devinetech.mizu.MizuActivity
 import com.devinetech.mizu.R
 import com.devinetech.mizu.data.AppData
 import com.devinetech.mizu.data.Buddy
@@ -190,9 +190,9 @@ class Notifier(
     ).build()
 
     private fun openApp(meal: MealType?): PendingIntent {
-        val intent = Intent(app, MainActivity::class.java)
+        val intent = Intent(app, MizuActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-        if (meal != null) intent.putExtra(MainActivity.EXTRA_MEAL, meal.name)
+        if (meal != null) intent.putExtra(MizuActivity.EXTRA_MEAL, meal.name)
         // The request code keeps the meals' intents from overwriting one another.
         return PendingIntent.getActivity(
             app, 100 + (meal?.ordinal ?: -1), intent,

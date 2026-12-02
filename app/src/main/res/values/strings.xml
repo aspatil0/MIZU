@@ -826,4 +826,17 @@
     <string name="widget_prompt_title">Add Mizu to your home screen</string>
     <string name="widget_prompt_text">See Mizu\'s mood and today\'s water at a glance, and add 250 ml with one tap.</string>
     <string name="widget_prompt_add">Add widget</string>
+
+    <!-- Settings: app icon -->
+    <string name="icon_title">App icon</string>
+    <string name="icon_classic">Classic</string>
+    <string name="icon_sparkle">Sparkle</string>
+    <string name="icon_golden">Golden</string>
+    <string name="icon_sparkle_lock">Reach a 7-day streak</string>
+    <string name="icon_golden_lock">Comes with Legend</string>
+    <string name="icon_chosen">%1$s, chosen</string>
+    <string name="icon_locked">%1$s, locked: %2$s</string>
+    <string name="icon_when">The new icon appears after you leave the app.</string>
+    <string name="icon_mood">Mood icon</string>
+    <string name="icon_mood_note">After 20:00, if your streak is at risk, the icon turns worried until you reach your goal or the day ends. Some launchers update slowly, and shortcuts you\'ve pinned may need adding again.</string>
 </resources>
