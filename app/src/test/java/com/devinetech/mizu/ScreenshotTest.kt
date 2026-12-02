@@ -71,6 +71,7 @@ import com.devinetech.mizu.ui.components.mizuBackdrop
 import com.devinetech.mizu.ui.fill.ThemedFill
 import com.devinetech.mizu.ui.screens.AccountActions
 import com.devinetech.mizu.ui.screens.AccountScreen
+import com.devinetech.mizu.ui.screens.AddMealContent
 import com.devinetech.mizu.ui.screens.AddWaterContent
 import com.devinetech.mizu.ui.screens.BackUpPromptScreen
 import com.devinetech.mizu.ui.screens.BackedUpScreen
@@ -182,6 +183,24 @@ class ScreenshotTest {
     private fun meals(name: String, dark: Boolean) {
         val d = sampleData(0.4f)
         shot(name, dark = dark) { MealsScreen(sampleProfile, d.todayLog()!!, vm, null, {}, {}) }
+    }
+
+    private fun addMeal(name: String, query: String = "", kid: Boolean = false, dark: Boolean = false) =
+        shot(name, dark = dark) {
+            val logged = listOf(MealEntry(1, 1, MealType.BREAKFAST, "Poha (1 plate)", 270, 5))
+            MizuCard(Modifier.padding(16.dp)) {
+                AddMealContent(MealType.BREAKFAST, logged, kid, { _, _, _ -> }, {}, startQuery = query)
+            }
+        }
+
+    @Test @Config(qualifiers = "w411dp-h1400dp-xhdpi") fun addMeal() = addMeal("add_meal")
+    @Test @Config(qualifiers = "w411dp-h1400dp-xhdpi") fun addMealDark() = addMeal("add_meal_dark", dark = true)
+    @Test @Config(qualifiers = "w411dp-h1400dp-xhdpi") fun addMealSearch() = addMeal("add_meal_search", "chapati")
+    @Test @Config(qualifiers = "w411dp-h1400dp-xhdpi") fun addMealKid() = addMeal("add_meal_kid", "bhaji", kid = true)
+    @Test @Config(qualifiers = "w360dp-h1600dp-xhdpi")
+    fun addMealLargeText() {
+        RuntimeEnvironment.setFontScale(1.3f)
+        addMeal("add_meal_large_text")
     }
 
     @Test fun addWater() = shot("add_water") {

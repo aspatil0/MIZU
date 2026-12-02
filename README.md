@@ -33,7 +33,7 @@ Builds 1 to 12 each used a different random key. If you have one of those instal
 | **Discipline score** with a 7-day trend | `data/Discipline.kt`, `ui/components/DisciplineCard.kt` |
 | **Welcome guide:** four pages for new users, which can be skipped, then the Welcome screen: create an account, log in or continue as a guest. Reopen it from Settings, Profile or the menu | `data/Welcome.kt`, `ui/screens/WelcomeScreen.kt` |
 | **Home:** the filling buddy with a speech bubble, a progress ring, quick add, the streak card and updates from the bell | `ui/screens/HomeScreen.kt`, `HomeSheets.kt`, `data/HomeText.kt` |
-| **Meals:** a four-part bento box, 22 quick-add foods, calories and protein | `ui/screens/MealsScreen.kt` |
+| **Meals:** a four-part bento box, and 178 Indian quick-add foods by region, with home portions (katori, plate, piece, roti, ladle, glass) and search that understands Hindi and Marathi spellings. Calories and protein are approximate | `data/Foods.kt`, `ui/screens/MealsScreen.kt` |
 | **Light and dark looks:** light by default. Change it in Settings › Look | `ui/theme/Theme.kt` |
 | **Goals:** your streak, ranks (Recruit to Legend) and badges. **History**, and the **Dojo**, a real weekly leaderboard for account users | `ui/screens/` |
 | **Accounts:** sign up, log in, reset or change the password, back up and restore, log out and delete the account. **Guest mode** needs none of this | `cloud/`, `data/AccountRules.kt`, `data/Guest.kt`, `data/Sync.kt` |

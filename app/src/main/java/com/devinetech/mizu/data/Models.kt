@@ -217,31 +217,3 @@ data class AppData(
     /** They hid on this phone, and their entry hasn't been deleted yet. See [withHidden]. */
     val removeEntry: Boolean = false
 )
-
-data class Food(val name: String, val kcal: Int, val proteinG: Int)
-
-/** Approximate values per usual serving. */
-val FOODS = listOf(
-    Food("Poha (1 plate)", 270, 5),
-    Food("Upma (1 bowl)", 250, 6),
-    Food("Idli ×2 + chutney", 160, 5),
-    Food("Masala dosa", 350, 7),
-    Food("Aloo paratha", 290, 6),
-    Food("Roti ×1", 120, 3),
-    Food("Rice (1 cup)", 240, 4),
-    Food("Dal (1 bowl)", 180, 9),
-    Food("Paneer sabzi", 300, 14),
-    Food("Chicken curry", 320, 26),
-    Food("Veg biryani", 450, 9),
-    Food("Egg (boiled)", 78, 6),
-    Food("Omelette (2 eggs)", 180, 12),
-    Food("Curd (1 bowl)", 100, 5),
-    Food("Sprouts salad", 150, 9),
-    Food("Banana", 105, 1),
-    Food("Apple", 95, 0),
-    Food("Peanuts (handful)", 170, 7),
-    Food("Oats (1 bowl)", 160, 6),
-    Food("Samosa", 260, 4),
-    Food("Vada pav", 290, 6),
-    Food("Protein shake", 150, 24)
-)
