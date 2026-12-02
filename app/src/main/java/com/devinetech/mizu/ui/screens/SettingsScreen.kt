@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
@@ -82,6 +83,7 @@ import com.devinetech.mizu.ui.components.GlassSurface
 import com.devinetech.mizu.ui.components.GoldTag
 import com.devinetech.mizu.ui.components.MenuRow
 import com.devinetech.mizu.ui.components.MizuCard
+import com.devinetech.mizu.ui.components.MizuLogo
 import com.devinetech.mizu.ui.components.ScreenHeader
 import com.devinetech.mizu.ui.components.SectionLabel
 import com.devinetech.mizu.ui.components.slidePage
@@ -322,6 +324,19 @@ private fun SettingsMain(
         // Guests never see sign-up, so this is the only place they can find the policy.
         MizuCard {
             SectionLabel(stringResource(R.string.settings_about))
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.m)) {
+                MizuLogo(Modifier.size(56.dp))
+                Column {
+                    Text(
+                        "Mizu", color = MizuColors.Text, fontSize = 22.sp, fontFamily = HeadingFont,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        stringResource(R.string.about_version, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE),
+                        color = MizuColors.Muted, fontSize = 13.sp
+                    )
+                }
+            }
             Text(HEALTH_NOTE, color = MizuColors.Muted, fontSize = 14.sp, lineHeight = 20.sp)
             TextButton(onClick = { runCatching { links.openUri(PRIVACY_URL) } }) { // does nothing if there's no browser
                 Text(stringResource(R.string.settings_read_privacy), color = MizuColors.Link, fontWeight = FontWeight.Bold)

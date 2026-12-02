@@ -77,6 +77,24 @@ printf '%s' 'NEWCODE' | sha256sum
 
 **Before publishing on Google Play,** check its payments policy. Digital features in apps on Google Play normally have to use its billing system. The steps for switching are in `TODO(billing)` in [`EntitlementRepository.kt`](app/src/main/java/com/devinetech/mizu/billing/EntitlementRepository.kt).
 
+## Meet Mizu
+
+Mizu is a cheerful explorer kid with **hair made of water**, gold goggles, a red scarf and a white
+jacket with a blue wave pattern. Wherever Mizu goes, a big glossy **water drop companion** comes
+along, and it fills up as you drink. Mizu is easy-going and a little dramatic: happy and bouncy
+when you keep up, grumpy when you forget for hours, and "drying up" when your streak is at risk,
+but never anything worse. One glass brings the colour straight back.
+
+The official picture is `tools/brand/mizu_logo_source.png`. `tools/brand/make_icons.py` turns it
+into the launcher icon, the splash, the store icon and feature graphic (see `tools/brand/README.md`).
+Mizu's crew card still uses the older droplet drawing until a picture of the new Mizu with a
+transparent background is added as `char_mizu`.
+
+**Story outline.** Mizu grew up beside a waterfall and set off to explore with nothing but goggles,
+a scarf and a drop of water that never runs dry, as long as someone keeps drinking. Every day a new
+buddy joins the journey when you reach your water goal, and together the crew keeps every
+traveller they meet from going thirsty.
+
 ## The buddies
 
 | # | Name | Type | Rarity | How to get it |
@@ -188,7 +206,7 @@ python tools/art/build.py preview preview.html          # every buddy on one pag
 python tools/art/build.py preview preview.html --happy  # or --silhouette
 python tools/art/build.py check                         # finds art that doesn't fit the box
 python tools/art/build.py export mochi                  # writes buddy_mochi.xml
-python tools/art/build.py icons                         # launcher icon and splash
+python tools/brand/make_icons.py                        # launcher icon, splash and store art, from the logo
 ```
 `export` **overwrites** the files you name, and `export --all` overwrites all 60. Don't use it on a buddy you've replaced by hand.
 

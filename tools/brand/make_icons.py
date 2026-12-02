@@ -141,6 +141,16 @@ def main():
     scene.save(os.path.join(OUT, 'mizu_scene_1024.png'))
     save_webp(scene.resize((720, 720), Image.LANCZOS), os.path.join(RES, 'mizu_scene.webp'))
 
+    # 1b. The system splash icon: a pale version of the scene in a 192 dp circle on a 288 dp
+    # square (Android's size for a splash icon without a background). SplashOverlay.kt draws the
+    # full-colour scene over it, rising from the bottom, at exactly the same size.
+    pale = ImageEnhance.Color(scene).enhance(0.15)
+    pale = Image.blend(pale, Image.new('RGB', pale.size, (255, 255, 255)), 0.45)
+    splash = Image.new('RGBA', (576, 576), (0, 0, 0, 0))
+    circle = mask('circle', 384)
+    splash.paste(pale.resize((384, 384), Image.LANCZOS), (96, 96), circle)
+    save_webp(splash, os.path.join(RES, 'splash_logo.webp'), lossless=False)
+
     # 2. Head and shoulders for the launcher.
     cx, cy = ICON_CENTRE
     half = ICON_SIDE // 2

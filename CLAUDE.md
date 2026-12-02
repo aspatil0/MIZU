@@ -137,7 +137,12 @@ separate CI job, so check that both jobs pass. `RulesMatchAppTest` checks that t
   Draw buddies with `CharacterCanvas` or `rememberBuddyPainter(buddy)`, so both kinds work.
   `char_test_image.webp` is a sample in `src/debug` for the tests.
 - `tools/art/build.py export` overwrites the XML files you name. Never use it on hand-made art.
-- The splash icon and `SplashOverlay` must both show Mizu at 120 × 144 dp.
+- The splash icon (`splash_logo`: the pale logo in a 192 dp circle on 288 dp) and `SplashOverlay` must
+  show the logo at the same size and place.
+- **The logo** is `tools/brand/mizu_logo_source.png`. `tools/brand/make_icons.py` makes the launcher
+  icon, splash, `mizu_scene` and the store art from it. Change the script, never the WebPs by hand.
+  Draw the logo with `MizuLogo`. `drawable-nodpi` holds only `char_<id>`, `mizu_mood_<mood>` and
+  those logo files (`tools/art/convert_images.py` checks the names).
 - **Colours:** use `MizuColors`, which follows the light or dark theme, and check both. Never copy one
   into a top-level `val`, or it won't change with the theme. Text needs a contrast of at least 4.5, so
   use `Link` and `AmberText` for coloured text. `Accent` and `Amber` are only for fills, icons and lines.

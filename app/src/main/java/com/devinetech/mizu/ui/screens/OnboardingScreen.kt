@@ -36,7 +36,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.devinetech.mizu.R
 import com.devinetech.mizu.data.Activity
-import com.devinetech.mizu.data.Buddies
 import com.devinetech.mizu.data.Climate
 import com.devinetech.mizu.data.Goal
 import com.devinetech.mizu.data.MIN_ACCOUNT_AGE
@@ -45,10 +44,10 @@ import com.devinetech.mizu.data.ProfileDraft
 import com.devinetech.mizu.data.Sex
 import com.devinetech.mizu.data.nameRes
 import com.devinetech.mizu.data.subRes
-import com.devinetech.mizu.ui.characters.CharacterCanvas
 import com.devinetech.mizu.ui.components.ChoiceRow
 import com.devinetech.mizu.ui.components.MissionCard
 import com.devinetech.mizu.ui.components.MizuField
+import com.devinetech.mizu.ui.components.MizuLogo
 import com.devinetech.mizu.ui.components.SectionLabel
 import com.devinetech.mizu.ui.theme.HeadingFont
 import com.devinetech.mizu.ui.theme.MizuColors
@@ -96,7 +95,7 @@ fun OnboardingScreen(
         verticalArrangement = Arrangement.spacedBy(Space.l)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.l)) {
-            CharacterCanvas(Buddies.byId("mizu"), 0.6f, Modifier.size(width = 64.dp, height = 77.dp))
+            MizuLogo(Modifier.size(68.dp))
             Column {
                 Text(
                     stringResource(if (initial == null) R.string.onb_welcome else R.string.onb_edit),

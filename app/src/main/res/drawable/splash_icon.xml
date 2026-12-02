@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android's splash icon: the pale logo from tools/brand/make_icons.py at the 288 dp size Android
+     expects for an icon without a background. SplashOverlay.kt continues from it at the same size. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:width="288dp"
+        android:height="288dp"
+        android:drawable="@drawable/splash_logo" />
+</layer-list>

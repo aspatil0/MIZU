@@ -2,6 +2,9 @@ package com.devinetech.mizu.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,6 +23,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -31,7 +35,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,7 +43,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -71,11 +73,13 @@ import com.devinetech.mizu.ui.components.DrinkPicker
 import com.devinetech.mizu.ui.components.Drop
 import com.devinetech.mizu.ui.components.GlassSurface
 import com.devinetech.mizu.ui.components.LightRays
+import com.devinetech.mizu.ui.components.MizuLogo
 import com.devinetech.mizu.ui.components.ProgressBar
 import com.devinetech.mizu.ui.components.ServingIcon
 import com.devinetech.mizu.ui.components.WeekDrops
 import com.devinetech.mizu.ui.components.rememberHaptics
 import com.devinetech.mizu.ui.components.slidePage
+import com.devinetech.mizu.ui.components.softShadow
 import com.devinetech.mizu.ui.components.text
 import com.devinetech.mizu.ui.theme.HeadingFont
 import com.devinetech.mizu.ui.theme.MizuColors
@@ -364,11 +368,10 @@ private fun MealsDemo() {
 /** Create an account, log in, or carry on as a guest. Mizu fills with water as it opens. */
 @Composable
 fun WelcomeScreen(onCreate: () -> Unit, onLogin: () -> Unit, onGuest: () -> Unit, onGuide: () -> Unit) {
-    val mizu = remember { Buddies.byId("mizu") }
-    var progress by remember { mutableFloatStateOf(0f) }
+    val fill = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
         delay(300)
-        progress = 0.72f // not full: a full buddy means the day's goal is reached
+        fill.animateTo(1f, tween(1400, easing = FastOutSlowInEasing))
     }
 
     Column(Modifier.fillMaxSize().systemBarsPadding()) {
@@ -389,12 +392,8 @@ fun WelcomeScreen(onCreate: () -> Unit, onLogin: () -> Unit, onGuest: () -> Unit
                 verticalArrangement = Arrangement.spacedBy(Space.m, Alignment.CenterVertically)
             ) {
                 Box(Modifier.size(width = art * 1.16f, height = art * 1.12f), contentAlignment = Alignment.Center) {
-                    LightRays(Color(mizu.accent), Modifier.fillMaxSize())
-                    // Decorative: TalkBack would read it as someone's progress.
-                    FillingCharacter(
-                        mizu, progress, bumpKey = 0,
-                        Modifier.size(width = art / 1.2f, height = art).clearAndSetSemantics {}
-                    )
+                    LightRays(MizuColors.Accent2, Modifier.fillMaxSize())
+                    MizuLogo(Modifier.size(art).softShadow(CircleShape), fill = { fill.value })
                 }
                 Text(
                     "Mizu", modifier = Modifier.semantics { heading() },

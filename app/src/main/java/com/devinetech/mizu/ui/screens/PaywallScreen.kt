@@ -2,6 +2,7 @@ package com.devinetech.mizu.ui.screens
 
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,9 +13,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -59,6 +62,7 @@ import com.devinetech.mizu.ui.characters.CharacterCanvas
 import com.devinetech.mizu.ui.components.CodeButton
 import com.devinetech.mizu.ui.components.GoldTag
 import com.devinetech.mizu.ui.components.LightRays
+import com.devinetech.mizu.ui.components.MizuLogo
 import com.devinetech.mizu.ui.components.PerkList
 import com.devinetech.mizu.ui.components.ProButton
 import com.devinetech.mizu.ui.components.ProGold
@@ -216,7 +220,7 @@ private fun Hero() {
         HeroBuddy("blaze", x = 118, height = 104, lean = 10f)
         HeroBuddy("aqua_rex", x = -72, height = 146, lean = -5f)
         HeroBuddy("tsuru", x = 72, height = 146, lean = 5f)
-        HeroBuddy("mizu_legend", x = 0, height = 200, lean = 0f)
+        MizuLogo(Modifier.padding(bottom = 6.dp).size(176.dp).border(4.dp, ProGold, CircleShape))
     }
 }
 

@@ -1186,4 +1186,8 @@
     <string name="home_meals_all">सभी भोजन देखें</string>
     <!-- REVIEW -->
     <string name="home_kcal_line">%1$s / %2$s kcal · %3$d g प्रोटीन</string>
+
+    <!-- Settings: about the app -->
+    <!-- REVIEW -->
+    <string name="about_version">संस्करण %1$s (बिल्ड %2$d)</string>
 </resources>

@@ -4,7 +4,6 @@
     python tools/art/build.py check                   finds buddies that don't fit the 100 x 120 box
     python tools/art/build.py export id [id ...]      writes res/drawable/buddy_<id>.xml
                                                       (or theme_body.xml for theme_body)
-    python tools/art/build.py icons                   writes the launcher icon and splash from Mizu
     python tools/art/build.py export --all            overwrites EVERY buddy
 
 The XML files are what ship. A designer can edit or replace one directly, so `export` only
@@ -76,18 +75,9 @@ def overflow(art):
 
 
 def icons():
-    mizu = draw('mizu')
-    # The splash icon area is 288 dp. Mizu must be 120 x 144 dp there, like in SplashOverlay.kt.
-    # Launcher icons are 108 dp, and only the middle 66 dp is never cropped.
-    files = {
-        'splash_mizu': mizu.flat('#B9D0EA').placed_xml(288, 1.2, 84, 72),
-        'ic_launcher_foreground': mizu.placed_xml(108, 0.56, 26, 19.5),
-        'ic_launcher_monochrome': mizu.flat('#FFFFFF').placed_xml(108, 0.56, 26, 19.5),
-    }
-    for name, xml in files.items():
-        with open(os.path.join(RES, name + '.xml'), 'w', encoding='utf-8', newline='\n') as f:
-            f.write(xml)
-    print('exported', ', '.join(files))
+    # The launcher icon and splash now come from the official logo picture.
+    print('The launcher icon and splash are made by tools/brand/make_icons.py now.')
+    sys.exit(1)
 
 
 def main():
