@@ -2,10 +2,13 @@ package com.devinetech.mizu
 
 import com.devinetech.mizu.data.AppLanguage
 import com.devinetech.mizu.data.appLanguageFor
+import com.devinetech.mizu.data.latinDigits
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import java.util.Locale
 
 /** The app's language setting, and its translations. */
 class LanguageTest {
@@ -26,6 +29,16 @@ class LanguageTest {
         assertEquals(AppLanguage.MARATHI, appLanguageFor(AppLanguage.MARATHI.tag))
         assertEquals(AppLanguage.ENGLISH, appLanguageFor("en-GB"))
         assertEquals("not offered, so it follows the phone", AppLanguage.SYSTEM, appLanguageFor("fr"))
+    }
+
+    @Test
+    fun `Marathi numbers use 0 to 9`() {
+        val phone = latinDigits(Locale.forLanguageTag("mr-IN"))!!
+        assertEquals("mr-IN-u-nu-latn", phone.toLanguageTag())
+        assertEquals("1,234 · 40%", String.format(phone, "%,d · %d%%", 1234, 40))
+        assertNull("already chosen in the app", latinDigits(Locale.forLanguageTag(AppLanguage.MARATHI.tag)))
+        assertNull(latinDigits(Locale.forLanguageTag("hi-IN")))
+        assertNull(latinDigits(Locale.ENGLISH))
     }
 
     @Test

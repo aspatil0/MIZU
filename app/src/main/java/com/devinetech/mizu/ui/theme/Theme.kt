@@ -167,5 +167,5 @@ fun MizuTheme(dark: Boolean = false, content: @Composable () -> Unit) {
         outlineVariant = palette.line,
         error = palette.red
     )
-    MaterialTheme(colorScheme = scheme, typography = MizuTypography, content = content)
+    MaterialTheme(colorScheme = scheme, typography = MizuTypography) { LatinDigits(content) }
 }

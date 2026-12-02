@@ -157,7 +157,8 @@ separate CI job, so check that both jobs pass. `RulesMatchAppTest` checks that t
 - **App language** (`data/Language.kt`, `ui/AppLanguages.kt`): Android stores the choice through AppCompat,
   so `MainActivity` stays an `AppCompatActivity` with an AppCompat theme. Screens being translated use
   `stringResource`. Every string in `values-hi` and `values-mr` needs `<!-- REVIEW -->` until a native
-  speaker checks it, and needs an English original. Hindi screens use आप, and Marathi ones तुम्ही.
+  speaker checks it, and needs an English original. Hindi screens use आप, and Marathi ones तुम्ही. Numbers use 0 to 9 in every language: `MizuTheme` wraps
+  screens in `LatinDigits`, so a phone set to Marathi doesn't mix ० to ९ into sentences.
 
 ## Tests (`app/src/test`)
 
