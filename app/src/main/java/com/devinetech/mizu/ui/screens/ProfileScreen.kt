@@ -24,11 +24,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.devinetech.mizu.R
 import com.devinetech.mizu.data.AppData
 import com.devinetech.mizu.data.Buddies
 import com.devinetech.mizu.data.MealType
@@ -65,7 +67,7 @@ fun ProfileScreen(data: AppData, onPage: (Page) -> Unit) {
             .padding(Space.screen),
         verticalArrangement = Arrangement.spacedBy(Space.l)
     ) {
-        ScreenHeader("Profile")
+        ScreenHeader(stringResource(R.string.tab_profile))
 
         GlassSurface {
             Column(
@@ -97,9 +99,9 @@ fun ProfileScreen(data: AppData, onPage: (Page) -> Unit) {
         }
 
         Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(Space.m)) {
-            Stat("${data.streak().days}", "day streak", MizuColors.AmberText, Modifier.weight(1f))
+            Stat("${data.streak().days}", stringResource(R.string.profile_day_streak), MizuColors.AmberText, Modifier.weight(1f))
             Stat("${data.collected.size}", "buddies", MizuColors.Violet, Modifier.weight(1f))
-            Stat(String.format(Locale.US, "%.1f L", litres), "in total", MizuColors.Link, Modifier.weight(1f))
+            Stat(String.format(Locale.US, "%.1f L", litres), stringResource(R.string.profile_total), MizuColors.Link, Modifier.weight(1f))
         }
 
         GlassSurface {
@@ -114,19 +116,23 @@ fun ProfileScreen(data: AppData, onPage: (Page) -> Unit) {
     }
 }
 
+@Composable
 private fun subtitle(page: Page, data: AppData): String = when (page) {
     Page.MEALS -> {
         val logged = data.todayLog()?.meals?.map { it.type }?.distinct()?.size ?: 0
-        "$logged of ${MealType.entries.size} logged today"
+        stringResource(R.string.profile_meals_today, logged, MealType.entries.size)
     }
-    Page.CREW -> "${data.collected.size} of ${Buddies.all.size} buddies"
-    Page.DOJO -> "This week's leaderboard"
+    Page.CREW -> stringResource(R.string.profile_crew, data.collected.size, Buddies.all.size)
+    Page.DOJO -> stringResource(R.string.profile_dojo)
     Page.REMINDERS ->
-        if (data.reminders.enabled) "On, every ${formatInterval(data.activeInterval)}" else "Off"
-    Page.PREMIUM -> if (data.premium == Premium.NONE) "Packages and codes" else "${data.premium.label} is active"
-    Page.SETTINGS -> "Goals, look, fill theme and data"
-    Page.GUIDE -> "A quick tour"
-    Page.ACCOUNT -> data.account?.email ?: "No account yet"
+        if (data.reminders.enabled) stringResource(R.string.settings_reminders_on, formatInterval(data.activeInterval))
+        else stringResource(R.string.settings_reminders_off)
+    Page.PREMIUM ->
+        if (data.premium == Premium.NONE) stringResource(R.string.profile_premium_none)
+        else stringResource(R.string.settings_premium_active, data.premium.label)
+    Page.SETTINGS -> stringResource(R.string.profile_settings)
+    Page.GUIDE -> stringResource(R.string.profile_guide)
+    Page.ACCOUNT -> data.account?.email ?: stringResource(R.string.profile_no_account)
 }
 
 @Composable

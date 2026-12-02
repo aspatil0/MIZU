@@ -318,4 +318,132 @@
     <string name="cap_app_title">आज के लिए बस 💙</string>
     <!-- REVIEW -->
     <string name="cap_app_text">Mizu दिन में %1$d लीटर तक ही लॉग करता है, और यह पेय उससे ऊपर चला जाएगा। आराम का समय। कल मिलते हैं!</string>
+
+    <!-- History, Goals, Profile, the discipline score and facts -->
+    <!-- REVIEW -->
+    <string name="hist_water_drunk">पानी पिया</string>
+    <!-- REVIEW -->
+    <string name="hist_days_done">दिन पूरे</string>
+    <!-- REVIEW -->
+    <string name="hist_best">सबसे लंबी स्ट्रीक</string>
+    <!-- REVIEW -->
+    <string name="hist_empty_title">आपकी कहानी यहीं से शुरू होती है</string>
+    <!-- REVIEW -->
+    <string name="hist_empty_text">अपना पहला पेय या भोजन लॉग करें, और आपके दिन इस पेज पर दिखेंगे।</string>
+    <!-- REVIEW -->
+    <string name="today">आज</string>
+    <!-- REVIEW -->
+    <string name="hist_meals_kid">%1$d भोजन</string>
+    <!-- REVIEW -->
+    <string name="hist_meals">%1$d kcal · %2$d भोजन</string>
+    <!-- REVIEW -->
+    <string name="goal_achieved_label">लक्ष्य पूरा</string>
+    <!-- REVIEW -->
+    <string name="goals_streak">%1$d दिन की स्ट्रीक</string>
+    <!-- REVIEW -->
+    <string name="goals_best">सबसे लंबी: %1$s</string>
+    <!-- REVIEW -->
+    <string name="day_one">1 दिन</string>
+    <!-- REVIEW -->
+    <string name="days_many">%1$d दिन</string>
+    <!-- REVIEW -->
+    <string name="goals_counts">पानी का लक्ष्य पूरा होने पर दिन गिना जाता है।</string>
+    <!-- REVIEW -->
+    <string name="goals_current_rank">मौजूदा रैंक</string>
+    <!-- REVIEW -->
+    <string name="goals_more">%2$s तक पहुँचने के लिए %1$d और स्ट्रीक दिन</string>
+    <!-- REVIEW -->
+    <string name="goals_top">आप शिखर पर हैं। लाजवाब!</string>
+    <!-- REVIEW -->
+    <string name="rank_you">आप</string>
+    <!-- REVIEW -->
+    <string name="rank_earned">मिल गई</string>
+    <!-- REVIEW -->
+    <string name="rank_locked">लॉक</string>
+    <!-- REVIEW -->
+    <string name="rank_perk_first">आपका सफ़र शुरू</string>
+    <!-- REVIEW -->
+    <string name="goals_badges">बैज</string>
+    <!-- REVIEW -->
+    <string name="badge_earned">मिल गया</string>
+    <!-- REVIEW -->
+    <string name="badge_not_yet">अभी नहीं मिला</string>
+    <!-- REVIEW -->
+    <string name="badge_first_sip">पहला घूँट</string>
+    <!-- REVIEW -->
+    <string name="badge_first_sip_desc">अपना पहला पेय लॉग करें</string>
+    <!-- REVIEW -->
+    <string name="badge_early_bird">सुबह का पंछी</string>
+    <!-- REVIEW -->
+    <string name="badge_early_bird_desc">सुबह 8 बजे से पहले पानी पिएँ</string>
+    <!-- REVIEW -->
+    <string name="badge_full_bento">भरा बेंटो</string>
+    <!-- REVIEW -->
+    <string name="badge_full_bento_desc">एक दिन में चारों भोजन लॉग करें</string>
+    <!-- REVIEW -->
+    <string name="badge_hydro_hero">हाइड्रो हीरो</string>
+    <!-- REVIEW -->
+    <string name="badge_hydro_hero_desc">पानी का लक्ष्य 7 बार पूरा करें</string>
+    <!-- REVIEW -->
+    <string name="badge_collector">संग्रहकर्ता</string>
+    <!-- REVIEW -->
+    <string name="badge_collector_desc">3 साथी इकट्ठा करें</string>
+    <!-- REVIEW -->
+    <string name="badge_iron_will">फ़ौलादी इरादा</string>
+    <!-- REVIEW -->
+    <string name="badge_iron_will_desc">14 दिन की स्ट्रीक तक पहुँचें</string>
+    <!-- REVIEW -->
+    <string name="profile_day_streak">दिन की स्ट्रीक</string>
+    <!-- REVIEW -->
+    <string name="profile_total">कुल</string>
+    <!-- REVIEW -->
+    <string name="profile_meals_today">आज %2$d में से %1$d लॉग किए</string>
+    <!-- REVIEW -->
+    <string name="profile_crew">%2$d में से %1$d साथी</string>
+    <!-- REVIEW -->
+    <string name="profile_dojo">इस हफ़्ते का लीडरबोर्ड</string>
+    <!-- REVIEW -->
+    <string name="profile_premium_none">पैकेज और कोड</string>
+    <!-- REVIEW -->
+    <string name="profile_settings">लक्ष्य, दिखावट, थीम और डेटा</string>
+    <!-- REVIEW -->
+    <string name="profile_guide">एक छोटा सा परिचय</string>
+    <!-- REVIEW -->
+    <string name="profile_no_account">अभी कोई अकाउंट नहीं</string>
+    <!-- REVIEW -->
+    <string name="disc_title">डिसिप्लिन स्कोर</string>
+    <!-- REVIEW -->
+    <string name="disc_empty">स्कोर शुरू करने के लिए अपना पहला पेय या भोजन लॉग करें। रोज़ आने, समय पर भोजन लॉग करने और स्ट्रीक बनाए रखने से यह बढ़ता है।</string>
+    <!-- REVIEW -->
+    <string name="disc_logging">लॉगिंग</string>
+    <!-- REVIEW -->
+    <string name="disc_meals_on_time">समय पर भोजन</string>
+    <!-- REVIEW -->
+    <string name="disc_streak">स्ट्रीक</string>
+    <!-- REVIEW -->
+    <string name="disc_tomorrow">अपना रुझान देखने के लिए कल फिर आएँ।</string>
+    <!-- REVIEW -->
+    <string name="disc_great_start">शानदार शुरुआत। ऐसे ही आते रहें!</string>
+    <!-- REVIEW -->
+    <string name="disc_every_log">हर लॉग मायने रखता है। आप कुछ अच्छा बना रहे हैं।</string>
+    <!-- REVIEW -->
+    <string name="disc_up">▲ एक हफ़्ते पहले से %1$d ज़्यादा। बहुत बढ़िया!</string>
+    <!-- REVIEW -->
+    <string name="disc_down">▼ एक हफ़्ते पहले से %1$d कम। एक अच्छा दिन सब बदल देता है।</string>
+    <!-- REVIEW -->
+    <string name="disc_steady">चट्टान की तरह स्थिर: एक हफ़्ते पहले जितना।</string>
+    <!-- REVIEW -->
+    <string name="disc_label">डिसिप्लिन स्कोर, 100 में से %1$d</string>
+    <!-- REVIEW -->
+    <string name="disc_of_100">100 में से</string>
+    <!-- REVIEW -->
+    <string name="disc_nothing_due">अभी कुछ बाक़ी नहीं</string>
+    <!-- REVIEW -->
+    <string name="disc_trend_label">पिछले %1$d दिनों का स्कोर: %2$s</string>
+    <!-- REVIEW -->
+    <string name="disc_last_days">पिछले %1$d दिन</string>
+    <!-- REVIEW -->
+    <string name="fact_title">क्या आप जानते हैं?</string>
+    <!-- REVIEW -->
+    <string name="fact_swipe">और देखने के लिए स्वाइप करें</string>
 </resources>

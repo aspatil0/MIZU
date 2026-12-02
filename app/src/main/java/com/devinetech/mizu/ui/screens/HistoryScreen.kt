@@ -19,9 +19,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.devinetech.mizu.R
 import com.devinetech.mizu.data.AppData
 import com.devinetech.mizu.data.Buddies
 import com.devinetech.mizu.data.bestStreak
@@ -51,7 +54,8 @@ fun HistoryScreen(data: AppData) {
     val logs = data.days.values.sortedByDescending { it.date }
     val kid = data.profile?.isKid == true
     val totalL = logs.sumOf { it.hydrationMl } / 1000f
-    val fmt = DateTimeFormatter.ofPattern("EEE, d MMM", Locale.getDefault())
+    // The app's own language, which can differ from the phone's.
+    val fmt = DateTimeFormatter.ofPattern("EEE, d MMM", LocalConfiguration.current.locales[0])
     val todayKey = data.todayKey()
 
     LazyColumn(
@@ -59,20 +63,23 @@ fun HistoryScreen(data: AppData) {
         contentPadding = PaddingValues(Space.screen),
         verticalArrangement = Arrangement.spacedBy(Space.m)
     ) {
-        item { ScreenHeader("History") }
+        item { ScreenHeader(stringResource(R.string.tab_history)) }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(Space.m)) {
-                Stat(String.format(Locale.US, "%.1f L", totalL), "water drunk", MizuColors.Link, Modifier.weight(1f))
-                Stat("${logs.count { it.isDone }}", "days done", MizuColors.AmberText, Modifier.weight(1f))
-                Stat("${data.bestStreak()}", "best streak", MizuColors.Pink, Modifier.weight(1f))
+                Stat(
+                    String.format(Locale.US, "%.1f L", totalL), stringResource(R.string.hist_water_drunk), MizuColors.Link,
+                    Modifier.weight(1f)
+                )
+                Stat("${logs.count { it.isDone }}", stringResource(R.string.hist_days_done), MizuColors.AmberText, Modifier.weight(1f))
+                Stat("${data.bestStreak()}", stringResource(R.string.hist_best), MizuColors.Pink, Modifier.weight(1f))
                 Stat("${data.collected.size}", "buddies", MizuColors.Violet, Modifier.weight(1f))
             }
         }
         if (logs.none { it.water.isNotEmpty() || it.meals.isNotEmpty() }) {
             item {
                 EmptyState(
-                    data.todayBuddy(), "Your story starts here",
-                    "Log your first drink or meal and your days will show up on this page."
+                    data.todayBuddy(), stringResource(R.string.hist_empty_title),
+                    stringResource(R.string.hist_empty_text)
                 )
             }
             return@LazyColumn
@@ -92,19 +99,23 @@ fun HistoryScreen(data: AppData) {
                     CharacterCanvas(c, log.waterProgress, Modifier.height(58.dp))
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
                         Text(
-                            if (log.date == todayKey) "Today" else LocalDate.parse(log.date).format(fmt),
+                            if (log.date == todayKey) stringResource(R.string.today) else LocalDate.parse(log.date).format(fmt),
                             color = MizuColors.Text, fontWeight = FontWeight.ExtraBold
                         )
                         val water = String.format(Locale.US, "%.1f / %.1f L", log.shownMl / 1000f, log.waterGoalMl / 1000f) +
                             if (log.extraMl > 0) String.format(Locale.US, " +%.1f", log.extraMl / 1000f) else ""
-                        val food = if (kid) "${log.meals.size} meals" else "${log.kcal} kcal · ${log.meals.size} meals"
+                        val food = if (kid) stringResource(R.string.hist_meals_kid, log.meals.size)
+                        else stringResource(R.string.hist_meals, log.kcal, log.meals.size)
                         Text("$water · $food", color = MizuColors.Muted, fontSize = 13.sp)
                         ProgressBar(
                             log.waterProgress, if (log.isDone) MizuColors.Amber else MizuColors.Accent, height = 6
                         )
                     }
                     if (log.isDone) {
-                        Icon(Icons.Filled.CheckCircle, contentDescription = "Goal achieved", tint = MizuColors.Amber)
+                        Icon(
+                            Icons.Filled.CheckCircle, contentDescription = stringResource(R.string.goal_achieved_label),
+                            tint = MizuColors.Amber
+                        )
                     }
                 }
             }

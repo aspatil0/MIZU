@@ -491,6 +491,10 @@ class ScreenshotTest {
         SettingsScreen(sampleData(0.4f), vm, onBack = {}, onPage = {}, onPlans = {})
     }
     @Test fun history() = shot("history") { HistoryScreen(sampleData(0.4f)) }
+    @Test @Config(qualifiers = "hi-w411dp-h1600dp-xhdpi") fun historyHindi() = shot("history_hindi") { HistoryScreen(sampleData(0.4f)) }
+    @Test @Config(qualifiers = "mr-w411dp-h2400dp-xhdpi") fun ranksMarathi() = shot("ranks_marathi") { RanksScreen(sampleData(1f), {}) }
+    @Test @Config(qualifiers = "hi-w411dp-h1600dp-xhdpi")
+    fun profileHindi() = shot("profile_hindi", dark = true) { ProfileScreen(sampleData(0.4f)) {} }
     @Test fun settings() = shot("settings") { SettingsScreen(sampleData(0.4f), vm, onBack = {}, onPage = {}, onPlans = {}) }
     @Test fun guideFill() = guide("guide_1", 0)
     @Test fun guideDrinks() = guide("guide_2", 1)

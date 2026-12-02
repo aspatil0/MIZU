@@ -35,12 +35,15 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.devinetech.mizu.R
 import com.devinetech.mizu.data.Buddies
 import com.devinetech.mizu.data.Discipline
 import com.devinetech.mizu.ui.characters.CharacterCanvas
@@ -48,7 +51,6 @@ import com.devinetech.mizu.ui.theme.HeadingFont
 import com.devinetech.mizu.ui.theme.MizuColors
 import com.devinetech.mizu.ui.theme.Space
 import java.time.format.TextStyle
-import java.util.Locale
 import kotlin.math.roundToInt
 
 /** Everything on this card shares one hue: it's all the same score. */
@@ -64,7 +66,7 @@ private val Track get() = MizuColors.Track
 @Composable
 fun DisciplineCard(trend: List<Discipline>, lastWeek: Int?, modifier: Modifier = Modifier) {
     MizuCard(modifier) {
-        SectionLabel("Discipline score")
+        SectionLabel(stringResource(R.string.disc_title))
         val today = trend.lastOrNull()
         if (today == null) {
             Row(
@@ -73,8 +75,7 @@ fun DisciplineCard(trend: List<Discipline>, lastWeek: Int?, modifier: Modifier =
             ) {
                 CharacterCanvas(Buddies.byId("kenji"), 1f, Modifier.height(92.dp))
                 Text(
-                    "Log your first drink or meal to start your score. It grows as you show up, " +
-                        "log meals on time and keep your streak.",
+                    stringResource(R.string.disc_empty),
                     color = MizuColors.Muted, fontSize = 15.sp, modifier = Modifier.weight(1f)
                 )
             }
@@ -86,30 +87,28 @@ fun DisciplineCard(trend: List<Discipline>, lastWeek: Int?, modifier: Modifier =
         ) {
             ScoreRing(today.score, Modifier.size(124.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.m)) {
-                Part("Logging", today.consistency)
-                Part("Meals on time", today.mealsOnTime)
-                Part("Streak", today.streak)
+                Part(stringResource(R.string.disc_logging), today.consistency)
+                Part(stringResource(R.string.disc_meals_on_time), today.mealsOnTime)
+                Part(stringResource(R.string.disc_streak), today.streak)
             }
         }
         Text(summary(today.score, lastWeek), color = MizuColors.Text, fontSize = 15.sp, fontWeight = FontWeight.Bold)
         if (trend.size >= 2) {
             TrendLine(trend, Modifier.fillMaxWidth())
         } else {
-            Text("Come back tomorrow to see your trend.", color = MizuColors.Muted, fontSize = 14.sp)
+            Text(stringResource(R.string.disc_tomorrow), color = MizuColors.Muted, fontSize = 14.sp)
         }
     }
 }
 
+@Composable
 private fun summary(score: Int, lastWeek: Int?): String {
     val change = lastWeek?.let { score - it }
     return when {
-        change == null -> when {
-            score >= 80 -> "A brilliant start. Keep showing up!"
-            else -> "Every log counts. You're building something good."
-        }
-        change > 0 -> "▲ Up $change from a week ago. Great work!"
-        change < 0 -> "▼ ${-change} below a week ago. One good day turns it around."
-        else -> "Steady as a rock: the same as a week ago."
+        change == null -> stringResource(if (score >= 80) R.string.disc_great_start else R.string.disc_every_log)
+        change > 0 -> stringResource(R.string.disc_up, change)
+        change < 0 -> stringResource(R.string.disc_down, -change)
+        else -> stringResource(R.string.disc_steady)
     }
 }
 
@@ -117,8 +116,9 @@ private fun summary(score: Int, lastWeek: Int?): String {
 private fun ScoreRing(score: Int, modifier: Modifier) {
     val sweep by animateFloatAsState(score / 100f, tween(1100, easing = FastOutSlowInEasing), label = "ring")
     val number by animateIntAsState(score, tween(1100, easing = FastOutSlowInEasing), label = "score")
+    val label = stringResource(R.string.disc_label, score)
     Box(
-        modifier.clearAndSetSemantics { contentDescription = "Discipline score, $score out of 100" },
+        modifier.clearAndSetSemantics { contentDescription = label },
         contentAlignment = Alignment.Center
     ) {
         Canvas(Modifier.fillMaxSize()) {
@@ -140,7 +140,7 @@ private fun ScoreRing(score: Int, modifier: Modifier) {
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text("$number", color = MizuColors.Text, fontSize = 38.sp, fontFamily = HeadingFont, fontWeight = FontWeight.Bold, lineHeight = 40.sp)
-            Text("of 100", color = MizuColors.Muted, fontSize = 12.sp)
+            Text(stringResource(R.string.disc_of_100), color = MizuColors.Muted, fontSize = 12.sp)
         }
     }
 }
@@ -149,8 +149,9 @@ private fun ScoreRing(score: Int, modifier: Modifier) {
 @Composable
 private fun Part(label: String, value: Float?) {
     val percent = value?.let { "${(it * 100).roundToInt()} %" }
+    val spoken = stringResource(R.string.disc_part_label, label, percent ?: stringResource(R.string.disc_nothing_due))
     Column(
-        Modifier.clearAndSetSemantics { contentDescription = "$label, ${percent ?: "nothing due yet"}" },
+        Modifier.clearAndSetSemantics { contentDescription = spoken },
         verticalArrangement = Arrangement.spacedBy(Space.xs)
     ) {
         Row {
@@ -171,16 +172,23 @@ private fun TrendLine(trend: List<Discipline>, modifier: Modifier) {
     var picked by remember(trend) { mutableIntStateOf(last) }
     var touching by remember { mutableStateOf(false) }
     val shown = trend[picked]
-    val locale = Locale.getDefault()
-    val spoken = trend.joinToString { "${it.date.dayOfWeek.getDisplayName(TextStyle.FULL, locale)} ${it.score}" }
+    val locale = LocalConfiguration.current.locales[0] // the app's own language
+    val spoken = stringResource(
+        R.string.disc_trend_label, trend.size,
+        trend.joinToString { "${it.date.dayOfWeek.getDisplayName(TextStyle.FULL, locale)} ${it.score}" }
+    )
 
     Column(
-        modifier.clearAndSetSemantics { contentDescription = "Score over the last ${trend.size} days: $spoken" },
+        modifier.clearAndSetSemantics { contentDescription = spoken },
         verticalArrangement = Arrangement.spacedBy(Space.s)
     ) {
         Row(Modifier.fillMaxWidth()) {
-            Text("Last ${trend.size} days", color = MizuColors.Muted, fontSize = 13.sp, modifier = Modifier.weight(1f))
-            val day = if (picked == last) "Today" else shown.date.dayOfWeek.getDisplayName(TextStyle.FULL, locale)
+            Text(
+                stringResource(R.string.disc_last_days, trend.size), color = MizuColors.Muted, fontSize = 13.sp,
+                modifier = Modifier.weight(1f)
+            )
+            val day = if (picked == last) stringResource(R.string.today)
+            else shown.date.dayOfWeek.getDisplayName(TextStyle.FULL, locale)
             Text("$day: ${shown.score}", color = MizuColors.Text, fontSize = 13.sp, fontWeight = FontWeight.Bold)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(Space.s)) {

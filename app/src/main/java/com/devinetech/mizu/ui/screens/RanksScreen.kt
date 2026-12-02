@@ -26,15 +26,18 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.devinetech.mizu.R
 import com.devinetech.mizu.data.AppData
 import com.devinetech.mizu.data.Badge
 import com.devinetech.mizu.data.RANKS
+import com.devinetech.mizu.data.badgeText
 import com.devinetech.mizu.data.badges
 import com.devinetech.mizu.data.bestStreak
 import com.devinetech.mizu.data.disciplineOn
@@ -42,6 +45,7 @@ import com.devinetech.mizu.data.disciplineScore
 import com.devinetech.mizu.data.disciplineTrend
 import com.devinetech.mizu.data.nextRank
 import com.devinetech.mizu.data.rankFor
+import com.devinetech.mizu.data.rankPerk
 import com.devinetech.mizu.data.streak
 import com.devinetech.mizu.data.today
 import com.devinetech.mizu.data.week
@@ -87,7 +91,7 @@ fun RanksScreen(data: AppData, onPro: () -> Unit) {
         contentPadding = PaddingValues(Space.screen),
         verticalArrangement = Arrangement.spacedBy(Space.m)
     ) {
-        item { ScreenHeader("Goals") }
+        item { ScreenHeader(stringResource(R.string.tab_goals)) }
 
         item {
             MizuCard {
@@ -98,15 +102,15 @@ fun RanksScreen(data: AppData, onPro: () -> Unit) {
                     StreakFlame(streak, Modifier.height(44.dp))
                     Column(Modifier.weight(1f)) {
                         Text(
-                            "${streak.days}-day streak", color = MizuColors.AmberText, fontSize = 22.sp,
+                            stringResource(R.string.goals_streak, streak.days), color = MizuColors.AmberText, fontSize = 22.sp,
                             fontFamily = HeadingFont, fontWeight = FontWeight.Bold
                         )
-                        Text("Best: ${dayCount(best)}", color = MizuColors.Muted, fontSize = 13.sp)
+                        Text(stringResource(R.string.goals_best, dayCount(best)), color = MizuColors.Muted, fontSize = 13.sp)
                     }
                 }
                 WeekDrops(data.week())
                 Text(streak.hint.text(), color = MizuColors.Text, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                Text("A day counts when you reach your water goal.", color = MizuColors.Muted, fontSize = 13.sp)
+                Text(stringResource(R.string.goals_counts), color = MizuColors.Muted, fontSize = 13.sp)
             }
         }
 
@@ -117,16 +121,19 @@ fun RanksScreen(data: AppData, onPro: () -> Unit) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.l)) {
                     RankEmblem(rankColor(rank.name), Modifier.size(width = 64.dp, height = 72.dp))
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.s)) {
-                        SectionLabel("Current rank")
+                        SectionLabel(stringResource(R.string.goals_current_rank))
                         Text(rank.name, color = MizuColors.Text, fontSize = 26.sp, fontFamily = HeadingFont, fontWeight = FontWeight.Bold)
                         if (next != null) {
                             ProgressBar(
                                 (best - rank.minStreak) / (next.minStreak - rank.minStreak).toFloat(),
                                 rankColor(rank.name)
                             )
-                            Text("${next.minStreak - best} more streak days to ${next.name}", color = MizuColors.Muted, fontSize = 13.sp)
+                            Text(
+                                stringResource(R.string.goals_more, next.minStreak - best, next.name),
+                                color = MizuColors.Muted, fontSize = 13.sp
+                            )
                         } else {
-                            Text("You reached the top. Legendary!", color = MizuColors.Muted, fontSize = 13.sp)
+                            Text(stringResource(R.string.goals_top), color = MizuColors.Muted, fontSize = 13.sp)
                         }
                     }
                 }
@@ -149,10 +156,19 @@ fun RanksScreen(data: AppData, onPro: () -> Unit) {
                     RankEmblem(if (earned) rankColor(r.name) else MizuColors.Line, Modifier.size(width = 32.dp, height = 36.dp))
                     Column(Modifier.weight(1f)) {
                         Text(r.name, color = if (earned) MizuColors.Text else MizuColors.Muted, fontWeight = FontWeight.ExtraBold)
-                        Text(r.perk, color = MizuColors.Muted, fontSize = 13.sp)
+                        Text(
+                            rankPerk(r)?.let { stringResource(it) } ?: stringResource(R.string.goals_streak, r.minStreak),
+                            color = MizuColors.Muted, fontSize = 13.sp
+                        )
                     }
                     Text(
-                        when { isCurrent -> "You"; earned -> "Earned"; else -> "Locked" },
+                        stringResource(
+                            when {
+                                isCurrent -> R.string.rank_you
+                                earned -> R.string.rank_earned
+                                else -> R.string.rank_locked
+                            }
+                        ),
                         color = if (isCurrent) MizuColors.Link else MizuColors.Muted,
                         fontSize = 12.sp, fontWeight = FontWeight.ExtraBold
                     )
@@ -160,7 +176,7 @@ fun RanksScreen(data: AppData, onPro: () -> Unit) {
             }
         }
 
-        item { SectionLabel("Badges", Modifier.padding(top = 8.dp)) }
+        item { SectionLabel(stringResource(R.string.goals_badges), Modifier.padding(top = 8.dp)) }
         items(badges.chunked(3)) { row ->
             Row(
                 Modifier.height(IntrinsicSize.Max),
@@ -172,14 +188,17 @@ fun RanksScreen(data: AppData, onPro: () -> Unit) {
     }
 }
 
-private fun dayCount(n: Int) = if (n == 1) "1 day" else "$n days"
+@Composable
+private fun dayCount(n: Int) = if (n == 1) stringResource(R.string.day_one) else stringResource(R.string.days_many, n)
 
 @Composable
 private fun BadgeTile(b: Badge, modifier: Modifier) {
+    val state = stringResource(if (b.earned) R.string.badge_earned else R.string.badge_not_yet)
+    val words = badgeText(b.id)
+    val name = words?.let { stringResource(it.first) } ?: b.name
+    val desc = words?.let { stringResource(it.second) } ?: b.desc
     GlassSurface(
-        modifier = modifier.fillMaxHeight().semantics(mergeDescendants = true) {
-            stateDescription = if (b.earned) "Earned" else "Not earned yet"
-        },
+        modifier = modifier.fillMaxHeight().semantics(mergeDescendants = true) { stateDescription = state },
         shape = MizuShapes.Card,
         color = if (b.earned) MizuColors.CardHi else MizuColors.Card,
         border = BorderStroke(1.dp, if (b.earned) MizuColors.Amber else MizuColors.Line)
@@ -191,10 +210,10 @@ private fun BadgeTile(b: Badge, modifier: Modifier) {
         ) {
             Medal(if (b.earned) MizuColors.Amber else MizuColors.Line, Modifier.size(40.dp))
             Text(
-                b.name, color = if (b.earned) MizuColors.Text else MizuColors.Muted,
+                name, color = if (b.earned) MizuColors.Text else MizuColors.Muted,
                 fontWeight = FontWeight.ExtraBold, fontSize = 13.sp, textAlign = TextAlign.Center
             )
-            Text(b.desc, color = MizuColors.Muted, fontSize = 11.sp, textAlign = TextAlign.Center, lineHeight = 14.sp)
+            Text(desc, color = MizuColors.Muted, fontSize = 11.sp, textAlign = TextAlign.Center, lineHeight = 14.sp)
         }
     }
 }

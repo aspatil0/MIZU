@@ -17,10 +17,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.devinetech.mizu.R
 import com.devinetech.mizu.data.Facts
 import com.devinetech.mizu.ui.theme.MizuColors
 import com.devinetech.mizu.ui.theme.Space
@@ -53,10 +55,10 @@ fun FactCard(epochDay: Long, modifier: Modifier = Modifier) {
                     ) {
                         Row {
                             Text(
-                                "Did you know?", modifier = Modifier.weight(1f),
+                                stringResource(R.string.fact_title), modifier = Modifier.weight(1f),
                                 color = MizuColors.Link, fontSize = 15.sp, fontWeight = FontWeight.Bold
                             )
-                            Text("Swipe for more", color = MizuColors.Muted, fontSize = 12.sp)
+                            Text(stringResource(R.string.fact_swipe), color = MizuColors.Muted, fontSize = 12.sp)
                         }
                         Text(
                             Facts.all[page % count],
