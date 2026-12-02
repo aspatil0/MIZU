@@ -34,6 +34,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -41,6 +42,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.devinetech.mizu.R
 import com.devinetech.mizu.cloud.CloudError
 import com.devinetech.mizu.cloud.SyncStatus
 import com.devinetech.mizu.data.AppData
@@ -62,6 +64,7 @@ import com.devinetech.mizu.ui.components.ScreenHeader
 import com.devinetech.mizu.ui.components.SectionLabel
 import com.devinetech.mizu.ui.components.StrengthMeter
 import com.devinetech.mizu.ui.components.slidePage
+import com.devinetech.mizu.ui.components.translated
 import com.devinetech.mizu.ui.isBusy
 import com.devinetech.mizu.ui.theme.HeadingFont
 import com.devinetech.mizu.ui.theme.MizuColors
@@ -162,41 +165,41 @@ private fun AccountMain(
             .padding(Space.screen),
         verticalArrangement = Arrangement.spacedBy(Space.l)
     ) {
-        ScreenHeader("Account", onBack) { if (data.isGuest) GuestChip() }
+        ScreenHeader(stringResource(R.string.page_account), onBack) { if (data.isGuest) GuestChip() }
         MizuCard {
             Text(
                 data.profile?.name.orEmpty(), color = MizuColors.Text, fontSize = 22.sp,
                 fontFamily = HeadingFont, fontWeight = FontWeight.SemiBold
             )
             Text(
-                data.account?.email ?: "No account. Your progress is saved only on this phone.",
+                data.account?.email ?: stringResource(R.string.acct_none),
                 color = MizuColors.Muted, fontSize = 15.sp, lineHeight = 21.sp
             )
             if (sync != null) SyncRow(sync, onSync, onReconnect = { onPage(AccountPage.RECONNECT) })
         }
         if (data.deletingAccount) {
-            ErrorCard("Your account isn't fully deleted yet. Choose “Delete my account” to finish.")
+            ErrorCard(stringResource(R.string.acct_not_deleted))
         }
         AccountResult(work)
         if (!data.hasAccount) BackUpCard(data.canCreateAccount, onCreate)
         GlassSurface {
             Column {
-                MenuRow(Icons.Filled.Edit, "Edit profile", "Your daily targets update too") {
+                MenuRow(Icons.Filled.Edit, stringResource(R.string.edit_profile), stringResource(R.string.edit_profile_sub)) {
                     onPage(AccountPage.EDIT)
                 }
                 if (data.mode == AppMode.ACCOUNT) {
                     HorizontalDivider(Modifier.padding(horizontal = Space.l), color = MizuColors.Line)
-                    MenuRow(Icons.Filled.Lock, "Change password") { onPage(AccountPage.PASSWORD) }
+                    MenuRow(Icons.Filled.Lock, stringResource(R.string.change_password)) { onPage(AccountPage.PASSWORD) }
                     HorizontalDivider(Modifier.padding(horizontal = Space.l), color = MizuColors.Line)
-                    MenuRow(Icons.AutoMirrored.Filled.ExitToApp, "Log out", onClick = onLogOut)
+                    MenuRow(Icons.AutoMirrored.Filled.ExitToApp, stringResource(R.string.log_out), onClick = onLogOut)
                 }
             }
         }
         if (data.mode == AppMode.ACCOUNT) {
-            SectionLabel("Delete account")
+            SectionLabel(stringResource(R.string.delete_account))
             GlassSurface {
                 MenuRow(
-                    Icons.Filled.Delete, "Delete my account", "Deletes your account and all its data for good"
+                    Icons.Filled.Delete, stringResource(R.string.delete_my), stringResource(R.string.delete_my_sub)
                 ) { onPage(AccountPage.DELETE) }
             }
         }
@@ -207,17 +210,17 @@ private fun AccountMain(
 @Composable
 internal fun SyncRow(status: SyncStatus, onSync: () -> Unit, onReconnect: () -> Unit) {
     Text(
-        status.label,
+        translated(status.label),
         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         color = if (status == SyncStatus.SAVED || status == SyncStatus.SAVING) MizuColors.Link else MizuColors.AmberText,
         fontSize = 15.sp, lineHeight = 21.sp, fontWeight = FontWeight.Bold
     )
     if (status == SyncStatus.OFFLINE || status == SyncStatus.FAILED) {
-        TextButton(onClick = onSync) { Text("Try now", color = MizuColors.Link, fontWeight = FontWeight.Bold) }
+        TextButton(onClick = onSync) { Text(stringResource(R.string.try_now), color = MizuColors.Link, fontWeight = FontWeight.Bold) }
     }
     if (status == SyncStatus.SIGNED_OUT) {
         TextButton(onClick = onReconnect) {
-            Text("Log in again", color = MizuColors.Link, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.log_in_again), color = MizuColors.Link, fontWeight = FontWeight.Bold)
         }
     }
 }
@@ -253,10 +256,10 @@ internal fun ChangePasswordPage(
     val working = work.isBusy
 
     FormPage(
-        "Change password", onBack,
+        stringResource(R.string.change_password), onBack,
         button = {
             MainButton(
-                if (working) "Please wait…" else "Save new password",
+                if (working) stringResource(R.string.please_wait) else stringResource(R.string.save_new_password),
                 onClick = {
                     errors = newPasswordErrors(current, new, confirm)
                     if (errors.isEmpty()) onChange(current, new)
@@ -266,7 +269,7 @@ internal fun ChangePasswordPage(
         }
     ) {
         PasswordField(
-            "Current password", current,
+            stringResource(R.string.current_password), current,
             {
                 current = it
                 onEdit()
@@ -274,7 +277,7 @@ internal fun ChangePasswordPage(
             Modifier.fillMaxWidth(), errors[Field.CURRENT_PASSWORD]
         )
         PasswordField(
-            "New password", new,
+            stringResource(R.string.new_password), new,
             {
                 new = it
                 onEdit()
@@ -283,7 +286,7 @@ internal fun ChangePasswordPage(
         )
         passwordStrength(new)?.let { StrengthMeter(it) }
         PasswordField(
-            "Confirm new password", confirm, { confirm = it }, Modifier.fillMaxWidth(), errors[Field.CONFIRM],
+            stringResource(R.string.confirm_new), confirm, { confirm = it }, Modifier.fillMaxWidth(), errors[Field.CONFIRM],
             imeAction = ImeAction.Done, autofill = ContentType.NewPassword
         )
         if (work is AccountWork.Failed) ErrorCard(work.error.message)
@@ -300,7 +303,7 @@ internal fun DeleteAccountPage(
     val working = work.isBusy
 
     FormPage(
-        "Delete your account?", onBack,
+        stringResource(R.string.delete_title), onBack,
         button = {
             OutlinedButton(
                 onClick = {
@@ -316,19 +319,18 @@ internal fun DeleteAccountPage(
                 )
             ) {
                 Text(
-                    if (working) "Deleting…" else "Delete for good",
+                    if (working) stringResource(R.string.deleting) else stringResource(R.string.delete_for_good),
                     fontWeight = FontWeight.Bold, fontSize = 17.sp
                 )
             }
         }
     ) {
         Text(
-            "This deletes your account, drinks, meals, streaks, badges, buddies and package, in the cloud " +
-                "and on this phone. It can't be undone.",
+            stringResource(R.string.delete_text),
             color = MizuColors.Text, fontSize = 16.sp, lineHeight = 23.sp
         )
         PasswordField(
-            "Password", password,
+            stringResource(R.string.field_password), password,
             {
                 password = it
                 error = null
@@ -349,10 +351,10 @@ internal fun ReconnectPage(
     var error by remember { mutableStateOf<String?>(null) }
 
     FormPage(
-        "Log in again", onBack,
+        stringResource(R.string.log_in_again), onBack,
         button = {
             MainButton(
-                if (work.isBusy) "Please wait…" else "Continue",
+                if (work.isBusy) stringResource(R.string.please_wait) else stringResource(R.string.continue_button),
                 onClick = {
                     error = if (password.isEmpty()) "Please enter your password." else null
                     if (error == null) onReconnect(password)
@@ -362,11 +364,11 @@ internal fun ReconnectPage(
         }
     ) {
         Text(
-            "Enter the password for $email to keep saving your progress. Nothing on this phone will change.",
+            stringResource(R.string.reconnect_text, email),
             color = MizuColors.Text, fontSize = 16.sp, lineHeight = 23.sp
         )
         PasswordField(
-            "Password", password,
+            stringResource(R.string.field_password), password,
             {
                 password = it
                 error = null
@@ -386,20 +388,19 @@ private fun LogOutDialog(work: AccountWork, onLogOut: (force: Boolean) -> Unit, 
     AlertDialog(
         onDismissRequest = onClose,
         containerColor = MizuColors.Card,
-        title = { Text(if (unsaved) "Not everything is saved" else "Log out?") },
+        title = { Text(if (unsaved) stringResource(R.string.not_all_saved) else stringResource(R.string.log_out_q)) },
         text = {
             Text(
-                failure?.message ?: ("This removes your progress from this phone. The copy in the cloud stays. " +
-                    "Log in again with the same email and password to get it back.")
+                failure?.let { translated(it.message) } ?: stringResource(R.string.log_out_text)
             )
         },
         confirmButton = {
             TextButton(onClick = { onLogOut(false) }, enabled = !work.isBusy) {
                 Text(
                     when {
-                        work.isBusy -> "Please wait…"
-                        unsaved -> "Try again"
-                        else -> "Log out"
+                        work.isBusy -> stringResource(R.string.please_wait)
+                        unsaved -> stringResource(R.string.guide_try_again)
+                        else -> stringResource(R.string.log_out)
                     },
                     color = if (work.isBusy) MizuColors.Muted else MizuColors.Link, fontWeight = FontWeight.Bold
                 )
@@ -407,9 +408,9 @@ private fun LogOutDialog(work: AccountWork, onLogOut: (force: Boolean) -> Unit, 
         },
         dismissButton = {
             if (unsaved) {
-                TextButton(onClick = { onLogOut(true) }) { Text("Log out and lose it", color = MizuColors.Red) }
+                TextButton(onClick = { onLogOut(true) }) { Text(stringResource(R.string.log_out_lose), color = MizuColors.Red) }
             }
-            TextButton(onClick = onClose, enabled = !work.isBusy) { Text("Cancel", color = MizuColors.Muted) }
+            TextButton(onClick = onClose, enabled = !work.isBusy) { Text(stringResource(R.string.cancel), color = MizuColors.Muted) }
         }
     )
 }

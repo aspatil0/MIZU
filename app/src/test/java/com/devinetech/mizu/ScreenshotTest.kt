@@ -538,6 +538,11 @@ class ScreenshotTest {
     private val filledIn = ProfileDraft("Asha", "24", height = "162", weight = "58", goal = Goal.BUILD)
 
     @Test fun signUpAccount() = signUp("signup_1", 0)
+    @Test @Config(qualifiers = "hi-w411dp-h1250dp-xhdpi")
+    fun signUpErrorsHindi() = signUp("signup_errors_hindi", 0, ProfileDraft(), showErrors = true)
+    @Test @Config(qualifiers = "mr-w411dp-h1250dp-xhdpi")
+    fun signUpEmailUsedMarathi() = signUp("signup_email_used_marathi", 0, work = AccountWork.Failed(CloudError.EMAIL_IN_USE))
+    @Test @Config(qualifiers = "hi-w411dp-h1250dp-xhdpi") fun signUpGoalHindi() = signUp("signup_3_hindi", 2, dark = true)
     @Test fun signUpBody() = signUp("signup_2", 1)
     @Test @Config(qualifiers = "w411dp-h1250dp-xhdpi") fun signUpGoal() = signUp("signup_3", 2)
     @Test fun signUpAccountDark() = signUp("signup_1_dark", 0, dark = true)

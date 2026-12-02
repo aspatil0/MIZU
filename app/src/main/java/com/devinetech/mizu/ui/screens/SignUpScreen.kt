@@ -44,6 +44,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -59,6 +60,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.devinetech.mizu.R
 import com.devinetech.mizu.cloud.CloudError
 import com.devinetech.mizu.data.Activity
 import com.devinetech.mizu.data.Buddies
@@ -73,6 +75,7 @@ import com.devinetech.mizu.data.ProfileDraft
 import com.devinetech.mizu.data.Sex
 import com.devinetech.mizu.data.accountErrors
 import com.devinetech.mizu.data.nameError
+import com.devinetech.mizu.data.nameRes
 import com.devinetech.mizu.data.passwordStrength
 import com.devinetech.mizu.ui.AccountWork
 import com.devinetech.mizu.ui.characters.CharacterCanvas
@@ -89,6 +92,7 @@ import com.devinetech.mizu.ui.components.SectionLabel
 import com.devinetech.mizu.ui.components.StrengthMeter
 import com.devinetech.mizu.ui.components.rememberHaptics
 import com.devinetech.mizu.ui.components.slidePage
+import com.devinetech.mizu.ui.components.translated
 import com.devinetech.mizu.ui.isBusy
 import com.devinetech.mizu.ui.theme.HeadingFont
 import com.devinetech.mizu.ui.theme.MizuColors
@@ -107,8 +111,8 @@ private const val BODY = 1
 private const val GOAL = 2
 private const val STEPS = 3
 
-private val TITLES = listOf("Create your account", "About you", "Your goal")
-private val CHEERS = listOf("Let's keep your progress safe!", "You're doing great!", "Last step. Almost there!")
+private val TITLES = listOf(R.string.su_title_account, R.string.su_title_about, R.string.onb_goal)
+private val CHEERS = listOf(R.string.su_cheer_safe, R.string.su_cheer_great, R.string.su_cheer_last)
 
 /** Errors that are fixed on the first step. */
 private val ACCOUNT_STEP_ERRORS =
@@ -173,15 +177,15 @@ fun SignUpFlow(
     StepsFrame(
         step = step, steps = STEPS, working = working,
         button = when {
-            working -> "Creating your account…"
-            step == GOAL -> "Create account"
-            else -> "Next"
+            working -> stringResource(R.string.creating_account)
+            step == GOAL -> stringResource(R.string.create_account)
+            else -> stringResource(R.string.guide_next)
         },
         onBack = { if (step > ACCOUNT) step-- else onClose() },
         onNext = ::next
     ) { shown ->
         val tried = triedStep == shown
-        StepPage(TITLES[shown], CHEERS[shown]) {
+        StepPage(stringResource(TITLES[shown]), stringResource(CHEERS[shown])) {
             when (shown) {
                 ACCOUNT -> AccountFields(
                     name = draft.name, onName = { draft = draft.copy(name = it.take(20)) },
@@ -206,7 +210,7 @@ fun SignUpFlow(
                 ErrorCard(failure.message) {
                     if (failure == CloudError.EMAIL_IN_USE) {
                         TextButton(onClick = { onLogin(email) }) {
-                            Text("Log in", color = MizuColors.Link, fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.log_in), color = MizuColors.Link, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -235,14 +239,18 @@ internal fun StepsFrame(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Space.l)
         ) {
-            RoundIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", goBack)
+            RoundIconButton(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back), goBack)
+            val stepLabel = stringResource(R.string.su_step, step + 1, steps)
             Row(
-                Modifier.weight(1f).clearAndSetSemantics { contentDescription = "Step ${step + 1} of $steps" },
+                Modifier.weight(1f).clearAndSetSemantics { contentDescription = stepLabel },
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Space.m)
             ) {
                 ProgressBar((step + 1f) / steps, MizuColors.Accent, Modifier.weight(1f), height = 10)
-                Text("${step + 1} of $steps", color = MizuColors.Muted, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    stringResource(R.string.su_step_short, step + 1, steps), color = MizuColors.Muted, fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold
+                )
             }
         }
         AnimatedContent(
@@ -261,7 +269,7 @@ internal fun StepsFrame(
  * Just the profile, in two steps: for a guest, or an account that doesn't have one yet.
  *
  * @param forAccount accounts are 18+, and guests can be any age.
- * @param onTooYoung what "Continue as guest" does for someone under 18. Only used for accounts.
+ * @param onTooYoung what the button to continue as a guest does for someone under 18. Only used for accounts.
  */
 @Composable
 fun ProfileFlow(
@@ -293,26 +301,26 @@ fun ProfileFlow(
     StepsFrame(
         step = step, steps = 2, working = working,
         button = when {
-            working -> "Please wait…"
-            step == 0 -> "Next"
-            forAccount -> "Save my profile"
-            else -> "Start my journey"
+            working -> stringResource(R.string.please_wait)
+            step == 0 -> stringResource(R.string.guide_next)
+            forAccount -> stringResource(R.string.su_save_profile)
+            else -> stringResource(R.string.onb_start)
         },
         onBack = { if (step > 0) step-- else onClose() },
         onNext = ::next
     ) { shown ->
         if (shown == 0) {
-            StepPage(TITLES[BODY], if (forAccount) "Let's finish your profile!" else "Nice to meet you!") {
+            StepPage(stringResource(TITLES[BODY]), stringResource(if (forAccount) R.string.su_finish else R.string.su_nice)) {
                 val tried = triedStep == 0
                 FormField(
-                    "Your name", draft.name, { draft = draft.copy(name = it.take(20)) }, Modifier.fillMaxWidth(),
+                    stringResource(R.string.field_name), draft.name, { draft = draft.copy(name = it.take(20)) }, Modifier.fillMaxWidth(),
                     if (tried) nameProblem else null, capitalization = KeyboardCapitalization.Words
                 )
                 BodyFields(draft, { draft = it }, if (tried) errors else emptyMap())
                 AccountResult(work)
             }
         } else {
-            StepPage(TITLES[GOAL], CHEERS[GOAL]) {
+            StepPage(stringResource(TITLES[GOAL]), stringResource(CHEERS[GOAL])) {
                 GoalFields(draft, { draft = it })
                 AccountResult(work)
             }
@@ -334,18 +342,16 @@ fun ProfileFlow(
 internal fun TooYoungDialog(onGuest: () -> Unit, onDismiss: () -> Unit) = AlertDialog(
     onDismissRequest = onDismiss,
     containerColor = MizuColors.Card,
-    title = { Text("You can still use Mizu! 💙") },
+    title = { Text(stringResource(R.string.young_title)) },
     text = {
         Text(
-            "Accounts are only for people aged $MIN_ACCOUNT_AGE or over, so we can't make one for you yet. " +
-                "As a guest, you can still track water and meals, build a streak and collect buddies. " +
-                "Everything stays on this phone."
+            stringResource(R.string.young_text, MIN_ACCOUNT_AGE)
         )
     },
     confirmButton = {
-        TextButton(onClick = onGuest) { Text("Continue as guest", fontWeight = FontWeight.Bold) }
+        TextButton(onClick = onGuest) { Text(stringResource(R.string.continue_as_guest), fontWeight = FontWeight.Bold) }
     },
-    dismissButton = { TextButton(onClick = onDismiss) { Text("Go back") } }
+    dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.go_back)) } }
 )
 
 // ---------------------------------------------------------------------------
@@ -393,21 +399,21 @@ internal fun ColumnScope.AccountFields(
 ) {
     val links = LocalUriHandler.current
     FormField(
-        "Your name", name, onName, Modifier.fillMaxWidth(), errors[Field.NAME],
+        stringResource(R.string.field_name), name, onName, Modifier.fillMaxWidth(), errors[Field.NAME],
         capitalization = KeyboardCapitalization.Words, autofill = ContentType.PersonFullName
     )
     FormField(
-        "Email", email, onEmail, Modifier.fillMaxWidth(), errors[Field.EMAIL],
+        stringResource(R.string.field_email), email, onEmail, Modifier.fillMaxWidth(), errors[Field.EMAIL],
         keyboard = KeyboardType.Email, autofill = ContentType.EmailAddress
     )
     PasswordField(
-        "Password", password, onPassword, Modifier.fillMaxWidth(), errors[Field.PASSWORD],
+        stringResource(R.string.field_password), password, onPassword, Modifier.fillMaxWidth(), errors[Field.PASSWORD],
         autofill = ContentType.NewPassword
     )
     passwordStrength(password)?.let { StrengthMeter(it) }
-    Text("At least 8 characters, with a letter and a number.", color = MizuColors.Muted, fontSize = 13.sp)
+    Text(stringResource(R.string.pw_hint), color = MizuColors.Muted, fontSize = 13.sp)
     PasswordField(
-        "Confirm password", confirm, onConfirm, Modifier.fillMaxWidth(), errors[Field.CONFIRM],
+        stringResource(R.string.field_confirm), confirm, onConfirm, Modifier.fillMaxWidth(), errors[Field.CONFIRM],
         imeAction = ImeAction.Done, autofill = ContentType.NewPassword
     )
     Text(CLOUD_NOTICE, color = MizuColors.Text, fontSize = 14.sp, lineHeight = 20.sp)
@@ -426,36 +432,37 @@ internal fun ColumnScope.AccountFields(
                 uncheckedColor = MizuColors.Muted
             )
         )
-        Text("I agree to the Privacy Policy", color = MizuColors.Text, fontSize = 15.sp)
+        Text(stringResource(R.string.agree_policy), color = MizuColors.Text, fontSize = 15.sp)
     }
     errors[Field.POLICY]?.let { Text(it, color = MizuColors.Red, fontSize = 13.sp) }
     TextButton(
         onClick = { runCatching { links.openUri(PRIVACY_URL) } }, // does nothing if there's no browser
         modifier = Modifier.align(Alignment.Start)
-    ) { Text("Read the Privacy Policy", color = MizuColors.Link, fontWeight = FontWeight.Bold) }
+    ) { Text(stringResource(R.string.settings_read_privacy), color = MizuColors.Link, fontWeight = FontWeight.Bold) }
 }
 
 /** Age, sex, height and weight. Kid mode hides the target weight. */
 @Composable
 internal fun BodyFields(draft: ProfileDraft, onChange: (ProfileDraft) -> Unit, errors: Map<Field, String>) {
     FormField(
-        "Age", draft.age, { onChange(draft.copy(age = it.filter(Char::isDigit).take(3))) },
+        stringResource(R.string.field_age), draft.age, { onChange(draft.copy(age = it.filter(Char::isDigit).take(3))) },
         Modifier.fillMaxWidth(), errors[Field.AGE], KeyboardType.Number
     )
-    SectionLabel("Sex")
-    ChoiceRow(Sex.entries, draft.sex, { it.label }) { onChange(draft.copy(sex = it)) }
+    SectionLabel(stringResource(R.string.onb_sex))
+    val sexNames = Sex.entries.associateWith { stringResource(it.nameRes) }
+    ChoiceRow(Sex.entries, draft.sex, { sexNames.getValue(it) }) { onChange(draft.copy(sex = it)) }
     FormField(
-        "Height (cm)", draft.height, { onChange(draft.copy(height = it.filter(Char::isDigit).take(3))) },
+        stringResource(R.string.field_height), draft.height, { onChange(draft.copy(height = it.filter(Char::isDigit).take(3))) },
         Modifier.fillMaxWidth(), errors[Field.HEIGHT], KeyboardType.Number
     )
     FormField(
-        "Weight (kg)", draft.weight, { onChange(draft.copy(weight = it.take(5))) },
+        stringResource(R.string.field_weight), draft.weight, { onChange(draft.copy(weight = it.take(5))) },
         Modifier.fillMaxWidth(), errors[Field.WEIGHT], KeyboardType.Decimal,
         imeAction = if (draft.isKid) ImeAction.Done else ImeAction.Next
     )
     if (!draft.isKid) {
         FormField(
-            "Target weight (kg, optional)", draft.target, { onChange(draft.copy(target = it.take(5))) },
+            stringResource(R.string.field_target_optional), draft.target, { onChange(draft.copy(target = it.take(5))) },
             Modifier.fillMaxWidth(), errors[Field.TARGET], KeyboardType.Decimal, imeAction = ImeAction.Done
         )
     }
@@ -468,15 +475,17 @@ internal fun GoalFields(draft: ProfileDraft, onChange: (ProfileDraft) -> Unit) {
         Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(Space.s)) {
             Goal.entries.forEach { goal ->
                 val (emoji, sub) = when (goal) {
-                    Goal.LOSE -> "🏃" to "A steady plan, at your own pace"
-                    Goal.MAINTAIN -> "🌿" to "Keep your routine going"
-                    Goal.BUILD -> "💪" to "A little more food and protein"
+                    Goal.LOSE -> "🏃" to R.string.goal_lose_sub
+                    Goal.MAINTAIN -> "🌿" to R.string.goal_maintain_sub
+                    Goal.BUILD -> "💪" to R.string.goal_build_sub
                 }
-                OptionCard(goal.label, sub, goal == draft.goal, emoji) { onChange(draft.copy(goal = goal)) }
+                OptionCard(stringResource(goal.nameRes), stringResource(sub), goal == draft.goal, emoji) {
+                    onChange(draft.copy(goal = goal))
+                }
             }
         }
     }
-    SectionLabel("How active are you?")
+    SectionLabel(stringResource(R.string.onb_active))
     Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(Space.s)) {
         Activity.entries.forEach { activity ->
             OptionCard(activity.label, activity.sub, activity == draft.activity) {
@@ -484,10 +493,11 @@ internal fun GoalFields(draft: ProfileDraft, onChange: (ProfileDraft) -> Unit) {
             }
         }
     }
-    SectionLabel("Climate")
-    ChoiceRow(Climate.entries, draft.climate, { it.label }) { onChange(draft.copy(climate = it)) }
+    SectionLabel(stringResource(R.string.onb_climate))
+    val climateNames = Climate.entries.associateWith { stringResource(it.nameRes) }
+    ChoiceRow(Climate.entries, draft.climate, { climateNames.getValue(it) }) { onChange(draft.copy(climate = it)) }
     // A name isn't needed to work out the targets.
-    draft.copy(name = "You").toProfile()?.let { MissionCard(it) }
+    draft.copy(name = stringResource(R.string.name_you)).toProfile()?.let { MissionCard(it) }
 }
 
 @Composable
@@ -536,7 +546,7 @@ internal fun ErrorCard(message: String, action: @Composable ColumnScope.() -> Un
     }
     MizuCard(Modifier.bringIntoViewRequester(place), border = MizuColors.Red) {
         Text(
-            message, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            translated(message), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             color = MizuColors.Text, fontSize = 15.sp, lineHeight = 21.sp, fontWeight = FontWeight.Bold
         )
         action()
@@ -579,9 +589,9 @@ fun FinishSignUpScreen(
         )
         Text(
             when {
-                failure != null -> "Almost there!"
-                hasProgress -> "Saving your progress…"
-                else -> "Saving your profile…"
+                failure != null -> stringResource(R.string.almost_there)
+                hasProgress -> stringResource(R.string.saving_progress)
+                else -> stringResource(R.string.saving_profile)
             },
             modifier = Modifier.semantics {
                 heading()
@@ -592,20 +602,19 @@ fun FinishSignUpScreen(
         )
         if (failure == null) {
             Text(
-                "This only takes a moment.", color = MizuColors.Muted, fontSize = 16.sp,
+                stringResource(R.string.moment), color = MizuColors.Muted, fontSize = 16.sp,
                 textAlign = TextAlign.Center
             )
         } else {
             Text(
-                if (hasProgress) "Your progress isn't all in the cloud yet, but it's still safe on this phone."
-                else "Your account is ready, but your profile isn't saved yet.",
+                stringResource(if (hasProgress) R.string.progress_not_cloud else R.string.profile_not_saved),
                 color = MizuColors.Muted, fontSize = 16.sp, lineHeight = 22.sp, textAlign = TextAlign.Center
             )
             ErrorCard(failure.message)
-            MainButton("Try again", onRetry)
+            MainButton(stringResource(R.string.guide_try_again), onRetry)
             TextButton(onClick = onCancel, modifier = Modifier.heightIn(min = 48.dp)) {
                 Text(
-                    if (hasProgress) "Cancel and stay a guest" else "Cancel sign-up",
+                    stringResource(if (hasProgress) R.string.cancel_stay_guest else R.string.cancel_signup),
                     color = MizuColors.Muted, fontSize = 15.sp
                 )
             }

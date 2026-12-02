@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.contentType
@@ -32,6 +33,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.devinetech.mizu.R
 import com.devinetech.mizu.data.PasswordStrength
 import com.devinetech.mizu.ui.theme.MizuColors
 import com.devinetech.mizu.ui.theme.MizuShapes
@@ -63,7 +65,7 @@ fun FormField(
         label = { Text(label) },
         singleLine = true,
         isError = error != null,
-        supportingText = error?.let { { Text(it, fontSize = 13.sp) } },
+        supportingText = error?.let { { Text(translated(it), fontSize = 13.sp) } },
         trailingIcon = trailing,
         visualTransformation = if (hidden) PasswordVisualTransformation() else VisualTransformation.None,
         keyboardOptions = KeyboardOptions(
@@ -106,10 +108,11 @@ fun PasswordField(
         label, value, onChange, modifier, error,
         keyboard = KeyboardType.Password, imeAction = imeAction, autofill = autofill, hidden = !shown,
         trailing = {
-            val action = if (shown) "Hide" else "Show"
+            val action = stringResource(if (shown) R.string.hide else R.string.show)
+            val spoken = stringResource(if (shown) R.string.hide_field else R.string.show_field, label.lowercase())
             TextButton(
                 onClick = { shown = !shown },
-                modifier = Modifier.semantics { contentDescription = "$action ${label.lowercase()}" }
+                modifier = Modifier.semantics { contentDescription = spoken }
             ) {
                 Text(
                     action, modifier = Modifier.clearAndSetSemantics {},
@@ -122,13 +125,14 @@ fun PasswordField(
 
 @Composable
 fun StrengthMeter(strength: PasswordStrength, modifier: Modifier = Modifier) {
+    val spoken = stringResource(R.string.strength_label, translated(strength.label))
     val color = when (strength) {
         PasswordStrength.WEAK -> MizuColors.Red
         PasswordStrength.GOOD -> MizuColors.Amber
         PasswordStrength.STRONG -> MizuColors.Accent
     }
     Row(
-        modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = "Password strength: ${strength.label}" },
+        modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = spoken },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Space.xs)
     ) {
@@ -141,6 +145,6 @@ fun StrengthMeter(strength: PasswordStrength, modifier: Modifier = Modifier) {
                     .background(if (i < strength.level) color else MizuColors.Track)
             )
         }
-        Text(strength.label, color = MizuColors.Text, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        Text(translated(strength.label), color = MizuColors.Text, fontSize = 13.sp, fontWeight = FontWeight.Bold)
     }
 }

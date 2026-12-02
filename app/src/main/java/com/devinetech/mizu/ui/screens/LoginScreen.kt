@@ -23,6 +23,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
@@ -34,6 +35,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.devinetech.mizu.R
 import com.devinetech.mizu.data.Buddies
 import com.devinetech.mizu.data.Field
 import com.devinetech.mizu.data.emailError
@@ -44,6 +46,7 @@ import com.devinetech.mizu.ui.components.FormField
 import com.devinetech.mizu.ui.components.MizuCard
 import com.devinetech.mizu.ui.components.PasswordField
 import com.devinetech.mizu.ui.components.RoundIconButton
+import com.devinetech.mizu.ui.components.translated
 import com.devinetech.mizu.ui.isBusy
 import com.devinetech.mizu.ui.theme.HeadingFont
 import com.devinetech.mizu.ui.theme.MizuColors
@@ -81,18 +84,18 @@ fun LoginScreen(
 
     Column(Modifier.fillMaxSize().systemBarsPadding().imePadding()) {
         Column(Modifier.padding(horizontal = Space.screen, vertical = Space.m)) {
-            RoundIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", goBack)
+            RoundIconButton(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back), goBack)
         }
         Column(Modifier.weight(1f)) {
-            StepPage("Welcome back!", "Good to see you again!") {
+            StepPage(stringResource(R.string.welcome_back), stringResource(R.string.good_to_see)) {
                 if (hasProgress) {
                     Text(
-                        "The progress on this phone will be added to your account.",
+                        stringResource(R.string.login_added),
                         color = MizuColors.Text, fontSize = 15.sp, lineHeight = 21.sp
                     )
                 }
                 FormField(
-                    "Email", email,
+                    stringResource(R.string.field_email), email,
                     {
                         email = it
                         errors = errors - Field.EMAIL
@@ -102,7 +105,7 @@ fun LoginScreen(
                     keyboard = KeyboardType.Email, autofill = ContentType.EmailAddress
                 )
                 PasswordField(
-                    "Password", password,
+                    stringResource(R.string.field_password), password,
                     {
                         password = it
                         errors = errors - Field.PASSWORD
@@ -120,7 +123,7 @@ fun LoginScreen(
                     modifier = Modifier.align(Alignment.End).heightIn(min = 48.dp)
                 ) {
                     Text(
-                        "Forgot password?", fontWeight = FontWeight.Bold,
+                        stringResource(R.string.forgot), fontWeight = FontWeight.Bold,
                         color = if (working) MizuColors.Muted else MizuColors.Link
                     )
                 }
@@ -129,7 +132,7 @@ fun LoginScreen(
         }
         Column(Modifier.padding(horizontal = Space.screen, vertical = Space.m)) {
             MainButton(
-                if (working) "Please wait…" else "Log in",
+                if (working) stringResource(R.string.please_wait) else stringResource(R.string.log_in),
                 onClick = {
                     errors = loginErrors(email, password)
                     if (errors.isEmpty()) onLogin(email, password)
@@ -141,7 +144,7 @@ fun LoginScreen(
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
             ) {
                 Text(
-                    "New here? Create an account", fontSize = 15.sp, fontWeight = FontWeight.Bold,
+                    stringResource(R.string.new_here), fontSize = 15.sp, fontWeight = FontWeight.Bold,
                     color = if (working) MizuColors.Muted else MizuColors.Link
                 )
             }
@@ -156,7 +159,7 @@ internal fun AccountResult(work: AccountWork) {
         is AccountWork.Failed -> ErrorCard(work.error.message)
         is AccountWork.Done -> MizuCard(border = MizuColors.Accent) {
             Text(
-                work.message, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                translated(work.message), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 color = MizuColors.Text, fontSize = 15.sp, lineHeight = 21.sp, fontWeight = FontWeight.Bold
             )
         }
@@ -178,7 +181,7 @@ internal fun RestoringScreen(days: Int) {
             Modifier.size(width = 180.dp, height = 216.dp).clearAndSetSemantics {}
         )
         Text(
-            "Restoring your progress…",
+            stringResource(R.string.restoring),
             modifier = Modifier.semantics {
                 heading()
                 liveRegion = LiveRegionMode.Polite
@@ -188,9 +191,9 @@ internal fun RestoringScreen(days: Int) {
         )
         Text(
             when (days) {
-                0 -> "This only takes a moment."
-                1 -> "1 day so far"
-                else -> "$days days so far"
+                0 -> stringResource(R.string.moment)
+                1 -> stringResource(R.string.days_so_far_one)
+                else -> stringResource(R.string.days_so_far, days)
             },
             color = MizuColors.Muted, fontSize = 16.sp, textAlign = TextAlign.Center
         )

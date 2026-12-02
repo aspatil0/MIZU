@@ -40,6 +40,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.devinetech.mizu.R
+import com.devinetech.mizu.cloud.CloudError
 import com.devinetech.mizu.data.AppData
 import com.devinetech.mizu.data.Buddies
 import com.devinetech.mizu.data.DayLog
@@ -63,6 +64,7 @@ import com.devinetech.mizu.ui.components.HomeSkeleton
 import com.devinetech.mizu.ui.components.mizuBackdrop
 import com.devinetech.mizu.ui.components.slidePage
 import com.devinetech.mizu.ui.components.text
+import com.devinetech.mizu.ui.components.translated
 import com.devinetech.mizu.ui.screens.AccountActions
 import com.devinetech.mizu.ui.screens.AccountScreen
 import com.devinetech.mizu.ui.screens.AddWaterSheet
@@ -365,9 +367,9 @@ private fun NewUser(introSeen: Boolean, vm: MizuViewModel, onUnavailable: () -> 
 private fun CloudNotConfigured(onClose: () -> Unit) = AlertDialog(
     onDismissRequest = onClose,
     containerColor = MizuColors.Card,
-    title = { Text("Cloud not configured") },
-    text = { Text("Accounts aren't available in this version. You can still use Mizu as a guest.") },
-    confirmButton = { TextButton(onClick = onClose) { Text("Got it", fontWeight = FontWeight.Bold) } }
+    title = { Text(translated(CloudError.NOT_CONFIGURED.message)) },
+    text = { Text(stringResource(R.string.cloud_nc_text)) },
+    confirmButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.got_it), fontWeight = FontWeight.Bold) } }
 )
 
 /** The four tabs, in the app's language. */

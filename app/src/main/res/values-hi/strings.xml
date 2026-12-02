@@ -616,4 +616,228 @@
     <string name="nudge_buddies">अपने साथियों को खोने न दें! उन्हें सुरक्षित रखने के लिए अकाउंट बनाएँ।</string>
     <!-- REVIEW -->
     <string name="nudge_streak">आपकी %1$d दिन की स्ट्रीक संभालने लायक है 🔥 मुफ़्त में इसका बैकअप लें।</string>
+
+    <!-- Messages from the rules, the cloud and accounts. Screens look them up with translated(). -->
+    <!-- REVIEW -->
+    <string name="msg_email_in_use">इस ईमेल का पहले से अकाउंट है। इसके बजाय लॉग इन करें?</string>
+    <!-- REVIEW -->
+    <string name="msg_invalid_email">यह ईमेल सही नहीं लग रहा। कृपया जाँच लें।</string>
+    <!-- REVIEW -->
+    <string name="msg_weak_password">कृपया और मज़बूत पासवर्ड चुनें।</string>
+    <!-- REVIEW -->
+    <string name="msg_wrong_password">यह पासवर्ड सही नहीं है। कृपया फिर से कोशिश करें।</string>
+    <!-- REVIEW -->
+    <string name="msg_no_account">उस ईमेल से कोई अकाउंट नहीं मिला।</string>
+    <!-- REVIEW -->
+    <string name="msg_wrong_login">ईमेल और पासवर्ड मेल नहीं खाते। इन्हें जाँचें, या अपना पासवर्ड रीसेट करें।</string>
+    <!-- REVIEW -->
+    <string name="msg_disabled">यह अकाउंट बंद कर दिया गया है।</string>
+    <!-- REVIEW -->
+    <string name="msg_under_age">अकाउंट सिर्फ़ 18 साल या उससे ज़्यादा उम्र के लोगों के लिए हैं।</string>
+    <!-- REVIEW -->
+    <string name="msg_no_internet">कनेक्ट नहीं हो सका। अपना इंटरनेट जाँचें और फिर से कोशिश करें।</string>
+    <!-- REVIEW -->
+    <string name="msg_too_many">बहुत सारी कोशिशें हो गईं। कुछ मिनट रुकें, फिर कोशिश करें।</string>
+    <!-- REVIEW -->
+    <string name="msg_not_allowed">क्लाउड इसे सेव नहीं कर सका। कृपया बाद में फिर से कोशिश करें।</string>
+    <!-- REVIEW -->
+    <string name="msg_signed_out">आप अब साइन इन नहीं हैं। कृपया फिर से लॉग इन करें।</string>
+    <!-- REVIEW -->
+    <string name="msg_unsaved">कुछ प्रगति अभी क्लाउड में नहीं है। इंटरनेट से जुड़कर फिर कोशिश करें, नहीं तो यह खो जाएगी।</string>
+    <!-- REVIEW -->
+    <string name="msg_update_needed">आपकी प्रगति Mizu के नए वर्शन से सेव हुई थी। कृपया ऐप अपडेट करें।</string>
+    <!-- REVIEW -->
+    <string name="msg_not_ready">लीडरबोर्ड अभी तैयार नहीं है। कृपया बाद में कोशिश करें।</string>
+    <!-- REVIEW -->
+    <string name="msg_not_configured">क्लाउड सेट नहीं है</string>
+    <!-- REVIEW -->
+    <string name="msg_unknown">कुछ गड़बड़ हो गई। कृपया फिर से कोशिश करें।</string>
+    <!-- REVIEW -->
+    <string name="msg_enter_email">कृपया अपना ईमेल डालें।</string>
+    <!-- REVIEW -->
+    <string name="msg_choose_password">कृपया एक पासवर्ड चुनें।</string>
+    <!-- REVIEW -->
+    <string name="msg_min_chars">कम से कम 8 कैरेक्टर इस्तेमाल करें।</string>
+    <!-- REVIEW -->
+    <string name="msg_add_letter">कम से कम एक अक्षर जोड़ें।</string>
+    <!-- REVIEW -->
+    <string name="msg_add_number">कम से कम एक अंक जोड़ें।</string>
+    <!-- REVIEW -->
+    <string name="msg_no_match">पासवर्ड अभी मेल नहीं खाते।</string>
+    <!-- REVIEW -->
+    <string name="msg_agree">कृपया प्राइवेसी पॉलिसी पढ़कर सहमति दें।</string>
+    <!-- REVIEW -->
+    <string name="msg_enter_password">कृपया अपना पासवर्ड डालें।</string>
+    <!-- REVIEW -->
+    <string name="msg_enter_current">कृपया अपना मौजूदा पासवर्ड डालें।</string>
+    <!-- REVIEW -->
+    <string name="msg_new_password">ऐसा पासवर्ड चुनें जो अभी इस्तेमाल में न हो।</string>
+    <!-- REVIEW -->
+    <string name="msg_name">Mizu आपको क्या बुलाए?</string>
+    <!-- REVIEW -->
+    <string name="msg_age">5 से 100 के बीच उम्र डालें।</string>
+    <!-- REVIEW -->
+    <string name="msg_height">90 से 230 cm डालें।</string>
+    <!-- REVIEW -->
+    <string name="msg_weight">15 से 250 kg डालें।</string>
+    <!-- REVIEW -->
+    <string name="msg_weak">कमज़ोर</string>
+    <!-- REVIEW -->
+    <string name="msg_good">ठीक</string>
+    <!-- REVIEW -->
+    <string name="msg_strong">मज़बूत</string>
+    <!-- REVIEW -->
+    <string name="msg_sync_saved">सारी प्रगति सेव है ✓</string>
+    <!-- REVIEW -->
+    <string name="msg_sync_saving">सेव हो रहा है…</string>
+    <!-- REVIEW -->
+    <string name="msg_sync_offline">ऑफ़लाइन – बाद में सिंक होगा</string>
+    <!-- REVIEW -->
+    <string name="msg_sync_signed_out">सेव नहीं हो रहा। कृपया फिर से लॉग इन करें।</string>
+    <!-- REVIEW -->
+    <string name="msg_sync_update">सेव नहीं हो रहा। कृपया Mizu अपडेट करें।</string>
+    <!-- REVIEW -->
+    <string name="msg_sync_failed">अभी सेव नहीं हुआ। Mizu फिर से कोशिश करेगा।</string>
+    <!-- REVIEW -->
+    <string name="msg_reset_sent">अपना इनबॉक्स देखें! अगर उस ईमेल का अकाउंट है, तो हमने पासवर्ड रीसेट करने का लिंक भेज दिया है।</string>
+
+    <!-- Sign-up, login and account screens -->
+    <!-- REVIEW -->
+    <string name="su_title_account">अपना अकाउंट बनाएँ</string>
+    <!-- REVIEW -->
+    <string name="su_title_about">आपके बारे में</string>
+    <!-- REVIEW -->
+    <string name="su_cheer_safe">आइए आपकी प्रगति सुरक्षित रखें!</string>
+    <!-- REVIEW -->
+    <string name="su_cheer_great">आप बहुत अच्छा कर रहे हैं!</string>
+    <!-- REVIEW -->
+    <string name="su_cheer_last">आख़िरी कदम। मंज़िल पास है!</string>
+    <!-- REVIEW -->
+    <string name="su_step">चरण %2$d में से %1$d</string>
+    <!-- REVIEW -->
+    <string name="su_step_short">%2$d में से %1$d</string>
+    <!-- REVIEW -->
+    <string name="please_wait">कृपया रुकें…</string>
+    <!-- REVIEW -->
+    <string name="su_save_profile">मेरी प्रोफ़ाइल सेव करें</string>
+    <!-- REVIEW -->
+    <string name="su_finish">आइए आपकी प्रोफ़ाइल पूरी करें!</string>
+    <!-- REVIEW -->
+    <string name="su_nice">आपसे मिलकर ख़ुशी हुई!</string>
+    <!-- REVIEW -->
+    <string name="young_title">Mizu फिर भी आपके लिए है! 💙</string>
+    <!-- REVIEW -->
+    <string name="young_text">अकाउंट सिर्फ़ %1$d साल या उससे ज़्यादा उम्र के लोगों के लिए हैं, इसलिए अभी हम आपके लिए अकाउंट नहीं बना सकते। गेस्ट के रूप में आप फिर भी पानी और भोजन ट्रैक कर सकते हैं, स्ट्रीक बना सकते हैं और साथी इकट्ठा कर सकते हैं। सब कुछ इसी फ़ोन पर रहता है।</string>
+    <!-- REVIEW -->
+    <string name="field_email">ईमेल</string>
+    <!-- REVIEW -->
+    <string name="field_password">पासवर्ड</string>
+    <!-- REVIEW -->
+    <string name="pw_hint">कम से कम 8 कैरेक्टर, एक अक्षर और एक अंक के साथ।</string>
+    <!-- REVIEW -->
+    <string name="field_confirm">पासवर्ड की पुष्टि करें</string>
+    <!-- REVIEW -->
+    <string name="agree_policy">मैं प्राइवेसी पॉलिसी से सहमत हूँ</string>
+    <!-- REVIEW -->
+    <string name="field_target_optional">लक्ष्य वज़न (kg, वैकल्पिक)</string>
+    <!-- REVIEW -->
+    <string name="goal_lose_sub">अपनी रफ़्तार से, एक स्थिर योजना</string>
+    <!-- REVIEW -->
+    <string name="goal_maintain_sub">अपनी दिनचर्या जारी रखें</string>
+    <!-- REVIEW -->
+    <string name="goal_build_sub">थोड़ा ज़्यादा खाना और प्रोटीन</string>
+    <!-- REVIEW -->
+    <string name="name_you">आप</string>
+    <!-- REVIEW -->
+    <string name="almost_there">बस थोड़ा और!</string>
+    <!-- REVIEW -->
+    <string name="saving_progress">आपकी प्रगति सेव हो रही है…</string>
+    <!-- REVIEW -->
+    <string name="saving_profile">आपकी प्रोफ़ाइल सेव हो रही है…</string>
+    <!-- REVIEW -->
+    <string name="moment">इसमें बस एक पल लगता है।</string>
+    <!-- REVIEW -->
+    <string name="progress_not_cloud">आपकी सारी प्रगति अभी क्लाउड में नहीं है, पर यह इस फ़ोन पर सुरक्षित है।</string>
+    <!-- REVIEW -->
+    <string name="profile_not_saved">आपका अकाउंट तैयार है, पर प्रोफ़ाइल अभी सेव नहीं हुई।</string>
+    <!-- REVIEW -->
+    <string name="cancel_stay_guest">रद्द करें और गेस्ट बने रहें</string>
+    <!-- REVIEW -->
+    <string name="cancel_signup">साइन-अप रद्द करें</string>
+    <!-- REVIEW -->
+    <string name="welcome_back">फिर से स्वागत है!</string>
+    <!-- REVIEW -->
+    <string name="good_to_see">आपको फिर से देखकर अच्छा लगा!</string>
+    <!-- REVIEW -->
+    <string name="login_added">इस फ़ोन की प्रगति आपके अकाउंट में जोड़ दी जाएगी।</string>
+    <!-- REVIEW -->
+    <string name="forgot">पासवर्ड याद नहीं?</string>
+    <!-- REVIEW -->
+    <string name="new_here">पहली बार? अकाउंट बनाएँ</string>
+    <!-- REVIEW -->
+    <string name="restoring">आपकी प्रगति वापस लाई जा रही है…</string>
+    <!-- REVIEW -->
+    <string name="days_so_far_one">अब तक 1 दिन</string>
+    <!-- REVIEW -->
+    <string name="days_so_far">अब तक %1$d दिन</string>
+    <!-- REVIEW -->
+    <string name="acct_none">कोई अकाउंट नहीं। आपकी प्रगति सिर्फ़ इसी फ़ोन पर सेव है।</string>
+    <!-- REVIEW -->
+    <string name="acct_not_deleted">आपका अकाउंट अभी पूरी तरह डिलीट नहीं हुआ। पूरा करने के लिए “मेरा अकाउंट डिलीट करें” चुनें।</string>
+    <!-- REVIEW -->
+    <string name="edit_profile">प्रोफ़ाइल बदलें</string>
+    <!-- REVIEW -->
+    <string name="edit_profile_sub">आपके रोज़ के लक्ष्य भी बदलेंगे</string>
+    <!-- REVIEW -->
+    <string name="change_password">पासवर्ड बदलें</string>
+    <!-- REVIEW -->
+    <string name="log_out">लॉग आउट करें</string>
+    <!-- REVIEW -->
+    <string name="delete_account">अकाउंट डिलीट करें</string>
+    <!-- REVIEW -->
+    <string name="delete_my">मेरा अकाउंट डिलीट करें</string>
+    <!-- REVIEW -->
+    <string name="delete_my_sub">आपका अकाउंट और उसका सारा डेटा हमेशा के लिए डिलीट करता है</string>
+    <!-- REVIEW -->
+    <string name="try_now">अभी कोशिश करें</string>
+    <!-- REVIEW -->
+    <string name="log_in_again">फिर से लॉग इन करें</string>
+    <!-- REVIEW -->
+    <string name="save_new_password">नया पासवर्ड सेव करें</string>
+    <!-- REVIEW -->
+    <string name="current_password">मौजूदा पासवर्ड</string>
+    <!-- REVIEW -->
+    <string name="new_password">नया पासवर्ड</string>
+    <!-- REVIEW -->
+    <string name="confirm_new">नए पासवर्ड की पुष्टि करें</string>
+    <!-- REVIEW -->
+    <string name="delete_title">अपना अकाउंट डिलीट करें?</string>
+    <!-- REVIEW -->
+    <string name="deleting">डिलीट हो रहा है…</string>
+    <!-- REVIEW -->
+    <string name="delete_for_good">हमेशा के लिए डिलीट करें</string>
+    <!-- REVIEW -->
+    <string name="delete_text">इससे आपका अकाउंट, पेय, भोजन, स्ट्रीक, बैज, साथी और पैकेज, क्लाउड और इस फ़ोन दोनों से डिलीट हो जाएँगे। इसे वापस नहीं किया जा सकता।</string>
+    <!-- REVIEW -->
+    <string name="reconnect_text">अपनी प्रगति सेव करते रहने के लिए %1$s का पासवर्ड डालें। इस फ़ोन पर कुछ नहीं बदलेगा।</string>
+    <!-- REVIEW -->
+    <string name="not_all_saved">सब कुछ सेव नहीं हुआ है</string>
+    <!-- REVIEW -->
+    <string name="log_out_q">लॉग आउट करें?</string>
+    <!-- REVIEW -->
+    <string name="log_out_text">इससे आपकी प्रगति इस फ़ोन से हट जाएगी। क्लाउड में कॉपी बनी रहेगी। उसे वापस पाने के लिए उसी ईमेल और पासवर्ड से फिर लॉग इन करें।</string>
+    <!-- REVIEW -->
+    <string name="log_out_lose">लॉग आउट करें और इसे खो दें</string>
+    <!-- REVIEW -->
+    <string name="show">दिखाएँ</string>
+    <!-- REVIEW -->
+    <string name="hide">छिपाएँ</string>
+    <!-- REVIEW -->
+    <string name="show_field">%1$s दिखाएँ</string>
+    <!-- REVIEW -->
+    <string name="hide_field">%1$s छिपाएँ</string>
+    <!-- REVIEW -->
+    <string name="strength_label">पासवर्ड की मज़बूती: %1$s</string>
+    <!-- REVIEW -->
+    <string name="cloud_nc_text">इस वर्शन में अकाउंट उपलब्ध नहीं हैं। आप Mizu गेस्ट के रूप में इस्तेमाल कर सकते हैं।</string>
 </resources>

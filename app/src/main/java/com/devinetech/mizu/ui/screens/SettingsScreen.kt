@@ -84,6 +84,7 @@ import com.devinetech.mizu.ui.components.MizuCard
 import com.devinetech.mizu.ui.components.ScreenHeader
 import com.devinetech.mizu.ui.components.SectionLabel
 import com.devinetech.mizu.ui.components.slidePage
+import com.devinetech.mizu.ui.components.translated
 import com.devinetech.mizu.ui.currentAppLanguage
 import com.devinetech.mizu.ui.fill.ThemedFill
 import com.devinetech.mizu.ui.setAppLanguage
@@ -252,7 +253,7 @@ private fun SettingsMain(
             Column {
                 MenuRow(
                     Page.ACCOUNT.icon, Page.ACCOUNT.title,
-                    sync?.label ?: data.account?.email ?: stringResource(R.string.settings_saved_on_phone)
+                    sync?.let { translated(it.label) } ?: data.account?.email ?: stringResource(R.string.settings_saved_on_phone)
                 ) { onPage(Page.ACCOUNT) }
                 HorizontalDivider(Modifier.padding(horizontal = Space.l), color = MizuColors.Line)
                 MenuRow(
