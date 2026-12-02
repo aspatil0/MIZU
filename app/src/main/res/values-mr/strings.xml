@@ -66,4 +66,114 @@
     <string name="settings_delete_everything">सगळं पुसा</string>
     <!-- REVIEW -->
     <string name="cancel">रद्द करा</string>
+
+    <!-- Home, the bottom bar and quick add -->
+    <!-- REVIEW -->
+    <string name="home_menu">मेनू</string>
+    <!-- REVIEW -->
+    <string name="home_updates">अपडेट्स</string>
+    <!-- REVIEW -->
+    <string name="home_updates_waiting">अपडेट्स, %1$d बाकी</string>
+    <!-- REVIEW -->
+    <string name="home_streak_label">%1$d दिवसांची स्ट्रीक. %2$s</string>
+    <!-- REVIEW -->
+    <string name="home_hi">नमस्कार %1$s!</string>
+    <!-- REVIEW -->
+    <string name="home_subtitle">चला, आज पाण्याचं ध्येय गाठूया 💧</string>
+    <!-- REVIEW -->
+    <string name="home_collecting">%1$s गोळा करत आहोत</string>
+    <!-- REVIEW -->
+    <string name="goal_achieved">ध्येय पूर्ण ✓</string>
+    <!-- REVIEW -->
+    <string name="home_plenty_title">आजसाठी इतकं पुरे 💙</string>
+    <!-- REVIEW -->
+    <string name="home_plenty_text">तुमच्या ध्येयाच्या %1$d पट पाणी झालं आहे. खूप पटकन जास्त पाणी पिणं हानिकारक ठरू शकतं, म्हणून थोडी विश्रांती घ्या.</string>
+    <!-- REVIEW -->
+    <string name="home_progress_label">आजची प्रगती: %1$s, ध्येयाच्या %2$d टक्के</string>
+    <!-- REVIEW -->
+    <string name="home_progress">आजची प्रगती</string>
+    <!-- REVIEW -->
+    <string name="home_of_goal">%1$s ml ध्येयापैकी</string>
+    <!-- REVIEW -->
+    <string name="home_goal_star">⭐ ध्येय पूर्ण!</string>
+    <!-- REVIEW -->
+    <string name="home_percent">⭐ ध्येयाच्या %1$d%%</string>
+    <!-- REVIEW -->
+    <string name="home_meals">आजचं जेवण</string>
+    <!-- REVIEW -->
+    <string name="home_meals_empty">बेंटो डबा भरण्यासाठी टॅप करा</string>
+    <!-- REVIEW -->
+    <string name="home_meals_count">%2$d पैकी %1$d लॉग केले</string>
+    <!-- REVIEW -->
+    <string name="tab_home">होम</string>
+    <!-- REVIEW -->
+    <string name="tab_history">इतिहास</string>
+    <!-- REVIEW -->
+    <string name="tab_goals">ध्येयं</string>
+    <!-- REVIEW -->
+    <string name="tab_profile">प्रोफाइल</string>
+    <!-- REVIEW -->
+    <string name="add_water_button">पाणी जोडा</string>
+    <!-- REVIEW -->
+    <string name="add_water_label">पाणी जोडा</string>
+    <!-- REVIEW -->
+    <string name="quick_add">पटकन जोडा</string>
+    <!-- REVIEW -->
+    <string name="adds_ml">%1$s ml जोडले जाईल</string>
+    <!-- REVIEW -->
+    <string name="speech_done">ध्येय पूर्ण! 🎉</string>
+    <!-- REVIEW -->
+    <string name="speech_start">पहिल्या घोटासाठी तयार? 💧</string>
+    <!-- REVIEW -->
+    <string name="speech_quarter">प्रत्येक थेंब महत्त्वाचा! 💙</string>
+    <!-- REVIEW -->
+    <string name="speech_better">आत्ताच छान वाटतंय!</string>
+    <!-- REVIEW -->
+    <string name="speech_half">अर्धा टप्पा पार!</string>
+    <!-- REVIEW -->
+    <string name="speech_close">अगदी जवळ आलो! थोडंसंच बाकी!</string>
+    <!-- REVIEW -->
+    <string name="enc_great">खूप छान!</string>
+    <!-- REVIEW -->
+    <string name="enc_lets_go">चला, सुरुवात करूया!</string>
+    <!-- REVIEW -->
+    <string name="enc_done">आजचं ध्येय पूर्ण झालं!</string>
+    <!-- REVIEW -->
+    <string name="enc_first">पहिल्या पेयाने दिवसाची सुरुवात होते.</string>
+    <!-- REVIEW -->
+    <string name="enc_good_start">सुरुवात छान झाली.</string>
+    <!-- REVIEW -->
+    <string name="enc_halfway">अर्ध्याहून जास्त झालं!</string>
+    <!-- REVIEW -->
+    <string name="amount_extra">%1$s / %2$s ml · +%3$s जास्त</string>
+    <!-- REVIEW -->
+    <string name="streak_msg_zero">स्ट्रीक सुरू करण्यासाठी आजचं ध्येय गाठा!</string>
+    <!-- REVIEW -->
+    <string name="streak_msg_one">असंच चालू ठेवा! सलग 1 दिवस झाला</string>
+    <!-- REVIEW -->
+    <string name="streak_msg_many">असंच चालू ठेवा! सलग %1$d दिवस झाले</string>
+    <!-- REVIEW -->
+    <string name="hint_day1">पहिला दिवस पूर्ण. तुमची स्ट्रीक सुरू झाली!</string>
+    <!-- REVIEW -->
+    <string name="hint_done">आजचं पूर्ण. सलग %1$d दिवस!</string>
+    <!-- REVIEW -->
+    <string name="hint_keep">आज ती टिकवा: पाण्याचं ध्येय गाठा</string>
+    <!-- REVIEW -->
+    <string name="hint_start">स्ट्रीक सुरू करण्यासाठी आज पाण्याचं ध्येय गाठा</string>
+    <!-- REVIEW -->
+    <string name="upd_streak_title">तुमची %1$d दिवसांची स्ट्रीक टिकवा</string>
+    <!-- REVIEW -->
+    <string name="upd_streak_text">ती चालू ठेवण्यासाठी आज पाण्याचं ध्येय गाठा.</string>
+    <!-- REVIEW -->
+    <string name="upd_to_go">%1$s ml बाकी</string>
+    <!-- REVIEW -->
+    <string name="upd_waiting">%1$sला भरायचं बाकी आहे.</string>
+    <!-- REVIEW -->
+    <string name="upd_no_meals">अजून जेवण लॉग केलेलं नाही</string>
+    <!-- REVIEW -->
+    <string name="upd_first_bento">तुमचा पहिला बेंटो डबा भरा.</string>
+    <!-- REVIEW -->
+    <string name="upd_reminders_off">रिमाइंडर बंद आहेत</string>
+    <!-- REVIEW -->
+    <string name="upd_reminders_text">%1$sकडून छोटे-छोटे इशारे मिळण्यासाठी ते चालू करा.</string>
 </resources>

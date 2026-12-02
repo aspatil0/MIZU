@@ -59,6 +59,7 @@ import com.devinetech.mizu.ui.components.MenuRow
 import com.devinetech.mizu.ui.components.MizuField
 import com.devinetech.mizu.ui.components.SectionLabel
 import com.devinetech.mizu.ui.components.ServingButtons
+import com.devinetech.mizu.ui.components.text
 import com.devinetech.mizu.ui.theme.HeadingFont
 import com.devinetech.mizu.ui.theme.MizuColors
 import com.devinetech.mizu.ui.theme.MizuShapes
@@ -205,7 +206,7 @@ internal fun UpdatesContent(updates: List<Update>, onOpen: (UpdateKind) -> Unit)
                 UpdateKind.MEALS -> Icons.Filled.ShoppingCart
                 UpdateKind.REMINDERS -> Icons.Filled.Notifications
             }
-            MenuRow(icon, update.title, update.text) { onOpen(update.kind) }
+            MenuRow(icon, update.title.text(), update.text.text()) { onOpen(update.kind) }
         }
     }
 }

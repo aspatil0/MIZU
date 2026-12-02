@@ -56,7 +56,7 @@ package `com.devinetech.mizu`. minSdk 26, compileSdk/targetSdk 35. Light theme b
 | Layer | Where | Notes |
 |---|---|---|
 | Saved model | `data/Models.kt` | `AppData` is the root. Everything serializable lives here. |
-| Rules | `data/Logic.kt`, `Streaks.kt`, `Water.kt`, `Actions.kt`, `Reminders.kt`, `Discipline.kt`, `PremiumRules.kt` | Pure functions on `AppData` / `DayLog`, with no Android classes (`Buddies.kt` only refers to `R.drawable`). |
+| Rules | `data/Logic.kt`, `Streaks.kt`, `Water.kt`, `Actions.kt`, `Reminders.kt`, `Discipline.kt`, `PremiumRules.kt` | Pure functions on `AppData` / `DayLog`, with no Android classes (`Buddies.kt` only refers to `R.drawable`). Text they return is a `Txt` (a string resource and its values), so screens can translate it. Tests read it with `Txt.en()`. |
 | Content | `data/Buddies.kt`, `data/Drinks.kt`, `data/Facts.kt`, `res/values/strings.xml` | The buddy list, the drinks (water content and sizes), the facts and the reminder lines. |
 | Storage | `data/MizuRepository.kt` | The only class that touches DataStore. `update {}` is atomic, notes what has to be uploaded, and keeps a copy of any save it can't read. |
 | State | `ui/MizuViewModel.kt` | Exposes `StateFlow<AppData?>` (`null` = still loading). Screens call its methods and never write to storage themselves. |

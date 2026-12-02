@@ -54,6 +54,7 @@ import com.devinetech.mizu.ui.components.ScreenHeader
 import com.devinetech.mizu.ui.components.SectionLabel
 import com.devinetech.mizu.ui.components.StreakFlame
 import com.devinetech.mizu.ui.components.WeekDrops
+import com.devinetech.mizu.ui.components.text
 import com.devinetech.mizu.ui.theme.HeadingFont
 import com.devinetech.mizu.ui.theme.MizuColors
 import com.devinetech.mizu.ui.theme.MizuShapes
@@ -104,7 +105,7 @@ fun RanksScreen(data: AppData, onPro: () -> Unit) {
                     }
                 }
                 WeekDrops(data.week())
-                Text(streak.hint, color = MizuColors.Text, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Text(streak.hint.text(), color = MizuColors.Text, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 Text("A day counts when you reach your water goal.", color = MizuColors.Muted, fontSize = 13.sp)
             }
         }

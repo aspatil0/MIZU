@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -47,6 +48,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.devinetech.mizu.R
 import com.devinetech.mizu.ui.theme.MizuColors
 import com.devinetech.mizu.ui.theme.MizuShapes
 
@@ -64,6 +66,7 @@ private val Rise = 24.dp
  */
 @Composable
 fun BottomBar(tabs: List<BottomTab>, selected: Int, onSelect: (Int) -> Unit, onAdd: () -> Unit) {
+    val addLabel = stringResource(R.string.add_water_label)
     require(tabs.size == 4) { "The bar is laid out for four tabs and the button" }
     val haptics = rememberHaptics()
     val barShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
@@ -104,7 +107,7 @@ fun BottomBar(tabs: List<BottomTab>, selected: Int, onSelect: (Int) -> Unit, onA
                 modifier = Modifier
                     .size(ButtonSize)
                     .softShadow(CircleShape)
-                    .semantics { contentDescription = "Add water" },
+                    .semantics { contentDescription = addLabel },
                 shape = CircleShape,
                 color = MizuColors.Accent,
                 border = BorderStroke(4.dp, MizuColors.Card)
@@ -123,7 +126,7 @@ fun BottomBar(tabs: List<BottomTab>, selected: Int, onSelect: (Int) -> Unit, onA
                 }
             }
             Text(
-                "Add Water",
+                stringResource(R.string.add_water_button),
                 modifier = Modifier.clearAndSetSemantics {}, // the button already says it
                 color = MizuColors.Link, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1
             )

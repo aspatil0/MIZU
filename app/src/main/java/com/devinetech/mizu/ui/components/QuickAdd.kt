@@ -25,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -34,6 +35,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.devinetech.mizu.R
 import com.devinetech.mizu.data.DRINKS
 import com.devinetech.mizu.data.DayLog
 import com.devinetech.mizu.data.Drink
@@ -92,7 +94,7 @@ fun ServingButtons(drink: Drink, onAdd: (ml: Int) -> Unit, modifier: Modifier = 
                     )
                     if (!drink.isAllWater) {
                         Text(
-                            "adds ${formatMl(drink.waterIn(serving.ml))} ml", color = MizuColors.Link,
+                            stringResource(R.string.adds_ml, formatMl(drink.waterIn(serving.ml))), color = MizuColors.Link,
                             modifier = Modifier.padding(top = 2.dp), fontSize = 11.sp, lineHeight = 14.sp,
                             fontWeight = FontWeight.Bold, textAlign = TextAlign.Center
                         )
@@ -146,7 +148,7 @@ fun QuickAddCard(
         // The undo button moves to its own line if there isn't room beside the title.
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(
-                "Quick add", color = MizuColors.Text, fontSize = 19.sp, fontFamily = HeadingFont,
+                stringResource(R.string.quick_add), color = MizuColors.Text, fontSize = 19.sp, fontFamily = HeadingFont,
                 fontWeight = FontWeight.SemiBold, modifier = Modifier.align(Alignment.CenterVertically)
             )
             if (log.water.isNotEmpty()) {

@@ -28,7 +28,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.DayOfWeek
 import java.time.LocalDate
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
+@RunWith(RobolectricTestRunner::class)
 class StreakTest {
 
     private val water = DRINKS.first()
@@ -83,7 +86,7 @@ class StreakTest {
         val notStarted = doneDaysAgo(1, 2).streak(today)
         assertEquals(Streak(2, doneToday = false), notStarted)
         assertTrue(notStarted.needsToday)
-        assertTrue(notStarted.hint.startsWith("Keep it alive today"))
+        assertTrue(notStarted.hint.en().startsWith("Keep it alive today"))
 
         val partWay = data(day(today, 900), day(today.minusDays(1), 2000), day(today.minusDays(2), 2000))
         assertEquals(Streak(2, doneToday = false), partWay.streak(today))

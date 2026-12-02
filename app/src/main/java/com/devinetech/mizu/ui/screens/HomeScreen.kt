@@ -54,6 +54,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -64,6 +65,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.devinetech.mizu.R
 import com.devinetech.mizu.data.AppData
 import com.devinetech.mizu.data.Buddies
 import com.devinetech.mizu.data.Buddy
@@ -100,6 +102,7 @@ import com.devinetech.mizu.ui.components.RollingNumber
 import com.devinetech.mizu.ui.components.RoundIconButton
 import com.devinetech.mizu.ui.components.StreakFlame
 import com.devinetech.mizu.ui.components.WeekDrops
+import com.devinetech.mizu.ui.components.text
 import com.devinetech.mizu.ui.fill.ThemedFill
 import com.devinetech.mizu.ui.theme.HeadingFont
 import com.devinetech.mizu.ui.theme.MizuColors
@@ -134,14 +137,15 @@ fun HomeScreen(data: AppData, log: DayLog, actions: HomeActions) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Space.m)
         ) {
-            RoundIconButton(Icons.Filled.Menu, "Menu", actions.onMenu)
+            RoundIconButton(Icons.Filled.Menu, stringResource(R.string.home_menu), actions.onMenu)
             if (data.isGuest) GuestChip()
             Spacer(Modifier.weight(1f))
             StreakChip(streak)
             val waiting = data.updates().count { it.needsAction }
             RoundIconButton(
                 Icons.Filled.Notifications,
-                if (waiting > 0) "Updates, $waiting waiting" else "Updates",
+                if (waiting > 0) stringResource(R.string.home_updates_waiting, waiting)
+                else stringResource(R.string.home_updates),
                 actions.onBell,
                 dot = waiting > 0
             )
@@ -161,13 +165,14 @@ fun HomeScreen(data: AppData, log: DayLog, actions: HomeActions) {
 
 @Composable
 private fun StreakChip(streak: Streak) {
+    val label = stringResource(R.string.home_streak_label, streak.days, streak.hint.text())
     Row(
         Modifier
             .clip(MizuShapes.Pill)
             .background(MizuColors.AmberSoft)
             .border(1.dp, MizuColors.AmberLine, MizuShapes.Pill)
             .padding(horizontal = Space.m, vertical = Space.s)
-            .clearAndSetSemantics { contentDescription = "${streak.days}-day streak. ${streak.hint}" },
+            .clearAndSetSemantics { contentDescription = label },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
@@ -189,7 +194,7 @@ private fun Hero(name: String, log: DayLog, buddy: Buddy, theme: FillTheme) {
                 horizontalArrangement = Arrangement.spacedBy(Space.xs)
             ) {
                 Text(
-                    "Hi $name!",
+                    stringResource(R.string.home_hi, name),
                     modifier = Modifier.weight(1f, fill = false).semantics { heading() },
                     color = MizuColors.Text, fontSize = 32.sp, lineHeight = 36.sp,
                     fontFamily = HeadingFont, fontWeight = FontWeight.SemiBold
@@ -197,10 +202,10 @@ private fun Hero(name: String, log: DayLog, buddy: Buddy, theme: FillTheme) {
                 Drop(filled = true, Modifier.size(width = 15.dp, height = 19.dp))
             }
             Text(
-                "Let's reach your hydration goal today 💧",
+                stringResource(R.string.home_subtitle),
                 color = MizuColors.Muted, fontSize = 16.sp, lineHeight = 22.sp
             )
-            SpeechBubble(log.speech(), Modifier.padding(top = Space.s))
+            SpeechBubble(log.speech().text(), Modifier.padding(top = Space.s))
         }
         Column(
             Modifier.weight(1.05f),
@@ -220,7 +225,8 @@ private fun Hero(name: String, log: DayLog, buddy: Buddy, theme: FillTheme) {
             }
             // Other themes still collect the day's buddy, so keep its name in sight.
             Text(
-                if (theme == FillTheme.BUDDY) "${buddy.name} · ${buddy.vibe}" else "Collecting ${buddy.name}",
+                if (theme == FillTheme.BUDDY) "${buddy.name} · ${buddy.vibe}"
+                else stringResource(R.string.home_collecting, buddy.name),
                 color = MizuColors.Muted, fontSize = 13.sp, fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center
             )
@@ -305,11 +311,11 @@ private fun GoalAchieved(log: DayLog) {
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                "Goal achieved ✓", color = MizuColors.AmberText, fontSize = 21.sp,
+                stringResource(R.string.goal_achieved), color = MizuColors.AmberText, fontSize = 21.sp,
                 fontFamily = HeadingFont, fontWeight = FontWeight.SemiBold
             )
             Text(
-                log.amountText(), color = MizuColors.Text, fontSize = 16.sp,
+                log.amountText().text(), color = MizuColors.Text, fontSize = 16.sp,
                 fontWeight = FontWeight.Bold, textAlign = TextAlign.Center
             )
         }
@@ -320,12 +326,11 @@ private fun GoalAchieved(log: DayLog) {
 private fun TooMuchWater() {
     MizuCard(border = MizuColors.Accent) {
         Text(
-            "That's plenty for today 💙", color = MizuColors.Text, fontSize = 17.sp,
+            stringResource(R.string.home_plenty_title), color = MizuColors.Text, fontSize = 17.sp,
             fontFamily = HeadingFont, fontWeight = FontWeight.SemiBold
         )
         Text(
-            "You've had ${WaterLimits.WARN_PERCENT / 100} times your goal. Drinking too much water quickly " +
-                "can be harmful, so take a break.",
+            stringResource(R.string.home_plenty_text, WaterLimits.WARN_PERCENT / 100),
             color = MizuColors.Muted, fontSize = 15.sp
         )
     }
@@ -359,19 +364,18 @@ private fun ProgressCard(log: DayLog, modifier: Modifier) {
         log.waterProgress, tween(900, easing = FastOutSlowInEasing), label = "ring"
     )
     val gold = log.isDone
+    val label = stringResource(R.string.home_progress_label, log.amountText().text(), percent)
     GlassSurface(modifier) {
         Column(
             Modifier
                 .fillMaxWidth()
                 .padding(Space.m)
-                .clearAndSetSemantics {
-                    contentDescription = "Today's progress: ${log.amountText()}, $percent percent of your goal"
-                },
+                .clearAndSetSemantics { contentDescription = label },
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(Space.m)
         ) {
             Text(
-                "Today's Progress", color = MizuColors.Text, fontSize = 17.sp,
+                stringResource(R.string.home_progress), color = MizuColors.Text, fontSize = 17.sp,
                 fontFamily = HeadingFont, fontWeight = FontWeight.SemiBold
             )
             Box(
@@ -401,13 +405,13 @@ private fun ProgressCard(log: DayLog, modifier: Modifier) {
                         )
                     }
                     Text(
-                        "of ${formatMl(log.waterGoalMl)} ml goal",
+                        stringResource(R.string.home_of_goal, formatMl(log.waterGoalMl)),
                         color = MizuColors.Muted, fontSize = 12.sp, fontWeight = FontWeight.Bold
                     )
                 }
             }
             Text(
-                if (gold) "⭐ Goal achieved!" else "⭐ $percent% of your goal",
+                if (gold) stringResource(R.string.home_goal_star) else stringResource(R.string.home_percent, percent),
                 modifier = Modifier
                     .clip(MizuShapes.Pill)
                     .background(if (gold) MizuColors.AmberSoft else MizuColors.CardHi)
@@ -434,11 +438,11 @@ private fun EncouragementCard(log: DayLog, buddy: Buddy, modifier: Modifier) {
         ) {
             CharacterCanvas(buddy, 1f, Modifier.height(104.dp), mood = Mood.HAPPY)
             Text(
-                words.title, color = MizuColors.Text, fontSize = 20.sp, fontFamily = HeadingFont,
+                words.title.text(), color = MizuColors.Text, fontSize = 20.sp, fontFamily = HeadingFont,
                 fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center
             )
             Text(
-                words.text, color = MizuColors.Muted, fontSize = 14.sp, lineHeight = 19.sp,
+                words.text.text(), color = MizuColors.Muted, fontSize = 14.sp, lineHeight = 19.sp,
                 textAlign = TextAlign.Center
             )
         }
@@ -461,12 +465,12 @@ private fun StreakCard(streak: Streak, week: List<WeekDay>, buddy: Buddy, onClic
                 )
                 Column(Modifier.weight(1f)) {
                     Text(
-                        streak.message(), color = MizuColors.Text, fontSize = 17.sp, lineHeight = 22.sp,
+                        streak.message().text(), color = MizuColors.Text, fontSize = 17.sp, lineHeight = 22.sp,
                         fontFamily = HeadingFont, fontWeight = FontWeight.SemiBold
                     )
                     if (streak.needsToday) {
                         Text(
-                            streak.hint, color = MizuColors.AmberText, fontSize = 13.sp, lineHeight = 18.sp,
+                            streak.hint.text(), color = MizuColors.AmberText, fontSize = 13.sp, lineHeight = 18.sp,
                             fontWeight = FontWeight.Bold
                         )
                     }
@@ -511,12 +515,12 @@ private fun MealsCard(log: DayLog, onClick: () -> Unit) {
             }
             Column(Modifier.weight(1f)) {
                 Text(
-                    "Today's meals", color = MizuColors.Text, fontSize = 18.sp,
+                    stringResource(R.string.home_meals), color = MizuColors.Text, fontSize = 18.sp,
                     fontFamily = HeadingFont, fontWeight = FontWeight.SemiBold
                 )
                 Text(
-                    if (logged.isEmpty()) "Tap to fill your bento box"
-                    else "${logged.size} of ${MealType.entries.size} logged",
+                    if (logged.isEmpty()) stringResource(R.string.home_meals_empty)
+                    else stringResource(R.string.home_meals_count, logged.size, MealType.entries.size),
                     color = MizuColors.Muted, fontSize = 14.sp
                 )
             }

@@ -1,5 +1,6 @@
 package com.devinetech.mizu.data
 
+import com.devinetech.mizu.R
 import java.time.DayOfWeek
 import java.time.LocalDate
 import kotlin.math.max
@@ -36,12 +37,12 @@ data class Streak(val days: Int, val doneToday: Boolean) {
     /** There's a streak, but today still has to be finished to keep it. */
     val needsToday: Boolean get() = days > 0 && !doneToday
 
-    val hint: String
+    val hint: Txt
         get() = when {
-            doneToday && days == 1 -> "Day 1 done. Your streak has started!"
-            doneToday -> "Today's done. $days days in a row!"
-            days > 0 -> "Keep it alive today: reach your water goal"
-            else -> "Reach today's water goal to start a streak"
+            doneToday && days == 1 -> Txt(R.string.hint_day1)
+            doneToday -> Txt(R.string.hint_done, days)
+            days > 0 -> Txt(R.string.hint_keep)
+            else -> Txt(R.string.hint_start)
         }
 }
 

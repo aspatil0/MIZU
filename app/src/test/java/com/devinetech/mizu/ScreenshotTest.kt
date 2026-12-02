@@ -159,6 +159,8 @@ class ScreenshotTest {
         shot(name, 4000, dark) { HomeScreen(d, d.todayLog()!!, HomeActions()) }
 
     @Test fun homeHalf() = home("home_55", sampleData(0.56f))
+    @Test @Config(qualifiers = "hi-w411dp-h2000dp-xhdpi") fun homeHindi() = home("home_hindi", sampleData(0.56f))
+    @Test @Config(qualifiers = "mr-w411dp-h2000dp-xhdpi") fun homeMarathi() = home("home_marathi", sampleData(1f), dark = true)
     @Test fun homeTree() = home("home_tree", sampleData(0.8f).copy(fillTheme = FillTheme.TREE))
     @Test fun homeBody() = home("home_body", sampleData(0.6f).copy(fillTheme = FillTheme.BODY))
 

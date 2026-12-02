@@ -66,4 +66,114 @@
     <string name="settings_delete_everything">सब कुछ मिटाएँ</string>
     <!-- REVIEW -->
     <string name="cancel">रद्द करें</string>
+
+    <!-- Home, the bottom bar and quick add -->
+    <!-- REVIEW -->
+    <string name="home_menu">मेन्यू</string>
+    <!-- REVIEW -->
+    <string name="home_updates">अपडेट</string>
+    <!-- REVIEW -->
+    <string name="home_updates_waiting">अपडेट, %1$d बाक़ी</string>
+    <!-- REVIEW -->
+    <string name="home_streak_label">%1$d दिन की स्ट्रीक। %2$s</string>
+    <!-- REVIEW -->
+    <string name="home_hi">नमस्ते %1$s!</string>
+    <!-- REVIEW -->
+    <string name="home_subtitle">आइए आज पानी का लक्ष्य पूरा करें 💧</string>
+    <!-- REVIEW -->
+    <string name="home_collecting">%1$s को इकट्ठा कर रहे हैं</string>
+    <!-- REVIEW -->
+    <string name="goal_achieved">लक्ष्य पूरा ✓</string>
+    <!-- REVIEW -->
+    <string name="home_plenty_title">आज के लिए इतना काफ़ी है 💙</string>
+    <!-- REVIEW -->
+    <string name="home_plenty_text">आपके लक्ष्य का %1$d गुना पानी हो चुका है। बहुत जल्दी ज़्यादा पानी पीना नुकसानदायक हो सकता है, इसलिए थोड़ा आराम करें।</string>
+    <!-- REVIEW -->
+    <string name="home_progress_label">आज की प्रगति: %1$s, लक्ष्य का %2$d प्रतिशत</string>
+    <!-- REVIEW -->
+    <string name="home_progress">आज की प्रगति</string>
+    <!-- REVIEW -->
+    <string name="home_of_goal">%1$s ml लक्ष्य में से</string>
+    <!-- REVIEW -->
+    <string name="home_goal_star">⭐ लक्ष्य पूरा!</string>
+    <!-- REVIEW -->
+    <string name="home_percent">⭐ लक्ष्य का %1$d%%</string>
+    <!-- REVIEW -->
+    <string name="home_meals">आज का खाना</string>
+    <!-- REVIEW -->
+    <string name="home_meals_empty">बेंटो बॉक्स भरने के लिए टैप करें</string>
+    <!-- REVIEW -->
+    <string name="home_meals_count">%2$d में से %1$d लॉग किए</string>
+    <!-- REVIEW -->
+    <string name="tab_home">होम</string>
+    <!-- REVIEW -->
+    <string name="tab_history">इतिहास</string>
+    <!-- REVIEW -->
+    <string name="tab_goals">लक्ष्य</string>
+    <!-- REVIEW -->
+    <string name="tab_profile">प्रोफ़ाइल</string>
+    <!-- REVIEW -->
+    <string name="add_water_button">पानी जोड़ें</string>
+    <!-- REVIEW -->
+    <string name="add_water_label">पानी जोड़ें</string>
+    <!-- REVIEW -->
+    <string name="quick_add">झटपट जोड़ें</string>
+    <!-- REVIEW -->
+    <string name="adds_ml">%1$s ml जुड़ेगा</string>
+    <!-- REVIEW -->
+    <string name="speech_done">लक्ष्य पूरा! 🎉</string>
+    <!-- REVIEW -->
+    <string name="speech_start">पहले घूँट के लिए तैयार? 💧</string>
+    <!-- REVIEW -->
+    <string name="speech_quarter">हर बूँद मायने रखती है! 💙</string>
+    <!-- REVIEW -->
+    <string name="speech_better">अभी से अच्छा लग रहा है!</string>
+    <!-- REVIEW -->
+    <string name="speech_half">आधा रास्ता पूरा!</string>
+    <!-- REVIEW -->
+    <string name="speech_close">मंज़िल बहुत पास है! बस थोड़ा और!</string>
+    <!-- REVIEW -->
+    <string name="enc_great">बहुत बढ़िया!</string>
+    <!-- REVIEW -->
+    <string name="enc_lets_go">चलो शुरू करें!</string>
+    <!-- REVIEW -->
+    <string name="enc_done">आज का लक्ष्य पूरा हो गया!</string>
+    <!-- REVIEW -->
+    <string name="enc_first">पहले पेय से दिन की शुरुआत होती है।</string>
+    <!-- REVIEW -->
+    <string name="enc_good_start">शुरुआत बढ़िया रही।</string>
+    <!-- REVIEW -->
+    <string name="enc_halfway">आधे से ज़्यादा हो गया!</string>
+    <!-- REVIEW -->
+    <string name="amount_extra">%1$s / %2$s ml · +%3$s अतिरिक्त</string>
+    <!-- REVIEW -->
+    <string name="streak_msg_zero">स्ट्रीक शुरू करने के लिए आज का लक्ष्य पूरा करें!</string>
+    <!-- REVIEW -->
+    <string name="streak_msg_one">ऐसे ही चलते रहें! लगातार 1 दिन हो गया</string>
+    <!-- REVIEW -->
+    <string name="streak_msg_many">ऐसे ही चलते रहें! लगातार %1$d दिन हो गए</string>
+    <!-- REVIEW -->
+    <string name="hint_day1">पहला दिन पूरा। आपकी स्ट्रीक शुरू हो गई!</string>
+    <!-- REVIEW -->
+    <string name="hint_done">आज का पूरा। लगातार %1$d दिन!</string>
+    <!-- REVIEW -->
+    <string name="hint_keep">आज इसे बनाए रखें: पानी का लक्ष्य पूरा करें</string>
+    <!-- REVIEW -->
+    <string name="hint_start">स्ट्रीक शुरू करने के लिए आज पानी का लक्ष्य पूरा करें</string>
+    <!-- REVIEW -->
+    <string name="upd_streak_title">अपनी %1$d दिन की स्ट्रीक बनाए रखें</string>
+    <!-- REVIEW -->
+    <string name="upd_streak_text">इसे जारी रखने के लिए आज पानी का लक्ष्य पूरा करें।</string>
+    <!-- REVIEW -->
+    <string name="upd_to_go">%1$s ml बाक़ी</string>
+    <!-- REVIEW -->
+    <string name="upd_waiting">%1$s को भरने का इंतज़ार है।</string>
+    <!-- REVIEW -->
+    <string name="upd_no_meals">अभी तक कोई खाना लॉग नहीं हुआ</string>
+    <!-- REVIEW -->
+    <string name="upd_first_bento">अपना पहला बेंटो बॉक्स भरें।</string>
+    <!-- REVIEW -->
+    <string name="upd_reminders_off">रिमाइंडर बंद हैं</string>
+    <!-- REVIEW -->
+    <string name="upd_reminders_text">%1$s से छोटे-छोटे इशारे पाने के लिए इन्हें चालू करें।</string>
 </resources>

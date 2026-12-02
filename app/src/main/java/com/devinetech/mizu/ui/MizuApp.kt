@@ -36,8 +36,10 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.devinetech.mizu.R
 import com.devinetech.mizu.data.AppData
 import com.devinetech.mizu.data.Buddies
 import com.devinetech.mizu.data.DayLog
@@ -367,11 +369,13 @@ private fun CloudNotConfigured(onClose: () -> Unit) = AlertDialog(
     confirmButton = { TextButton(onClick = onClose) { Text("Got it", fontWeight = FontWeight.Bold) } }
 )
 
-private val TABS = listOf(
-    BottomTab("Home", Icons.Filled.Home),
-    BottomTab("History", Icons.Filled.DateRange),
-    BottomTab("Goals", Icons.Filled.Star),
-    BottomTab("Profile", Icons.Filled.Person)
+/** The four tabs, in the app's language. */
+@Composable
+private fun tabs(): List<BottomTab> = listOf(
+    BottomTab(stringResource(R.string.tab_home), Icons.Filled.Home),
+    BottomTab(stringResource(R.string.tab_history), Icons.Filled.DateRange),
+    BottomTab(stringResource(R.string.tab_goals), Icons.Filled.Star),
+    BottomTab(stringResource(R.string.tab_profile), Icons.Filled.Person)
 )
 private const val GOALS_TAB = 2
 
@@ -438,7 +442,7 @@ private fun MainShell(
                     Scaffold(
                         containerColor = Color.Transparent,
                         contentColor = MizuColors.Text,
-                        bottomBar = { BottomBar(TABS, tab, { tab = it }, onAdd = { adding = true }) }
+                        bottomBar = { BottomBar(tabs(), tab, { tab = it }, onAdd = { adding = true }) }
                     ) { padding ->
                         val actions = HomeActions(
                             onMenu = { scope.launch { drawer.open() } },
