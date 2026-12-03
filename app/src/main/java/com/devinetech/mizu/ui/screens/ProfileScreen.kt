@@ -133,6 +133,7 @@ private fun subtitle(page: Page, data: AppData): String = when (page) {
     Page.SETTINGS -> stringResource(R.string.profile_settings)
     Page.GUIDE -> stringResource(R.string.profile_guide)
     Page.ACCOUNT -> data.account?.email ?: stringResource(R.string.profile_no_account)
+    Page.ISLAND -> stringResource(R.string.settings_island_sub)
 }
 
 @Composable
