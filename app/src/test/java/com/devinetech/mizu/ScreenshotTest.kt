@@ -209,22 +209,23 @@ class ScreenshotTest {
         val seen = data.copy(island = data.island.copy(grownSeen = 99))
         IslandScreen(seen, IslandActions(), islandStateFor(seen, now) to islandSkyAt(now))
     }
-    @Test @Config(qualifiers = "w411dp-h1200dp-xhdpi")
-    fun islandNew() = islandShot("island_new", AppData(profile = sampleProfile), 11)
-    @Test @Config(qualifiers = "w411dp-h1200dp-xhdpi")
-    fun islandThrivingDay() = islandShot("island_thriving_day", isleData(true, true, true), 13)
-    @Test @Config(qualifiers = "w411dp-h1200dp-xhdpi")
-    fun islandThrivingNight() = islandShot("island_thriving_night", isleData(true, true, true), 22)
-    @Test @Config(qualifiers = "w411dp-h1200dp-xhdpi")
-    fun islandWaitingEvening() = islandShot("island_waiting_evening", isleData(true, true, false), 19)
-    @Test @Config(qualifiers = "w411dp-h1200dp-xhdpi")
-    fun islandScared() = islandShot("island_scared", isleData(true, false, false), 14)
-    @Test @Config(qualifiers = "w411dp-h1200dp-xhdpi")
-    fun islandDeparted() = islandShot("island_departed", isleData(true, false, false, false, false), 12)
-    @Test @Config(qualifiers = "w411dp-h1200dp-xhdpi")
-    fun islandReturning() = islandShot("island_returning", isleData(true, false, false, false, true, true), 13)
-    @Test @Config(qualifiers = "w411dp-h1200dp-xhdpi")
-    fun islandDay60() = islandShot("island_day60", isleData(*BooleanArray(60) { true }), 15)
+    // The painted island: each stage by day and at night with the whole crew, then the states.
+    private fun doneDays(days: Int) = BooleanArray(days) { true }
+    @Test fun islandStage1Day() = islandShot("island_stage1_day", isleData(*doneDays(2)), 11)
+    @Test fun islandStage1Night() = islandShot("island_stage1_night", isleData(*doneDays(2)), 22)
+    @Test fun islandStage2Day() = islandShot("island_stage2_day", isleData(*doneDays(8)), 13)
+    @Test fun islandStage2Night() = islandShot("island_stage2_night", isleData(*doneDays(8)), 22)
+    @Test fun islandStage3Day() = islandShot("island_stage3_day", isleData(*doneDays(15)), 13)
+    @Test fun islandStage3Night() = islandShot("island_stage3_night", isleData(*doneDays(15)), 22)
+    @Test fun islandStage4Day() = islandShot("island_stage4_day", isleData(*doneDays(31)), 13)
+    @Test fun islandStage4Night() = islandShot("island_stage4_night", isleData(*doneDays(31)), 22)
+    @Test fun islandStage4Evening() = islandShot("island_stage4_evening", isleData(*doneDays(31), false), 18)
+    @Test fun islandStage2Scared() = islandShot("island_stage2_scared", isleData(*doneDays(8), false, false), 14)
+    @Test fun islandStage3Departed() = islandShot("island_stage3_departed", isleData(*doneDays(15), false, false, false, false), 12)
+    @Test fun islandStage4Returning() =
+        islandShot("island_stage4_returning", isleData(*doneDays(31), false, false, false, true, true), 13)
+    @Test fun islandDay60() = islandShot("island_day60_rainbow", isleData(*doneDays(60)), 15)
+    @Test fun islandNew() = islandShot("island_new", AppData(profile = sampleProfile), 11)
     @Test @Config(qualifiers = "w411dp-h1400dp-xhdpi")
     fun islandCrewPicker() = shot("island_crew_picker") {
         CrewPickerContent(isleData(true, true).copy(collected = listOf("botto", "pipko", "kenji", "hootini", "snowpuff", "rexi"))) {}
@@ -232,8 +233,8 @@ class ScreenshotTest {
     @Test fun islandStory() = shot("island_story") {
         StoryPage(com.devinetech.mizu.data.IslandStory("bottle", "A message in a bottle", "We went to look for water… come find us, Asha 💙")) {}
     }
-    @Test @Config(qualifiers = "hi-w411dp-h1200dp-xhdpi")
-    fun islandHindi() = islandShot("island_hindi", isleData(true, false, false), 18)
+    @Test @Config(qualifiers = "hi-w411dp-h891dp-xhdpi")
+    fun islandHindi() = islandShot("island_hindi", isleData(*BooleanArray(8) { true }, false, false), 18)
 
     // The Living icon's six pictures as the app shows them.
     @Test fun livingStates() = shot("living_states", 1500) {

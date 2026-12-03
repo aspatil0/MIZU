@@ -129,8 +129,8 @@ import com.devinetech.mizu.ui.components.WeekDrops
 import com.devinetech.mizu.ui.components.rememberHaptics
 import com.devinetech.mizu.ui.components.text
 import com.devinetech.mizu.ui.fill.ThemedFill
-import com.devinetech.mizu.ui.island.IslandCrew
-import com.devinetech.mizu.ui.island.IslandScene
+import com.devinetech.mizu.data.islandStage
+import com.devinetech.mizu.ui.island.IslandPicture
 import com.devinetech.mizu.ui.island.rememberIsland
 import com.devinetech.mizu.ui.island.statusText
 import com.devinetech.mizu.ui.theme.HeadingFont
@@ -574,7 +574,7 @@ private fun StreakCard(streak: Streak, week: List<WeekDay>, buddy: Buddy, onClic
 /** A still picture of the island as it is now. Tapping it opens the Island tab. */
 @Composable
 private fun IslandPreview(data: AppData, onOpen: () -> Unit) {
-    val (view, sky) = rememberIsland(data)
+    val (view, _) = rememberIsland(data)
     val label = stringResource(R.string.island_preview_open)
     GlassSurface(onClick = onOpen, modifier = Modifier.semantics { onClick(label) { onOpen(); true } }) {
         Column(Modifier.fillMaxWidth().padding(Space.m), verticalArrangement = Arrangement.spacedBy(Space.s)) {
@@ -585,9 +585,7 @@ private fun IslandPreview(data: AppData, onOpen: () -> Unit) {
                 )
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MizuColors.Muted)
             }
-            IslandScene(
-                view, sky, Modifier.fillMaxWidth().aspectRatio(1.6f).clip(MizuShapes.Control), animate = false
-            ) { w, h -> IslandCrew(view, sky, w, h, animate = false) }
+            IslandPicture(view, data.islandStage(), Modifier.fillMaxWidth().aspectRatio(1.6f).clip(MizuShapes.Control))
             Text(statusText(view), color = MizuColors.Muted, fontSize = 14.sp, lineHeight = 19.sp)
         }
     }

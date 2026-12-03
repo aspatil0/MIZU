@@ -48,17 +48,30 @@ object IslandRules {
     const val HISTORY_DAYS = 400
 }
 
-/** What grows on the island with the best streak. Grown things stay forever. */
+/**
+ * What grows on the island with the best streak. Grown things stay forever. The island is painted
+ * in four stages (each adds its things to the one before) plus a rainbow: the last item of each
+ * level is the one its celebration and story are about.
+ */
 enum class IslandItem(val bestStreak: Int) {
     HUT(0),
     COCONUT_TREE(0),
-    SECOND_TREE(3),
+    SECOND_TREE(7),
     PIER(7),
+    SECOND_HUT(14),
     GARDEN(14),
-    SECOND_HUT(21),
+    WATERFALL(30),
     LIGHTHOUSE(30),
-    WATERFALL(60)
+    RAINBOW(60)
 }
+
+/** The best streaks where the island changes stage: 2 at 7, 3 at 14 and 4 at 30. */
+val ISLAND_STAGE_AT = listOf(7, 14, 30)
+
+/** Which painted stage the island is at, 1 to 4, by the best streak. Never goes down. */
+fun islandStageFor(bestStreak: Int): Int = 1 + ISLAND_STAGE_AT.count { bestStreak >= it }
+
+fun AppData.islandStage(): Int = islandStageFor(bestStreak())
 
 /** Everything grown so far, by the best streak ever (never taken away). */
 fun AppData.islandItems(): List<IslandItem> {

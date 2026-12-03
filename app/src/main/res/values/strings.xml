@@ -874,9 +874,9 @@
     <string name="island_item_second_tree">a second coconut tree</string>
     <string name="island_item_pier">a pier</string>
     <string name="island_item_garden">a garden</string>
-    <string name="island_item_second_hut">a second hut and a 6th crew spot</string>
+    <string name="island_item_second_hut">a second hut</string>
     <string name="island_item_lighthouse">a lighthouse</string>
-    <string name="island_item_waterfall">a waterfall and a rainbow</string>
+    <string name="island_item_waterfall">a waterfall</string>
 
     <!-- The island: the crew, growth and stories -->
     <string name="island_crew_count">%1$d of %2$d chosen</string>
@@ -907,4 +907,7 @@
     <string name="island_notify_note">When your crew is scared or sails off, when a buddy comes home, and when your island grows.</string>
     <string name="channel_island">Your island</string>
     <string name="channel_island_desc">News from your crew</string>
+
+    <!-- The island: the rainbow -->
+    <string name="island_item_rainbow">a rainbow</string>
 </resources>

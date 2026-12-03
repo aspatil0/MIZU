@@ -7,6 +7,8 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
@@ -476,7 +478,7 @@ private fun MainShell(
                             onWidgetPromptSeen = vm::widgetPromptSeen
                         )
                         val islandActions = remember(vm) { IslandActions(vm::setIslandCrew, vm::islandGrowthSeen, vm::islandStorySeen) }
-                        Tabs(tab, d, log, actions, islandActions, open, onPro, Modifier.fillMaxSize().padding(padding))
+                        Tabs(tab, d, log, actions, islandActions, open, onPro, padding)
                     }
                 }
             }
@@ -502,22 +504,23 @@ private fun MainShell(
 @Composable
 private fun Tabs(
     tab: Int, d: AppData, log: DayLog?, actions: HomeActions, islandActions: IslandActions,
-    onPage: (Page) -> Unit, onPro: () -> Unit, modifier: Modifier
+    onPage: (Page) -> Unit, onPro: () -> Unit, padding: PaddingValues
 ) {
     val saved = rememberSaveableStateHolder()
     AnimatedContent(
         targetState = tab,
         // Tabs slide the way you move along the bar.
         transitionSpec = { slidePage(forward = targetState > initialState) },
-        modifier = modifier,
+        modifier = Modifier.fillMaxSize(),
         label = "tabs"
     ) { shown ->
         saved.SaveableStateProvider(shown) {
             when (shown) {
-                0 -> if (log == null) HomeSkeleton() else HomeScreen(d, log, actions)
-                ISLAND_TAB -> IslandScreen(d, islandActions)
-                GOALS_TAB -> RanksScreen(d, onPro)
-                else -> ProfileScreen(d, onPage)
+                0 -> Box(Modifier.fillMaxSize().padding(padding)) { if (log == null) HomeSkeleton() else HomeScreen(d, log, actions) }
+                // Edge to edge: the island is drawn behind the status bar, its chips above the nav bar.
+                ISLAND_TAB -> IslandScreen(d, islandActions, bottom = PaddingValues(bottom = padding.calculateBottomPadding()))
+                GOALS_TAB -> Box(Modifier.fillMaxSize().padding(padding)) { RanksScreen(d, onPro) }
+                else -> Box(Modifier.fillMaxSize().padding(padding)) { ProfileScreen(d, onPage) }
             }
         }
     }

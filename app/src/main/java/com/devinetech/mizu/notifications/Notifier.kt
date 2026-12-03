@@ -25,7 +25,8 @@ import com.devinetech.mizu.data.Buddies
 import com.devinetech.mizu.data.Buddy
 import com.devinetech.mizu.data.Facts
 import com.devinetech.mizu.data.FixedReminder
-import com.devinetech.mizu.data.IslandItem
+import com.devinetech.mizu.data.IslandSpots
+import com.devinetech.mizu.data.islandStage
 import com.devinetech.mizu.data.IslandNotice
 import com.devinetech.mizu.data.IslandNoticeKind
 import com.devinetech.mizu.data.LivingState
@@ -150,33 +151,25 @@ class Notifier(
     fun showIsland(data: AppData, notice: IslandNotice, text: String) {
         val picture = when (notice.kind) {
             IslandNoticeKind.RETURN -> buddyIcon(Buddies.byId(notice.buddy.orEmpty()))
-            IslandNoticeKind.GREW -> artIcon(islandArt(notice.item))
-            IslandNoticeKind.DEPARTED -> artIcon(R.drawable.island_dry)
-            IslandNoticeKind.SCARED -> artIcon(R.drawable.island_base)
+            IslandNoticeKind.GREW -> artIcon(IslandSpots.wetArt(data.islandStage()))
+            IslandNoticeKind.DEPARTED -> artIcon(IslandSpots.dryArt(data.islandStage()))
+            IslandNoticeKind.SCARED -> artIcon(IslandSpots.wetArt(data.islandStage()))
         }
         val name = data.islandName().let { app.getString(it.id, *it.args) }
         post(ID_ISLAND, base(data, CHANNEL_ISLAND, name, text).setLargeIcon(picture).build())
     }
 
-    private fun islandArt(item: IslandItem?): Int = when (item) {
-        IslandItem.PIER -> R.drawable.island_pier
-        IslandItem.GARDEN -> R.drawable.island_garden
-        IslandItem.SECOND_HUT -> R.drawable.island_hut
-        IslandItem.LIGHTHOUSE -> R.drawable.island_lighthouse
-        IslandItem.SECOND_TREE -> R.drawable.island_coconut_tree
-        else -> R.drawable.island_base
-    }
-
-    /** A picture fitted into a square, for the large icon. */
+    /** The middle of a painted island scene, as a square large icon. Decoded small, to stay light. */
     private fun artIcon(art: Int): Bitmap? = runCatching {
         val size = 256
-        val source = android.graphics.BitmapFactory.decodeResource(app.resources, art) ?: return@runCatching null
+        val options = android.graphics.BitmapFactory.Options().apply { inSampleSize = 3 }
+        val source = android.graphics.BitmapFactory.decodeResource(app.resources, art, options) ?: return@runCatching null
         val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-        val scale = minOf(size.toFloat() / source.width, size.toFloat() / source.height)
-        val w = source.width * scale
-        val h = source.height * scale
+        // The island sits in the middle of the tall painting: take a square around it.
+        val side = source.width
+        val top = (source.height * 0.48f - side / 2f).toInt().coerceIn(0, source.height - side)
         Canvas(bitmap).drawBitmap(
-            source, null, RectF((size - w) / 2, (size - h) / 2, (size + w) / 2, (size + h) / 2),
+            source, android.graphics.Rect(0, top, side, top + side), RectF(0f, 0f, size.toFloat(), size.toFloat()),
             Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
         )
         bitmap

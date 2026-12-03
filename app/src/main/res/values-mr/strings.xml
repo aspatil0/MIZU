@@ -1317,11 +1317,11 @@
     <!-- REVIEW -->
     <string name="island_item_garden">एक बाग</string>
     <!-- REVIEW -->
-    <string name="island_item_second_hut">दुसरी झोपडी आणि टोळीत सहावी जागा</string>
+    <string name="island_item_second_hut">दुसरी झोपडी</string>
     <!-- REVIEW -->
     <string name="island_item_lighthouse">एक दीपगृह</string>
     <!-- REVIEW -->
-    <string name="island_item_waterfall">एक धबधबा आणि इंद्रधनुष्य</string>
+    <string name="island_item_waterfall">एक धबधबा</string>
 
     <!-- The island: the crew, growth and stories -->
     <!-- REVIEW -->
@@ -1364,4 +1364,8 @@
     <string name="channel_island">तुमचं बेट</string>
     <!-- REVIEW -->
     <string name="channel_island_desc">तुमच्या टोळीच्या बातम्या</string>
+
+    <!-- The island: the rainbow -->
+    <!-- REVIEW -->
+    <string name="island_item_rainbow">एक इंद्रधनुष्य</string>
 </resources>

@@ -21,39 +21,27 @@
       "draft": true
     },
     {
-      "id": "grow_second_tree",
-      "title": "A second coconut tree",
-      "text": "Three days in a row! A little palm pushed up through the sand, already holding three tiny coconuts. The crew have named it 'Sprouty' and argue about who gets to water it.",
-      "draft": true
-    },
-    {
       "id": "grow_pier",
       "title": "The pier",
-      "text": "Botto built a pier from driftwood! Now the crew can fish at sunset, and the raft has somewhere to tie up. Somebody has already hung a lantern at the end.",
+      "text": "A whole week! Botto built a pier from driftwood, and a little palm popped up beside the hut. Now the crew can fish at sunset, and somebody has already hung a lantern at the end.",
       "draft": true
     },
     {
       "id": "grow_garden",
-      "title": "The garden",
-      "text": "Two whole weeks! A bright hibiscus opened beside the hut, and a blue watering can turned up from nowhere. The crew take turns. Nobody admits to overwatering.",
-      "draft": true
-    },
-    {
-      "id": "grow_second_hut",
-      "title": "A second hut",
-      "text": "Twenty-one days! The crew built a second hut, a little smaller and a lot cosier. There's room for one more friend now: a sixth spot in your crew.",
+      "title": "The garden and the second hut",
+      "text": "Two whole weeks! A round hibiscus garden bloomed by the big hut, and the crew built a second, cosier hut on the other side. Nobody admits to overwatering the flowers.",
       "draft": true
     },
     {
       "id": "grow_lighthouse",
-      "title": "The lighthouse",
-      "text": "A whole month! A red-and-white lighthouse now stands on the rocks, and its lamp glows every night so no one ever gets lost on the way home.",
+      "title": "The lighthouse and the waterfall",
+      "text": "A whole month! A red-and-white lighthouse now stands on the rocks, its lamp glowing every night so no one gets lost on the way home. And water tumbles down the rocks behind the island for the first time.",
       "draft": true
     },
     {
-      "id": "grow_waterfall",
-      "title": "The waterfall and the rainbow",
-      "text": "Sixty days! Water tumbled down the rocks for the first time, and a rainbow stretched right across the sky. The crew just sat and watched it for a while, together.",
+      "id": "grow_rainbow",
+      "title": "The rainbow",
+      "text": "Sixty days! A rainbow stretched right across the sky over {name}'s island. The crew just sat on the sand and watched it for a while, together.",
       "draft": true
     }
   ]

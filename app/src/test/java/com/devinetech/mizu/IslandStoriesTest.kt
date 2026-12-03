@@ -28,7 +28,8 @@ class IslandStoriesTest {
     fun `every story the island needs is in the file`() {
         val ids = book.stories.map { it.id }.toSet()
         val needed = listOf(StoryIds.BOTTLE, StoryIds.RETURN_FIRST, StoryIds.RETURN_ALL) +
-            IslandItem.entries.filter { it.bestStreak > 0 }.map { StoryIds.grow(it) }
+            // One story per growth level, about its headline (the level's last item).
+            IslandItem.entries.filter { it.bestStreak > 0 }.groupBy { it.bestStreak }.map { StoryIds.grow(it.value.last()) }
         assertTrue("missing: ${needed - ids}", ids.containsAll(needed))
         assertEquals("each id once", book.stories.size, ids.size)
     }

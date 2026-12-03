@@ -21,6 +21,8 @@ import com.devinetech.mizu.data.islandName
 import com.devinetech.mizu.data.islandSkyAt
 import com.devinetech.mizu.data.islandStateFor
 import com.devinetech.mizu.data.newIslandItems
+import com.devinetech.mizu.data.islandStage
+import com.devinetech.mizu.data.islandStageFor
 import com.devinetech.mizu.data.IslandNoticeKind
 import com.devinetech.mizu.data.islandNotice
 import com.devinetech.mizu.data.withIslandNoticeSent
@@ -226,13 +228,15 @@ class IslandStateTest {
 
     @Test
     fun `the island grows with the best streak, and never shrinks`() {
-        assertEquals(listOf(IslandItem.HUT, IslandItem.COCONUT_TREE), bestStreakOf(2).islandItems())
-        assertTrue(IslandItem.SECOND_TREE in bestStreakOf(3).islandItems())
+        assertEquals(listOf(IslandItem.HUT, IslandItem.COCONUT_TREE), bestStreakOf(6).islandItems())
         assertTrue(IslandItem.PIER in bestStreakOf(7).islandItems())
+        assertTrue(IslandItem.SECOND_TREE in bestStreakOf(7).islandItems())
         assertFalse(IslandItem.GARDEN in bestStreakOf(13).islandItems())
         assertTrue(IslandItem.GARDEN in bestStreakOf(14).islandItems())
-        assertTrue(IslandItem.SECOND_HUT in bestStreakOf(21).islandItems())
+        assertTrue(IslandItem.SECOND_HUT in bestStreakOf(14).islandItems())
+        assertFalse(IslandItem.LIGHTHOUSE in bestStreakOf(29).islandItems())
         assertTrue(IslandItem.LIGHTHOUSE in bestStreakOf(30).islandItems())
+        assertFalse(IslandItem.RAINBOW in bestStreakOf(59).islandItems())
         assertEquals(IslandItem.entries, bestStreakOf(60).islandItems())
         // A broken streak (today missed, after 7 missed days) keeps the pier.
         val broken = history(*BooleanArray(8) { true }, *BooleanArray(7) { false })
@@ -240,11 +244,19 @@ class IslandStateTest {
     }
 
     @Test
-    fun `new growth plays once`() {
+    fun `the painted stage follows the best streak, and never goes down`() {
+        assertEquals(listOf(1, 1, 2, 2, 3, 3, 4, 4, 4), listOf(0, 6, 7, 13, 14, 29, 30, 59, 60).map { islandStageFor(it) })
+        assertEquals(2, history(*BooleanArray(8) { true }, *BooleanArray(7) { false }).islandStage())
+    }
+
+    @Test
+    fun `new growth plays once, with the level's headline last`() {
         val d = bestStreakOf(8)
         assertEquals(listOf(IslandItem.SECOND_TREE, IslandItem.PIER), d.newIslandItems())
-        assertEquals(listOf(IslandItem.PIER), d.copy(island = Island(grownSeen = 1)).newIslandItems())
-        assertTrue(d.copy(island = Island(grownSeen = 2)).newIslandItems().isEmpty())
+        assertTrue(d.copy(island = Island(grownSeen = 1)).newIslandItems().isEmpty())
+        assertEquals(IslandItem.GARDEN, bestStreakOf(14).copy(island = Island(grownSeen = 1)).newIslandItems().last())
+        assertEquals(IslandItem.LIGHTHOUSE, bestStreakOf(30).copy(island = Island(grownSeen = 2)).newIslandItems().last())
+        assertEquals(listOf(IslandItem.RAINBOW), bestStreakOf(60).copy(island = Island(grownSeen = 3)).newIslandItems())
     }
 
     @Test
@@ -296,10 +308,10 @@ class IslandStateTest {
 
     @Test
     fun `growth is announced once`() {
-        val d = bestStreakOf(3)
+        val d = bestStreakOf(7)
         val n = d.islandNotice(at(12))!!
         assertEquals(IslandNoticeKind.GREW, n.kind)
-        assertEquals(IslandItem.SECOND_TREE, n.item)
+        assertEquals(IslandItem.PIER, n.item)
         assertNull(d.withIslandNoticeSent(n).islandNotice(at(12)))
     }
 
