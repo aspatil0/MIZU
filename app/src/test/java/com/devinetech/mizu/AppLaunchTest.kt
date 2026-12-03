@@ -686,7 +686,9 @@ class AppLaunchTest {
         }
     }
 
+    // Settings is taller than the usual test screen, and these tests can't scroll.
     @Test
+    @Config(qualifiers = "w411dp-h3400dp-xhdpi")
     fun `leaving guest mode warns first, then deletes everything`() {
         save(guest())
         launch().use {
