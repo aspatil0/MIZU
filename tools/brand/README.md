@@ -18,3 +18,14 @@ frame black is left in the corners. The source PNG stays in `tools/`, out of the
 
 A threshold silhouette of Mizu for the themed icon didn't work (blue hair on a blue drop), so the
 themed icon is a plain drop.
+
+## Living icon art
+
+`living/` holds the six approved Living icon scenes (1254 × 1254, the same Mizu in each):
+`wakeup`, `tired`, `joyful`, `wilt`, `bloom` and `celebrate`. `make_living_icons.py` turns them into
+launcher icons and the smaller pictures the app uses.
+
+`reference/` holds the character sheets, for reference only.
+
+Nothing in `tools/` is ever packaged: Gradle only builds `app/src`. Only the WebPs the scripts write
+into `app/src/main/res` reach the APK.
