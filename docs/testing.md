@@ -114,6 +114,16 @@ Choose **Create account** and enter an age of 17. **Mizu should politely offer g
 5. Turn off **Settings › Mizu's moods › Show sad moods**: Mizu never looks sadder than thirsty.
 6. Restart the phone: the icon you chose and the widgets are still there.
 
+### 13. Living icon
+
+1. In **Settings › App icon**, **Living icon** is on. Leave the app: the launcher icon matches the time
+   of day (morning: waking up; midday: joyful or tired; evening: blooming or wilting).
+2. Debug app only: **Settings › Testing** has a button for each Living icon state. Tap one, leave the
+   app, and the launcher icon changes to it. Tap **auto** to go back to the real time.
+3. Put Mizu in a home-screen folder, switch the state, and check whether it stays in the folder.
+4. Choose **Sparkle** or **Golden**: Living icon turns off. Turn Living icon on again: the icon follows
+   the day again.
+
 ## If something goes wrong
 
 Write down the test and step number, what you expected, what happened, the build number and your phone's Android version. Take a screenshot if you can, but **hide passwords, email addresses and keys before sharing it.** Crashes while you're logged in usually appear in **Firebase → Crashlytics** after you open Mizu again.

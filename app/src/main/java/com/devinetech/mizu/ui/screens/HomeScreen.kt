@@ -77,6 +77,7 @@ import com.devinetech.mizu.data.Buddy
 import com.devinetech.mizu.data.DayLog
 import com.devinetech.mizu.data.Drink
 import com.devinetech.mizu.data.FillTheme
+import com.devinetech.mizu.data.LivingState
 import com.devinetech.mizu.data.MealEntry
 import com.devinetech.mizu.data.MealType
 import com.devinetech.mizu.data.Streak
@@ -84,6 +85,8 @@ import com.devinetech.mizu.data.WaterLimits
 import com.devinetech.mizu.data.WeekDay
 import com.devinetech.mizu.data.activeTheme
 import com.devinetech.mizu.data.amountText
+import com.devinetech.mizu.data.badgeText
+import com.devinetech.mizu.data.celebratingBadge
 import com.devinetech.mizu.data.formatMl
 import com.devinetech.mizu.data.isDone
 import com.devinetech.mizu.data.isGuest
@@ -92,6 +95,7 @@ import com.devinetech.mizu.data.isOverWarning
 import com.devinetech.mizu.data.kcal
 import com.devinetech.mizu.data.emoji
 import com.devinetech.mizu.data.line
+import com.devinetech.mizu.data.livingStateFor
 import com.devinetech.mizu.data.mealTypeAt
 import com.devinetech.mizu.data.moodFor
 import com.devinetech.mizu.data.nameRes
@@ -107,6 +111,7 @@ import com.devinetech.mizu.ui.characters.CharacterCanvas
 import com.devinetech.mizu.ui.characters.Mood
 import com.devinetech.mizu.ui.components.FactCard
 import com.devinetech.mizu.ui.components.GlassSurface
+import com.devinetech.mizu.ui.components.LivingImage
 import com.devinetech.mizu.ui.components.MizuCard
 import com.devinetech.mizu.ui.components.MizuLogo
 import com.devinetech.mizu.ui.components.MoodAvatar
@@ -162,7 +167,10 @@ fun HomeScreen(data: AppData, log: DayLog, actions: HomeActions, startMenu: Meal
         verticalArrangement = Arrangement.spacedBy(Space.l)
     ) {
         TopRow(profile.name, data, streak, actions)
-        Stage(log, buddy, data.activeTheme)
+        val screen by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+        val living = remember(data, screen) { livingStateFor(data, ZonedDateTime.now()) }
+        Stage(log, buddy, data.activeTheme, living)
+        data.celebratingBadge(System.currentTimeMillis())?.let { BadgeDay(it) }
         if (log.isDone) GoalAchieved(log)
         if (log.isOverWarning) TooMuchWater()
 
@@ -248,7 +256,7 @@ private fun StreakChip(streak: Streak) {
 // ---------------------------------------------------------------------------
 
 @Composable
-private fun Stage(log: DayLog, buddy: Buddy, theme: FillTheme) {
+private fun Stage(log: DayLog, buddy: Buddy, theme: FillTheme, living: LivingState) {
     val glow = MizuColors.Accent2.copy(alpha = if (MizuColors.isDark) 0.22f else 0.38f)
     GlassSurface(color = MizuColors.CardHi) {
         Column(
@@ -288,13 +296,32 @@ private fun Stage(log: DayLog, buddy: Buddy, theme: FillTheme) {
                 )
                 FloatingGain(key = log.water.size, text = log.water.lastOrNull()?.let { "+${formatMl(it.hydrationMl)} ml" })
             }
-            WaterMeter(log)
+            WaterMeter(log, living)
+        }
+    }
+}
+
+/** A new badge's day: Mizu is celebrating it, like the Living icon. */
+@Composable
+private fun BadgeDay(badge: String) {
+    val name = badgeText(badge)?.let { stringResource(it.first) } ?: badge
+    GlassSurface(color = MizuColors.AmberSoft, border = BorderStroke(1.5.dp, MizuColors.AmberLine)) {
+        Row(
+            Modifier.fillMaxWidth().padding(Space.m).semantics(mergeDescendants = true) {},
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Space.m)
+        ) {
+            LivingImage(LivingState.CELEBRATE, Modifier.size(56.dp))
+            Text(
+                stringResource(R.string.living_badge_title, name), modifier = Modifier.weight(1f),
+                color = MizuColors.AmberText, fontSize = 16.sp, fontWeight = FontWeight.Bold, lineHeight = 21.sp
+            )
         }
     }
 }
 
 @Composable
-private fun WaterMeter(log: DayLog) {
+private fun WaterMeter(log: DayLog, living: LivingState) {
     val percent = (log.waterProgress * 100).toInt()
     val gold = log.isDone
     val label = stringResource(R.string.home_progress_label, log.amountText().text(), percent)
@@ -310,6 +337,8 @@ private fun WaterMeter(log: DayLog) {
         verticalArrangement = Arrangement.spacedBy(Space.s)
     ) {
         Row(verticalAlignment = Alignment.Bottom) {
+            // The Living icon's picture, so the app and the launcher icon tell the same story.
+            LivingImage(living, Modifier.padding(end = Space.m).size(56.dp))
             RollingNumber(log.shownMl, MizuColors.Text, 34.sp)
             Text(
                 " ml", color = MizuColors.Text, fontSize = 16.sp, fontWeight = FontWeight.Bold,

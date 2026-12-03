@@ -42,6 +42,7 @@ class WidgetTest {
         assertEquals(50, w.percent)
         assertEquals(1, w.streak)
         assertEquals(MizuMood.FINE, w.mood)
+        assertEquals("10:00 is the Living icon's morning", com.devinetech.mizu.data.LivingState.WAKEUP, w.living)
     }
 
     @Test

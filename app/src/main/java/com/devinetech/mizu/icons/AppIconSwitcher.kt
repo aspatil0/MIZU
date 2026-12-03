@@ -6,6 +6,8 @@ import android.content.Context
 import android.content.pm.PackageManager
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ExistingWorkPolicy
+import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
@@ -13,7 +15,10 @@ import com.devinetech.mizu.data.AppData
 import com.devinetech.mizu.data.AppIcon
 import com.devinetech.mizu.data.MizuRepository
 import com.devinetech.mizu.data.iconFor
+import com.devinetech.mizu.data.livingOn
+import com.devinetech.mizu.data.nextLivingChange
 import kotlinx.coroutines.flow.first
+import java.time.Duration
 import java.time.ZonedDateTime
 import java.util.concurrent.TimeUnit
 
@@ -35,6 +40,12 @@ object AppIconSwitcher {
         AppIcon.SPARKLE -> "IconSparkle"
         AppIcon.GOLDEN -> "IconGolden"
         AppIcon.WORRIED -> "IconWorried"
+        AppIcon.LIVING_WAKEUP -> "LivingWakeup"
+        AppIcon.LIVING_TIRED -> "LivingTired"
+        AppIcon.LIVING_JOYFUL -> "LivingJoyful"
+        AppIcon.LIVING_WILT -> "LivingWilt"
+        AppIcon.LIVING_BLOOM -> "LivingBloom"
+        AppIcon.LIVING_CELEBRATE -> "LivingCelebrate"
     }
 
     private fun component(context: Context, icon: AppIcon) = ComponentName(context.packageName, aliasName(icon))
@@ -77,6 +88,42 @@ object AppIconSwitcher {
     fun sync(context: Context, data: AppData, now: ZonedDateTime = ZonedDateTime.now(), leaving: Boolean = false) {
         if (!leaving && isForeground()) return
         runCatching { switchTo(context, data.iconFor(now)) }
+    }
+}
+
+/**
+ * The Living icon's clock: wakes at the next 05:00, 12:00 or 17:00 (or when a badge's day of
+ * celebration ends), announces a new badge, switches the icon if the app isn't on screen, and
+ * books the next run. If the app is on screen, it switches when the app goes to the background.
+ */
+class LivingIconWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+    override suspend fun doWork(): Result {
+        val app = applicationContext
+        val data = MizuRepository(app).data.first()
+        if (!data.livingOn) return Result.success()
+        LivingIcons.announceBadge(app)
+        AppIconSwitcher.sync(app, data)
+        schedule(app, data)
+        return Result.success()
+    }
+
+    companion object {
+        private const val NAME = "living_icon"
+
+        /** Books the next run, replacing any earlier one. Cancels it if the Living icon is off. */
+        fun schedule(context: Context, data: AppData) {
+            val work = WorkManager.getInstance(context)
+            if (!data.livingOn) {
+                work.cancelUniqueWork(NAME)
+                return
+            }
+            val now = ZonedDateTime.now()
+            val wait = Duration.between(now, nextLivingChange(data, now)).toMillis().coerceAtLeast(60_000L)
+            work.enqueueUniqueWork(
+                NAME, ExistingWorkPolicy.REPLACE,
+                OneTimeWorkRequestBuilder<LivingIconWorker>().setInitialDelay(wait, TimeUnit.MILLISECONDS).build()
+            )
+        }
     }
 }
 

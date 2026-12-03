@@ -10,6 +10,7 @@ import com.devinetech.mizu.data.WaterCheck
 import com.devinetech.mizu.data.WaterResult
 import com.devinetech.mizu.data.tryLogWater
 import com.devinetech.mizu.data.withToday
+import com.devinetech.mizu.icons.LivingIcons
 import com.devinetech.mizu.widget.MizuWidget
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -62,6 +63,7 @@ class AddWaterReceiver : BroadcastReceiver() {
                 WaterCheck.TOO_FAST, null -> Unit // an accidental double tap
             }
             MizuWidget.refresh(app)
+            LivingIcons.announceBadge(app)
         }
     }
 }

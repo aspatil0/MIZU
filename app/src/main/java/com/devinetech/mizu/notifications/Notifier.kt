@@ -24,12 +24,15 @@ import com.devinetech.mizu.data.AppData
 import com.devinetech.mizu.data.Buddy
 import com.devinetech.mizu.data.Facts
 import com.devinetech.mizu.data.FixedReminder
+import com.devinetech.mizu.data.LivingState
 import com.devinetech.mizu.data.MealType
 import com.devinetech.mizu.data.MizuRepository
 import com.devinetech.mizu.data.ReminderVoice
 import com.devinetech.mizu.data.Tone
+import com.devinetech.mizu.data.badgeText
 import com.devinetech.mizu.data.hydrationMl
 import com.devinetech.mizu.data.lineValues
+import com.devinetech.mizu.data.livingStateFor
 import com.devinetech.mizu.data.moodFor
 import com.devinetech.mizu.data.pickLine
 import com.devinetech.mizu.data.reminderTone
@@ -37,7 +40,7 @@ import com.devinetech.mizu.data.todayBuddy
 import com.devinetech.mizu.data.todayLog
 import com.devinetech.mizu.ui.characters.ArtFit
 import com.devinetech.mizu.ui.characters.BuddyImages
-import com.devinetech.mizu.ui.components.moodBitmap
+import com.devinetech.mizu.ui.components.livingBitmap
 import java.time.LocalDateTime
 import java.time.ZonedDateTime
 import kotlin.random.Random
@@ -138,6 +141,14 @@ class Notifier(
         ).withWaterProgress(data).setSilent(true)
     }
 
+    /** A new badge's day of celebration: the Living icon is celebrating it too. */
+    fun showCelebration(data: AppData, badge: String) {
+        val name = badgeText(badge)?.let { app.getString(it.first) } ?: badge
+        post(ID_BADGE, base(data, CHANNEL_UPDATES, app.getString(R.string.living_badge_title, name), app.getString(R.string.living_badge_text))
+            .setLargeIcon(livingBitmap(app, LivingState.CELEBRATE))
+            .build())
+    }
+
     fun cancelAll() = manager.cancelAll()
 
     // ---- Building blocks ----
@@ -157,7 +168,7 @@ class Notifier(
         return NotificationCompat.Builder(app, channel)
             .setSmallIcon(R.drawable.ic_stat_drop)
             .setColor(buddy.accent.toInt())
-            .setLargeIcon(moodBitmap(app, moodFor(data, ZonedDateTime.now())) ?: buddyIcon(buddy))
+            .setLargeIcon(livingBitmap(app, livingStateFor(data, ZonedDateTime.now())) ?: buddyIcon(buddy))
             .setContentTitle(title)
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
@@ -273,6 +284,7 @@ class Notifier(
         const val ID_WATER = 1
         const val ID_MEAL = 2
         const val ID_STREAK = 3
+        const val ID_BADGE = 4
 
         /** False if the Android 13+ permission is missing or notifications are off in system settings. */
         fun canNotify(context: Context): Boolean {

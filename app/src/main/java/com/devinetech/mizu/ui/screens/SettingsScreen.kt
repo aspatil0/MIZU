@@ -8,6 +8,8 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -70,6 +72,7 @@ import com.devinetech.mizu.data.Buddy
 import com.devinetech.mizu.data.CHOOSABLE_ICONS
 import com.devinetech.mizu.data.FillTheme
 import com.devinetech.mizu.data.HEALTH_NOTE
+import com.devinetech.mizu.data.LivingState
 import com.devinetech.mizu.data.PRIVACY_URL
 import com.devinetech.mizu.data.Premium
 import com.devinetech.mizu.data.Targets
@@ -82,6 +85,8 @@ import com.devinetech.mizu.data.iconUnlocked
 import com.devinetech.mizu.data.includes
 import com.devinetech.mizu.data.isGuest
 import com.devinetech.mizu.data.isKid
+import com.devinetech.mizu.data.livingOn
+import com.devinetech.mizu.data.livingStateFor
 import com.devinetech.mizu.data.nameRes
 import com.devinetech.mizu.data.neededPlan
 import com.devinetech.mizu.data.profileMinAge
@@ -92,6 +97,7 @@ import com.devinetech.mizu.ui.MizuViewModel
 import com.devinetech.mizu.ui.components.ChoiceRow
 import com.devinetech.mizu.ui.components.GlassSurface
 import com.devinetech.mizu.ui.components.GoldTag
+import com.devinetech.mizu.ui.components.LivingImage
 import com.devinetech.mizu.ui.components.MenuRow
 import com.devinetech.mizu.ui.components.MizuCard
 import com.devinetech.mizu.ui.components.MizuLogo
@@ -106,6 +112,7 @@ import com.devinetech.mizu.ui.theme.HeadingFont
 import com.devinetech.mizu.ui.theme.MizuColors
 import com.devinetech.mizu.ui.theme.MizuShapes
 import com.devinetech.mizu.ui.theme.Space
+import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -151,6 +158,7 @@ private fun FillThemePicker(
 }
 
 /** Settings, and the profile editor it opens. Reminders and Premium are pages of their own. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(
     data: AppData,
@@ -327,6 +335,25 @@ private fun SettingsMain(
                     Text("Jump to next day", color = MizuColors.Link)
                 }
             }
+            if (BuildConfig.DEBUG) {
+                // Shows one Living icon state whatever the time. Leave the app to see the launcher change.
+                Text(
+                    "Living icon: " + (data.livingTest?.name?.lowercase() ?: "follows the time") +
+                        ". Leave the app to update the launcher icon.",
+                    color = MizuColors.Muted, fontSize = 14.sp
+                )
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.s), verticalArrangement = Arrangement.spacedBy(Space.s)) {
+                    (listOf<LivingState?>(null) + LivingState.entries).forEach { state ->
+                        OutlinedButton(onClick = { vm.setLivingTest(state) }) {
+                            Text(
+                                state?.name?.lowercase() ?: "auto",
+                                color = if (data.livingTest == state) MizuColors.Link else MizuColors.Muted,
+                                fontWeight = if (data.livingTest == state) FontWeight.Bold else FontWeight.Normal
+                            )
+                        }
+                    }
+                }
+            }
             if (data.dayOffset > 0) {
                 TextButton(onClick = { vm.backToRealDate() }, modifier = Modifier.fillMaxWidth()) {
                     Text("Back to the real date", color = MizuColors.Muted)
@@ -404,15 +431,29 @@ private fun SettingsMain(
 private fun AppIconCard(data: AppData, vm: MizuViewModel) {
     MizuCard {
         SectionLabel(stringResource(R.string.icon_title))
+        Row(
+            Modifier.fillMaxWidth().toggleable(value = data.livingOn, role = Role.Switch, onValueChange = { vm.setLivingIcon(it) }),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Space.m)
+        ) {
+            LivingImage(livingStateFor(data, ZonedDateTime.now()), Modifier.size(48.dp))
+            Text(
+                stringResource(R.string.icon_living), modifier = Modifier.weight(1f),
+                color = MizuColors.Text, fontSize = 16.sp, fontWeight = FontWeight.Bold
+            )
+            Switch(checked = data.livingOn, onCheckedChange = null)
+        }
+        Text(stringResource(R.string.icon_living_note), color = MizuColors.Muted, fontSize = 13.sp, lineHeight = 18.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
             CHOOSABLE_ICONS.forEach { icon ->
-                IconChoice(icon, chosen = data.appIcon == icon, unlocked = data.iconUnlocked(icon), Modifier.weight(1f)) {
+                IconChoice(icon, chosen = !data.livingOn && data.appIcon == icon, unlocked = data.iconUnlocked(icon), Modifier.weight(1f)) {
                     vm.setAppIcon(icon)
                 }
             }
         }
         Text(stringResource(R.string.icon_when), color = MizuColors.Muted, fontSize = 13.sp, lineHeight = 18.sp)
-        Row(
+        // The Living icon has its own evening states, so the mood icon only applies without it.
+        if (!data.livingOn) Row(
             Modifier.fillMaxWidth().toggleable(value = data.moodIcon, role = Role.Switch, onValueChange = { vm.setMoodIcon(it) }),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -422,7 +463,9 @@ private fun AppIconCard(data: AppData, vm: MizuViewModel) {
             )
             Switch(checked = data.moodIcon, onCheckedChange = null)
         }
-        Text(stringResource(R.string.icon_mood_note), color = MizuColors.Muted, fontSize = 13.sp, lineHeight = 18.sp)
+        if (!data.livingOn) {
+            Text(stringResource(R.string.icon_mood_note), color = MizuColors.Muted, fontSize = 13.sp, lineHeight = 18.sp)
+        }
     }
 }
 

@@ -66,6 +66,79 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity-alias>
+        <!-- The Living icon's states (data/LivingIcon.kt). -->
+        <activity-alias
+            android:name=".LivingWakeup"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_living_wakeup"
+            android:roundIcon="@mipmap/ic_launcher_living_wakeup"
+            android:targetActivity=".MizuActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".LivingTired"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_living_tired"
+            android:roundIcon="@mipmap/ic_launcher_living_tired"
+            android:targetActivity=".MizuActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".LivingJoyful"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_living_joyful"
+            android:roundIcon="@mipmap/ic_launcher_living_joyful"
+            android:targetActivity=".MizuActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".LivingWilt"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_living_wilt"
+            android:roundIcon="@mipmap/ic_launcher_living_wilt"
+            android:targetActivity=".MizuActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".LivingBloom"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_living_bloom"
+            android:roundIcon="@mipmap/ic_launcher_living_bloom"
+            android:targetActivity=".MizuActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".LivingCelebrate"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_living_celebrate"
+            android:roundIcon="@mipmap/ic_launcher_living_celebrate"
+            android:targetActivity=".MizuActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
         <activity-alias
             android:name=".IconWorried"
             android:enabled="false"

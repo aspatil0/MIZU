@@ -88,6 +88,8 @@ import com.devinetech.mizu.ui.screens.ChangePasswordPage
 import com.devinetech.mizu.ui.screens.CodeEntryContent
 import com.devinetech.mizu.ui.screens.FoodMenuContent
 import com.devinetech.mizu.ui.components.MoodAvatar
+import com.devinetech.mizu.ui.components.LivingImage
+import com.devinetech.mizu.data.LivingState
 import com.devinetech.mizu.data.line
 import com.devinetech.mizu.data.MizuMood
 import com.devinetech.mizu.ui.screens.CrewScreen
@@ -181,6 +183,22 @@ class ScreenshotTest {
     fun homeWholeDone() = home("home_whole_done", sampleData(1.17f))
     @Test @Config(qualifiers = "w411dp-h1560dp-xhdpi")
     fun homeWholeDark() = home("home_whole_dark", sampleData(0.56f), dark = true)
+
+    // The Living icon's six pictures as the app shows them.
+    @Test fun livingStates() = shot("living_states", 1500) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            LivingState.entries.chunked(3).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    row.forEach { state ->
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            LivingImage(state, Modifier.size(110.dp))
+                            Text(state.name.lowercase(), fontSize = 12.sp)
+                        }
+                    }
+                }
+            }
+        }
+    }
 
     // Mizu's eight moods with the stand-in art, and the comeback halfway through.
     @Test @Config(qualifiers = "w411dp-h1000dp-xhdpi")

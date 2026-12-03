@@ -12,7 +12,8 @@ data class WidgetState(
     val goalMl: Int,
     val percent: Int,
     val streak: Int,
-    val mood: MizuMood
+    val mood: MizuMood,
+    val living: LivingState
 )
 
 fun widgetState(data: AppData, now: ZonedDateTime): WidgetState {
@@ -28,6 +29,7 @@ fun widgetState(data: AppData, now: ZonedDateTime): WidgetState {
         goalMl = goal,
         percent = if (goal > 0) (ml.toLong() * 100 / goal).toInt() else 0,
         streak = data.streak(today).days,
-        mood = moodFor(data, now)
+        mood = moodFor(data, now),
+        living = livingStateFor(data, now)
     )
 }

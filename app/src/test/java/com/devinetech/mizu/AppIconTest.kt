@@ -40,9 +40,10 @@ class AppIconTest {
         water = if (ml > 0) listOf(WaterEntry(date.toEpochDay(), 1, "water", ml, ml)) else emptyList()
     )
 
-    /** Reached the goal on each of the [days] days before today. */
+    /** Reached the goal on each of the [days] days before today. The Living icon is off here: it has its own tests. */
     private fun streakOf(days: Int, todayMl: Int = 0) = AppData(
         profile = sampleProfile,
+        livingIcon = false,
         days = ((1..days).map { day(today.minusDays(it.toLong()), 2000) } + day(today, todayMl)).associateBy { it.date }
     )
 
@@ -110,7 +111,18 @@ class AppIconTest {
         val d = streakOf(8, todayMl = 2000).copy(appIcon = AppIcon.SPARKLE)
         AppIconSwitcher.sync(app, d, at(12), leaving = true)
         assertEquals(listOf(AppIcon.SPARKLE), AppIconSwitcher.shown(app))
-        AppIconSwitcher.sync(app, AppData(profile = sampleProfile), at(12), leaving = true)
+        AppIconSwitcher.sync(app, AppData(profile = sampleProfile, livingIcon = false), at(12), leaving = true)
+        assertEquals(listOf(AppIcon.CLASSIC), AppIconSwitcher.shown(app))
+    }
+
+    @Test
+    fun `the Living icon switches to the state's alias, and back to Classic when it's turned off`() {
+        val living = AppData(profile = sampleProfile, livingIcon = true, livingTest = com.devinetech.mizu.data.LivingState.JOYFUL)
+        AppIconSwitcher.sync(app, living, at(13), leaving = true)
+        assertEquals(listOf(AppIcon.LIVING_JOYFUL), AppIconSwitcher.shown(app))
+        AppIconSwitcher.sync(app, living.copy(livingTest = com.devinetech.mizu.data.LivingState.CELEBRATE), at(13), leaving = true)
+        assertEquals(listOf(AppIcon.LIVING_CELEBRATE), AppIconSwitcher.shown(app))
+        AppIconSwitcher.sync(app, living.copy(livingIcon = false), at(13), leaving = true)
         assertEquals(listOf(AppIcon.CLASSIC), AppIconSwitcher.shown(app))
     }
 }

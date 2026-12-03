@@ -50,6 +50,7 @@ import com.devinetech.mizu.data.MealType
 import com.devinetech.mizu.data.Nudge
 import com.devinetech.mizu.data.StartStep
 import com.devinetech.mizu.data.UpdateKind
+import com.devinetech.mizu.data.badgeToAnnounce
 import com.devinetech.mizu.data.canCreateAccount
 import com.devinetech.mizu.data.hasAccount
 import com.devinetech.mizu.data.legendPerks
@@ -409,6 +410,8 @@ private fun MainShell(
     val widgetShows = remember(d) { widgetState(d, ZonedDateTime.now()) }
     val appContext = LocalContext.current.applicationContext
     LaunchedEffect(widgetShows) { MizuWidget.refresh(appContext) }
+    val badgeDay = remember(d) { d.badgeToAnnounce(System.currentTimeMillis()) }
+    LaunchedEffect(badgeDay) { if (badgeDay != null) vm.announceBadge() }
     val mealToOpen by vm.mealToOpen.collectAsStateWithLifecycle()
     LaunchedEffect(mealToOpen) { if (mealToOpen != null) open(Page.MEALS) }
 

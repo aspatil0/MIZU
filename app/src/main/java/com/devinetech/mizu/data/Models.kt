@@ -240,5 +240,14 @@ data class AppData(
     /** The launcher icon chosen in Settings. See AppIcons.kt. */
     val appIcon: AppIcon = AppIcon.CLASSIC,
     /** Settings > App icon > Mood icon: worried in the evening while the streak is at risk. */
-    val moodIcon: Boolean = false
+    val moodIcon: Boolean = false,
+    /**
+     * Settings > App icon > Living icon. Null until someone chooses, so they follow
+     * LivingRules.ON_BY_DEFAULT even if that changes in a later version.
+     */
+    val livingIcon: Boolean? = null,
+    /** The badge whose "Mizu is celebrating" notification has been shown. */
+    val celebratedBadge: String = "",
+    /** Debug builds only (Settings > Testing): shows this Living icon state whatever the time. */
+    val livingTest: LivingState? = null
 )

@@ -22,6 +22,7 @@ import com.devinetech.mizu.data.AppMode
 import com.devinetech.mizu.data.AppTheme
 import com.devinetech.mizu.data.Drink
 import com.devinetech.mizu.data.FillTheme
+import com.devinetech.mizu.data.LivingState
 import com.devinetech.mizu.data.MealType
 import com.devinetech.mizu.data.MizuRepository
 import com.devinetech.mizu.data.Nudge
@@ -47,6 +48,8 @@ import com.devinetech.mizu.data.withProfile
 import com.devinetech.mizu.data.withToday
 import com.devinetech.mizu.data.withUnlocks
 import com.devinetech.mizu.icons.IconWorker
+import com.devinetech.mizu.icons.LivingIconWorker
+import com.devinetech.mizu.icons.LivingIcons
 import com.devinetech.mizu.notifications.Notifier
 import com.devinetech.mizu.notifications.ReminderScheduler
 import com.devinetech.mizu.ui.screens.WaterPrompt
@@ -325,7 +328,31 @@ class MizuViewModel(app: Application) : AndroidViewModel(app) {
     fun widgetPromptSeen() = update { it.copy(widgetPromptSeen = true) }
 
     /** The launcher shows the new icon when the app leaves the screen (see AppIconSwitcher). */
-    fun setAppIcon(icon: AppIcon) = update { it.copy(appIcon = icon) }
+    fun setAppIcon(icon: AppIcon) {
+        // A fixed icon (Sparkle, Golden) turns the Living icon off.
+        update { it.copy(appIcon = icon, livingIcon = if (icon == AppIcon.CLASSIC) it.livingIcon else false) }
+        bookLivingIcon()
+    }
+
+    /** The Living icon starts from Classic, so turning it on also goes back to Classic. */
+    fun setLivingIcon(on: Boolean) {
+        update { it.copy(livingIcon = on, appIcon = if (on) AppIcon.CLASSIC else it.appIcon) }
+        bookLivingIcon()
+    }
+
+    /** Debug builds: show one Living icon state whatever the time, or null for the real one. */
+    fun setLivingTest(state: LivingState?) {
+        update { it.copy(livingTest = state) }
+    }
+
+    private fun bookLivingIcon() {
+        viewModelScope.launch { LivingIconWorker.schedule(getApplication(), repo.data.first()) }
+    }
+
+    /** Posts a new badge's "Mizu is celebrating" notification, once. */
+    fun announceBadge() {
+        viewModelScope.launch { LivingIcons.announceBadge(getApplication()) }
+    }
 
     fun setMoodIcon(on: Boolean) {
         update { it.copy(moodIcon = on) }
@@ -374,7 +401,9 @@ class MizuViewModel(app: Application) : AndroidViewModel(app) {
     fun onAppOpened() {
         viewModelScope.launch {
             runCatching { entitlements.refresh() }.onFailure { if (it is CancellationException) throw it }
-            ReminderScheduler.sync(getApplication(), repo.update { it.withToday() }, restartWater = false)
+            val data = repo.update { it.withToday() }
+            ReminderScheduler.sync(getApplication(), data, restartWater = false)
+            LivingIconWorker.schedule(getApplication(), data)
         }
     }
 

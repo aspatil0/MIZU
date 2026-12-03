@@ -18,7 +18,20 @@ enum class AppIcon {
     GOLDEN,
 
     /** Never chosen: the mood icon switches to it when the streak is at risk in the evening. */
-    WORRIED
+    WORRIED,
+
+    // The Living icon's states (LivingIcon.kt). Never chosen directly.
+    LIVING_WAKEUP, LIVING_TIRED, LIVING_JOYFUL, LIVING_WILT, LIVING_BLOOM, LIVING_CELEBRATE
+}
+
+/** The launcher icon for a Living icon state. */
+fun LivingState.icon(): AppIcon = when (this) {
+    LivingState.WAKEUP -> AppIcon.LIVING_WAKEUP
+    LivingState.TIRED -> AppIcon.LIVING_TIRED
+    LivingState.JOYFUL -> AppIcon.LIVING_JOYFUL
+    LivingState.WILT -> AppIcon.LIVING_WILT
+    LivingState.BLOOM -> AppIcon.LIVING_BLOOM
+    LivingState.CELEBRATE -> AppIcon.LIVING_CELEBRATE
 }
 
 object IconRules {
@@ -33,16 +46,18 @@ fun AppData.iconUnlocked(icon: AppIcon): Boolean = when (icon) {
     AppIcon.CLASSIC -> true
     AppIcon.SPARKLE -> bestStreak() >= IconRules.SPARKLE_STREAK
     AppIcon.GOLDEN -> premium.legendPerks
-    AppIcon.WORRIED -> false
+    else -> false
 }
 
 /**
- * The icon the launcher should show at [now]: the chosen one if it's unlocked (package limits
+ * The icon the launcher should show at [now]. With the Living icon on, it follows the day (see
+ * LivingIcon.kt). Otherwise it's the chosen one if it's unlocked (package limits
  * change what's used, never what's saved), or, with the mood icon on, the worried one after 20:00
  * while the streak is at risk. It goes back by itself when the goal is reached or the day ends,
  * so the icon turns worried at most once a day.
  */
 fun AppData.iconFor(now: ZonedDateTime): AppIcon {
+    if (livingOn) return livingStateFor(this, now).icon()
     val chosen = appIcon.takeIf { it in CHOOSABLE_ICONS && iconUnlocked(it) } ?: AppIcon.CLASSIC
     if (!moodIcon) return chosen
     val today = now.toLocalDate().plusDays(dayOffset.toLong())

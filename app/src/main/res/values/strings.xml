@@ -839,4 +839,10 @@
     <string name="icon_when">The new icon appears after you leave the app.</string>
     <string name="icon_mood">Mood icon</string>
     <string name="icon_mood_note">After 20:00, if your streak is at risk, the icon turns worried until you reach your goal or the day ends. Some launchers update slowly, and shortcuts you\'ve pinned may need adding again.</string>
+
+    <!-- The Living icon -->
+    <string name="living_badge_title">Mizu is celebrating your %1$s badge today! 🏅</string>
+    <string name="living_badge_text">Mizu\'s icon is celebrating with you for a day.</string>
+    <string name="icon_living">Living icon</string>
+    <string name="icon_living_note">Mizu\'s icon follows your day: waking up in the morning, joyful or tired at midday, blooming or wilting in the evening, and celebrating for a day after a new badge. Choosing Sparkle or Golden turns it off.</string>
 </resources>

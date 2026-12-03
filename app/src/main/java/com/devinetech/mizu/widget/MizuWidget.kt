@@ -55,7 +55,7 @@ import com.devinetech.mizu.data.WidgetState
 import com.devinetech.mizu.data.formatMl
 import com.devinetech.mizu.data.widgetState
 import com.devinetech.mizu.notifications.AddWaterReceiver
-import com.devinetech.mizu.ui.components.moodBitmap
+import com.devinetech.mizu.ui.components.livingBitmap
 import kotlinx.coroutines.flow.first
 import java.time.ZonedDateTime
 import java.util.concurrent.TimeUnit
@@ -80,7 +80,7 @@ abstract class MizuWidget(private val wide: Boolean) : GlanceAppWidget() {
         provideContent {
             val data by repo.data.collectAsState(first)
             val state = widgetState(data, ZonedDateTime.now())
-            val face = remember(state.mood) { moodBitmap(app, state.mood, 192) }
+            val face = remember(state.living) { livingBitmap(app, state.living, 192) }
             WidgetContent(state, face, wide)
         }
     }

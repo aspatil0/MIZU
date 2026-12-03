@@ -173,13 +173,18 @@ separate CI job, so check that both jobs pass. `RulesMatchAppTest` checks that t
   evaporated, never dying or skulls. "Show sad moods" off means never below THIRSTY. A comeback
   (a drink while grey) shows once a day, and Mizu stays in colour for the rest of that day.
 - Mood art is `res/drawable-nodpi/mizu_mood_<mood>.webp`, found by name (keep.xml keeps it). Until
-  it exists, `MoodAvatar` and `moodBitmap` make stand-ins from the logo with `moodColours`.
+  it exists, `MoodAvatar` makes stand-ins from the logo with `moodColours`.
 - **Widget** (`widget/MizuWidget.kt`, Glance): it reads saved data only. Its +250 ml goes through
   `AddWaterReceiver.addWater`, so the usual limits apply. Refresh it with `MizuWidget.refresh`.
 - **App icons:** one `activity-alias` per `AppIcon`, all opening `MizuActivity`. The classic alias is
   called `.MainActivity` (the activity's old name) so home-screen icons survive updates. Never rename
   an alias, never turn the classic one off in the manifest, and switch only through
   `AppIconSwitcher` (new one on first, then the old one off, and never while the app is on screen).
+- **Living icon** (`data/LivingIcon.kt`): `livingStateFor` is the only place its state is worked out
+  (celebration > festival > the daily cycle; the night until 05:00 belongs to the evening before).
+  `LivingIconWorker` wakes at 05:00, 12:00, 17:00 and when a celebration ends. The same pictures
+  (`LivingState.art`) are used on Home, in notifications and on the widget. A fixed icon turns it off.
+  `livingIcon` is null until someone chooses, so `LivingRules.ON_BY_DEFAULT` can change later.
 
 ## Tests (`app/src/test`)
 

@@ -1256,4 +1256,14 @@
     <string name="icon_mood">मूड आयकन</string>
     <!-- REVIEW -->
     <string name="icon_mood_note">20:00 नंतर, स्ट्रीक धोक्यात असेल तर ध्येय पूर्ण होईपर्यंत किंवा दिवस संपेपर्यंत आयकन काळजीत दिसेल. काही लाँचर उशिरा बदलतात, आणि पिन केलेले शॉर्टकट पुन्हा जोडावे लागू शकतात.</string>
+
+    <!-- The Living icon -->
+    <!-- REVIEW -->
+    <string name="living_badge_title">Mizu आज तुमच्या %1$s बॅजचा आनंद साजरा करतोय! 🏅</string>
+    <!-- REVIEW -->
+    <string name="living_badge_text">Mizu चा आयकन एक दिवस तुमच्यासोबत आनंद साजरा करेल.</string>
+    <!-- REVIEW -->
+    <string name="icon_living">लिव्हिंग आयकन</string>
+    <!-- REVIEW -->
+    <string name="icon_living_note">Mizu चा आयकन तुमच्या दिवसासोबत बदलतो: सकाळी जागा होताना, दुपारी आनंदी किंवा थकलेला, संध्याकाळी फुलणारं किंवा कोमेजणारं रोप, आणि नवा बॅज मिळाल्यावर एक दिवस आनंद. स्पार्कल किंवा सोनेरी निवडल्यास हे बंद होतं.</string>
 </resources>
