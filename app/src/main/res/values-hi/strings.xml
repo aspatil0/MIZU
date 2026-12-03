@@ -1322,4 +1322,46 @@
     <string name="island_item_lighthouse">एक लाइटहाउस</string>
     <!-- REVIEW -->
     <string name="island_item_waterfall">एक झरना और इंद्रधनुष</string>
+
+    <!-- The island: the crew, growth and stories -->
+    <!-- REVIEW -->
+    <string name="island_crew_count">%2$d में से %1$d चुने</string>
+    <!-- REVIEW -->
+    <string name="island_crew_locked">पहले अनलॉक करें</string>
+    <!-- REVIEW -->
+    <string name="island_crew_locked_label">लॉक साथी: पहले अनलॉक करें</string>
+    <!-- REVIEW -->
+    <string name="island_crew_in">%1$s, आपकी टोली में</string>
+    <!-- REVIEW -->
+    <string name="island_crew_save">मेरी टोली सहेजें</string>
+    <!-- REVIEW -->
+    <string name="island_story_close">किताब बंद करें</string>
+    <!-- REVIEW -->
+    <string name="island_grew">आपका द्वीप बढ़ा! 🏝️ %1$s दिखाई दिया।</string>
+
+    <!-- The island: story links -->
+    <!-- REVIEW -->
+    <string name="island_read_story">कहानी पढ़ें</string>
+
+    <!-- The island: settings and its notification channel -->
+    <!-- REVIEW -->
+    <string name="page_island">द्वीप</string>
+    <!-- REVIEW -->
+    <string name="settings_island_sub">नाम, जेंटल मोड और सूचनाएँ</string>
+    <!-- REVIEW -->
+    <string name="island_name_label">आपके द्वीप का नाम</string>
+    <!-- REVIEW -->
+    <string name="island_name_hint">अपने नाम के लिए ख़ाली छोड़ें</string>
+    <!-- REVIEW -->
+    <string name="island_gentle">जेंटल मोड</string>
+    <!-- REVIEW -->
+    <string name="island_gentle_note">आपकी टोली कभी नहीं जाती। सबसे बुरा बस इतना: डरी हुई टोली और कम पानी।</string>
+    <!-- REVIEW -->
+    <string name="island_notify">द्वीप की सूचनाएँ</string>
+    <!-- REVIEW -->
+    <string name="island_notify_note">जब टोली डरे या चली जाए, जब कोई साथी लौटे, और जब आपका द्वीप बढ़े।</string>
+    <!-- REVIEW -->
+    <string name="channel_island">आपका द्वीप</string>
+    <!-- REVIEW -->
+    <string name="channel_island_desc">आपकी टोली की ख़बरें</string>
 </resources>

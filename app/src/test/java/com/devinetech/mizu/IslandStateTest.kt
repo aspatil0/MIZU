@@ -21,6 +21,9 @@ import com.devinetech.mizu.data.islandName
 import com.devinetech.mizu.data.islandSkyAt
 import com.devinetech.mizu.data.islandStateFor
 import com.devinetech.mizu.data.newIslandItems
+import com.devinetech.mizu.data.IslandNoticeKind
+import com.devinetech.mizu.data.islandNotice
+import com.devinetech.mizu.data.withIslandNoticeSent
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -257,6 +260,54 @@ class IslandStateTest {
         assertEquals(listOf("mizu", "botto", "pipko", "kenji", "hootini"), many.islandCrew())
         val chosen = many.copy(island = Island(crew = listOf("snowpuff", "blaze", "rexi")))
         assertEquals("a locked buddy can't be in the crew", listOf("snowpuff", "rexi"), chosen.islandCrew())
+    }
+
+    // ---- Notifications ----
+
+    @Test
+    fun `the scared notification comes once, from 10 00 the day after a miss`() {
+        val d = history(true, false, false)
+        assertNull(d.islandNotice(at(9, 59)))
+        val n = d.islandNotice(at(10))!!
+        assertEquals(IslandNoticeKind.SCARED, n.kind)
+        assertNull("only once a day", d.withIslandNoticeSent(n).islandNotice(at(15)))
+    }
+
+    @Test
+    fun `the sailed-off notification comes once each time the crew leaves`() {
+        val d = history(true, false, false, false, false)
+        val n = d.islandNotice(at(8))!!
+        assertEquals(IslandNoticeKind.DEPARTED, n.kind)
+        val sent = d.withIslandNoticeSent(n)
+        assertNull(sent.islandNotice(at(11)))
+        // A day later they're still away: no second message.
+        val later = sent.copy(dayOffset = 1)
+        assertNull(later.islandNotice(at(11)))
+    }
+
+    @Test
+    fun `each buddy coming home is announced once`() {
+        val d = history(true, false, false, false, true)
+        val n = d.islandNotice(at(20))!!
+        assertEquals(IslandNoticeKind.RETURN, n.kind)
+        assertEquals("mizu", n.buddy)
+        assertNull(d.withIslandNoticeSent(n).islandNotice(at(21)))
+    }
+
+    @Test
+    fun `growth is announced once`() {
+        val d = bestStreakOf(3)
+        val n = d.islandNotice(at(12))!!
+        assertEquals(IslandNoticeKind.GREW, n.kind)
+        assertEquals(IslandItem.SECOND_TREE, n.item)
+        assertNull(d.withIslandNoticeSent(n).islandNotice(at(12)))
+    }
+
+    @Test
+    fun `no island notifications when they're off, or before there's a profile`() {
+        val d = history(true, false, false)
+        assertNull(d.copy(island = Island(notify = false)).islandNotice(at(12)))
+        assertNull(d.copy(profile = null).islandNotice(at(12)))
     }
 
     @Test

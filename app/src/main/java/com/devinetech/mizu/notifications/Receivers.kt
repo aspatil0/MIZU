@@ -64,6 +64,7 @@ class AddWaterReceiver : BroadcastReceiver() {
             }
             MizuWidget.refresh(app)
             LivingIcons.announceBadge(app)
+            IslandNotices.check(app) // a buddy may have sailed home, or the island grown
         }
     }
 }

@@ -91,6 +91,8 @@ import com.devinetech.mizu.data.islandSkyAt
 import com.devinetech.mizu.data.islandStateFor
 import com.devinetech.mizu.ui.island.IslandActions
 import com.devinetech.mizu.ui.island.IslandScreen
+import com.devinetech.mizu.ui.island.StoryPage
+import com.devinetech.mizu.ui.island.CrewPickerContent
 import com.devinetech.mizu.ui.components.MoodAvatar
 import com.devinetech.mizu.ui.components.LivingImage
 import com.devinetech.mizu.data.LivingState
@@ -203,7 +205,9 @@ class ScreenshotTest {
     }
     private fun islandShot(name: String, data: AppData, hour: Int) = shot(name, 1500) {
         val now = java.time.ZonedDateTime.of(isleDay, java.time.LocalTime.of(hour, 0), java.time.ZoneId.systemDefault())
-        IslandScreen(data, IslandActions(), islandStateFor(data, now) to islandSkyAt(now))
+        // Growth already celebrated, so no banner covers the scene.
+        val seen = data.copy(island = data.island.copy(grownSeen = 99))
+        IslandScreen(seen, IslandActions(), islandStateFor(seen, now) to islandSkyAt(now))
     }
     @Test @Config(qualifiers = "w411dp-h1200dp-xhdpi")
     fun islandNew() = islandShot("island_new", AppData(profile = sampleProfile), 11)
@@ -221,6 +225,13 @@ class ScreenshotTest {
     fun islandReturning() = islandShot("island_returning", isleData(true, false, false, false, true, true), 13)
     @Test @Config(qualifiers = "w411dp-h1200dp-xhdpi")
     fun islandDay60() = islandShot("island_day60", isleData(*BooleanArray(60) { true }), 15)
+    @Test @Config(qualifiers = "w411dp-h1400dp-xhdpi")
+    fun islandCrewPicker() = shot("island_crew_picker") {
+        CrewPickerContent(isleData(true, true).copy(collected = listOf("botto", "pipko", "kenji", "hootini", "snowpuff", "rexi"))) {}
+    }
+    @Test fun islandStory() = shot("island_story") {
+        StoryPage(com.devinetech.mizu.data.IslandStory("bottle", "A message in a bottle", "We went to look for water… come find us, Asha 💙")) {}
+    }
     @Test @Config(qualifiers = "hi-w411dp-h1200dp-xhdpi")
     fun islandHindi() = islandShot("island_hindi", isleData(true, false, false), 18)
 

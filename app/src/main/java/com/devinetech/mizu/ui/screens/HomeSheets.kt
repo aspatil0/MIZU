@@ -19,6 +19,7 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.Star
@@ -77,7 +78,10 @@ enum class Page(@StringRes val titleRes: Int, val icon: ImageVector) {
     PREMIUM(R.string.page_premium, Icons.Filled.Star),
     SETTINGS(R.string.page_settings, Icons.Filled.Settings),
     GUIDE(R.string.page_guide, Icons.Filled.Info),
-    ACCOUNT(R.string.page_account, Icons.Filled.AccountCircle)
+    ACCOUNT(R.string.page_account, Icons.Filled.AccountCircle),
+
+    /** Settings > Island. Opened from Settings, not the menu. */
+    ISLAND(R.string.page_island, Icons.Filled.Place)
 }
 
 /** The page's name in the app's language. */
@@ -106,7 +110,7 @@ fun MenuDrawer(data: AppData, onPage: (Page) -> Unit) {
                 }
             }
             HorizontalDivider(color = MizuColors.Line)
-            Page.entries.forEach { page -> MenuRow(page.icon, page.title) { onPage(page) } }
+            Page.entries.filter { it != Page.ISLAND }.forEach { page -> MenuRow(page.icon, page.title) { onPage(page) } }
         }
     }
 }

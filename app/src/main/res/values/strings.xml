@@ -877,4 +877,34 @@
     <string name="island_item_second_hut">a second hut and a 6th crew spot</string>
     <string name="island_item_lighthouse">a lighthouse</string>
     <string name="island_item_waterfall">a waterfall and a rainbow</string>
+
+    <!-- The island: the crew, growth and stories -->
+    <string name="island_crew_count">%1$d of %2$d chosen</string>
+    <string name="island_crew_locked">Unlock first</string>
+    <string name="island_crew_locked_label">Locked buddy: unlock it first</string>
+    <string name="island_crew_in">%1$s, in your crew</string>
+    <string name="island_crew_save">Save my crew</string>
+    <string name="island_story_close">Close the book</string>
+    <string name="island_grew">Your island grew! 🏝️ %1$s appeared.</string>
+
+    <!-- The island: story links -->
+    <string name="island_read_story">Read the story</string>
+
+    <!-- The island's notifications (notifications/IslandNotices.kt). -->
+    <string name="island_n_scared">Your crew is scared, the tide is going out 🥺 One glass brings it back.</string>
+    <string name="island_n_departed">Your crew sailed off to find water ⛵ They left you a message…</string>
+    <string name="island_n_return">%1$s came back to your island! 🏝️</string>
+    <string name="island_n_grew">Your island grew! %1$s appeared 🏝️</string>
+
+    <!-- The island: settings and its notification channel -->
+    <string name="page_island">Island</string>
+    <string name="settings_island_sub">Name, gentle mode and notifications</string>
+    <string name="island_name_label">Your island\'s name</string>
+    <string name="island_name_hint">Leave it empty for your name</string>
+    <string name="island_gentle">Gentle mode</string>
+    <string name="island_gentle_note">Your crew never sails away. The worst that happens is a scared crew and a low tide.</string>
+    <string name="island_notify">Island notifications</string>
+    <string name="island_notify_note">When your crew is scared or sails off, when a buddy comes home, and when your island grows.</string>
+    <string name="channel_island">Your island</string>
+    <string name="channel_island_desc">News from your crew</string>
 </resources>

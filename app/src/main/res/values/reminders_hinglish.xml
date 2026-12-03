@@ -206,4 +206,14 @@
         <item>Tumhare aane tak Mizu ek chhote baadal ki tarah so raha hai. Ek sip se jaag jayega ☁️</item>
         <item>Mizu ne tumhare liye fresh start bachaya hai. Koi pressure nahi, bas ek glass 💙</item>
     </string-array>
+
+    <!-- The island's notifications (notifications/IslandNotices.kt). -->
+    <!-- REVIEW -->
+    <string name="island_n_scared_hinglish">Tumhari crew dar gayi hai, paani utar raha hai 🥺 Ek glass se sab wapas.</string>
+    <!-- REVIEW -->
+    <string name="island_n_departed_hinglish">Tumhari crew paani dhoondhne nikal gayi ⛵ Tumhare liye ek message chhoda hai…</string>
+    <!-- REVIEW -->
+    <string name="island_n_return_hinglish">%1$s tumhare island pe wapas aa gaya! 🏝️</string>
+    <!-- REVIEW -->
+    <string name="island_n_grew_hinglish">Tumhara island bada ho gaya! %1$s aa gaya 🏝️</string>
 </resources>

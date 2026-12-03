@@ -186,6 +186,20 @@ separate CI job, so check that both jobs pass. `RulesMatchAppTest` checks that t
   (`LivingState.art`) are used on Home, in notifications and on the widget. A fixed icon turns it off.
   `livingIcon` is null until someone chooses, so `LivingRules.ON_BY_DEFAULT` can change later.
 
+## The island
+
+- `islandStateFor` (`data/IslandState.kt`) is the only place the island's state is worked out, and only
+  from the day history (`isDayDone`, `bestStreak`): never store the state. A restore, a reinstall or the
+  date jump must give the same island. 3 missed days and the crew leaves; one comes home per goal day.
+- **Tone:** cute and hopeful. Buddies get scared and sail away on a raft; they always come back. Never
+  graves, RIP, skulls, death or dying, in words or pictures. `IslandStoriesTest` checks the words.
+- Grown things stay forever (best streak). Buddies away keep their place in the crew, and nothing is
+  ever removed from `collected`.
+- `AppData.island` (name, crew, settings, what's been shown) syncs with the other settings
+  (`settingsParts`), so an animation never causes a Firestore write.
+- Island art comes from `tools/brand/make_island_assets.py`. Story texts are in
+  `assets/story/island_en.json` for the writer; keep the ids.
+
 ## Tests (`app/src/test`)
 
 Only `docs/testing.md`, which the owner follows by hand, tests the real Firebase project and a real phone.

@@ -1,5 +1,6 @@
 package com.devinetech.mizu.ui.island
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -7,6 +8,7 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -17,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -86,6 +89,7 @@ fun IslandScene(
     sky: IslandSky,
     modifier: Modifier = Modifier,
     animate: Boolean = true,
+    popping: Set<IslandItem> = emptySet(),
     onBottle: (() -> Unit)? = null,
     crew: @Composable (sceneWidth: Dp, sceneHeight: Dp) -> Unit = { _, _ -> }
 ) {
@@ -116,9 +120,11 @@ fun IslandScene(
         Sky(sky, scared || departed, night, t)
         Ocean(level, t)
         Ground(level)
-        Items(view, dusty, night, scared || departed, w, h)
-        if (night && view.mood == IslandMood.THRIVING) Bonfire(f, w, h)
+        Items(view, dusty, night, scared || departed, w, h, popping)
+        if (departed) Footprints()
         crew(w, h)
+        TimeTint(sky)
+        if (night && view.mood == IslandMood.THRIVING) Bonfire(f, w, h)
         if (departed) Bottle(w, h, onBottle)
         Clouds(t, scared || departed)
         if (view.mood == IslandMood.THRIVING && !night) Sparkles(t)
@@ -213,17 +219,22 @@ private fun Ground(level: Float) {
 @Composable
 internal fun Placed(
     art: Int, spot: Offset, width: Float, sceneW: Dp, sceneH: Dp,
-    aspect: Float, mirror: Boolean = false, filter: ColorFilter? = null, alpha: Float = 1f
+    aspect: Float, mirror: Boolean = false, filter: ColorFilter? = null, alpha: Float = 1f, pop: Boolean = false
 ) {
     val wDp = sceneW * width
     val hDp = wDp * aspect
+    // Something new pops in with a bounce.
+    val scale = remember { Animatable(if (pop) 0.2f else 1f) }
+    if (pop) LaunchedEffect(Unit) { scale.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = 220f)) }
     Image(
         painterResource(art), null,
         Modifier
             .offset(sceneW * spot.x - wDp / 2, sceneH * spot.y - hDp)
             .size(wDp, hDp)
             .graphicsLayer {
-                if (mirror) scaleX = -1f
+                scaleX = (if (mirror) -1f else 1f) * scale.value
+                scaleY = scale.value
+                transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f)
                 this.alpha = alpha
             },
         contentScale = ContentScale.Fit,
@@ -232,26 +243,32 @@ internal fun Placed(
 }
 
 @Composable
-private fun Items(view: IslandView, dusty: Boolean, night: Boolean, droopy: Boolean, w: Dp, h: Dp) {
+private fun Items(view: IslandView, dusty: Boolean, night: Boolean, droopy: Boolean, w: Dp, h: Dp, popping: Set<IslandItem>) {
     val filter = if (dusty) Dusty else null
     val droop by animateFloatAsState(if (droopy) 1f else 0f, tween(1500), label = "droop")
     val items = view.items
     // Back to front: further up the screen is further away.
     if (IslandItem.LIGHTHOUSE in items) {
-        Placed(R.drawable.island_lighthouse, Spots.LIGHTHOUSE, 0.15f, w, h, 512f / 292f, filter = filter)
+        Placed(R.drawable.island_lighthouse, Spots.LIGHTHOUSE, 0.15f, w, h, 512f / 292f, filter = filter, pop = IslandItem.LIGHTHOUSE in popping)
         if (night && !dusty) LighthouseGlow(w, h)
     }
     if (IslandItem.WATERFALL in items) Waterfall(w, h, dusty)
     Placed(R.drawable.island_coconut_tree, Spots.TREE, 0.28f, w, h, 512f / 412f, filter = filter, alpha = 1f - droop)
     Placed(R.drawable.island_coconut_tree_droopy, Spots.TREE, 0.28f, w, h, 512f / 412f, filter = filter, alpha = droop)
     Placed(R.drawable.island_hut, Spots.HUT, 0.27f, w, h, 512f / 392f, filter = filter)
-    if (IslandItem.SECOND_HUT in items) Placed(R.drawable.island_hut, Spots.SECOND_HUT, 0.19f, w, h, 512f / 392f, mirror = true, filter = filter)
+    if (IslandItem.SECOND_HUT in items) {
+        Placed(R.drawable.island_hut, Spots.SECOND_HUT, 0.19f, w, h, 512f / 392f, mirror = true, filter = filter, pop = IslandItem.SECOND_HUT in popping)
+    }
     if (IslandItem.SECOND_TREE in items) {
         val art = if (droopy) R.drawable.island_coconut_tree_droopy else R.drawable.island_coconut_tree
-        Placed(art, Spots.SECOND_TREE, 0.22f, w, h, 512f / 412f, mirror = true, filter = filter)
+        Placed(art, Spots.SECOND_TREE, 0.22f, w, h, 512f / 412f, mirror = true, filter = filter, pop = IslandItem.SECOND_TREE in popping)
     }
-    if (IslandItem.GARDEN in items) Placed(R.drawable.island_garden, Spots.GARDEN, 0.22f, w, h, 491f / 512f, filter = filter)
-    if (IslandItem.PIER in items) Placed(R.drawable.island_pier, Spots.PIER, 0.30f, w, h, 477f / 512f, filter = filter)
+    if (IslandItem.GARDEN in items) {
+        Placed(R.drawable.island_garden, Spots.GARDEN, 0.22f, w, h, 491f / 512f, filter = filter, pop = IslandItem.GARDEN in popping)
+    }
+    if (IslandItem.PIER in items) {
+        Placed(R.drawable.island_pier, Spots.PIER, 0.30f, w, h, 477f / 512f, filter = filter, pop = IslandItem.PIER in popping)
+    }
     if (view.mood == IslandMood.RETURNING && view.arrivingToday != null) {
         Placed(R.drawable.island_raft, Spots.RAFT, 0.22f, w, h, 512f / 455f)
     }
@@ -289,14 +306,48 @@ private fun Waterfall(w: Dp, h: Dp, dusty: Boolean) {
     }
 }
 
+/** Evening warms the whole scene a little, and night darkens it, so the fire and lamp stand out. */
+@Composable
+private fun TimeTint(sky: IslandSky) {
+    val tint = when (sky) {
+        IslandSky.NIGHT -> Color(0x5C0B1638)
+        IslandSky.EVENING -> Color(0x1FFF8A3D)
+        else -> return
+    }
+    Canvas(Modifier.fillMaxSize()) { drawRect(tint, topLeft = Offset(0f, size.height * 0.3f)) }
+}
+
+/** A small campfire: logs, a flickering flame and a warm glow. Drawn for now; art can replace it. */
 @Composable
 private fun Bonfire(f: () -> Float, w: Dp, h: Dp) {
     Canvas(Modifier.fillMaxSize()) {
         val c = Offset(size.width * Spots.BONFIRE.x, size.height * Spots.BONFIRE.y)
-        val glow = size.width * (0.16f + 0.02f * f())
-        drawCircle(Brush.radialGradient(listOf(Color(0x66FFB347), Color.Transparent), c, glow), glow, c)
-        drawCircle(Color(0xFFFF8A3D), size.width * (0.018f + 0.004f * f()), c.copy(y = c.y - size.width * 0.012f))
-        drawCircle(Color(0xFFFFD36B), size.width * (0.010f + 0.003f * f()), c.copy(y = c.y - size.width * 0.016f))
+        val u = size.width
+        val glow = u * (0.22f + 0.02f * f())
+        drawCircle(Brush.radialGradient(listOf(Color(0x88FFB347), Color.Transparent), c, glow), glow, c)
+        // Two crossed logs.
+        drawLine(Color(0xFF6B3E1F), c.copy(x = c.x - u * 0.035f, y = c.y + u * 0.004f), c.copy(x = c.x + u * 0.035f, y = c.y - u * 0.006f), u * 0.012f)
+        drawLine(Color(0xFF7A4724), c.copy(x = c.x - u * 0.035f, y = c.y - u * 0.006f), c.copy(x = c.x + u * 0.035f, y = c.y + u * 0.004f), u * 0.012f)
+        // The flame: three layers that flicker.
+        drawOval(Color(0xFFFF6A2B), Offset(c.x - u * 0.022f, c.y - u * (0.055f + 0.01f * f())), Size(u * 0.044f, u * (0.055f + 0.01f * f())))
+        drawOval(Color(0xFFFFA63D), Offset(c.x - u * 0.015f, c.y - u * (0.042f + 0.008f * f())), Size(u * 0.03f, u * (0.04f + 0.008f * f())))
+        drawOval(Color(0xFFFFE27A), Offset(c.x - u * 0.008f, c.y - u * 0.028f), Size(u * 0.016f, u * 0.024f))
+    }
+}
+
+/** Little footprints from the hut down to the shore, where the raft left from. */
+@Composable
+private fun Footprints() {
+    Canvas(Modifier.fillMaxSize()) {
+        val from = Offset(Spots.HUT.x + 0.04f, Spots.HUT.y + 0.03f)
+        val to = Offset(0.80f, 0.86f)
+        val prints = 9
+        for (i in 0 until prints) {
+            val t = i / (prints - 1f)
+            val x = (from.x + (to.x - from.x) * t) * size.width + (if (i % 2 == 0) -1f else 1f) * size.width * 0.008f
+            val y = (from.y + (to.y - from.y) * t) * size.height
+            drawOval(Color(0x667A5A33), Offset(x, y), Size(size.width * 0.012f, size.width * 0.007f))
+        }
     }
 }
 

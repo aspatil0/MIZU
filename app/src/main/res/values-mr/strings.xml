@@ -1322,4 +1322,46 @@
     <string name="island_item_lighthouse">एक दीपगृह</string>
     <!-- REVIEW -->
     <string name="island_item_waterfall">एक धबधबा आणि इंद्रधनुष्य</string>
+
+    <!-- The island: the crew, growth and stories -->
+    <!-- REVIEW -->
+    <string name="island_crew_count">%2$d पैकी %1$d निवडले</string>
+    <!-- REVIEW -->
+    <string name="island_crew_locked">आधी अनलॉक करा</string>
+    <!-- REVIEW -->
+    <string name="island_crew_locked_label">लॉक मित्र: आधी अनलॉक करा</string>
+    <!-- REVIEW -->
+    <string name="island_crew_in">%1$s, तुमच्या टोळीत</string>
+    <!-- REVIEW -->
+    <string name="island_crew_save">माझी टोळी जतन करा</string>
+    <!-- REVIEW -->
+    <string name="island_story_close">पुस्तक बंद करा</string>
+    <!-- REVIEW -->
+    <string name="island_grew">तुमचं बेट वाढलं! 🏝️ %1$s दिसू लागलं.</string>
+
+    <!-- The island: story links -->
+    <!-- REVIEW -->
+    <string name="island_read_story">गोष्ट वाचा</string>
+
+    <!-- The island: settings and its notification channel -->
+    <!-- REVIEW -->
+    <string name="page_island">बेट</string>
+    <!-- REVIEW -->
+    <string name="settings_island_sub">नाव, जेंटल मोड आणि सूचना</string>
+    <!-- REVIEW -->
+    <string name="island_name_label">तुमच्या बेटाचं नाव</string>
+    <!-- REVIEW -->
+    <string name="island_name_hint">तुमच्या नावासाठी रिकामं ठेवा</string>
+    <!-- REVIEW -->
+    <string name="island_gentle">जेंटल मोड</string>
+    <!-- REVIEW -->
+    <string name="island_gentle_note">तुमची टोळी कधीच निघून जात नाही. फार तर टोळी घाबरते आणि पाणी कमी होतं.</string>
+    <!-- REVIEW -->
+    <string name="island_notify">बेटाच्या सूचना</string>
+    <!-- REVIEW -->
+    <string name="island_notify_note">टोळी घाबरली किंवा निघून गेली, एखादा मित्र परत आला, आणि बेट वाढलं की.</string>
+    <!-- REVIEW -->
+    <string name="channel_island">तुमचं बेट</string>
+    <!-- REVIEW -->
+    <string name="channel_island_desc">तुमच्या टोळीच्या बातम्या</string>
 </resources>

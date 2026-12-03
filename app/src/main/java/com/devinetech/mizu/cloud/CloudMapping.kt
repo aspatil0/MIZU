@@ -1,5 +1,6 @@
 package com.devinetech.mizu.cloud
 
+import com.devinetech.mizu.data.Island
 import com.devinetech.mizu.data.Account
 import com.devinetech.mizu.data.Activity
 import com.devinetech.mizu.data.AppData
@@ -118,7 +119,8 @@ internal fun AppData.toCloudState(now: Long): Map<String, Any?> = mapOf(
         "fillTheme" to fillTheme.name,
         "appTheme" to appTheme.name,
         "nickname" to nickname,
-        "hidden" to hideFromBoard
+        "hidden" to hideFromBoard,
+        "island" to toCloudMap(Island.serializer(), island)
     ),
     "premium" to premium.name,
     "stats" to mapOf(
@@ -201,6 +203,10 @@ internal fun AppData.mergedWithCloud(doc: Map<String, Any?>, preferCloud: Boolea
         appTheme = if (newerSettings != null) choice(newerSettings["appTheme"], appTheme) else appTheme,
         nickname = (newerSettings?.get("nickname") as? String)?.takeIf { it.isEmpty() || isNickname(it) } ?: nickname,
         hideFromBoard = newerSettings?.get("hidden") as? Boolean ?: hideFromBoard,
+        // Growth already celebrated is never celebrated again, whichever copy is newer.
+        island = newerSettings?.get("island")?.let { fromCloud(Island.serializer(), it) }
+            ?.let { it.copy(grownSeen = maxOf(it.grownSeen, island.grownSeen), seen = (island.seen + it.seen).distinct().takeLast(30)) }
+            ?: island,
         settingsAt = if (newerSettings != null) cloudSettingsAt else settingsAt,
         premium = maxOf(premium, choice(doc["premium"], Premium.NONE)),
         collected = ((doc["collected"] as? List<*>).orEmpty().filterIsInstance<String>() + collected).distinct(),

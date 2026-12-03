@@ -206,4 +206,14 @@
         <item>वापसी तक Mizu एक छोटे बादल की तरह सो रहा है। एक घूँट से जाग जाएगा ☁️</item>
         <item>Mizu ने एक नई शुरुआत बचाकर रखी है। कोई दबाव नहीं, बस एक गिलास 💙</item>
     </string-array>
+
+    <!-- The island's notifications (notifications/IslandNotices.kt). -->
+    <!-- REVIEW -->
+    <string name="island_n_scared_hindi">आपकी टोली डरी हुई है, पानी उतर रहा है 🥺 एक गिलास से सब लौट आएगा।</string>
+    <!-- REVIEW -->
+    <string name="island_n_departed_hindi">आपकी टोली पानी ढूँढने निकल गई ⛵ आपके लिए एक संदेश छोड़ा है…</string>
+    <!-- REVIEW -->
+    <string name="island_n_return_hindi">%1$s आपके द्वीप पर लौट आया! 🏝️</string>
+    <!-- REVIEW -->
+    <string name="island_n_grew_hindi">आपका द्वीप बढ़ा! %1$s दिखाई दिया 🏝️</string>
 </resources>

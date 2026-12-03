@@ -13,8 +13,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -31,11 +34,16 @@ import com.devinetech.mizu.data.Buddies
 import com.devinetech.mizu.data.IslandItem
 import com.devinetech.mizu.data.IslandMood
 import com.devinetech.mizu.data.IslandSky
+import com.devinetech.mizu.data.IslandStory
 import com.devinetech.mizu.data.IslandView
+import com.devinetech.mizu.data.StoryIds
 import com.devinetech.mizu.data.bestStreak
+import com.devinetech.mizu.data.filled
+import com.devinetech.mizu.data.islandGrowth
 import com.devinetech.mizu.data.islandName
 import com.devinetech.mizu.data.islandSkyAt
 import com.devinetech.mizu.data.islandStateFor
+import com.devinetech.mizu.data.newIslandItems
 import com.devinetech.mizu.ui.components.GlassSurface
 import com.devinetech.mizu.ui.components.MizuCard
 import com.devinetech.mizu.ui.components.ScreenHeader
@@ -46,9 +54,9 @@ import com.devinetech.mizu.ui.theme.Space
 import java.time.ZonedDateTime
 
 class IslandActions(
-    val onCrew: () -> Unit = {},
-    val onBottle: () -> Unit = {},
-    val onSettings: () -> Unit = {}
+    val onCrewSaved: (List<String>) -> Unit = {},
+    val onGrowthSeen: (Int) -> Unit = {},
+    val onStorySeen: (String) -> Unit = {}
 )
 
 /** The island and the time it's shown at, worked out again when the data changes or the app comes back. */
@@ -65,6 +73,27 @@ fun rememberIsland(data: AppData): Pair<IslandView, IslandSky> {
 @Composable
 fun IslandScreen(data: AppData, actions: IslandActions, island: Pair<IslandView, IslandSky> = rememberIsland(data)) {
     val (view, sky) = island
+    val stories = rememberIslandStories()
+    var story by remember { mutableStateOf<IslandStory?>(null) }
+    var picking by remember { mutableStateOf(false) }
+    val name = data.profile?.name?.trim()?.split(' ')?.firstOrNull().orEmpty()
+    fun open(id: String, buddy: String = "") {
+        story = stories.stories.firstOrNull { it.id == id }?.filled(name, buddy)
+    }
+
+    // Something grew: a toast, the new thing popping in, and its story. Each level plays once.
+    val grown = remember(data.island.grownSeen, data.bestStreak()) { data.newIslandItems() }
+    var celebrating by remember { mutableStateOf<IslandItem?>(null) }
+    if (grown.isNotEmpty()) {
+        LaunchedEffect(grown) {
+            celebrating = grown.last()
+            actions.onGrowthSeen(data.islandGrowth())
+        }
+    }
+    // The crew coming home: the first buddy's story, or the last one's when everyone is back.
+    val returnStory = view.arrivingToday?.takeIf { view.mood == IslandMood.RETURNING }?.let { id ->
+        (if (view.away.isEmpty()) StoryIds.RETURN_ALL else StoryIds.RETURN_FIRST) to Buddies.byId(id).name
+    }
     Column(
         Modifier
             .fillMaxSize()
@@ -73,10 +102,20 @@ fun IslandScreen(data: AppData, actions: IslandActions, island: Pair<IslandView,
         verticalArrangement = Arrangement.spacedBy(Space.l)
     ) {
         ScreenHeader(data.islandName().text())
+        celebrating?.let { item ->
+            val label = stringResource(itemName(item)).replaceFirstChar { it.uppercase() }
+            GlassSurface(color = MizuColors.AmberSoft, onClick = { open(StoryIds.grow(item)) }) {
+                Column(Modifier.fillMaxWidth().padding(Space.m).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
+                    Text(stringResource(R.string.island_grew, label), color = MizuColors.AmberText, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.island_read_story) + " ›", color = MizuColors.Link, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
         GlassSurface(shape = MizuShapes.Card) {
             IslandScene(
                 view, sky, Modifier.fillMaxWidth().aspectRatio(0.82f),
-                onBottle = actions.onBottle
+                popping = setOfNotNull(celebrating),
+                onBottle = { open(StoryIds.BOTTLE) }
             ) { w, h -> IslandCrew(view, sky, w, h) }
         }
         MizuCard {
@@ -91,11 +130,16 @@ fun IslandScreen(data: AppData, actions: IslandActions, island: Pair<IslandView,
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
-                OutlinedButton(onClick = actions.onCrew, modifier = Modifier.heightIn(min = 48.dp)) {
+                OutlinedButton(onClick = { picking = true }, modifier = Modifier.heightIn(min = 48.dp)) {
                     Text(stringResource(R.string.island_choose_crew), color = MizuColors.Link)
                 }
+                returnStory?.let { (id, buddy) ->
+                    OutlinedButton(onClick = { open(id, buddy) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.island_read_story), color = MizuColors.Link)
+                    }
+                }
                 if (view.mood == IslandMood.DEPARTED) {
-                    OutlinedButton(onClick = actions.onBottle, modifier = Modifier.heightIn(min = 48.dp)) {
+                    OutlinedButton(onClick = { open(StoryIds.BOTTLE) }, modifier = Modifier.heightIn(min = 48.dp)) {
                         Text(stringResource(R.string.island_read_message), color = MizuColors.Link)
                     }
                 }
@@ -105,6 +149,8 @@ fun IslandScreen(data: AppData, actions: IslandActions, island: Pair<IslandView,
             Text(nextGrowthText(data), color = MizuColors.Muted, fontSize = 14.sp, lineHeight = 19.sp)
         }
     }
+    story?.let { StorySheet(it) { story = null } }
+    if (picking) CrewPickerSheet(data, onSave = { actions.onCrewSaved(it); picking = false }, onDismiss = { picking = false })
 }
 
 @Composable

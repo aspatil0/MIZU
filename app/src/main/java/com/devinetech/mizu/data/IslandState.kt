@@ -31,10 +31,8 @@ data class Island(
     val notify: Boolean = true,
     /** The highest growth level already celebrated (see [IslandItem]), so each one plays once. */
     val grownSeen: Int = 0,
-    /** Days the SCARED and DEPARTED notifications were sent, and how many buddies' returns were announced. */
-    val scaredNotified: String = "",
-    val departedNotified: String = "",
-    val returnsNotified: Int = 0
+    /** Moments already shown or sent, like "n-scared@2026-03-11". Only the newest are kept. */
+    val seen: List<String> = emptyList()
 )
 
 object IslandRules {
@@ -67,6 +65,10 @@ fun AppData.islandItems(): List<IslandItem> {
     val best = bestStreak()
     return IslandItem.entries.filter { best >= it.bestStreak }
 }
+
+/** Marks a moment as shown or sent, keeping only the last 30. */
+fun AppData.withStorySeen(vararg keys: String): AppData =
+    copy(island = island.copy(seen = (island.seen + keys).distinct().takeLast(30)))
 
 /** The newest growth level: the index of the last grown [IslandItem]'s threshold, counted from 1. */
 fun AppData.islandGrowth(): Int = IslandItem.entries.map { it.bestStreak }.distinct().count { bestStreak() >= it && it > 0 }
@@ -114,7 +116,9 @@ data class IslandView(
     val away: List<String>,
     val waveToday: Boolean,
     val arrivingToday: String?,
-    val items: List<IslandItem>
+    val items: List<IslandItem>,
+    /** Goal days missed in a row, just before today. */
+    val missedDays: Int = 0
 )
 
 fun islandStateFor(data: AppData, now: ZonedDateTime): IslandView {
@@ -193,7 +197,8 @@ fun islandStateFor(data: AppData, now: ZonedDateTime): IslandView {
         away = away,
         waveToday = doneToday && (missed >= 1 || (foundDeparture && goalDaysSince == 1)),
         arrivingToday = arriving,
-        items = items
+        items = items,
+        missedDays = missed
     )
 }
 
@@ -206,3 +211,45 @@ fun islandSkyAt(now: ZonedDateTime): IslandSky = when (now.hour) {
     in 17..19 -> IslandSky.EVENING
     else -> IslandSky.NIGHT
 }
+
+// ---------- Notifications ----------
+
+enum class IslandNoticeKind { SCARED, DEPARTED, RETURN, GREW }
+
+/** Something the island has to tell the user. [key] marks it as sent, so it's sent once. */
+data class IslandNotice(val kind: IslandNoticeKind, val keys: List<String>, val buddy: String? = null, val item: IslandItem? = null)
+
+/** The hour the "scared" notification can be sent, the day after a miss. */
+const val ISLAND_SCARED_HOUR = 10
+
+/**
+ * The one notification the island should send now, or null. Happy news first: a buddy coming
+ * home, then growth. Then the crew sailing off (once per time they leave), then the scare (once a
+ * day, from 10:00). Never with island notifications off, and never before there's a profile.
+ */
+fun AppData.islandNotice(now: ZonedDateTime): IslandNotice? {
+    if (!island.notify || profile == null) return null
+    val view = islandStateFor(this, now)
+    val today = now.toLocalDate().plusDays(dayOffset.toLong())
+    fun fresh(key: String) = key !in island.seen
+
+    view.arrivingToday?.let { buddy ->
+        val key = "n-return@$today"
+        if (fresh(key)) return IslandNotice(IslandNoticeKind.RETURN, listOf(key), buddy = buddy)
+    }
+    val reached = IslandItem.entries.filter { it.bestStreak > 0 && bestStreak() >= it.bestStreak }
+    val growKeys = reached.map { "n-grow@" + it.bestStreak }.distinct()
+    if (growKeys.any(::fresh)) return IslandNotice(IslandNoticeKind.GREW, growKeys, item = reached.last())
+    if (view.mood == IslandMood.DEPARTED) {
+        // Once each time they leave: the key is the first day of the missed run.
+        val key = "n-departed@" + today.minusDays(view.missedDays.toLong())
+        if (fresh(key)) return IslandNotice(IslandNoticeKind.DEPARTED, listOf(key))
+    }
+    if (view.mood == IslandMood.SCARED && now.hour >= ISLAND_SCARED_HOUR) {
+        val key = "n-scared@$today"
+        if (fresh(key)) return IslandNotice(IslandNoticeKind.SCARED, listOf(key))
+    }
+    return null
+}
+
+fun AppData.withIslandNoticeSent(notice: IslandNotice): AppData = withStorySeen(*notice.keys.toTypedArray())

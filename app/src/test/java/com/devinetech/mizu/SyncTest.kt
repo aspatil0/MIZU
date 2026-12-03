@@ -6,6 +6,7 @@ import androidx.work.NetworkType
 import androidx.work.WorkManager
 import androidx.work.testing.WorkManagerTestInitHelper
 import com.devinetech.mizu.cloud.AccountManager
+import com.devinetech.mizu.cloud.mergedWithCloud
 import com.devinetech.mizu.cloud.CloudError
 import com.devinetech.mizu.cloud.CloudUser
 import com.devinetech.mizu.cloud.SyncEngine
@@ -349,6 +350,17 @@ class SyncTest {
         assertEquals(setOf("mizu", "botto"), d.collected.toSet())
         assertEquals(5L, d.buddyDates["botto"])
         assertEquals("LEGEND", cloud.states.getValue(uid)["premium"])
+    }
+
+    @Test
+    fun `the island's name, crew and settings come back on another phone`() {
+        val island = com.devinetech.mizu.data.Island(name = "Mizuland", crew = listOf("mizu", "botto"), gentle = true, grownSeen = 2)
+        change { it.copy(island = island) }
+        assertNull(sync())
+        assertTrue("uploaded with the settings", (cloud.states.getValue(uid)["settings"] as Map<*, *>).containsKey("island"))
+        // A new phone: nothing local yet, so the cloud's settings win.
+        val restored = AppData().mergedWithCloud(cloud.states.getValue(uid), preferCloud = true)
+        assertEquals(island, restored.island)
     }
 
     @Test

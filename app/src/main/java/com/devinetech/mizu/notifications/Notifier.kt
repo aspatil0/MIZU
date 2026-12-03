@@ -21,9 +21,13 @@ import androidx.core.content.ContextCompat
 import com.devinetech.mizu.MizuActivity
 import com.devinetech.mizu.R
 import com.devinetech.mizu.data.AppData
+import com.devinetech.mizu.data.Buddies
 import com.devinetech.mizu.data.Buddy
 import com.devinetech.mizu.data.Facts
 import com.devinetech.mizu.data.FixedReminder
+import com.devinetech.mizu.data.IslandItem
+import com.devinetech.mizu.data.IslandNotice
+import com.devinetech.mizu.data.IslandNoticeKind
 import com.devinetech.mizu.data.LivingState
 import com.devinetech.mizu.data.MealType
 import com.devinetech.mizu.data.MizuRepository
@@ -31,6 +35,7 @@ import com.devinetech.mizu.data.ReminderVoice
 import com.devinetech.mizu.data.Tone
 import com.devinetech.mizu.data.badgeText
 import com.devinetech.mizu.data.hydrationMl
+import com.devinetech.mizu.data.islandName
 import com.devinetech.mizu.data.lineValues
 import com.devinetech.mizu.data.livingStateFor
 import com.devinetech.mizu.data.moodFor
@@ -141,6 +146,42 @@ class Notifier(
         ).withWaterProgress(data).setSilent(true)
     }
 
+    /** News from the island, with the buddy, the island or the new thing as its picture. */
+    fun showIsland(data: AppData, notice: IslandNotice, text: String) {
+        val picture = when (notice.kind) {
+            IslandNoticeKind.RETURN -> buddyIcon(Buddies.byId(notice.buddy.orEmpty()))
+            IslandNoticeKind.GREW -> artIcon(islandArt(notice.item))
+            IslandNoticeKind.DEPARTED -> artIcon(R.drawable.island_dry)
+            IslandNoticeKind.SCARED -> artIcon(R.drawable.island_base)
+        }
+        val name = data.islandName().let { app.getString(it.id, *it.args) }
+        post(ID_ISLAND, base(data, CHANNEL_ISLAND, name, text).setLargeIcon(picture).build())
+    }
+
+    private fun islandArt(item: IslandItem?): Int = when (item) {
+        IslandItem.PIER -> R.drawable.island_pier
+        IslandItem.GARDEN -> R.drawable.island_garden
+        IslandItem.SECOND_HUT -> R.drawable.island_hut
+        IslandItem.LIGHTHOUSE -> R.drawable.island_lighthouse
+        IslandItem.SECOND_TREE -> R.drawable.island_coconut_tree
+        else -> R.drawable.island_base
+    }
+
+    /** A picture fitted into a square, for the large icon. */
+    private fun artIcon(art: Int): Bitmap? = runCatching {
+        val size = 256
+        val source = android.graphics.BitmapFactory.decodeResource(app.resources, art) ?: return@runCatching null
+        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val scale = minOf(size.toFloat() / source.width, size.toFloat() / source.height)
+        val w = source.width * scale
+        val h = source.height * scale
+        Canvas(bitmap).drawBitmap(
+            source, null, RectF((size - w) / 2, (size - h) / 2, (size + w) / 2, (size + h) / 2),
+            Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+        )
+        bitmap
+    }.getOrNull()
+
     /** A new badge's day of celebration: the Living icon is celebrating it too. */
     fun showCelebration(data: AppData, badge: String) {
         val name = badgeText(badge)?.let { app.getString(it.first) } ?: badge
@@ -212,7 +253,7 @@ class Notifier(
     }
 
     /** The buddy on a soft circle in its own colour. */
-    private fun buddyIcon(buddy: Buddy): Bitmap? = runCatching {
+    internal fun buddyIcon(buddy: Buddy): Bitmap? = runCatching {
         val size = 256
         val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
@@ -271,7 +312,8 @@ class Notifier(
                 channel(
                     CHANNEL_UPDATES, NotificationManagerCompat.IMPORTANCE_LOW,
                     R.string.channel_updates, R.string.channel_updates_desc
-                )
+                ),
+                channel(CHANNEL_ISLAND, normal, R.string.channel_island, R.string.channel_island_desc)
             )
         )
     }
@@ -285,6 +327,8 @@ class Notifier(
         const val ID_MEAL = 2
         const val ID_STREAK = 3
         const val ID_BADGE = 4
+        const val ID_ISLAND = 5
+        const val CHANNEL_ISLAND = "island"
 
         /** False if the Android 13+ permission is missing or notifications are off in system settings. */
         fun canNotify(context: Context): Boolean {

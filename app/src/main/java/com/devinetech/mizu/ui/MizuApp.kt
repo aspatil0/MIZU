@@ -71,6 +71,8 @@ import com.devinetech.mizu.ui.components.text
 import com.devinetech.mizu.ui.components.translated
 import com.devinetech.mizu.ui.island.IslandActions
 import com.devinetech.mizu.ui.island.IslandScreen
+import com.devinetech.mizu.ui.island.IslandSettingsActions
+import com.devinetech.mizu.ui.island.IslandSettingsScreen
 import com.devinetech.mizu.ui.screens.AccountActions
 import com.devinetech.mizu.ui.screens.AccountScreen
 import com.devinetech.mizu.ui.screens.AddWaterSheet
@@ -473,7 +475,8 @@ private fun MainShell(
                             onComebackSeen = vm::comebackSeen,
                             onWidgetPromptSeen = vm::widgetPromptSeen
                         )
-                        Tabs(tab, d, log, actions, open, onPro, Modifier.fillMaxSize().padding(padding))
+                        val islandActions = remember(vm) { IslandActions(vm::setIslandCrew, vm::islandGrowthSeen, vm::islandStorySeen) }
+                        Tabs(tab, d, log, actions, islandActions, open, onPro, Modifier.fillMaxSize().padding(padding))
                     }
                 }
             }
@@ -498,7 +501,7 @@ private fun MainShell(
 
 @Composable
 private fun Tabs(
-    tab: Int, d: AppData, log: DayLog?, actions: HomeActions,
+    tab: Int, d: AppData, log: DayLog?, actions: HomeActions, islandActions: IslandActions,
     onPage: (Page) -> Unit, onPro: () -> Unit, modifier: Modifier
 ) {
     val saved = rememberSaveableStateHolder()
@@ -512,7 +515,7 @@ private fun Tabs(
         saved.SaveableStateProvider(shown) {
             when (shown) {
                 0 -> if (log == null) HomeSkeleton() else HomeScreen(d, log, actions)
-                ISLAND_TAB -> IslandScreen(d, IslandActions())
+                ISLAND_TAB -> IslandScreen(d, islandActions)
                 GOALS_TAB -> RanksScreen(d, onPro)
                 else -> ProfileScreen(d, onPage)
             }
@@ -552,6 +555,9 @@ private fun PageContent(
             val sync by vm.syncStatus.collectAsStateWithLifecycle()
             SettingsScreen(d, vm, onBack, onPage, onPro, onBackUp, sync)
         }
+        Page.ISLAND -> IslandSettingsScreen(
+            d, IslandSettingsActions(vm::setIslandName, vm::setIslandGentle, vm::setIslandNotify), onBack
+        )
         Page.GUIDE -> GuideScreen(stringResource(R.string.guide_close), stringResource(R.string.guide_done), onClose = onBack)
         Page.ACCOUNT -> {
             val work by vm.accountWork.collectAsStateWithLifecycle()

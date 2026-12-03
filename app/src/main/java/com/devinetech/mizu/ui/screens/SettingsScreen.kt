@@ -314,6 +314,8 @@ private fun SettingsMain(
                     else stringResource(R.string.settings_premium_active, data.premium.label)
                 ) { onPage(Page.PREMIUM) }
                 HorizontalDivider(Modifier.padding(horizontal = Space.l), color = MizuColors.Line)
+                MenuRow(Page.ISLAND.icon, Page.ISLAND.title, stringResource(R.string.settings_island_sub)) { onPage(Page.ISLAND) }
+                HorizontalDivider(Modifier.padding(horizontal = Space.l), color = MizuColors.Line)
                 MenuRow(Page.GUIDE.icon, Page.GUIDE.title, stringResource(R.string.settings_guide_again)) {
                     onPage(Page.GUIDE)
                 }

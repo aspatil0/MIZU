@@ -206,4 +206,14 @@
         <item>परत येईपर्यंत Mizu एका छोट्या ढगासारखा झोपलाय. एका घोटाने जागा होईल ☁️</item>
         <item>Mizuने नवी सुरुवात राखून ठेवलीये. कसलाही दबाव नाही, फक्त एक ग्लास 💙</item>
     </string-array>
+
+    <!-- The island's notifications (notifications/IslandNotices.kt). -->
+    <!-- REVIEW -->
+    <string name="island_n_scared_marathi">तुमची टोळी घाबरलीये, पाणी ओसरतंय 🥺 एका ग्लासने सगळं परत येईल.</string>
+    <!-- REVIEW -->
+    <string name="island_n_departed_marathi">तुमची टोळी पाणी शोधायला निघाली ⛵ तुमच्यासाठी एक संदेश ठेवलाय…</string>
+    <!-- REVIEW -->
+    <string name="island_n_return_marathi">%1$s तुमच्या बेटावर परत आला! 🏝️</string>
+    <!-- REVIEW -->
+    <string name="island_n_grew_marathi">तुमचं बेट वाढलं! %1$s दिसू लागलं 🏝️</string>
 </resources>

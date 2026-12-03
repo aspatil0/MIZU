@@ -22,6 +22,7 @@ import com.devinetech.mizu.data.AppMode
 import com.devinetech.mizu.data.AppTheme
 import com.devinetech.mizu.data.Drink
 import com.devinetech.mizu.data.FillTheme
+import com.devinetech.mizu.data.IslandRules
 import com.devinetech.mizu.data.LivingState
 import com.devinetech.mizu.data.MealType
 import com.devinetech.mizu.data.MizuRepository
@@ -45,11 +46,13 @@ import com.devinetech.mizu.data.withHidden
 import com.devinetech.mizu.data.withNickname
 import com.devinetech.mizu.data.withNudgeSeen
 import com.devinetech.mizu.data.withProfile
+import com.devinetech.mizu.data.withStorySeen
 import com.devinetech.mizu.data.withToday
 import com.devinetech.mizu.data.withUnlocks
 import com.devinetech.mizu.icons.IconWorker
 import com.devinetech.mizu.icons.LivingIconWorker
 import com.devinetech.mizu.icons.LivingIcons
+import com.devinetech.mizu.notifications.IslandWorker
 import com.devinetech.mizu.notifications.Notifier
 import com.devinetech.mizu.notifications.ReminderScheduler
 import com.devinetech.mizu.ui.screens.WaterPrompt
@@ -349,6 +352,19 @@ class MizuViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { LivingIconWorker.schedule(getApplication(), repo.data.first()) }
     }
 
+    fun setIslandCrew(crew: List<String>) = update { it.copy(island = it.island.copy(crew = crew)) }
+
+    fun setIslandName(name: String) = update { it.copy(island = it.island.copy(name = name.take(IslandRules.NAME_MAX))) }
+
+    fun setIslandGentle(on: Boolean) = update { it.copy(island = it.island.copy(gentle = on)) }
+
+    fun setIslandNotify(on: Boolean) = update { it.copy(island = it.island.copy(notify = on)) }
+
+    /** Growth up to [level] has been celebrated. */
+    fun islandGrowthSeen(level: Int) = update { it.copy(island = it.island.copy(grownSeen = maxOf(it.island.grownSeen, level))) }
+
+    fun islandStorySeen(key: String) = update { it.withStorySeen(key) }
+
     /** Posts a new badge's "Mizu is celebrating" notification, once. */
     fun announceBadge() {
         viewModelScope.launch { LivingIcons.announceBadge(getApplication()) }
@@ -404,6 +420,7 @@ class MizuViewModel(app: Application) : AndroidViewModel(app) {
             val data = repo.update { it.withToday() }
             ReminderScheduler.sync(getApplication(), data, restartWater = false)
             LivingIconWorker.schedule(getApplication(), data)
+            IslandWorker.schedule(getApplication())
         }
     }
 
