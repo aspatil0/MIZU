@@ -13,6 +13,7 @@ import com.devinetech.mizu.data.MealType
 import com.devinetech.mizu.data.WaterEntry
 import com.devinetech.mizu.data.badgeDef
 import com.devinetech.mizu.data.badgeShareText
+import com.devinetech.mizu.data.badges
 import com.devinetech.mizu.data.celebrates
 import com.devinetech.mizu.data.qualifyingBadges
 import com.devinetech.mizu.data.SECRET_TAPS
