@@ -29,3 +29,15 @@ launcher icons and the smaller pictures the app uses.
 
 Nothing in `tools/` is ever packaged: Gradle only builds `app/src`. Only the WebPs the scripts write
 into `app/src/main/res` reach the APK.
+
+## Island art
+
+`island/` holds the island pictures (1024+ px PNGs; all transparent except `ocean_tile.png`).
+`make_island_assets.py` checks them, trims them (each crossfade pair to the same box), checks the
+ocean tiles, and writes `island_*.webp` and `ocean_tile.webp` (objects at most 512 px, the island
+ground 1024 px). About 670 KB in the APK.
+
+- `island_dry.png` has no real transparency (a checkerboard is painted in), so the script makes a
+  stand-in from `island_base` instead. Add a transparent `island_dry.png` with the same outline and it's
+  used automatically.
+- `lighthouse_off.png` is optional. Without it, the lighthouse's lamp glow is simply not drawn by day.
