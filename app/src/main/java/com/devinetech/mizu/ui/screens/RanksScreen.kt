@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -185,6 +186,15 @@ fun RanksScreen(data: AppData, onPro: () -> Unit) {
                 row.forEach { b -> BadgeTile(b, Modifier.weight(1f)) }
             }
         }
+
+        // History lives here now: the bar has the Island in its place.
+        item {
+            Text(
+                stringResource(R.string.tab_history), color = MizuColors.Text, fontSize = 22.sp, fontFamily = HeadingFont,
+                fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = Space.l).semantics { heading() }
+            )
+        }
+        historyItems(data)
     }
 }
 

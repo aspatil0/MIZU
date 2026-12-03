@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,8 +28,10 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -62,6 +65,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -92,6 +96,7 @@ import com.devinetech.mizu.data.isDone
 import com.devinetech.mizu.data.isGuest
 import com.devinetech.mizu.data.isKid
 import com.devinetech.mizu.data.isOverWarning
+import com.devinetech.mizu.data.islandName
 import com.devinetech.mizu.data.kcal
 import com.devinetech.mizu.data.emoji
 import com.devinetech.mizu.data.line
@@ -124,6 +129,10 @@ import com.devinetech.mizu.ui.components.WeekDrops
 import com.devinetech.mizu.ui.components.rememberHaptics
 import com.devinetech.mizu.ui.components.text
 import com.devinetech.mizu.ui.fill.ThemedFill
+import com.devinetech.mizu.ui.island.IslandCrew
+import com.devinetech.mizu.ui.island.IslandScene
+import com.devinetech.mizu.ui.island.rememberIsland
+import com.devinetech.mizu.ui.island.statusText
 import com.devinetech.mizu.ui.theme.HeadingFont
 import com.devinetech.mizu.ui.theme.MizuColors
 import com.devinetech.mizu.ui.theme.MizuShapes
@@ -143,7 +152,8 @@ class HomeActions(
     val onMealAdd: (MealType, String, Int, Int) -> Unit = { _, _, _, _ -> },
     val onMealRemove: (Long) -> Unit = {},
     val onComebackSeen: () -> Unit = {},
-    val onWidgetPromptSeen: () -> Unit = {}
+    val onWidgetPromptSeen: () -> Unit = {},
+    val onIsland: () -> Unit = {}
 )
 
 /**
@@ -185,6 +195,7 @@ fun HomeScreen(data: AppData, log: DayLog, actions: HomeActions, startMenu: Meal
 
         SectionHeader(stringResource(R.string.home_streak_title))
         StreakCard(streak, data.week(), buddy, actions.onGoals)
+        IslandPreview(data, actions.onIsland)
         if (!data.widgetPromptSeen && canPinWidget()) WidgetPrompt(actions.onWidgetPromptSeen)
         FactCard(data.today().toEpochDay())
         Spacer(Modifier.height(Space.s))
@@ -556,6 +567,28 @@ private fun StreakCard(streak: Streak, week: List<WeekDay>, buddy: Buddy, onClic
                 StreakFlame(streak, Modifier.height(36.dp))
             }
             WeekDrops(week)
+        }
+    }
+}
+
+/** A still picture of the island as it is now. Tapping it opens the Island tab. */
+@Composable
+private fun IslandPreview(data: AppData, onOpen: () -> Unit) {
+    val (view, sky) = rememberIsland(data)
+    val label = stringResource(R.string.island_preview_open)
+    GlassSurface(onClick = onOpen, modifier = Modifier.semantics { onClick(label) { onOpen(); true } }) {
+        Column(Modifier.fillMaxWidth().padding(Space.m), verticalArrangement = Arrangement.spacedBy(Space.s)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    data.islandName().text(), modifier = Modifier.weight(1f), color = MizuColors.Text, fontSize = 18.sp,
+                    fontFamily = HeadingFont, fontWeight = FontWeight.SemiBold
+                )
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MizuColors.Muted)
+            }
+            IslandScene(
+                view, sky, Modifier.fillMaxWidth().aspectRatio(1.6f).clip(MizuShapes.Control), animate = false
+            ) { w, h -> IslandCrew(view, sky, w, h, animate = false) }
+            Text(statusText(view), color = MizuColors.Muted, fontSize = 14.sp, lineHeight = 19.sp)
         }
     }
 }

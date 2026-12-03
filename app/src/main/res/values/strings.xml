@@ -855,4 +855,26 @@
     <string name="tab_island">Island</string>
     <string name="island_preview_title">Your island</string>
     <string name="island_preview_open">Open your island</string>
+
+    <!-- The island: what is going on, and what grows next -->
+    <string name="island_thriving">Your crew is having a splashing good day! 🌊</string>
+    <string name="island_waiting">Your crew is waiting for today\'s water 💧</string>
+    <string name="island_waiting_evening">The tide is starting to go out… one more glass?</string>
+    <string name="island_scared">Your crew is scared, the tide is going out 🥺 One glass brings it back.</string>
+    <string name="island_departed">Your crew sailed off to find water ⛵ They left you a message…</string>
+    <string name="island_returning">The water is back! 🌊</string>
+    <string name="island_returning_buddy">%1$s came back to your island! 🏝️</string>
+    <string name="island_still_away">Still sailing home: %1$d. One comes back each goal day.</string>
+    <string name="island_choose_crew">Choose your crew</string>
+    <string name="island_read_message">Read the message</string>
+    <string name="island_next">Next on your island: %1$s, at a best streak of %2$d days.</string>
+    <string name="island_all_grown">Your island has grown everything there is! 🌈</string>
+    <string name="island_item_hut">a hut</string>
+    <string name="island_item_tree">a coconut tree</string>
+    <string name="island_item_second_tree">a second coconut tree</string>
+    <string name="island_item_pier">a pier</string>
+    <string name="island_item_garden">a garden</string>
+    <string name="island_item_second_hut">a second hut and a 6th crew spot</string>
+    <string name="island_item_lighthouse">a lighthouse</string>
+    <string name="island_item_waterfall">a waterfall and a rainbow</string>
 </resources>

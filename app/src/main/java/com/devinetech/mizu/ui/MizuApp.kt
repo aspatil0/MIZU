@@ -11,9 +11,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DrawerValue
@@ -69,6 +69,8 @@ import com.devinetech.mizu.ui.components.mizuBackdrop
 import com.devinetech.mizu.ui.components.slidePage
 import com.devinetech.mizu.ui.components.text
 import com.devinetech.mizu.ui.components.translated
+import com.devinetech.mizu.ui.island.IslandActions
+import com.devinetech.mizu.ui.island.IslandScreen
 import com.devinetech.mizu.ui.screens.AccountActions
 import com.devinetech.mizu.ui.screens.AccountScreen
 import com.devinetech.mizu.ui.screens.AddWaterSheet
@@ -81,7 +83,6 @@ import com.devinetech.mizu.ui.screens.CrewScreen
 import com.devinetech.mizu.ui.screens.FinishSignUpScreen
 import com.devinetech.mizu.ui.screens.GuestWarningDialog
 import com.devinetech.mizu.ui.screens.GuideScreen
-import com.devinetech.mizu.ui.screens.HistoryScreen
 import com.devinetech.mizu.ui.screens.HomeActions
 import com.devinetech.mizu.ui.screens.HomeScreen
 import com.devinetech.mizu.ui.screens.LeaderboardScreen
@@ -382,10 +383,11 @@ private fun CloudNotConfigured(onClose: () -> Unit) = AlertDialog(
 @Composable
 private fun tabs(): List<BottomTab> = listOf(
     BottomTab(stringResource(R.string.tab_home), Icons.Filled.Home),
-    BottomTab(stringResource(R.string.tab_history), Icons.Filled.DateRange),
+    BottomTab(stringResource(R.string.tab_island), Icons.Filled.Place),
     BottomTab(stringResource(R.string.tab_goals), Icons.Filled.Star),
     BottomTab(stringResource(R.string.tab_profile), Icons.Filled.Person)
 )
+private const val ISLAND_TAB = 1
 private const val GOALS_TAB = 2
 
 /** Where the app is: the tabs, or the page on top of them. [depth] decides which way it slides. */
@@ -463,6 +465,7 @@ private fun MainShell(
                             onBell = { showUpdates = true },
                             onMeals = { open(Page.MEALS) },
                             onGoals = { tab = GOALS_TAB },
+                            onIsland = { tab = ISLAND_TAB },
                             onAdd = { drink, ml -> vm.addWater(drink, ml) },
                             onUndo = vm::undoWater,
                             onMealAdd = { type, name, kcal, protein -> vm.addMeal(type, name, kcal, protein) },
@@ -509,7 +512,7 @@ private fun Tabs(
         saved.SaveableStateProvider(shown) {
             when (shown) {
                 0 -> if (log == null) HomeSkeleton() else HomeScreen(d, log, actions)
-                1 -> HistoryScreen(d)
+                ISLAND_TAB -> IslandScreen(d, IslandActions())
                 GOALS_TAB -> RanksScreen(d, onPro)
                 else -> ProfileScreen(d, onPage)
             }

@@ -1280,4 +1280,46 @@
     <string name="island_preview_title">तुमचं बेट</string>
     <!-- REVIEW -->
     <string name="island_preview_open">तुमचं बेट उघडा</string>
+
+    <!-- The island: what is going on, and what grows next -->
+    <!-- REVIEW -->
+    <string name="island_thriving">तुमच्या टोळीचा दिवस मस्त चाललाय! 🌊</string>
+    <!-- REVIEW -->
+    <string name="island_waiting">तुमची टोळी आजच्या पाण्याची वाट बघतेय 💧</string>
+    <!-- REVIEW -->
+    <string name="island_waiting_evening">भरती ओसरू लागलीये… अजून एक ग्लास?</string>
+    <!-- REVIEW -->
+    <string name="island_scared">तुमची टोळी घाबरलीये, पाणी ओसरतंय 🥺 एक ग्लास ते परत आणेल.</string>
+    <!-- REVIEW -->
+    <string name="island_departed">तुमची टोळी पाणी शोधायला निघून गेली ⛵ तुमच्यासाठी एक संदेश ठेवलाय…</string>
+    <!-- REVIEW -->
+    <string name="island_returning">पाणी परत आलं! 🌊</string>
+    <!-- REVIEW -->
+    <string name="island_returning_buddy">%1$s तुमच्या बेटावर परत आला! 🏝️</string>
+    <!-- REVIEW -->
+    <string name="island_still_away">अजून घरी परत येतायत: %1$d. प्रत्येक ध्येयाच्या दिवशी एक परत येतो.</string>
+    <!-- REVIEW -->
+    <string name="island_choose_crew">तुमची टोळी निवडा</string>
+    <!-- REVIEW -->
+    <string name="island_read_message">संदेश वाचा</string>
+    <!-- REVIEW -->
+    <string name="island_next">तुमच्या बेटावर पुढे: %1$s, %2$d दिवसांच्या सर्वोत्तम स्ट्रीकवर.</string>
+    <!-- REVIEW -->
+    <string name="island_all_grown">तुमच्या बेटावर सगळं उगवलंय! 🌈</string>
+    <!-- REVIEW -->
+    <string name="island_item_hut">एक झोपडी</string>
+    <!-- REVIEW -->
+    <string name="island_item_tree">एक नारळाचं झाड</string>
+    <!-- REVIEW -->
+    <string name="island_item_second_tree">दुसरं नारळाचं झाड</string>
+    <!-- REVIEW -->
+    <string name="island_item_pier">एक धक्का</string>
+    <!-- REVIEW -->
+    <string name="island_item_garden">एक बाग</string>
+    <!-- REVIEW -->
+    <string name="island_item_second_hut">दुसरी झोपडी आणि टोळीत सहावी जागा</string>
+    <!-- REVIEW -->
+    <string name="island_item_lighthouse">एक दीपगृह</string>
+    <!-- REVIEW -->
+    <string name="island_item_waterfall">एक धबधबा आणि इंद्रधनुष्य</string>
 </resources>

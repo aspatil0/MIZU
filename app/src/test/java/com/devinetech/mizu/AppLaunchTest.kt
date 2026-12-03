@@ -744,9 +744,9 @@ class AppLaunchTest {
                 rule.onAllNodesWithText("Tea with milk and sugar").fetchSemanticsNodes().isEmpty()
             }
 
-            // Tabs
-            tapText("History")
-            waitForText("water drunk")
+            // Tabs. History is now the last section of Goals; the Island has its place in the bar.
+            tapText("Island")
+            waitForText("Choose your crew")
             tapText("Goals")
             waitForText("DISCIPLINE SCORE")
             tapText("Profile")

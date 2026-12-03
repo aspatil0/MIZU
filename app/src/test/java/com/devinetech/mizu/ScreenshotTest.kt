@@ -87,6 +87,10 @@ import com.devinetech.mizu.ui.screens.CardReveal
 import com.devinetech.mizu.ui.screens.ChangePasswordPage
 import com.devinetech.mizu.ui.screens.CodeEntryContent
 import com.devinetech.mizu.ui.screens.FoodMenuContent
+import com.devinetech.mizu.data.islandSkyAt
+import com.devinetech.mizu.data.islandStateFor
+import com.devinetech.mizu.ui.island.IslandActions
+import com.devinetech.mizu.ui.island.IslandScreen
 import com.devinetech.mizu.ui.components.MoodAvatar
 import com.devinetech.mizu.ui.components.LivingImage
 import com.devinetech.mizu.data.LivingState
@@ -183,6 +187,42 @@ class ScreenshotTest {
     fun homeWholeDone() = home("home_whole_done", sampleData(1.17f))
     @Test @Config(qualifiers = "w411dp-h1560dp-xhdpi")
     fun homeWholeDark() = home("home_whole_dark", sampleData(0.56f), dark = true)
+
+    // The island in each state. A fixed day, so the pictures don't change with the clock.
+    private val isleDay = java.time.LocalDate.of(2026, 3, 11)
+    private fun isleData(vararg done: Boolean, best: Int = 0): AppData {
+        val days = (done.toList().reversed().mapIndexed { i, d -> isleDay.minusDays(i.toLong()) to d } +
+            (1..best).map { isleDay.minusDays((done.size + 30 + it).toLong()) to true })
+            .associate { (date, d) ->
+                date.toString() to com.devinetech.mizu.data.DayLog(
+                    date = date.toString(), characterId = "mizu", waterGoalMl = 2000, kcalGoal = 2000,
+                    water = if (d) listOf(WaterEntry(date.toEpochDay(), 1, "water", 2000, 2000)) else emptyList()
+                )
+            }
+        return AppData(profile = sampleProfile, collected = listOf("botto", "pipko", "kenji", "hootini"), days = days)
+    }
+    private fun islandShot(name: String, data: AppData, hour: Int) = shot(name, 1500) {
+        val now = java.time.ZonedDateTime.of(isleDay, java.time.LocalTime.of(hour, 0), java.time.ZoneId.systemDefault())
+        IslandScreen(data, IslandActions(), islandStateFor(data, now) to islandSkyAt(now))
+    }
+    @Test @Config(qualifiers = "w411dp-h1200dp-xhdpi")
+    fun islandNew() = islandShot("island_new", AppData(profile = sampleProfile), 11)
+    @Test @Config(qualifiers = "w411dp-h1200dp-xhdpi")
+    fun islandThrivingDay() = islandShot("island_thriving_day", isleData(true, true, true), 13)
+    @Test @Config(qualifiers = "w411dp-h1200dp-xhdpi")
+    fun islandThrivingNight() = islandShot("island_thriving_night", isleData(true, true, true), 22)
+    @Test @Config(qualifiers = "w411dp-h1200dp-xhdpi")
+    fun islandWaitingEvening() = islandShot("island_waiting_evening", isleData(true, true, false), 19)
+    @Test @Config(qualifiers = "w411dp-h1200dp-xhdpi")
+    fun islandScared() = islandShot("island_scared", isleData(true, false, false), 14)
+    @Test @Config(qualifiers = "w411dp-h1200dp-xhdpi")
+    fun islandDeparted() = islandShot("island_departed", isleData(true, false, false, false, false), 12)
+    @Test @Config(qualifiers = "w411dp-h1200dp-xhdpi")
+    fun islandReturning() = islandShot("island_returning", isleData(true, false, false, false, true, true), 13)
+    @Test @Config(qualifiers = "w411dp-h1200dp-xhdpi")
+    fun islandDay60() = islandShot("island_day60", isleData(*BooleanArray(60) { true }), 15)
+    @Test @Config(qualifiers = "hi-w411dp-h1200dp-xhdpi")
+    fun islandHindi() = islandShot("island_hindi", isleData(true, false, false), 18)
 
     // The Living icon's six pictures as the app shows them.
     @Test fun livingStates() = shot("living_states", 1500) {
