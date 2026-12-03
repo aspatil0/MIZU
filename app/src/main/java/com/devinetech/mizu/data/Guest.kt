@@ -49,22 +49,20 @@ fun AppData.nudgeText(nudge: Nudge): Txt = when (nudge) {
 // ---------- When buddies and badges were earned ----------
 
 /**
- * Notes when each buddy and badge was earned. Dates weren't kept at first, so the first time
- * this runs, a buddy's date comes from the day it was collected. If that isn't known, and for
- * older badges, it's 0. Never make up a date.
+ * Notes when each buddy (and, through [withNewBadges], each badge) was earned. Dates weren't kept
+ * at first, so the first time this runs, a buddy's date comes from the day it was collected. If
+ * that isn't known, it's 0. Never make up a date.
  */
 internal fun AppData.withDates(now: Long): AppData {
     if (profile == null) return this
     val newBuddies = collected.filter { it !in buddyDates }
-    val newBadges = badges().filter { it.earned && it.id !in badgeDates }.map { it.id }
-    if (datesKept && newBuddies.isEmpty() && newBadges.isEmpty()) return this
+    if (datesKept && newBuddies.isEmpty()) return withNewBadges(now)
 
     fun collectedOn(id: String): Long =
         days.values.filter { it.characterId == id }.mapNotNull { it.goalReachedAt }.minOrNull() ?: 0L
 
     return copy(
         buddyDates = buddyDates + newBuddies.associateWith { if (datesKept) now else collectedOn(it) },
-        badgeDates = badgeDates + newBadges.associateWith { if (datesKept) now else 0L },
         datesKept = true
-    )
+    ).withNewBadges(now)
 }

@@ -137,6 +137,16 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import com.devinetech.mizu.data.BADGES
+import com.devinetech.mizu.data.BadgeTier
+import com.devinetech.mizu.ui.badges.BadgeCard
+import com.devinetech.mizu.ui.badges.BadgeSummaryContent
+import com.devinetech.mizu.ui.badges.BadgeUnlockContent
+import com.devinetech.mizu.ui.badges.badgeGallery
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.PaddingValues
+import java.time.LocalDate
+import org.junit.Assert.assertEquals
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
@@ -638,6 +648,64 @@ class ScreenshotTest {
         }
     }
     @Test fun ranks() = shot("ranks") { RanksScreen(sampleData(1f), {}) }
+
+    // ---- Badges ----
+
+    private fun tierBadge(tier: BadgeTier) = BADGES.first { it.tier == tier && !it.hidden }
+    private val badgeDate: LocalDate = LocalDate.of(2026, 3, 3)
+
+    private fun unlockShot(name: String, tier: BadgeTier, celebrate: Boolean = true) = shot(name, 1800) {
+        BadgeUnlockContent(
+            tierBadge(tier), badgeDate, celebrate = celebrate, showName = true, onShowName = {},
+            onShare = {}, onDownload = {}, onClose = {}, more = tier == BadgeTier.BRONZE
+        )
+    }
+
+    @Test fun badgeUnlockBronze() = unlockShot("badge_unlock_bronze", BadgeTier.BRONZE)
+    @Test fun badgeUnlockSilver() = unlockShot("badge_unlock_silver", BadgeTier.SILVER)
+    @Test fun badgeUnlockGold() = unlockShot("badge_unlock_gold", BadgeTier.GOLD)
+    @Test fun badgeUnlockLegendary() = unlockShot("badge_unlock_legendary", BadgeTier.LEGENDARY)
+    @Test fun badgeReopened() = unlockShot("badge_reopened", BadgeTier.GOLD, celebrate = false)
+
+    @Test @Config(qualifiers = "w360dp-h800dp-xhdpi")
+    fun badgeUnlockLargeText() {
+        RuntimeEnvironment.setFontScale(1.3f)
+        unlockShot("badge_unlock_large_text", BadgeTier.LEGENDARY)
+    }
+
+    @Test fun badgeSummary() = shot("badge_summary") {
+        BadgeSummaryContent(BADGES.filter { !it.hidden }.take(14), already = true, onShare = {}, onClose = {})
+    }
+
+    /** The 1080 × 1920 share cards, saved as they'd be shared. */
+    private fun saveCard(name: String, bitmap: android.graphics.Bitmap) {
+        assertEquals(BadgeCard.WIDTH, bitmap.width)
+        assertEquals(BadgeCard.HEIGHT, bitmap.height)
+        val file = java.io.File("build/screens/$name.png").apply { parentFile?.mkdirs() }
+        file.outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    @Test fun badgeCardWithName() =
+        saveCard("badge_card_name", BadgeCard.render(RuntimeEnvironment.getApplication(), tierBadge(BadgeTier.GOLD), badgeDate, "Asha"))
+
+    @Test fun badgeCardWithoutName() =
+        saveCard("badge_card_no_name", BadgeCard.render(RuntimeEnvironment.getApplication(), tierBadge(BadgeTier.LEGENDARY), null, null))
+
+    @Test fun badgeCardMany() =
+        saveCard("badge_card_many", BadgeCard.renderMany(RuntimeEnvironment.getApplication(), BADGES.filter { !it.hidden }.take(14), "Asha"))
+
+    @Test @Config(qualifiers = "w411dp-h2400dp-xhdpi")
+    fun badgeGalleryShot() = shot("badge_gallery") {
+        LazyColumn(contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            badgeGallery(sampleData(1f).copy(badgeDates = BADGES.take(20).associate { it.id to 1L }), null, {}, {})
+        }
+    }
+
+    @Test fun badgeGalleryGoldShot() = shot("badge_gallery_gold", dark = true) {
+        LazyColumn(contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            badgeGallery(sampleData(1f), BadgeTier.GOLD, {}, {})
+        }
+    }
     @Test fun ranksNewUser() = shot("ranks_new_user") { RanksScreen(AppData(profile = sampleProfile, premium = Premium.PRO), {}) }
     @Test fun ranksDark() = shot("ranks_dark", dark = true) { RanksScreen(sampleData(1f), {}) }
     @Test fun crewDark() = shot("crew_dark", dark = true) { CrewScreen(sampleData(0.4f), {}, {}) }

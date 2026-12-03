@@ -103,7 +103,7 @@ class LivingIconTest {
     @Test
     fun `a new badge is celebrated for 24 hours, over everything else`() {
         val earned = at(18).toInstant().toEpochMilli()
-        val d = data(day(today, 0)).copy(badgeDates = mapOf("first_sip" to earned))
+        val d = data(day(today, 0)).copy(badgeDates = mapOf("streak_7" to earned))
         assertEquals(CELEBRATE, d.state(at(18)))
         assertEquals(CELEBRATE, d.state(at(9, 0, today.plusDays(1))))
         assertEquals(CELEBRATE, d.state(at(17, 59, today.plusDays(1))))
@@ -113,7 +113,7 @@ class LivingIconTest {
 
     @Test
     fun `badges with no known date are never celebrated`() {
-        val d = data(day(today, 0)).copy(badgeDates = mapOf("first_sip" to 0L))
+        val d = data(day(today, 0)).copy(badgeDates = mapOf("streak_7" to 0L))
         assertNull(d.celebratingBadge(at(12).toInstant().toEpochMilli()))
     }
 
@@ -121,11 +121,11 @@ class LivingIconTest {
     fun `the newest badge is the one celebrated, and each is announced once`() {
         val first = at(9).toInstant().toEpochMilli()
         val second = at(10).toInstant().toEpochMilli()
-        val d = data().copy(badgeDates = mapOf("first_sip" to first, "early_bird" to second))
+        val d = data().copy(badgeDates = mapOf("streak_7" to first, "iron_will" to second))
         val now = at(11).toInstant().toEpochMilli()
-        assertEquals("early_bird", d.celebratingBadge(now))
-        assertEquals("early_bird", d.badgeToAnnounce(now))
-        assertNull(d.copy(celebratedBadge = "early_bird").badgeToAnnounce(now))
+        assertEquals("iron_will", d.celebratingBadge(now))
+        assertEquals("iron_will", d.badgeToAnnounce(now))
+        assertNull(d.copy(celebratedBadge = "iron_will").badgeToAnnounce(now))
     }
 
     // ---- The launcher icon ----
@@ -164,7 +164,7 @@ class LivingIconTest {
     @Test
     fun `a celebration's end is a change too`() {
         val earned = at(9, 30).toInstant().toEpochMilli()
-        val d = data().copy(badgeDates = mapOf("first_sip" to earned))
+        val d = data().copy(badgeDates = mapOf("streak_7" to earned))
         // 24 hours later is 09:30 tomorrow, before tomorrow's 12:00.
         assertEquals(at(5, 0, today.plusDays(1)), nextLivingChange(d, at(20)))
         assertEquals(at(9, 30, today.plusDays(1)), nextLivingChange(d, at(6, 0, today.plusDays(1))))

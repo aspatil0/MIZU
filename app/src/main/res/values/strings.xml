@@ -910,4 +910,52 @@
 
     <!-- The island: the rainbow -->
     <string name="island_item_rainbow">a rainbow</string>
+
+    <!-- Badges: the unlock screen, share card and gallery -->
+    <string name="badge_you_earned">You earned a badge! 🏅</string>
+    <string name="badge_tier_bronze">Bronze</string>
+    <string name="badge_tier_silver">Silver</string>
+    <string name="badge_tier_gold">Gold</string>
+    <string name="badge_tier_legendary">Legendary</string>
+    <string name="badge_show_name">Put my first name on the card</string>
+    <string name="badge_share">Share</string>
+    <string name="badge_download">Download</string>
+    <string name="badge_skip">Skip</string>
+    <string name="badge_next">Next badge</string>
+    <string name="badge_saved">Saved to your gallery ✓</string>
+    <string name="badge_save_failed">Couldn\'t save the picture. Please try again.</string>
+    <plurals name="badge_summary_title">
+        <item quantity="one">You already earned %1$d badge! 🏅</item>
+        <item quantity="other">You already earned %1$d badges! 🏅</item>
+    </plurals>
+    <plurals name="badge_summary_more">
+        <item quantity="one">And %1$d more badge! 🏅</item>
+        <item quantity="other">And %1$d more badges! 🏅</item>
+    </plurals>
+    <string name="badge_card_heading">Badge earned!</string>
+    <string name="badge_card_by">%1$s earned a badge!</string>
+    <string name="badge_card_earned_on">Earned on %1$s</string>
+    <string name="badge_card_count">%1$d badges earned!</string>
+    <string name="badge_card_footer" translatable="false">Mizu: Water &amp; Meal Tracker</string>
+    <string name="badge_count" translatable="false">%1$d / %2$d</string>
+    <string name="badge_count_label">%1$d of %2$d badges earned</string>
+    <string name="badge_filter_all">All</string>
+    <string name="badge_hidden_name" translatable="false">???</string>
+    <string name="badge_hidden_how">A secret. Keep exploring!</string>
+    <string name="badge_locked_label">%1$s, not earned yet. %2$s</string>
+    <string name="badge_earned_label">%1$s, %2$s, earned. %3$s</string>
+    <string name="badge_cat_first_steps">First steps</string>
+    <string name="badge_cat_streaks">Streaks</string>
+    <string name="badge_cat_comebacks">Comebacks</string>
+    <string name="badge_cat_water">Water</string>
+    <string name="badge_cat_goal_days">Goal days</string>
+    <string name="badge_cat_timing">Timing</string>
+    <string name="badge_cat_meals">Meals</string>
+    <string name="badge_cat_drinks">Drinks</string>
+    <string name="badge_cat_buddies">Buddies</string>
+    <string name="badge_cat_island">Island</string>
+    <string name="badge_cat_dojo">Dojo</string>
+    <string name="badge_cat_secret">Secret</string>
+    <string name="badge_notify_title">You earned %1$s! 🏅</string>
+    <string name="badge_notify_text">Tap to see it.</string>
 </resources>

@@ -57,7 +57,7 @@ package `com.devinetech.mizu`. minSdk 26, compileSdk/targetSdk 35. Light theme b
 |---|---|---|
 | Saved model | `data/Models.kt` | `AppData` is the root. Everything serializable lives here. |
 | Rules | `data/Logic.kt`, `Streaks.kt`, `Water.kt`, `Actions.kt`, `Reminders.kt`, `Discipline.kt`, `PremiumRules.kt` | Pure functions on `AppData` / `DayLog`, with no Android classes (`Buddies.kt` only refers to `R.drawable`). Text they return is a `Txt` (a string resource and its values), so screens can translate it. Tests read it with `Txt.en()`. |
-| Content | `data/Buddies.kt`, `data/Drinks.kt`, `data/Facts.kt`, `res/values/strings.xml` | The buddy list, the drinks (water content and sizes), the facts and the reminder lines. |
+| Content | `data/Buddies.kt`, `data/Drinks.kt`, `data/Facts.kt`, `data/Badges.kt`, `res/values/strings.xml` | The buddy list, the drinks (water content and sizes), the facts, the badges and the reminder lines. |
 | Storage | `data/MizuRepository.kt` | The only class that touches DataStore. `update {}` is atomic, notes what has to be uploaded, and keeps a copy of any save it can't read. |
 | State | `ui/MizuViewModel.kt` | Exposes `StateFlow<AppData?>` (`null` = still loading). Screens call its methods and never write to storage themselves. |
 | Shell | `ui/MizuApp.kt` | Splash, then the welcome guide, profile setup or the main app, as `AppData.startStep` says (four tabs, the + button, the menu, and a stack of `Page`s on top), plus the reminder intro, paywall and celebrations. |
@@ -142,8 +142,8 @@ separate CI job, so check that both jobs pass. `RulesMatchAppTest` checks that t
 - **The logo** is `tools/brand/mizu_logo_source.png`. `tools/brand/make_icons.py` makes the launcher
   icon, splash, `mizu_scene` and the store art from it. Change the script, never the WebPs by hand.
   Draw the logo with `MizuLogo`. `drawable-nodpi` holds only `char_<id>`, `mizu_mood_<mood>`, those
-  logo files and the `living_*` files from `tools/brand/make_living_icons.py` (`tools/art/convert_images.py`
-  checks the names).
+  logo files, the `living_*` files from `tools/brand/make_living_icons.py`, the `island_*` files and any
+  `badge_<id>` art (`tools/art/convert_images.py` checks the names).
 - **Colours:** use `MizuColors`, which follows the light or dark theme, and check both. Never copy one
   into a top-level `val`, or it won't change with the theme. Text needs a contrast of at least 4.5, so
   use `Link` and `AmberText` for coloured text. `Accent` and `Amber` are only for fills, icons and lines.
@@ -197,8 +197,27 @@ separate CI job, so check that both jobs pass. `RulesMatchAppTest` checks that t
   ever removed from `collected`.
 - `AppData.island` (name, crew, settings, what's been shown) syncs with the other settings
   (`settingsParts`), so an animation never causes a Firestore write.
-- Island art comes from `tools/brand/make_island_assets.py`. Story texts are in
+- Island art: the painted stages (`island_stage<n>[_dry]`) come from `tools/brand/make_island_scenes.py`
+  (it builds a missing dry stage from the others), the raft and bottle from `make_island_assets.py`.
+  Where things stand in the paintings is in `data/IslandSpots.kt`. Story texts are in
   `assets/story/island_en.json` for the writer; keep the ids.
+
+## Badges
+
+- `data/Badges.kt` holds all 55 (`BADGES`). Every rule reads saved data through `BadgeFacts`; never
+  store a badge's progress. Never rename or remove a badge id (the six originals are kept), and never
+  take a badge away: `badgeDates` only grows. A date of 0 means "earned before dates were kept".
+- No badge may reward drinking past `WaterLimits`, or be about weight, body or looks. Protein badges
+  never count for kids.
+- Awarding goes through `withNewBadges` only (Actions and app open). The first run for an existing
+  user awards silently and lists them once in `badgeSummary`. New ones queue in `pendingBadges`, at
+  most `BADGES_ONE_BY_ONE`; the rest go to the summary. Other pop-ups wait while `badgesWaiting`.
+- Only Silver and up make the Living icon celebrate (`celebrates`). The "You earned …" notification
+  is only posted when the app isn't on screen.
+- Share cards (`ui/badges/BadgeCard.kt`) are drawn on the phone at 1080 × 1920. They may show the
+  badge, its date and the first name (`shareName`, off by default under 18), never weight, body
+  details, email or water totals beyond a water badge's own tag. Shared files go through the
+  FileProvider in `cacheDir/shared` only.
 
 ## Tests (`app/src/test`)
 

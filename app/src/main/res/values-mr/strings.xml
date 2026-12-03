@@ -1368,4 +1368,86 @@
     <!-- The island: the rainbow -->
     <!-- REVIEW -->
     <string name="island_item_rainbow">एक इंद्रधनुष्य</string>
+
+    <!-- Badges: the unlock screen, share card and gallery -->
+    <!-- REVIEW -->
+    <string name="badge_you_earned">तुम्ही एक बॅज मिळवला! 🏅</string>
+    <!-- REVIEW -->
+    <string name="badge_tier_bronze">कांस्य</string>
+    <!-- REVIEW -->
+    <string name="badge_tier_silver">रौप्य</string>
+    <!-- REVIEW -->
+    <string name="badge_tier_gold">सुवर्ण</string>
+    <!-- REVIEW -->
+    <string name="badge_tier_legendary">महान</string>
+    <!-- REVIEW -->
+    <string name="badge_show_name">कार्डवर माझे पहिले नाव दाखवा</string>
+    <!-- REVIEW -->
+    <string name="badge_share">शेअर करा</string>
+    <!-- REVIEW -->
+    <string name="badge_download">डाउनलोड करा</string>
+    <!-- REVIEW -->
+    <string name="badge_skip">वगळा</string>
+    <!-- REVIEW -->
+    <string name="badge_next">पुढचा बॅज</string>
+    <!-- REVIEW -->
+    <string name="badge_saved">तुमच्या गॅलरीत सेव्ह झाले ✓</string>
+    <!-- REVIEW -->
+    <string name="badge_save_failed">चित्र सेव्ह झाले नाही. कृपया पुन्हा प्रयत्न करा.</string>
+    <!-- REVIEW -->
+    <plurals name="badge_summary_title">
+        <item quantity="one">तुम्ही आधीच %1$d बॅज मिळवला आहे! 🏅</item>
+        <item quantity="other">तुम्ही आधीच %1$d बॅज मिळवले आहेत! 🏅</item>
+    </plurals>
+    <!-- REVIEW -->
+    <plurals name="badge_summary_more">
+        <item quantity="one">आणखी %1$d बॅज! 🏅</item>
+        <item quantity="other">आणखी %1$d बॅज! 🏅</item>
+    </plurals>
+    <!-- REVIEW -->
+    <string name="badge_card_heading">बॅज मिळाला!</string>
+    <!-- REVIEW -->
+    <string name="badge_card_by">%1$s ने एक बॅज मिळवला!</string>
+    <!-- REVIEW -->
+    <string name="badge_card_earned_on">%1$s रोजी मिळाला</string>
+    <!-- REVIEW -->
+    <string name="badge_card_count">%1$d बॅज मिळाले!</string>
+    <!-- REVIEW -->
+    <string name="badge_count_label">%2$d पैकी %1$d बॅज मिळाले</string>
+    <!-- REVIEW -->
+    <string name="badge_filter_all">सर्व</string>
+    <!-- REVIEW -->
+    <string name="badge_hidden_how">एक गुपित. शोधत राहा!</string>
+    <!-- REVIEW -->
+    <string name="badge_locked_label">%1$s, अजून मिळाला नाही. %2$s</string>
+    <!-- REVIEW -->
+    <string name="badge_earned_label">%1$s, %2$s, मिळाला. %3$s</string>
+    <!-- REVIEW -->
+    <string name="badge_cat_first_steps">पहिली पावले</string>
+    <!-- REVIEW -->
+    <string name="badge_cat_streaks">स्ट्रीक</string>
+    <!-- REVIEW -->
+    <string name="badge_cat_comebacks">पुनरागमन</string>
+    <!-- REVIEW -->
+    <string name="badge_cat_water">पाणी</string>
+    <!-- REVIEW -->
+    <string name="badge_cat_goal_days">ध्येयाचे दिवस</string>
+    <!-- REVIEW -->
+    <string name="badge_cat_timing">वेळ</string>
+    <!-- REVIEW -->
+    <string name="badge_cat_meals">जेवण</string>
+    <!-- REVIEW -->
+    <string name="badge_cat_drinks">पेये</string>
+    <!-- REVIEW -->
+    <string name="badge_cat_buddies">मित्र</string>
+    <!-- REVIEW -->
+    <string name="badge_cat_island">बेट</string>
+    <!-- REVIEW -->
+    <string name="badge_cat_dojo">डोजो</string>
+    <!-- REVIEW -->
+    <string name="badge_cat_secret">गुपित</string>
+    <!-- REVIEW -->
+    <string name="badge_notify_title">तुम्ही %1$s मिळवला! 🏅</string>
+    <!-- REVIEW -->
+    <string name="badge_notify_text">पाहण्यासाठी टॅप करा.</string>
 </resources>

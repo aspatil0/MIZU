@@ -41,6 +41,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
+import com.devinetech.mizu.data.SECRET_TAPS
+import com.devinetech.mizu.data.secretTaps
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -89,7 +94,7 @@ import com.devinetech.mizu.data.WaterLimits
 import com.devinetech.mizu.data.WeekDay
 import com.devinetech.mizu.data.activeTheme
 import com.devinetech.mizu.data.amountText
-import com.devinetech.mizu.data.badgeText
+import com.devinetech.mizu.data.badgeDef
 import com.devinetech.mizu.data.celebratingBadge
 import com.devinetech.mizu.data.formatMl
 import com.devinetech.mizu.data.isDone
@@ -153,7 +158,8 @@ class HomeActions(
     val onMealRemove: (Long) -> Unit = {},
     val onComebackSeen: () -> Unit = {},
     val onWidgetPromptSeen: () -> Unit = {},
-    val onIsland: () -> Unit = {}
+    val onIsland: () -> Unit = {},
+    val onSecret: () -> Unit = {}
 )
 
 /**
@@ -185,7 +191,7 @@ fun HomeScreen(data: AppData, log: DayLog, actions: HomeActions, startMenu: Meal
         if (log.isOverWarning) TooMuchWater()
 
         SectionHeader(stringResource(R.string.home_water_title))
-        MoodRow(data, actions.onComebackSeen)
+        MoodRow(data, actions.onComebackSeen, actions.onSecret)
         QuickAddCard(log, drinkIndex, { drinkIndex = it }, actions.onAdd, actions.onUndo)
 
         SectionHeader(stringResource(R.string.home_meals)) {
@@ -315,7 +321,7 @@ private fun Stage(log: DayLog, buddy: Buddy, theme: FillTheme, living: LivingSta
 /** A new badge's day: Mizu is celebrating it, like the Living icon. */
 @Composable
 private fun BadgeDay(badge: String) {
-    val name = badgeText(badge)?.let { stringResource(it.first) } ?: badge
+    val name = badgeDef(badge)?.name ?: badge
     GlassSurface(color = MizuColors.AmberSoft, border = BorderStroke(1.5.dp, MizuColors.AmberLine)) {
         Row(
             Modifier.fillMaxWidth().padding(Space.m).semantics(mergeDescendants = true) {},
@@ -394,7 +400,7 @@ private fun WaterMeter(log: DayLog, living: LivingState) {
  * and whenever the app comes back to the screen. A comeback shows its moment once.
  */
 @Composable
-private fun MoodRow(data: AppData, onComebackSeen: () -> Unit) {
+private fun MoodRow(data: AppData, onComebackSeen: () -> Unit, onSecret: () -> Unit = {}) {
     val state by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     val mood = remember(data, state) { moodFor(data, ZonedDateTime.now()) }
     val comeback = data.pendingComeback
@@ -411,7 +417,26 @@ private fun MoodRow(data: AppData, onComebackSeen: () -> Unit) {
             if (comeback) stringResource(R.string.mood_comeback) else mood.line().text(),
             Modifier.weight(1f)
         )
-        MoodAvatar(mood, Modifier.size(92.dp), comeback = comeback)
+        // Mizu's Secret: ten quick taps on Mizu. No hint, no label: it's a secret.
+        val taps = remember { mutableListOf<Long>() }
+        val found by rememberUpdatedState(data.secretFound)
+        val secret by rememberUpdatedState(onSecret)
+        MoodAvatar(
+            mood,
+            Modifier.size(92.dp).pointerInput(Unit) {
+                detectTapGestures {
+                    if (found) return@detectTapGestures
+                    val now = secretTaps(taps, System.currentTimeMillis())
+                    taps.clear()
+                    taps.addAll(now)
+                    if (now.size >= SECRET_TAPS) {
+                        taps.clear()
+                        secret()
+                    }
+                }
+            },
+            comeback = comeback
+        )
     }
 }
 

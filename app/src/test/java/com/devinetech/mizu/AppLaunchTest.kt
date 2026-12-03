@@ -41,10 +41,12 @@ import com.devinetech.mizu.data.PendingSignUp
 import com.devinetech.mizu.data.Premium
 import com.devinetech.mizu.data.ReminderSettings
 import com.devinetech.mizu.data.WaterLimits
+import com.devinetech.mizu.data.badgesWaiting
 import com.devinetech.mizu.data.formatInterval
 import com.devinetech.mizu.data.guestWarning
 import com.devinetech.mizu.data.hydrationMl
 import com.devinetech.mizu.data.logWater
+import com.devinetech.mizu.data.qualifyingBadges
 import com.devinetech.mizu.data.todayLog
 import com.devinetech.mizu.data.withToday
 import com.devinetech.mizu.ui.MizuViewModel
@@ -93,7 +95,16 @@ class AppLaunchTest {
         rule.mainClock.autoAdvance = false // the app animates forever
     }
 
-    private fun save(data: AppData) = runBlocking { repo.update { data } }
+    /**
+     * Saves [data]. Badges it already qualifies for count as earned long ago ([quietBadges]), so
+     * their unlock screens don't cover the pages a test is visiting.
+     */
+    private fun save(data: AppData, quietBadges: Boolean = true) = runBlocking {
+        repo.update {
+            if (!quietBadges || data.profile == null) data
+            else data.copy(badgesMigrated = true, badgeDates = data.badgeDates + data.qualifyingBadges().associateWith { 0L })
+        }
+    }
     private fun saved() = runBlocking { repo.data.first() }
     private val ready = AppData(
         profile = sampleProfile, reminderIntroSeen = true, mode = AppMode.ACCOUNT,
@@ -184,6 +195,24 @@ class AppLaunchTest {
         }
         assertTrue("guests never use the cloud", cloud.calls.isEmpty())
         assertTrue(FirebaseApp.getApps(app).isEmpty())
+    }
+
+    @Test
+    fun `a new badge shows its unlock screen, and closing it is remembered`() {
+        save(ready.copy(badgesMigrated = true), quietBadges = false)
+        launch().use {
+            waitForText("You earned a badge! 🏅")
+            waitForSplashToEnd()
+            assertTrue(saved().badgeDates.isNotEmpty())
+            repeat(10) {
+                when {
+                    rule.onAllNodesWithText("Next badge").fetchSemanticsNodes().isNotEmpty() -> tapText("Next badge")
+                    rule.onAllNodesWithText("Skip").fetchSemanticsNodes().isNotEmpty() -> tapText("Skip")
+                }
+            }
+            waitFor("every badge screen to close") { !saved().badgesWaiting }
+            assertTrue(rule.onAllNodesWithText("You earned a badge! 🏅").fetchSemanticsNodes().isEmpty())
+        }
     }
 
     @Test

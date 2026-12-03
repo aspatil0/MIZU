@@ -43,6 +43,8 @@ import com.devinetech.mizu.data.todayLog
 import com.devinetech.mizu.data.tryLogWater
 import com.devinetech.mizu.data.undoWater
 import com.devinetech.mizu.data.withHidden
+import com.devinetech.mizu.data.withBadgeShown
+import com.devinetech.mizu.data.withNewBadges
 import com.devinetech.mizu.data.withNickname
 import com.devinetech.mizu.data.withNudgeSeen
 import com.devinetech.mizu.data.withProfile
@@ -367,7 +369,7 @@ class MizuViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Posts a new badge's "Mizu is celebrating" notification, once. */
     fun announceBadge() {
-        viewModelScope.launch { LivingIcons.announceBadge(getApplication()) }
+        viewModelScope.launch { LivingIcons.announceBadge(getApplication(), notify = false) }
     }
 
     fun setMoodIcon(on: Boolean) {
@@ -417,7 +419,8 @@ class MizuViewModel(app: Application) : AndroidViewModel(app) {
     fun onAppOpened() {
         viewModelScope.launch {
             runCatching { entitlements.refresh() }.onFailure { if (it is CancellationException) throw it }
-            val data = repo.update { it.withToday() }
+            // withNewBadges: the first time after the update, existing users' badges are awarded quietly.
+            val data = repo.update { it.withToday().withNewBadges(System.currentTimeMillis()) }
             ReminderScheduler.sync(getApplication(), data, restartWater = false)
             LivingIconWorker.schedule(getApplication(), data)
             IslandWorker.schedule(getApplication())
@@ -442,6 +445,15 @@ class MizuViewModel(app: Application) : AndroidViewModel(app) {
 
     /** The oldest waiting celebration has been shown. */
     fun revealShown() = update { it.copy(pendingReveals = it.pendingReveals.drop(1)) }
+
+    /** A new badge's unlock screen has been shown. */
+    fun badgeShown(id: String) = update { it.withBadgeShown(id) }
+
+    /** The "You already earned N badges!" screen has been shown. */
+    fun badgeSummaryShown() = update { it.copy(badgeSummary = emptyList()) }
+
+    /** Mizu was tapped ten times in a row on Home: the secret badge. */
+    fun foundSecret() = update { if (it.secretFound) it else it.copy(secretFound = true).withNewBadges(System.currentTimeMillis()) }
 
     // ---- Testing helpers (Settings → Testing) ----
     fun nextDay() = update { it.copy(dayOffset = it.dayOffset + 1).withToday() }

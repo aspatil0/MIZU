@@ -1,8 +1,6 @@
 package com.devinetech.mizu.data
 
-import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneId
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -126,28 +124,14 @@ val RANKS = listOf(
 fun rankFor(streak: Int): Rank = RANKS.last { streak >= it.minStreak }
 fun nextRank(streak: Int): Rank? = RANKS.firstOrNull { it.minStreak > streak }
 
-// ---------- Badges ----------
+// ---------- Badges (see Badges.kt) ----------
 
 data class Badge(val id: String, val name: String, val desc: String, val earned: Boolean)
 
-private fun hourOf(millis: Long): Int = Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).hour
-
 /** Like buddies, badges are never taken away: [AppData.badgeDates] remembers each one. */
-fun AppData.badges(): List<Badge> =
-    badgesFromHistory().map { if (it.id in badgeDates) it.copy(earned = true) else it }
-
-private fun AppData.badgesFromHistory(): List<Badge> {
-    val logs = days.values
-    val waterDays = logs.count { it.goalReachedAt != null }
-    return listOf(
-        Badge("first_sip", "First Sip", "Log your first drink", logs.any { it.water.isNotEmpty() }),
-        Badge("early_bird", "Early Bird", "Drink water before 8 AM", logs.any { l -> l.water.any { hourOf(it.time) < 8 } }),
-        Badge("full_bento", "Full Bento", "Log all 4 meals in a day",
-            logs.any { l -> MealType.entries.all { t -> l.meals.any { it.type == t } } }),
-        Badge("hydro_hero", "Hydro Hero", "Hit your water goal 7 times", waterDays >= 7),
-        Badge("collector", "Collector", "Collect 3 buddies", collected.size >= 3),
-        Badge("iron_will", "Iron Will", "Reach a 14-day streak", bestStreak() >= 14)
-    )
+fun AppData.badges(): List<Badge> {
+    val now = qualifyingBadges().toSet()
+    return BADGES.map { Badge(it.id, it.name, it.howTo, it.id in badgeDates || it.id in now) }
 }
 
 // ---------- Points (see Leaderboard.kt) ----------

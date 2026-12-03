@@ -10,6 +10,7 @@ import com.devinetech.mizu.data.needsSync
 import com.devinetech.mizu.data.stateParts
 import com.devinetech.mizu.data.today
 import com.devinetech.mizu.data.weekId
+import com.devinetech.mizu.data.withBoardRank
 import com.devinetech.mizu.data.withSyncedDays
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -118,7 +119,7 @@ class SyncEngine(
                 val entries = cloud.loadBoard(week)
                 repo.updateSynced { current ->
                     if (current.account?.uid != uid) current
-                    else current.copy(board = Board(week, now(), entries))
+                    else current.copy(board = Board(week, now(), entries)).withBoardRank()
                 }
                 null
             } catch (e: CloudException) {

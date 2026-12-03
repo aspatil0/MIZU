@@ -251,5 +251,15 @@ data class AppData(
     /** Debug builds only (Settings > Testing): shows this Living icon state whatever the time. */
     val livingTest: LivingState? = null,
     /** The island: its name, crew and settings. The island's state itself comes from the day history. */
-    val island: Island = Island()
+    val island: Island = Island(),
+    /** Found the secret: Mizu tapped 10 times quickly. */
+    val secretFound: Boolean = false,
+    /** This user's rank on the last leaderboard downloaded each week, by week id. For Podium Splash. */
+    val boardRanks: Map<String, Int> = emptyMap(),
+    /** Whether the 55 badges have been checked once (existing users get one summary, not a stream of popups). */
+    val badgesMigrated: Boolean = false,
+    /** Badges earned but not shown on the unlock screen yet, oldest first. */
+    val pendingBadges: List<String> = emptyList(),
+    /** Badges awarded at the update, for the one-time "You already earned …" screen. */
+    val badgeSummary: List<String> = emptyList()
 )

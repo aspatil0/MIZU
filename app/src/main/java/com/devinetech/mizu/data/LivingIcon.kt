@@ -41,10 +41,16 @@ val LivingState.art: Int
 val AppData.livingOn: Boolean get() = (livingIcon ?: LivingRules.ON_BY_DEFAULT) && appIcon == AppIcon.CLASSIC
 
 /**
- * The badge earned in the last 24 hours, newest first, or null. Badges with no known date (0)
- * never count: they were earned before dates were kept.
+ * The Silver, Gold or Legendary badge earned in the last 24 hours, newest first, or null. Bronze
+ * ones don't take over the Living icon (there are many). Badges with no known date (0) never
+ * count: they were earned before dates were kept.
  */
 fun AppData.celebratingBadge(nowMillis: Long): String? =
+    badgeDates.filter { (id, at) -> at > 0 && nowMillis - at in 0 until LivingRules.CELEBRATE_MS && badgeDef(id)?.celebrates == true }
+        .maxByOrNull { it.value }?.key
+
+/** The newest badge of any tier earned in the last 24 hours, for the "You earned …" notification. */
+fun AppData.newestBadge(nowMillis: Long): String? =
     badgeDates.filter { (_, at) -> at > 0 && nowMillis - at in 0 until LivingRules.CELEBRATE_MS }
         .maxByOrNull { it.value }?.key
 
@@ -80,15 +86,15 @@ fun nextLivingChange(data: AppData, now: ZonedDateTime): ZonedDateTime {
             now.toLocalDate().plusDays(d).atStartOfDay(now.zone).plusHours(h.toLong())
         }
     }
-    val celebrationEnds = data.badgeDates.values.filter { it > 0 }.map { at ->
+    val celebrationEnds = data.badgeDates.filter { (id, at) -> at > 0 && badgeDef(id)?.celebrates == true }.values.map { at ->
         java.time.Instant.ofEpochMilli(at + LivingRules.CELEBRATE_MS).atZone(now.zone)
     }
     return (boundaries + celebrationEnds).filter { it.isAfter(now) }.minBy { it.toInstant() }
 }
 
 /**
- * A new badge that hasn't had its "Mizu is celebrating" notification yet, or null. Each badge
- * gets one, and only while it's still being celebrated.
+ * A new badge that hasn't had its "You earned …" notification yet, or null. Each badge gets one,
+ * within a day of being earned.
  */
 fun AppData.badgeToAnnounce(nowMillis: Long): String? =
-    celebratingBadge(nowMillis)?.takeIf { it != celebratedBadge }
+    newestBadge(nowMillis)?.takeIf { it != celebratedBadge }

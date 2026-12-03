@@ -47,6 +47,10 @@ import com.devinetech.mizu.R
 import com.devinetech.mizu.cloud.CloudError
 import com.devinetech.mizu.data.AppData
 import com.devinetech.mizu.data.Buddies
+import com.devinetech.mizu.data.badgeDef
+import com.devinetech.mizu.data.badgesWaiting
+import com.devinetech.mizu.ui.badges.BadgeSummaryDialog
+import com.devinetech.mizu.ui.badges.BadgeUnlockDialog
 import com.devinetech.mizu.data.DayLog
 import com.devinetech.mizu.data.MealType
 import com.devinetech.mizu.data.Nudge
@@ -237,7 +241,7 @@ fun MizuApp(vm: MizuViewModel, showSplash: Boolean = false) {
         val d = state
         // Reminders and celebrations wait until Home is open.
         val home = d?.takeIf { it.startStep == StartStep.HOME && backUpPage == BackUpPage.NONE }
-        if (home != null && d != null && !d.reminderIntroSeen && d.pendingReveals.isEmpty()) {
+        if (home != null && d != null && !d.reminderIntroSeen && d.pendingReveals.isEmpty() && !d.badgesWaiting) {
             val access = rememberNotificationAccess()
             // After a restore, reminders can be on before this phone has permission to show them.
             if (d.reminders.enabled && access.granted) {
@@ -284,7 +288,24 @@ fun MizuApp(vm: MizuViewModel, showSplash: Boolean = false) {
             }
         }
 
-        val next = home?.takeIf { it.reminderIntroSeen }?.nextNudge()
+        // New badges come after the buddies: up to three unlock screens, then one summary for the rest.
+        if (home != null && home.pendingReveals.isEmpty()) {
+            val badge = home.pendingBadges.firstOrNull()
+            if (badge != null) {
+                val def = badgeDef(badge)
+                if (def == null) LaunchedEffect(badge) { vm.badgeShown(badge) }
+                else key(badge) {
+                    BadgeUnlockDialog(
+                        def, home, celebrate = true, onClose = { vm.badgeShown(badge) },
+                        more = home.pendingBadges.size > 1 || home.badgeSummary.isNotEmpty()
+                    )
+                }
+            } else if (home.badgeSummary.isNotEmpty()) {
+                BadgeSummaryDialog(home.badgeSummary, home, onClose = vm::badgeSummaryShown)
+            }
+        }
+
+        val next = home?.takeIf { it.reminderIntroSeen && !it.badgesWaiting }?.nextNudge()
         LaunchedEffect(next) {
             if (next != null && !nudged) {
                 nudged = true
@@ -475,7 +496,8 @@ private fun MainShell(
                             onMealAdd = { type, name, kcal, protein -> vm.addMeal(type, name, kcal, protein) },
                             onMealRemove = { vm.removeMeal(it) },
                             onComebackSeen = vm::comebackSeen,
-                            onWidgetPromptSeen = vm::widgetPromptSeen
+                            onWidgetPromptSeen = vm::widgetPromptSeen,
+                            onSecret = vm::foundSecret
                         )
                         val islandActions = remember(vm) { IslandActions(vm::setIslandCrew, vm::islandGrowthSeen, vm::islandStorySeen) }
                         Tabs(tab, d, log, actions, islandActions, open, onPro, padding)

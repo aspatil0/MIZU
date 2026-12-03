@@ -20,6 +20,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.devinetech.mizu.MizuActivity
 import com.devinetech.mizu.R
+import com.devinetech.mizu.ui.components.badgeBitmap
 import com.devinetech.mizu.data.AppData
 import com.devinetech.mizu.data.Buddies
 import com.devinetech.mizu.data.Buddy
@@ -34,7 +35,7 @@ import com.devinetech.mizu.data.MealType
 import com.devinetech.mizu.data.MizuRepository
 import com.devinetech.mizu.data.ReminderVoice
 import com.devinetech.mizu.data.Tone
-import com.devinetech.mizu.data.badgeText
+import com.devinetech.mizu.data.badgeDef
 import com.devinetech.mizu.data.hydrationMl
 import com.devinetech.mizu.data.islandName
 import com.devinetech.mizu.data.lineValues
@@ -175,11 +176,11 @@ class Notifier(
         bitmap
     }.getOrNull()
 
-    /** A new badge's day of celebration: the Living icon is celebrating it too. */
+    /** "You earned <badge>! 🏅 Tap to see it.", with the medallion. Opening the app shows its unlock screen. */
     fun showCelebration(data: AppData, badge: String) {
-        val name = badgeText(badge)?.let { app.getString(it.first) } ?: badge
-        post(ID_BADGE, base(data, CHANNEL_UPDATES, app.getString(R.string.living_badge_title, name), app.getString(R.string.living_badge_text))
-            .setLargeIcon(livingBitmap(app, LivingState.CELEBRATE))
+        val def = badgeDef(badge) ?: return
+        post(ID_BADGE, base(data, CHANNEL_UPDATES, app.getString(R.string.badge_notify_title, def.name), app.getString(R.string.badge_notify_text))
+            .setLargeIcon(runCatching { badgeBitmap(app, def) }.getOrNull() ?: livingBitmap(app, LivingState.CELEBRATE))
             .build())
     }
 

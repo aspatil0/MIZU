@@ -5,10 +5,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -18,7 +16,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -29,17 +31,16 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.devinetech.mizu.R
 import com.devinetech.mizu.data.AppData
-import com.devinetech.mizu.data.Badge
+import com.devinetech.mizu.data.BadgeTier
+import com.devinetech.mizu.data.badgeDef
+import com.devinetech.mizu.ui.badges.BadgeUnlockDialog
+import com.devinetech.mizu.ui.badges.badgeGallery
 import com.devinetech.mizu.data.RANKS
-import com.devinetech.mizu.data.badgeText
-import com.devinetech.mizu.data.badges
 import com.devinetech.mizu.data.bestStreak
 import com.devinetech.mizu.data.disciplineOn
 import com.devinetech.mizu.data.disciplineScore
@@ -83,7 +84,9 @@ fun RanksScreen(data: AppData, onPro: () -> Unit) {
     val rank = rankFor(best)
     val next = nextRank(best)
     val today = data.today()
-    val badges = data.badges()
+    var tier by rememberSaveable { mutableStateOf<BadgeTier?>(null) }
+    var open by rememberSaveable { mutableStateOf<String?>(null) }
+    open?.let { id -> badgeDef(id)?.let { BadgeUnlockDialog(it, data, celebrate = false, onClose = { open = null }) } }
     val trend = remember(data) { data.disciplineTrend() }
     val lastWeek = remember(data) { data.disciplineOn(today.minusDays(7))?.score }
 
@@ -177,15 +180,7 @@ fun RanksScreen(data: AppData, onPro: () -> Unit) {
             }
         }
 
-        item { SectionLabel(stringResource(R.string.goals_badges), Modifier.padding(top = 8.dp)) }
-        items(badges.chunked(3)) { row ->
-            Row(
-                Modifier.height(IntrinsicSize.Max),
-                horizontalArrangement = Arrangement.spacedBy(Space.m)
-            ) {
-                row.forEach { b -> BadgeTile(b, Modifier.weight(1f)) }
-            }
-        }
+        badgeGallery(data, tier, onTier = { tier = it }, onOpen = { open = it.id })
 
         // History lives here now: the bar has the Island in its place.
         item {
@@ -200,33 +195,6 @@ fun RanksScreen(data: AppData, onPro: () -> Unit) {
 
 @Composable
 private fun dayCount(n: Int) = if (n == 1) stringResource(R.string.day_one) else stringResource(R.string.days_many, n)
-
-@Composable
-private fun BadgeTile(b: Badge, modifier: Modifier) {
-    val state = stringResource(if (b.earned) R.string.badge_earned else R.string.badge_not_yet)
-    val words = badgeText(b.id)
-    val name = words?.let { stringResource(it.first) } ?: b.name
-    val desc = words?.let { stringResource(it.second) } ?: b.desc
-    GlassSurface(
-        modifier = modifier.fillMaxHeight().semantics(mergeDescendants = true) { stateDescription = state },
-        shape = MizuShapes.Card,
-        color = if (b.earned) MizuColors.CardHi else MizuColors.Card,
-        border = BorderStroke(1.dp, if (b.earned) MizuColors.Amber else MizuColors.Line)
-    ) {
-        Column(
-            Modifier.padding(10.dp).fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(Space.xs)
-        ) {
-            Medal(if (b.earned) MizuColors.Amber else MizuColors.Line, Modifier.size(40.dp))
-            Text(
-                name, color = if (b.earned) MizuColors.Text else MizuColors.Muted,
-                fontWeight = FontWeight.ExtraBold, fontSize = 13.sp, textAlign = TextAlign.Center
-            )
-            Text(desc, color = MizuColors.Muted, fontSize = 11.sp, textAlign = TextAlign.Center, lineHeight = 14.sp)
-        }
-    }
-}
 
 @Composable
 fun RankEmblem(color: Color, modifier: Modifier = Modifier) {
@@ -250,16 +218,3 @@ fun RankEmblem(color: Color, modifier: Modifier = Modifier) {
     }
 }
 
-@Composable
-private fun Medal(color: Color, modifier: Modifier = Modifier) {
-    Canvas(modifier) {
-        val w = size.width
-        val h = size.height
-        val ribbon = Path().apply {
-            moveTo(w * 0.3f, 0f); lineTo(w * 0.45f, h * 0.45f); lineTo(w * 0.55f, h * 0.45f); lineTo(w * 0.7f, 0f); close()
-        }
-        drawPath(ribbon, MizuColors.Red.copy(alpha = if (color == MizuColors.Line) 0.3f else 1f))
-        drawCircle(color, w * 0.3f, Offset(w * 0.5f, h * 0.64f))
-        drawCircle(Color.White.copy(alpha = 0.35f), w * 0.2f, Offset(w * 0.5f, h * 0.64f), style = Stroke(w * 0.05f))
-    }
-}

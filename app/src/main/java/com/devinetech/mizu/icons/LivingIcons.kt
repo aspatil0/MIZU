@@ -9,10 +9,11 @@ import kotlinx.coroutines.flow.first
 object LivingIcons {
 
     /**
-     * Posts "Mizu is celebrating your <badge> badge today!" once for each new badge, and books the
-     * Living icon's next change (the celebration's end, 24 hours later). Safe to call often.
+     * Posts "You earned <badge>! 🏅" once for each new badge, and books the Living icon's next
+     * change (the celebration's end, 24 hours later). Safe to call often. [notify] is off while the
+     * app is on screen: the unlock screen shows the badge there, so only the booking happens.
      */
-    suspend fun announceBadge(context: Context) {
+    suspend fun announceBadge(context: Context, notify: Boolean = true) {
         val app = context.applicationContext
         val repo = MizuRepository(app)
         val now = System.currentTimeMillis()
@@ -24,7 +25,7 @@ object LivingIcons {
             d.copy(celebratedBadge = next)
         }
         val announced = badge ?: return
-        Notifier(app, repo).showCelebration(data, announced)
+        if (notify) Notifier(app, repo).showCelebration(data, announced)
         LivingIconWorker.schedule(app, data)
     }
 }
