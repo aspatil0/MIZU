@@ -249,5 +249,7 @@ data class AppData(
     /** The badge whose "Mizu is celebrating" notification has been shown. */
     val celebratedBadge: String = "",
     /** Debug builds only (Settings > Testing): shows this Living icon state whatever the time. */
-    val livingTest: LivingState? = null
+    val livingTest: LivingState? = null,
+    /** The island: its name, crew and settings. The island's state itself comes from the day history. */
+    val island: Island = Island()
 )

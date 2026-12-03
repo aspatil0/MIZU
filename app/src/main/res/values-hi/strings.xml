@@ -1266,4 +1266,18 @@
     <string name="icon_living">लिविंग आइकन</string>
     <!-- REVIEW -->
     <string name="icon_living_note">Mizu का आइकन आपके दिन के साथ बदलता है: सुबह जागता हुआ, दोपहर में ख़ुश या थका हुआ, शाम को खिलता या मुरझाता पौधा, और नया बैज मिलने पर एक दिन का जश्न। स्पार्कल या सुनहरा चुनने पर यह बंद हो जाता है।</string>
+
+    <!-- The island -->
+    <!-- REVIEW -->
+    <string name="island_title">%1$s का द्वीप</string>
+    <!-- REVIEW -->
+    <string name="island_title_plain">आपका द्वीप</string>
+
+    <!-- The Island tab -->
+    <!-- REVIEW -->
+    <string name="tab_island">द्वीप</string>
+    <!-- REVIEW -->
+    <string name="island_preview_title">आपका द्वीप</string>
+    <!-- REVIEW -->
+    <string name="island_preview_open">अपना द्वीप खोलें</string>
 </resources>

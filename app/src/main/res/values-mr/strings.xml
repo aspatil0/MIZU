@@ -1266,4 +1266,18 @@
     <string name="icon_living">लिव्हिंग आयकन</string>
     <!-- REVIEW -->
     <string name="icon_living_note">Mizu चा आयकन तुमच्या दिवसासोबत बदलतो: सकाळी जागा होताना, दुपारी आनंदी किंवा थकलेला, संध्याकाळी फुलणारं किंवा कोमेजणारं रोप, आणि नवा बॅज मिळाल्यावर एक दिवस आनंद. स्पार्कल किंवा सोनेरी निवडल्यास हे बंद होतं.</string>
+
+    <!-- The island -->
+    <!-- REVIEW -->
+    <string name="island_title">%1$sचं बेट</string>
+    <!-- REVIEW -->
+    <string name="island_title_plain">तुमचं बेट</string>
+
+    <!-- The Island tab -->
+    <!-- REVIEW -->
+    <string name="tab_island">बेट</string>
+    <!-- REVIEW -->
+    <string name="island_preview_title">तुमचं बेट</string>
+    <!-- REVIEW -->
+    <string name="island_preview_open">तुमचं बेट उघडा</string>
 </resources>

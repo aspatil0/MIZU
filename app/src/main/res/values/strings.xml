@@ -845,4 +845,14 @@
     <string name="living_badge_text">Mizu\'s icon is celebrating with you for a day.</string>
     <string name="icon_living">Living icon</string>
     <string name="icon_living_note">Mizu\'s icon follows your day: waking up in the morning, joyful or tired at midday, blooming or wilting in the evening, and celebrating for a day after a new badge. Choosing Sparkle or Golden turns it off.</string>
+
+    <!-- The island -->
+    <string name="island_custom_name">%1$s</string>
+    <string name="island_title">%1$s\'s Island</string>
+    <string name="island_title_plain">Your island</string>
+
+    <!-- The Island tab -->
+    <string name="tab_island">Island</string>
+    <string name="island_preview_title">Your island</string>
+    <string name="island_preview_open">Open your island</string>
 </resources>
