@@ -34,7 +34,9 @@ MOODS = ('overjoyed', 'happy', 'fine', 'grumpy', 'thirsty', 'drying', 'faded', '
 
 
 def is_brand(name):
-    return os.path.splitext(name)[0] in BRAND
+    # living_<state>, _bg and _fg come from tools/brand/make_living_icons.py.
+    stem = os.path.splitext(name)[0]
+    return stem in BRAND or stem.startswith('living_')
 
 
 def buddy_ids():
