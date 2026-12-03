@@ -940,7 +940,7 @@
     <string name="badge_count" translatable="false">%1$d / %2$d</string>
     <string name="badge_count_label">%1$d of %2$d badges earned</string>
     <string name="badge_filter_all">All</string>
-    <string name="badge_hidden_name" translatable="false">???</string>
+    <string name="badge_hidden_name" translatable="false">\???</string>
     <string name="badge_hidden_how">A secret. Keep exploring!</string>
     <string name="badge_locked_label">%1$s, not earned yet. %2$s</string>
     <string name="badge_earned_label">%1$s, %2$s, earned. %3$s</string>
