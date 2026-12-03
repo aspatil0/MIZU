@@ -217,12 +217,13 @@ val BadgeDef.celebrates: Boolean get() = tier != BadgeTier.BRONZE
  * first time (an existing user updating), every badge they already qualify for is recorded
  * silently, with no date (it's unknown), and listed once on a summary screen instead.
  */
-fun AppData.withNewBadges(now: Long, zone: ZoneId = ZoneId.systemDefault()): AppData {
+fun AppData.withNewBadges(now: Long, zone: ZoneId = ZoneId.systemDefault(), unknownDates: Boolean = false): AppData {
     if (profile == null) return this
     val fresh = qualifyingBadges(zone).filter { it !in badgeDates }
-    if (!badgesMigrated) {
+    // [unknownDates]: saved by a version that didn't keep dates, so these may be old. Never make one up.
+    if (!badgesMigrated || unknownDates) {
         // People with history get one summary; a brand-new user just sees their first badges normally.
-        val existing = days.size > 1
+        val existing = days.size > 1 || unknownDates
         val dated = copy(badgeDates = badgeDates + fresh.associateWith { if (existing) 0L else now }, badgesMigrated = true)
         return if (existing) dated.copy(badgeSummary = (badgeSummary + fresh).distinct()) else dated.queued(fresh)
     }

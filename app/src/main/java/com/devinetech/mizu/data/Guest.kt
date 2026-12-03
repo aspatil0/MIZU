@@ -64,5 +64,5 @@ internal fun AppData.withDates(now: Long): AppData {
     return copy(
         buddyDates = buddyDates + newBuddies.associateWith { if (datesKept) now else collectedOn(it) },
         datesKept = true
-    ).withNewBadges(now)
+    ).withNewBadges(now, unknownDates = !datesKept && days.size > 1)
 }

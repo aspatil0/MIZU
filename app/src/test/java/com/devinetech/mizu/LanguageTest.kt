@@ -18,7 +18,7 @@ class LanguageTest {
         .let { File(it, "app/src/main/res") }
 
     private fun names(folder: String) =
-        Regex("<string name=\"([a-z0-9_]+)\"").findAll(File(res, "$folder/strings.xml").readText()).map { it.groupValues[1] }.toList()
+        Regex("<(?:string|plurals) name=\"([a-z0-9_]+)\"").findAll(File(res, "$folder/strings.xml").readText()).map { it.groupValues[1] }.toList()
 
     @Test
     fun `Android's language tags become a choice`() {
