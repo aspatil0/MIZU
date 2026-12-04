@@ -161,6 +161,8 @@ fun drawMedallion(context: Context, canvas: Canvas, def: BadgeDef, left: Float, 
     }
     paint.color = 0x33000000
     canvas.drawCircle(cx, cy + w * 0.02f, r * 1.04f, paint)
+    // A shader keeps the paint's alpha, so make it opaque again after the shadow.
+    paint.color = android.graphics.Color.BLACK
     paint.shader = LinearGradient(left, top, left + w, top + w, metal.toIntArray(), null, Shader.TileMode.CLAMP)
     canvas.drawCircle(cx, cy, r, paint)
     paint.shader = RadialGradient(cx, cy - r * 0.3f, r * 1.2f, metal[2], metal[1], Shader.TileMode.CLAMP)

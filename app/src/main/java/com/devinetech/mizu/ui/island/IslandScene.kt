@@ -24,6 +24,7 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -63,6 +64,30 @@ internal object SceneColours {
     val SeaWet = Color(0xFF00A1C8)
     val SkyDry = Color(0xFFD3BDBE)
     val SeaDry = Color(0xFFDA9664)
+
+    /**
+     * The sea below the painting: its bottom edge's colour, tinted for the time of day like the
+     * painting itself. The painting fades into it, so there's no seam.
+     */
+    fun below(sky: IslandSky, dry: Boolean): Color {
+        val sea = if (dry) SeaDry else SeaWet
+        return when (sky) {
+            IslandSky.NIGHT -> lerp(sea, Color(0xFF0B1638), 0.46f)
+            IslandSky.EVENING -> lerp(sea, Color(0xFFFF8A3D), 0.15f)
+            IslandSky.MORNING -> lerp(sea, Color(0xFFFF9A8A), 0.08f)
+            IslandSky.DAY -> sea
+        }
+    }
+}
+
+/** The painting's last few percent fade into [SceneColours.below]. */
+@Composable
+private fun SeaFade(colour: Color) {
+    Box(Modifier.fillMaxSize().drawWithCache {
+        val top = size.height * 0.9f
+        val brush = Brush.verticalGradient(listOf(Color.Transparent, colour), startY = top, endY = size.height)
+        onDrawBehind { drawRect(brush, Offset(0f, top), Size(size.width, size.height - top)) }
+    })
 }
 
 /**
@@ -121,6 +146,7 @@ fun IslandScene(
             if (view.mood == IslandMood.DEPARTED) Bottle(w, h, onBottle)
             Clouds(slow, view.mood == IslandMood.SCARED || view.mood == IslandMood.DEPARTED)
             TimeTint(sky)
+            SeaFade(SceneColours.below(sky, view.mood == IslandMood.DEPARTED))
             if (night) Stars(t)
             if (dusk) Glows(stage, t)
             if (night && view.mood == IslandMood.THRIVING) Bonfire(t)

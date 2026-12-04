@@ -235,14 +235,14 @@ fun BadgeSummaryContent(
         ) {
             Text(
                 pluralStringResource(if (already) R.plurals.badge_summary_title else R.plurals.badge_summary_more, badges.size, badges.size), color = Color.White, fontSize = 28.sp,
-                fontFamily = HeadingFont, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                fontFamily = HeadingFont, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, lineHeight = 36.sp,
                 modifier = Modifier.semantics { heading() }
             )
             FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 badges.forEach { b ->
                     Column(Modifier.width(96.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         BadgeMedallion(b, earned = true, diameter = 84.dp, animate = animate)
-                        Text(b.name, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 2)
+                        Text(b.name, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 2, lineHeight = 15.sp)
                     }
                 }
             }

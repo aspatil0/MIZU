@@ -28,7 +28,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
@@ -136,15 +135,7 @@ fun IslandScreen(
     }
 
     val dry = view.mood == IslandMood.DEPARTED
-    // Below the painting, the same sea colour as its bottom edge, tinted for the time of day like the
-    // painting itself, so there's no seam.
-    val sea = if (dry) SceneColours.SeaDry else SceneColours.SeaWet
-    val behind = when (sky) {
-        IslandSky.NIGHT -> lerp(sea, Color(0xFF0B1638), 0.46f)
-        IslandSky.EVENING -> lerp(sea, Color(0xFFFF8A3D), 0.15f)
-        IslandSky.MORNING -> lerp(sea, Color(0xFFFF9A8A), 0.08f)
-        IslandSky.DAY -> sea
-    }
+    val behind = SceneColours.below(sky, dry)
     Box(Modifier.fillMaxSize().background(behind)) {
         ZoomPan {
             IslandScene(

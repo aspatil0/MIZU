@@ -66,7 +66,7 @@ object BadgeCard {
         val date = earned?.let { context.getString(R.string.badge_card_earned_on, it.format(dateFormat(context))) }
         pill(canvas, listOfNotNull(tier, date).joinToString(" · "), fonts.body(40f, bold = true, colour = 0xFF1B1405.toInt()), metal[2], y)
 
-        mizuAndFooter(context, canvas, fonts)
+        mizuAndFooter(context, canvas, fonts, below = y + 84f)
         return bitmap
     }
 
@@ -87,7 +87,7 @@ object BadgeCard {
         shown.forEachIndexed { i, def ->
             drawMedallion(context, canvas, def, left + (i % 3) * cell + 15f, y + (i / 3) * cell * 0.92f, cell - 30f)
         }
-        mizuAndFooter(context, canvas, fonts)
+        mizuAndFooter(context, canvas, fonts, below = y + ((shown.size + 2) / 3) * cell * 0.92f)
         return bitmap
     }
 
@@ -125,12 +125,17 @@ object BadgeCard {
         canvas.drawPath(path, paint)
     }
 
-    /** Mizu celebrating, the small logo and the app's name along the bottom. */
-    private fun mizuAndFooter(context: Context, canvas: Canvas, fonts: Fonts) {
+    /** Mizu celebrating in the space left under [below], then the small logo and the app's name. */
+    private fun mizuAndFooter(context: Context, canvas: Canvas, fonts: Fonts, below: Float) {
         val filter = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
-        BitmapFactory.decodeResource(context.resources, R.drawable.living_celebrate)?.let {
-            val s = 300f
-            canvas.drawBitmap(it, null, RectF(WIDTH - s - 50f, HEIGHT - s - 150f, WIDTH - 50f, HEIGHT - 150f), filter)
+        val bottom = HEIGHT - 150f
+        val s = minOf(440f, bottom - below - 50f)
+        if (s > 160f) BitmapFactory.decodeResource(context.resources, R.drawable.living_celebrate)?.let {
+            val box = RectF((WIDTH - s) / 2, bottom - s, (WIDTH + s) / 2, bottom)
+            canvas.save()
+            canvas.clipPath(Path().apply { addRoundRect(box, s * 0.12f, s * 0.12f, Path.Direction.CW) })
+            canvas.drawBitmap(it, null, box, filter)
+            canvas.restore()
         }
         val footer = context.getString(R.string.badge_card_footer)
         val paint = fonts.body(38f, bold = true, colour = 0xFFFFFFFF.toInt())
