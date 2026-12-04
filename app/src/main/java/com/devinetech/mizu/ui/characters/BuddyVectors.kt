@@ -10,7 +10,12 @@ import androidx.compose.ui.graphics.vector.VectorGroup
 import androidx.compose.ui.graphics.vector.VectorNode
 import androidx.compose.ui.graphics.vector.VectorPath
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.vectorResource
+import android.content.Context
+import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import com.devinetech.mizu.data.Buddy
 import com.devinetech.mizu.data.Rarity
 
@@ -53,9 +58,28 @@ fun rememberBuddyPainter(
 
 @Composable
 fun rememberBuddyPainter(@DrawableRes art: Int, mood: Mood = Mood.NORMAL): Painter {
-    val source = ImageVector.vectorResource(art)
-    val vector = remember(source, mood) { source.withMood(mood) }
+    val context = LocalContext.current
+    val vector = remember(art, mood) { BuddyVectorCache.get(context, art, mood) }
     return rememberVectorPainter(vector)
+}
+
+/**
+ * Every buddy drawing, parsed once for the whole app. Parsing is slow: the crew picker shows all
+ * 60 buddies, and parsing them on the main thread each time it opened made it lag. The drawings
+ * never change while the app runs, and a parsed one is a small tree.
+ */
+object BuddyVectorCache {
+    private val parsed = ConcurrentHashMap<Long, ImageVector>()
+
+    fun get(context: Context, @DrawableRes art: Int, mood: Mood): ImageVector =
+        parsed.getOrPut(art.toLong() shl 8 or mood.ordinal.toLong()) {
+            ImageVector.vectorResource(context.theme, context.resources, art).withMood(mood)
+        }
+
+    /** Parses [buddies] off the main thread ahead of time, so a screen showing them opens at once. */
+    suspend fun warm(context: Context, buddies: List<Buddy>, moods: List<Mood>) = withContext(Dispatchers.Default) {
+        buddies.forEach { b -> moods.forEach { m -> runCatching { get(context, b.art, m) } } }
+    }
 }
 
 /** A copy of this drawing that keeps only [mood]'s face groups. */

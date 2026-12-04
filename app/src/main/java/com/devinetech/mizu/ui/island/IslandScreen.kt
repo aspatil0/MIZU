@@ -46,6 +46,9 @@ import androidx.lifecycle.compose.currentStateAsState
 import com.devinetech.mizu.R
 import com.devinetech.mizu.data.AppData
 import com.devinetech.mizu.data.Buddies
+import com.devinetech.mizu.ui.characters.BuddyVectorCache
+import com.devinetech.mizu.ui.characters.Mood
+import androidx.compose.ui.platform.LocalContext
 import com.devinetech.mizu.data.ISLAND_STAGE_AT
 import com.devinetech.mizu.data.IslandItem
 import com.devinetech.mizu.data.IslandMood
@@ -102,6 +105,9 @@ fun IslandScreen(
     bottom: PaddingValues = PaddingValues(0.dp),
     animate: Boolean = true
 ) {
+    // Parse every buddy's drawing in the background now, so "Choose your crew" opens at once.
+    val context = LocalContext.current
+    LaunchedEffect(Unit) { BuddyVectorCache.warm(context.applicationContext, Buddies.all, listOf(Mood.NORMAL, Mood.HAPPY)) }
     val (view, sky) = island
     val stories = rememberIslandStories()
     var story by remember { mutableStateOf<IslandStory?>(null) }
