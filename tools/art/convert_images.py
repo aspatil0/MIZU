@@ -35,9 +35,10 @@ MOODS = ('overjoyed', 'happy', 'fine', 'grumpy', 'thirsty', 'drying', 'faded', '
 
 def is_brand(name):
     # living_* comes from tools/brand/make_living_icons.py, island_* from make_island_scenes.py and
-    # make_island_assets.py, and badge_<id> is optional custom art for a badge (ui/components/BadgeArt.kt).
+    # make_island_assets.py, badge_<id> is optional custom art for a badge (ui/components/BadgeArt.kt),
+    # and scene_* are the painted page backdrops from make_page_backdrops.py.
     stem = os.path.splitext(name)[0]
-    return stem in BRAND or stem.startswith(('living_', 'island_', 'badge_')) or stem == 'ocean_tile'
+    return stem in BRAND or stem.startswith(('living_', 'island_', 'badge_', 'scene_')) or stem == 'ocean_tile'
 
 
 def buddy_ids():

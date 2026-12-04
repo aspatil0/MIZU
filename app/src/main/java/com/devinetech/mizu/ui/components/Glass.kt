@@ -12,7 +12,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Paint
@@ -21,6 +20,14 @@ import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import com.devinetech.mizu.R
+import kotlin.math.max
+import kotlin.math.roundToInt
 import com.devinetech.mizu.ui.theme.MizuColors
 import com.devinetech.mizu.ui.theme.MizuShapes
 
@@ -84,22 +91,22 @@ fun GlassSurface(
     }
 }
 
-/** The app background: a soft sky, or deep navy in the dark theme, with faint pools of light. */
-fun Modifier.mizuBackdrop(): Modifier = drawWithCache {
-    val dark = MizuColors.isDark
-    val w = size.width
-    val h = size.height
-    val base = Brush.verticalGradient(listOf(MizuColors.BgTop, MizuColors.Bg, MizuColors.BgBottom))
-    fun pool(color: Color, x: Float, y: Float, radius: Float) =
-        Brush.radialGradient(listOf(color, Color.Transparent), Offset(w * x, h * y), (w * radius).coerceAtLeast(1f))
-
-    val first = if (dark) pool(MizuColors.Accent.copy(alpha = 0.11f), 0.85f, 0.04f, 0.9f)
-    else pool(Color.White.copy(alpha = 0.85f), 0.15f, 0.06f, 0.8f)
-    val second = if (dark) pool(Color(0xFF7C6CFF).copy(alpha = 0.09f), 0f, 0.6f, 0.95f)
-    else pool(MizuColors.Accent2.copy(alpha = 0.20f), 1f, 0.22f, 0.75f)
-    onDrawBehind {
-        drawRect(base)
-        drawRect(first)
-        drawRect(second)
+/**
+ * The app background: a painted sky over sunlit water, or a moonlit sea in the dark theme
+ * (tools/brand/make_page_backdrops.py, from the island paintings). It fills the screen from the
+ * top, so the sky is always behind the status bar and the page title.
+ */
+@Composable
+fun Modifier.mizuBackdrop(): Modifier {
+    val image = ImageBitmap.imageResource(if (MizuColors.isDark) R.drawable.scene_page_night else R.drawable.scene_page_day)
+    val fallback = MizuColors.Bg
+    return drawWithCache {
+        val scale = max(size.width / image.width, size.height / image.height)
+        val drawn = IntSize((image.width * scale).roundToInt(), (image.height * scale).roundToInt())
+        val at = IntOffset(((size.width - drawn.width) / 2).roundToInt(), 0)
+        onDrawBehind {
+            drawRect(fallback)
+            drawImage(image, dstOffset = at, dstSize = drawn, filterQuality = FilterQuality.Medium)
+        }
     }
 }
