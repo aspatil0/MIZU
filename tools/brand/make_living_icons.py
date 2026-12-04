@@ -3,10 +3,11 @@
     python tools/brand/make_living_icons.py
 
 Needs Pillow. For each scene it writes, into app/src/main/res:
-  - drawable-nodpi/living_<name>_bg.webp: the scene enlarged to the whole 108 dp layer and blurred
-  - drawable-nodpi/living_<name>_fg.webp: the WHOLE scene, scaled to fit inside the visible 72 dp
-    (86 % of it) with softly rounded corners. Nothing is cropped to the safe zone, which would cut off the
-    plant, the bottle or the medal.
+  - drawable-nodpi/living_<name>_bg.webp: the scene enlarged to the whole 108 dp layer and blurred.
+    Only seen outside the visible 72 dp, when a launcher moves the layers (parallax).
+  - drawable-nodpi/living_<name>_fg.webp: the WHOLE scene filling the visible 72 dp, edge to edge, so
+    the launcher's own mask gives the shape. It used to be a smaller card with rounded corners over
+    the blurred copy, which showed as a soft, smeary frame on phones (Xiaomi, for one).
   - drawable-nodpi/living_<name>.webp: the scene for the app itself (Home, notifications, widget)
   - mipmap-anydpi-v26/ic_launcher_living_<name>.xml: the adaptive icon, with the plain drop as its
     themed (monochrome) layer
@@ -29,10 +30,10 @@ NAMES = ['wakeup', 'tired', 'joyful', 'wilt', 'bloom', 'celebrate']
 
 LAYER = 432                    # 108 dp at xxxhdpi
 VISIBLE = LAYER * 72 // 108    # what a launcher shows of the layer: 288 px
-# The scene fills 86 % of the visible area (about 62 of 72 dp). Filling all of it let a round mask
-# cut off the plant's pot and the medal at 48 px; at 86 % they stay inside and the face stays big.
-ART = round(VISIBLE * 0.86)
-CORNER = 0.18                  # the foreground's rounded corners, as a share of its size
+# The scene fills the whole visible area, plus 4 px into the hidden edge on each side so no hairline
+# of the blurred background shows where they meet. A round mask trims the scene's corners; the
+# face is in the middle, so it stays whole.
+ART = VISIBLE + 8
 BLUR = 40 * LAYER / 1080       # radius 40 at 1080 px
 APP_SIZE = 480                 # the scene inside the app
 
@@ -52,15 +53,16 @@ def rounded(size, radius):
 def save_webp(img, path):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     assert max(img.size) < 512, (path, img.size)
-    img.save(path, 'WEBP', quality=88, method=6)
+    img.save(path, 'WEBP', quality=94, method=6)
 
 
 def layers(scene):
     bg = scene.resize((LAYER, LAYER), Image.LANCZOS).filter(ImageFilter.GaussianBlur(BLUR))
     fg = Image.new('RGBA', (LAYER, LAYER), (0, 0, 0, 0))
-    art = scene.resize((ART, ART), Image.LANCZOS).convert('RGBA')
+    # A light sharpen keeps the face crisp at launcher sizes after the big downscale.
+    art = scene.resize((ART, ART), Image.LANCZOS).filter(ImageFilter.UnsharpMask(radius=1.2, percent=60, threshold=2))
     at = (LAYER - ART) // 2
-    fg.paste(art, (at, at), rounded(ART, round(ART * CORNER)))
+    fg.paste(art.convert('RGBA'), (at, at))
     return bg, fg
 
 
