@@ -203,6 +203,12 @@ class FocusScreenshotTest {
     @Composable
     private fun Home(d: AppData) = FocusHome(d, d.todayLog()!!, HomeActions())
 
+    // The translations (drafts, marked REVIEW).
+    @Test @Config(qualifiers = "hi-w411dp-h1500dp-xhdpi")
+    fun homeHindi() = shot("home_hindi", dark = true, millis = 4000) { Home(focusSample()) }
+    @Test @Config(qualifiers = "mr-w411dp-h1900dp-xhdpi")
+    fun insightsMarathi() = shot("insights_marathi", dark = false) { FocusInsights(focusSample()) {} }
+
     @Test @Config(qualifiers = "w411dp-h1900dp-xhdpi")
     fun insightsDark() = shot("insights_dark", dark = true) { FocusInsights(focusSample()) {} }
     @Test @Config(qualifiers = "w411dp-h1900dp-xhdpi")

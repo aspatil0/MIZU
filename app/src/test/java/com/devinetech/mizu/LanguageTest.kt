@@ -17,8 +17,14 @@ class LanguageTest {
         .first { File(it, "settings.gradle.kts").exists() }
         .let { File(it, "app/src/main/res") }
 
+    /** All the folder's string files: strings.xml, and others such as strings_focus.xml. */
+    private fun allStrings(folder: String) =
+        File(res, folder).listFiles { f -> f.name.startsWith("strings") && f.name.endsWith(".xml") }!!
+            .sortedBy { it.name }.joinToString("
+") { it.readText() }
+
     private fun names(folder: String) =
-        Regex("<(?:string|plurals) name=\"([a-z0-9_]+)\"").findAll(File(res, "$folder/strings.xml").readText()).map { it.groupValues[1] }.toList()
+        Regex("<(?:string|plurals) name=\"([a-z0-9_]+)\"").findAll(allStrings(folder)).map { it.groupValues[1] }.toList()
 
     @Test
     fun `Android's language tags become a choice`() {
@@ -45,7 +51,7 @@ class LanguageTest {
     fun `every translation has an English original, and is marked for review`() {
         val english = names("values").toSet()
         listOf("values-hi", "values-mr").forEach { folder ->
-            val text = File(res, "$folder/strings.xml").readText()
+            val text = allStrings(folder)
             val translated = names(folder)
             assertTrue(folder, translated.isNotEmpty())
             assertTrue("$folder has strings English doesn't: ${translated - english}", english.containsAll(translated))

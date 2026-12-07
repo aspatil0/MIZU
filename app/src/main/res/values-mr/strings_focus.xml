@@ -1,0 +1,181 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+        Marathi for the Focus style. These are drafts: a native speaker must check every
+        string marked REVIEW before release. Anything missing here shows in English.
+    -->
+    <!-- REVIEW -->
+    <string name="insight_starter">काही दिवस पाणी नोंदवा, मग तुमचे पॅटर्न इथे दिसतील.</string>
+    <!-- REVIEW -->
+    <string name="insight_ahead">दिवसाच्या या वेळेच्या तुमच्या नेहमीच्या वेगापेक्षा तुम्ही %1$d %% पुढे आहात.</string>
+    <!-- REVIEW -->
+    <string name="insight_behind">दिवसाच्या या वेळेच्या तुमच्या नेहमीच्या वेगापेक्षा तुम्ही %1$d %% मागे आहात. आता एक ग्लास हे अंतर कमी करेल.</string>
+    <!-- REVIEW -->
+    <string name="insight_afternoon">तुम्ही दुपारी 3 नंतर, त्याआधीपेक्षा %1$d %% कमी पाणी पिता. दुपारचा एक ग्लास हे भरून काढेल.</string>
+    <!-- REVIEW -->
+    <string name="insight_weekend">तुम्ही %1$d %% कामाच्या दिवशी आणि %2$d %% वीकेंडला तुमचं ध्येय पूर्ण करता.</string>
+    <!-- REVIEW -->
+    <string name="insight_week_up">तुमची रोजची सरासरी मागच्या आठवड्यापेक्षा %1$d %% वाढली आहे.</string>
+    <!-- REVIEW -->
+    <string name="insight_week_down">तुमची रोजची सरासरी मागच्या आठवड्यापेक्षा %1$d %% कमी झाली आहे.</string>
+    <!-- REVIEW -->
+    <string name="insight_best_hour">तुमचा सर्वात चांगला तास %1$s आहे: तुमच्या पाण्याच्या %2$d %%.</string>
+    <!-- REVIEW -->
+    <string name="focus_today">आज</string>
+    <!-- REVIEW -->
+    <string name="focus_ring_label">आजचं पाणी: %1$s, %2$d %%</string>
+    <!-- REVIEW -->
+    <string name="focus_pace_start">आज अजून %1$s ml प्यायचं आहे</string>
+    <!-- REVIEW -->
+    <string name="focus_pace_on_track">%1$s ml बाकी · %2$s पर्यंत पूर्ण होण्याच्या मार्गावर</string>
+    <!-- REVIEW -->
+    <string name="focus_pace_behind">%1$s ml बाकी · आता एक ग्लास घेतल्यास तुम्ही पुन्हा बरोबरीला याल</string>
+    <!-- REVIEW -->
+    <string name="focus_goal_reached">ध्येय पूर्ण</string>
+    <!-- REVIEW -->
+    <string name="focus_streak_label">स्ट्रीक: %1$d दिवस</string>
+    <!-- REVIEW -->
+    <string name="focus_quick_label">%1$d ml पाणी जोडा</string>
+    <!-- REVIEW -->
+    <string name="focus_quick_custom">तुमचं प्रमाण</string>
+    <!-- REVIEW -->
+    <string name="focus_undo">शेवटचं पेय काढा</string>
+    <!-- REVIEW -->
+    <string name="focus_timeline">आज तासानुसार</string>
+    <!-- REVIEW -->
+    <string name="focus_timeline_label">आज तासानुसार पाणी. सर्वात जास्त %1$s ला.</string>
+    <!-- REVIEW -->
+    <string name="focus_timeline_empty">आज तासानुसार पाणी. अजून काही नोंदवलेलं नाही.</string>
+    <!-- REVIEW -->
+    <string name="focus_insight">इनसाइट</string>
+    <!-- REVIEW -->
+    <string name="focus_meals_summary">4 पैकी %1$d नोंदवले · %2$s kcal</string>
+    <!-- REVIEW -->
+    <string name="focus_meals_kid">4 पैकी %1$d नोंदवले</string>
+    <!-- REVIEW -->
+    <string name="focus_badge_today">नवीन बॅज: %1$s</string>
+    <!-- REVIEW -->
+    <string name="tab_insights">इनसाइट्स</string>
+    <!-- REVIEW -->
+    <string name="insights_sub">तुमचे पॅटर्न, तुमच्या नोंदींमधून.</string>
+    <!-- REVIEW -->
+    <string name="insights_week">आठवडा</string>
+    <!-- REVIEW -->
+    <string name="insights_month">महिना</string>
+    <!-- REVIEW -->
+    <string name="insights_intake">रोजचं पाणी</string>
+    <!-- REVIEW -->
+    <string name="insights_intake_label">मागच्या %1$d दिवसांचं रोजचं पाणी, शेवटी आज. सरासरी: दिवसाला %2$s ml.</string>
+    <!-- REVIEW -->
+    <string name="insights_average">रोजची सरासरी</string>
+    <!-- REVIEW -->
+    <string name="insights_hit_rate">ध्येय पूर्ण होण्याचं प्रमाण</string>
+    <!-- REVIEW -->
+    <string name="insights_goal_days">ध्येय पूर्ण झालेले दिवस</string>
+    <!-- REVIEW -->
+    <string name="insights_goal_days_value">%2$d पैकी %1$d</string>
+    <!-- REVIEW -->
+    <string name="insights_meals">नोंदवलेली जेवणं</string>
+    <!-- REVIEW -->
+    <string name="insights_consistency">सातत्य</string>
+    <!-- REVIEW -->
+    <string name="insights_consistency_sub">मागचे %1$d आठवडे. जितका उजळ चौकोन, तितकं जास्त ध्येय पूर्ण.</string>
+    <!-- REVIEW -->
+    <string name="insights_heat_label">मागच्या %1$d आठवड्यांतलं सातत्य: %2$d दिवस ध्येय पूर्ण झालं.</string>
+    <!-- REVIEW -->
+    <string name="insights_less">कमी</string>
+    <!-- REVIEW -->
+    <string name="insights_more">जास्त</string>
+    <!-- REVIEW -->
+    <string name="insights_times">तुमच्या नेहमीच्या वेळा</string>
+    <!-- REVIEW -->
+    <string name="insights_first_drink">पहिलं पेय</string>
+    <!-- REVIEW -->
+    <string name="insights_goal_time">ध्येय पूर्ण</string>
+    <!-- REVIEW -->
+    <string name="insights_best_hour">सर्वात चांगला तास</string>
+    <!-- REVIEW -->
+    <string name="insights_none">अजून नाही</string>
+    <!-- REVIEW -->
+    <string name="focus_badge_earned">बॅज मिळाला</string>
+    <!-- REVIEW -->
+    <string name="focus_badge_title">बॅज</string>
+    <!-- REVIEW -->
+    <string name="focus_card_by">%1$s यांना एक बॅज मिळाला</string>
+    <!-- REVIEW -->
+    <string name="focus_streak_title">सध्याची स्ट्रीक</string>
+    <!-- REVIEW -->
+    <string name="focus_days_unit">दिवस</string>
+    <!-- REVIEW -->
+    <string name="focus_best">सर्वोत्तम</string>
+    <!-- REVIEW -->
+    <string name="focus_best_streak">सर्वात मोठी स्ट्रीक</string>
+    <!-- REVIEW -->
+    <string name="focus_week_done">%1$s: ध्येय पूर्ण</string>
+    <!-- REVIEW -->
+    <string name="focus_week_open">%1$s: ध्येय पूर्ण नाही</string>
+    <!-- REVIEW -->
+    <string name="focus_streak_done">आजचं पूर्ण झालं. स्ट्रीक उद्या पुढे चालू राहील.</string>
+    <!-- REVIEW -->
+    <string name="focus_streak_keep">स्ट्रीक टिकवण्यासाठी आजचं ध्येय पूर्ण करा.</string>
+    <!-- REVIEW -->
+    <string name="focus_streak_start">स्ट्रीक सुरू करण्यासाठी आजचं ध्येय पूर्ण करा.</string>
+    <!-- REVIEW -->
+    <string name="focus_rank_top">तुमच्याकडे सर्वात उंच रँक आहे.</string>
+    <!-- REVIEW -->
+    <string name="focus_meals_of_four">4 पैकी</string>
+    <!-- REVIEW -->
+    <string name="focus_meal_logged">नोंदवलं</string>
+    <!-- REVIEW -->
+    <string name="style_title">तुमची स्टाइल निवडा</string>
+    <!-- REVIEW -->
+    <string name="style_cheer">शेवटची पायरी. तुम्ही हे कधीही सेटिंग्जमध्ये बदलू शकता.</string>
+    <!-- REVIEW -->
+    <string name="style_focus">फोकस</string>
+    <!-- REVIEW -->
+    <string name="style_focus_sub">स्वच्छ आणि साधं: आकडे, रिंग आणि इनसाइट्स.</string>
+    <!-- REVIEW -->
+    <string name="style_playful">प्लेफुल</string>
+    <!-- REVIEW -->
+    <string name="style_playful_sub">बडीज, एक बेट आणि भरपूर मजा.</string>
+    <!-- REVIEW -->
+    <string name="style_offer_title">नवीन फोकस स्टाइल वापरून पाहा</string>
+    <!-- REVIEW -->
+    <string name="style_offer_text">रिंग, चार्ट आणि इनसाइट्ससह स्वच्छ, साधं रूप. तुमचं पाणी, स्ट्रीक, बॅज आणि बडीज सगळं तसंच राहील. तुम्ही कधीही सेटिंग्जमध्ये परत बदलू शकता.</string>
+    <!-- REVIEW -->
+    <string name="style_offer_try">फोकस वापरून पाहा</string>
+    <!-- REVIEW -->
+    <string name="style_offer_keep">हेच रूप ठेवा</string>
+    <!-- REVIEW -->
+    <string name="settings_style">स्टाइल</string>
+    <!-- REVIEW -->
+    <string name="settings_theme">थीम</string>
+    <!-- REVIEW -->
+    <string name="icon_progress">प्रोग्रेस आयकॉन</string>
+    <!-- REVIEW -->
+    <string name="icon_progress_note">डिफॉल्ट आयकॉनची रिंग आजच्या पाण्यानुसार, एकेक चतुर्थांश भरते. ती तुम्ही ॲपमधून बाहेर पडल्यावर बदलते.</string>
+    <!-- REVIEW -->
+    <string name="focus_ri_title">रिमाइंडरसह योग्य मार्गावर राहा</string>
+    <!-- REVIEW -->
+    <string name="focus_ri_sample_title">पाण्याची तपासणी</string>
+    <!-- REVIEW -->
+    <string name="focus_guide_fill_title">पाणी प्या, रिंग भरा</string>
+    <!-- REVIEW -->
+    <string name="focus_guide_fill_text">प्रत्येक पेय आजची रिंग भरतं. इथे करून पाहा! हा फक्त सराव आहे, काहीही सेव्ह होत नाही.</string>
+    <!-- REVIEW -->
+    <string name="focus_guide_streaks_title">स्ट्रीक बनवा, रँकमध्ये पुढे जा</string>
+    <!-- REVIEW -->
+    <string name="focus_guide_streaks_text">स्ट्रीक चालू ठेवण्यासाठी रोज तुमचं पाण्याचं ध्येय पूर्ण करा आणि Recruit पासून Legend पर्यंत पुढे जा. बॅज प्रत्येक टप्पा दाखवतात.</string>
+    <!-- REVIEW -->
+    <string name="focus_guide_meals_text">जेवण नोंदवण्यासाठी त्यावर टॅप करा. तुम्ही चालू करेपर्यंत रिमाइंडर बंद राहतात, आणि वेळा तुम्ही निवडता.</string>
+    <!-- REVIEW -->
+    <plurals name="focus_badge_summary">
+        <item quantity="one">%1$d बॅज मिळाला</item>
+        <item quantity="other">%1$d बॅज मिळाले</item>
+    </plurals>
+    <!-- REVIEW -->
+    <plurals name="focus_badge_summary_more">
+        <item quantity="one">आणखी %1$d बॅज मिळाला</item>
+        <item quantity="other">आणखी %1$d बॅज मिळाले</item>
+    </plurals>
+</resources>
