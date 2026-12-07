@@ -3,7 +3,12 @@ package com.devinetech.mizu.widget
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
+import android.content.res.Configuration
 import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.RectF
+import android.graphics.SweepGradient
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -13,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.Button
 import androidx.glance.ButtonDefaults
+import androidx.glance.ColorFilter
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.Image
@@ -50,6 +56,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.devinetech.mizu.MizuActivity
 import com.devinetech.mizu.R
+import com.devinetech.mizu.data.AppTheme
 import com.devinetech.mizu.data.MizuRepository
 import com.devinetech.mizu.data.WidgetState
 import com.devinetech.mizu.data.formatMl
@@ -80,8 +87,19 @@ abstract class MizuWidget(private val wide: Boolean) : GlanceAppWidget() {
         provideContent {
             val data by repo.data.collectAsState(first)
             val state = widgetState(data, ZonedDateTime.now())
-            val face = remember(state.living) { livingBitmap(app, state.living, 192) }
-            WidgetContent(state, face, wide)
+            if (state.focus) {
+                val dark = when (state.theme) {
+                    AppTheme.DARK -> true
+                    AppTheme.LIGHT -> false
+                    AppTheme.SYSTEM -> (app.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+                        Configuration.UI_MODE_NIGHT_YES
+                }
+                val ring = remember(state.percent, dark) { focusRingBitmap(state.percent, dark) }
+                FocusWidgetContent(state, ring, wide, dark)
+            } else {
+                val face = remember(state.living) { livingBitmap(app, state.living, 192) }
+                WidgetContent(state, face, wide)
+            }
         }
     }
 
@@ -157,6 +175,102 @@ private fun WidgetContent(state: WidgetState, face: Bitmap?, wide: Boolean) {
             }
         }
     }
+}
+
+/** Focus's widget colours: its dark and light surfaces, with the aqua accent. */
+private class FocusWidgetColors(dark: Boolean) {
+    val surface = Color(if (dark) 0xFF121A24 else 0xFFFFFFFF)
+    val text = Color(if (dark) 0xFFE8EEF5 else 0xFF0B1F3A)
+    val muted = Color(if (dark) 0xFF8FA1B5 else 0xFF5B6B7F)
+    val button = Color(if (dark) 0xFF3DD6F5 else 0xFF08738E)
+    val onButton = Color(if (dark) 0xFF0B0F14 else 0xFFFFFFFF)
+}
+
+/** Focus: a ring with today's percent, and in the wide one ml of the goal, the streak and +250 ml. */
+@Composable
+private fun FocusWidgetContent(state: WidgetState, ring: Bitmap, wide: Boolean, dark: Boolean) {
+    val context = LocalContext.current
+    val c = FocusWidgetColors(dark)
+    Box(
+        GlanceModifier
+            .fillMaxSize()
+            .background(ColorProvider(c.surface))
+            .cornerRadius(16.dp)
+            .clickable(actionStartActivity<MizuActivity>())
+            .padding(12.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        if (!state.ready) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Image(
+                    ImageProvider(R.drawable.sym_drop), contentDescription = null, modifier = GlanceModifier.size(40.dp),
+                    colorFilter = ColorFilter.tint(ColorProvider(c.button))
+                )
+                Text(context.getString(R.string.widget_open), style = TextStyle(color = ColorProvider(c.text), fontSize = 13.sp))
+            }
+        } else if (wide) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                RingWithPercent(ring, state.percent, 92, c)
+                Spacer(GlanceModifier.width(14.dp))
+                Column {
+                    Text(
+                        "${formatMl(state.ml)} / ${formatMl(state.goalMl)} ml",
+                        style = TextStyle(color = ColorProvider(c.text), fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                    )
+                    Text(
+                        context.getString(R.string.focus_streak_label, state.streak),
+                        style = TextStyle(color = ColorProvider(c.muted), fontSize = 13.sp)
+                    )
+                    Spacer(GlanceModifier.height(6.dp))
+                    Button(
+                        context.getString(R.string.action_add_water),
+                        onClick = actionRunCallback<AddWaterAction>(),
+                        colors = ButtonDefaults.buttonColors(
+                            backgroundColor = ColorProvider(c.button), contentColor = ColorProvider(c.onButton)
+                        )
+                    )
+                }
+            }
+        } else {
+            RingWithPercent(ring, state.percent, 104, c)
+        }
+    }
+}
+
+@Composable
+private fun RingWithPercent(ring: Bitmap, percent: Int, size: Int, c: FocusWidgetColors) {
+    Box(GlanceModifier.size(size.dp), contentAlignment = Alignment.Center) {
+        Image(ImageProvider(ring), contentDescription = null, modifier = GlanceModifier.size(size.dp))
+        Text("$percent %", style = TextStyle(color = ColorProvider(c.text), fontSize = 18.sp, fontWeight = FontWeight.Bold))
+    }
+}
+
+/**
+ * Focus's progress ring as a picture, since widgets can't draw arcs: a track and an aqua-to-blue
+ * arc from the top. Used by the widget and its screenshot.
+ */
+internal fun focusRingBitmap(percent: Int, dark: Boolean, px: Int = 240): Bitmap {
+    val bitmap = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(bitmap)
+    val stroke = px * 0.09f
+    val r = (px - stroke) / 2f
+    val c = px / 2f
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = stroke
+        color = (if (dark) 0xFF22303F else 0xFFE3E8EF).toInt()
+    }
+    canvas.drawCircle(c, c, r, paint)
+    val sweep = 360f * percent.coerceIn(0, 100) / 100f
+    if (sweep > 0f) {
+        paint.shader = SweepGradient(c, c, intArrayOf(0xFF3DD6F5.toInt(), 0xFF2F7DFF.toInt()), null)
+        paint.strokeCap = Paint.Cap.ROUND
+        canvas.save()
+        canvas.rotate(-90f, c, c)
+        canvas.drawArc(RectF(c - r, c - r, c + r, c + r), 0f, sweep, false, paint)
+        canvas.restore()
+    }
+    return bitmap
 }
 
 @Composable

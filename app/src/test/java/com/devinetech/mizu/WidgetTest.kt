@@ -1,6 +1,8 @@
 package com.devinetech.mizu
 
 import com.devinetech.mizu.data.AppData
+import com.devinetech.mizu.data.AppStyle
+import com.devinetech.mizu.data.AppTheme
 import com.devinetech.mizu.data.DayLog
 import com.devinetech.mizu.data.MizuMood
 import com.devinetech.mizu.data.Targets
@@ -26,6 +28,15 @@ class WidgetTest {
         water = if (ml > 0) listOf(WaterEntry(date.toEpochDay(), now.minusHours(1).toInstant().toEpochMilli(), "water", ml, ml))
         else emptyList()
     )
+
+    @Test
+    fun `Focus users get the Focus widget in their theme, and Playful keeps Mizu`() {
+        val focus = AppData(profile = sampleProfile, style = AppStyle.FOCUS, appTheme = AppTheme.DARK)
+        assertTrue(widgetState(focus, now).focus)
+        assertEquals(AppTheme.DARK, widgetState(focus, now).theme)
+        assertFalse(widgetState(focus.copy(style = AppStyle.PLAYFUL), now).focus)
+        assertFalse("existing users stay Playful", widgetState(AppData(profile = sampleProfile), now).focus)
+    }
 
     @Test
     fun `without a profile it only asks to open the app`() {

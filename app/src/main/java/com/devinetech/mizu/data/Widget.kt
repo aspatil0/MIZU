@@ -13,7 +13,11 @@ data class WidgetState(
     val percent: Int,
     val streak: Int,
     val mood: MizuMood,
-    val living: LivingState
+    val living: LivingState,
+    /** Focus's widget: a ring and the numbers, with no character. */
+    val focus: Boolean = false,
+    /** The app's theme, so the widget matches it. */
+    val theme: AppTheme = AppTheme.LIGHT
 )
 
 fun widgetState(data: AppData, now: ZonedDateTime): WidgetState {
@@ -30,6 +34,8 @@ fun widgetState(data: AppData, now: ZonedDateTime): WidgetState {
         percent = if (goal > 0) (ml.toLong() * 100 / goal).toInt() else 0,
         streak = data.streak(today).days,
         mood = moodFor(data, now),
-        living = livingStateFor(data, now)
+        living = livingStateFor(data, now),
+        focus = data.isFocus,
+        theme = data.shownTheme
     )
 }

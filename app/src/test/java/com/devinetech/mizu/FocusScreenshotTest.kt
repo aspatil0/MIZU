@@ -46,6 +46,13 @@ import com.devinetech.mizu.ui.screens.MealsScreen
 import com.devinetech.mizu.ui.screens.ProfileScreen
 import com.devinetech.mizu.ui.screens.SettingsScreen
 import com.devinetech.mizu.ui.focus.StylePicker
+import com.devinetech.mizu.widget.focusRingBitmap
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.text.font.FontWeight
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
 import com.devinetech.mizu.ui.focus.FocusInsights
@@ -300,6 +307,44 @@ class FocusScreenshotTest {
     fun settingsDark() = shot("settings_dark", dark = true) { SettingsScreen(focusSample(), vm, {}, {}, {}) }
     @Test @Config(qualifiers = "w411dp-h2600dp-xhdpi")
     fun settingsLight() = shot("settings_light", dark = false) { SettingsScreen(focusSample(), vm, {}, {}, {}) }
+
+    // ---------- The widget ----------
+
+    /**
+     * The Focus widgets as the home screen shows them. Widgets can't be drawn here, so this lays
+     * out the same ring picture and numbers, at their real sizes.
+     */
+    @Composable
+    private fun Widgets(dark: Boolean) {
+        val surface = if (dark) Color(0xFF121A24) else Color.White
+        val text = if (dark) Color(0xFFE8EEF5) else Color(0xFF0B1F3A)
+        val muted = if (dark) Color(0xFF8FA1B5) else Color(0xFF5B6B7F)
+        val button = if (dark) Color(0xFF3DD6F5) else Color(0xFF08738E)
+        val ring = remember { focusRingBitmap(62, dark).asImageBitmap() }
+        @Composable
+        fun Ring(size: Int) = Box(Modifier.size(size.dp), contentAlignment = Alignment.Center) {
+            Image(ring, null, Modifier.size(size.dp))
+            Text("62 %", color = text, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        }
+        Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
+            Box(Modifier.size(150.dp).background(surface, RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) { Ring(104) }
+            Row(
+                Modifier.size(width = 320.dp, height = 150.dp).background(surface, RoundedCornerShape(16.dp)).padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Ring(92)
+                Column(Modifier.padding(start = 14.dp)) {
+                    Text("1,828 / 2,950 ml", color = text, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                    Text("Streak: 12 days", color = muted, fontSize = 13.sp)
+                    Box(
+                        Modifier.padding(top = 6.dp).background(button, RoundedCornerShape(20.dp)).padding(horizontal = 16.dp, vertical = 8.dp)
+                    ) { Text("+250 ml", color = if (dark) Color(0xFF0B0F14) else Color.White, fontWeight = FontWeight.Bold) }
+                }
+            }
+        }
+    }
+    @Test fun widgetDark() = shot("widget_dark", dark = true) { Widgets(dark = true) }
+    @Test fun widgetLight() = shot("widget_light", dark = false) { Widgets(dark = false) }
 
     private companion object {
         val SYMBOLS = listOf(
