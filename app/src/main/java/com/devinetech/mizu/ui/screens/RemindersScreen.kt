@@ -224,7 +224,10 @@ private fun IntervalCard(
 private fun VoiceCard(settings: ReminderSettings, buddy: Buddy, onChange: (ReminderSettings) -> Unit) {
     MizuCard {
         SectionLabel(stringResource(R.string.rem_language))
-        ChoiceRow(ReminderVoice.entries, settings.voice, { it.label }) { onChange(settings.copy(voice = it)) }
+        // Two rows, so five tones fit with large text: Focus's Coach first, then the playful ones.
+        val pick: (ReminderVoice) -> Unit = { onChange(settings.copy(voice = it)) }
+        ChoiceRow(listOf(ReminderVoice.COACH, ReminderVoice.ENGLISH), settings.voice, { it.label }, pick)
+        ChoiceRow(listOf(ReminderVoice.HINGLISH, ReminderVoice.HINDI, ReminderVoice.MARATHI), settings.voice, { it.label }, pick)
         Text(
             "“${settings.voice.sample.replace("{buddy}", buddy.name)}”",
             color = MizuColors.Muted, fontSize = 14.sp, lineHeight = 20.sp

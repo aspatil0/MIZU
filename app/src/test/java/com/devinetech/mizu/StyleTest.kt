@@ -10,6 +10,7 @@ import com.devinetech.mizu.data.Climate
 import com.devinetech.mizu.data.Goal
 import com.devinetech.mizu.data.MizuJson
 import com.devinetech.mizu.data.Profile
+import com.devinetech.mizu.data.ReminderVoice
 import com.devinetech.mizu.data.Sex
 import com.devinetech.mizu.data.activeStyle
 import com.devinetech.mizu.data.isFocus
@@ -72,6 +73,33 @@ class StyleTest {
     fun `switching back and forth keeps everything`() {
         val there = existing.withStyle(AppStyle.FOCUS).withStyle(AppStyle.PLAYFUL)
         assertEquals(existing.copy(style = AppStyle.PLAYFUL), there)
+    }
+
+    @Test
+    fun `Focus brings the Coach voice and Playful the playful one`() {
+        val newFocus = AppData().withStyle(AppStyle.FOCUS, firstTime = true)
+        assertEquals(ReminderVoice.COACH, newFocus.reminders.voice)
+        val newPlayful = AppData().withStyle(AppStyle.PLAYFUL, firstTime = true)
+        assertEquals(ReminderVoice.ENGLISH, newPlayful.reminders.voice)
+
+        val tried = existing.withStyle(AppStyle.FOCUS)
+        assertEquals(ReminderVoice.COACH, tried.reminders.voice)
+        assertEquals(ReminderVoice.ENGLISH, tried.withStyle(AppStyle.PLAYFUL).reminders.voice)
+        assertEquals("keeping Playful changes nothing", ReminderVoice.ENGLISH, existing.withStyle(AppStyle.PLAYFUL).reminders.voice)
+    }
+
+    @Test
+    fun `a voice someone picked stays when the style changes`() {
+        val hindi = existing.copy(reminders = existing.reminders.copy(voice = ReminderVoice.HINDI))
+        assertEquals(ReminderVoice.HINDI, hindi.withStyle(AppStyle.FOCUS).reminders.voice)
+        assertEquals(ReminderVoice.HINDI, hindi.withStyle(AppStyle.FOCUS).withStyle(AppStyle.PLAYFUL).reminders.voice)
+
+        // Coach chosen in Playful: answering "Keep this look" doesn't undo it.
+        val coach = existing.copy(reminders = existing.reminders.copy(voice = ReminderVoice.COACH))
+        assertEquals(ReminderVoice.COACH, coach.withStyle(AppStyle.PLAYFUL).reminders.voice)
+        // English chosen in Focus stays too, as long as the style doesn't change.
+        val english = existing.withStyle(AppStyle.FOCUS).let { it.copy(reminders = it.reminders.copy(voice = ReminderVoice.ENGLISH)) }
+        assertEquals(ReminderVoice.ENGLISH, english.withStyle(AppStyle.FOCUS).reminders.voice)
     }
 
     @Test

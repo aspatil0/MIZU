@@ -60,7 +60,8 @@ object IslandNotices {
     }
 
     private fun pick(voice: ReminderVoice, en: Int, hinglish: Int, hindi: Int, marathi: Int) = when (voice) {
-        ReminderVoice.ENGLISH -> en
+        // The island is Playful's, so Coach (Focus's voice) uses the English lines if it ever shows.
+        ReminderVoice.ENGLISH, ReminderVoice.COACH -> en
         ReminderVoice.HINGLISH -> hinglish
         ReminderVoice.HINDI -> hindi
         ReminderVoice.MARATHI -> marathi

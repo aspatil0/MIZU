@@ -22,6 +22,7 @@ import com.devinetech.mizu.MizuActivity
 import com.devinetech.mizu.R
 import com.devinetech.mizu.ui.components.badgeBitmap
 import com.devinetech.mizu.data.AppData
+import com.devinetech.mizu.data.isFocus
 import com.devinetech.mizu.data.Buddies
 import com.devinetech.mizu.data.Buddy
 import com.devinetech.mizu.data.Facts
@@ -200,10 +201,12 @@ class Notifier(
         data: AppData, channel: String, title: String, text: String, openMeal: MealType? = null
     ): NotificationCompat.Builder {
         val buddy = data.todayBuddy()
+        // Focus shows no characters: just the drop and its aqua.
+        val focus = data.isFocus
         return NotificationCompat.Builder(app, channel)
             .setSmallIcon(R.drawable.ic_stat_drop)
-            .setColor(buddy.accent.toInt())
-            .setLargeIcon(livingBitmap(app, livingStateFor(data, ZonedDateTime.now())) ?: buddyIcon(buddy))
+            .setColor(if (focus) FOCUS_AQUA else buddy.accent.toInt())
+            .apply { if (!focus) setLargeIcon(livingBitmap(app, livingStateFor(data, ZonedDateTime.now())) ?: buddyIcon(buddy)) }
             .setContentTitle(title)
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
@@ -313,6 +316,8 @@ class Notifier(
     }
 
     companion object {
+        /** Focus's aqua, for its notifications' colour. */
+        private val FOCUS_AQUA = 0xFF3DD6F5.toInt()
         const val CHANNEL_WATER = "water"
         const val CHANNEL_MEALS = "meals"
         const val CHANNEL_STREAK = "streak"

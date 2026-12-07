@@ -107,7 +107,10 @@ enum class ReminderVoice(val label: String, val sample: String) {
     ENGLISH("English", "Psst, {buddy} saved you the first sip. 💧"),
     HINGLISH("Hinglish", "Ek glass aur, phir streak pakki 🔥"),
     HINDI("हिंदी", "बस एक घूँट? {buddy} की प्यारी सी गुज़ारिश है।"),
-    MARATHI("मराठी", "थोडं पाणी पी ना 🥺 {buddy} वाट बघतोय")
+    MARATHI("मराठी", "थोडं पाणी पी ना 🥺 {buddy} वाट बघतोय"),
+
+    /** Focus's default: short, direct and respectful, with no emojis (reminders_coach.xml). */
+    COACH("Coach", "Hydration check: 1,200 ml to go. A glass now keeps you on track.")
 }
 
 @Serializable

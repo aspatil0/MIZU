@@ -20,11 +20,25 @@ val AppData.offersFocus: Boolean get() = style == null && profile != null
 /** The theme in use. Focus is dark by default, so someone new sees it dark until they choose. */
 val AppData.shownTheme: AppTheme get() = if (style == null && profile == null) AppTheme.DARK else appTheme
 
+/** Each style's own reminder voice: Coach for Focus, playful English for Playful. */
+fun AppStyle.defaultVoice(): ReminderVoice = if (this == AppStyle.FOCUS) ReminderVoice.COACH else ReminderVoice.ENGLISH
+
 /**
  * Chooses a style. [firstTime] is the step while setting up a profile, where Focus starts in its
  * default dark theme. Switching later keeps the theme they already have.
+ *
+ * Reminders follow the style's voice when it changes, but only if they still use the other
+ * style's default: a voice someone picked themselves (Hinglish, Hindi, Marathi) stays.
  */
-fun AppData.withStyle(chosen: AppStyle, firstTime: Boolean = false): AppData = copy(
-    style = chosen,
-    appTheme = if (firstTime && chosen == AppStyle.FOCUS) AppTheme.DARK else appTheme
-)
+fun AppData.withStyle(chosen: AppStyle, firstTime: Boolean = false): AppData {
+    val changes = firstTime || chosen != activeStyle
+    val voice = reminders.voice
+    val followed = if (changes && voice == chosen.other().defaultVoice()) chosen.defaultVoice() else voice
+    return copy(
+        style = chosen,
+        appTheme = if (firstTime && chosen == AppStyle.FOCUS) AppTheme.DARK else appTheme,
+        reminders = reminders.copy(voice = followed)
+    )
+}
+
+private fun AppStyle.other() = if (this == AppStyle.FOCUS) AppStyle.PLAYFUL else AppStyle.FOCUS

@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    The Coach voice: Focus's reminders. Short, direct and respectful, with no emojis and no
+    buddies. Placeholders: {name}, {left} (ml still to drink) and {streak}. Never put the same
+    line in two lists, and escape apostrophes as \'.
+-->
+<resources>
+    <string name="missing_water_coach">{left} ml to go.</string>
+
+    <!-- Water, by time of day -->
+    <string-array name="titles_cheerful_coach">
+        <item>Hydration check</item>
+        <item>Water break</item>
+        <item>Stay on track</item>
+    </string-array>
+    <string-array name="lines_cheerful_coach">
+        <item>Hydration check: {left} ml to go. A glass now keeps you on track.</item>
+        <item>{left} ml left today. One glass moves the number.</item>
+        <item>Good time for water. {left} ml to your goal.</item>
+        <item>Quick check-in: a glass now, {left} ml to go.</item>
+        <item>A steady pace wins. Next glass: now. {left} ml left.</item>
+        <item>Keep the rhythm going: {left} ml to your goal.</item>
+        <item>Water break: {left} ml left for today.</item>
+        <item>Drink now and you stay on schedule. {left} ml to go.</item>
+        <item>Strong start, {name}. Keep it going: {left} ml to go.</item>
+    </string-array>
+
+    <string-array name="titles_pleading_coach">
+        <item>Pace check</item>
+        <item>Afternoon check</item>
+    </string-array>
+    <string-array name="lines_pleading_coach">
+        <item>Afternoon check: {left} ml to go. Two glasses cover a good part of it.</item>
+        <item>You\'re behind your usual pace. A glass now closes the gap.</item>
+        <item>{left} ml left. Small, regular glasses are easier than one big catch-up.</item>
+        <item>The day is half done, with {left} ml still to go.</item>
+        <item>A glass in the next few minutes keeps today on schedule.</item>
+        <item>Afternoon dip: drink a glass now and stay on schedule.</item>
+    </string-array>
+
+    <string-array name="titles_dramatic_coach">
+        <item>Evening check</item>
+        <item>Goal still open</item>
+    </string-array>
+    <string-array name="lines_dramatic_coach">
+        <item>Evening check: {left} ml left. Spread it over the next few hours.</item>
+        <item>Still {left} ml to go. Start now and the goal is within reach.</item>
+        <item>The day isn\'t over: {left} ml left, one glass at a time.</item>
+        <item>Final stretch: {left} ml. A glass now makes the rest easier.</item>
+        <item>Your goal is still open. {left} ml to go tonight.</item>
+        <item>{left} ml before the day ends. Begin with one glass.</item>
+    </string-array>
+
+    <!-- The streak saver -->
+    <string-array name="titles_streak_coach">
+        <item>Streak check</item>
+        <item>Protect your streak</item>
+    </string-array>
+    <string-array name="lines_streak_coach">
+        <item>Streak day {streak} is still open.</item>
+        <item>Protect your {streak}-day streak.</item>
+        <item>Your {streak}-day streak needs today\'s goal.</item>
+        <item>{streak} days of consistency. Keep it going tonight.</item>
+        <item>Don\'t let a {streak}-day streak end today.</item>
+        <item>Day {streak} is on the line. Finish strong.</item>
+    </string-array>
+
+    <string-array name="titles_new_streak_coach">
+        <item>Start a streak</item>
+        <item>New streak</item>
+    </string-array>
+    <string-array name="lines_new_streak_coach">
+        <item>Reach today\'s goal and start a new streak.</item>
+        <item>Day one starts with today\'s goal. You\'re closer than you think.</item>
+        <item>Today is a good day to start a streak.</item>
+        <item>Finish today\'s water and the streak counter starts again.</item>
+        <item>A new streak begins with one finished day: this one.</item>
+        <item>One finished day is all a streak needs to begin.</item>
+    </string-array>
+
+    <!-- Meals -->
+    <string-array name="titles_breakfast_coach">
+        <item>Breakfast</item>
+    </string-array>
+    <string-array name="lines_breakfast_coach">
+        <item>Breakfast time. Log it to keep your day on record.</item>
+        <item>Morning meal: take a moment to log breakfast.</item>
+        <item>Logging breakfast on time adds to your Discipline score.</item>
+        <item>Start the day with breakfast, then log it in one tap.</item>
+    </string-array>
+    <string-array name="titles_lunch_coach">
+        <item>Lunch</item>
+    </string-array>
+    <string-array name="lines_lunch_coach">
+        <item>Lunch time. Log it while it\'s fresh.</item>
+        <item>Midday check: log your lunch.</item>
+        <item>Lunch logged on time counts towards your Discipline score.</item>
+        <item>Take a break for lunch, then log it.</item>
+    </string-array>
+    <string-array name="titles_dinner_coach">
+        <item>Dinner</item>
+    </string-array>
+    <string-array name="lines_dinner_coach">
+        <item>Dinner time. Log it to close the day\'s record.</item>
+        <item>Evening meal: one tap to log dinner.</item>
+        <item>Dinner logged on time completes today\'s meals.</item>
+        <item>Log dinner and today\'s record is complete.</item>
+    </string-array>
+
+    <!-- Time since the last drink (Mizu's moods, without the character) -->
+    <string-array name="titles_mood_grumpy_coach">
+        <item>Time for water</item>
+    </string-array>
+    <string-array name="lines_mood_grumpy_coach">
+        <item>It\'s been a while since your last glass. Time for water.</item>
+        <item>No water logged for a few hours. A glass now resets the clock.</item>
+        <item>A few hours without water. {left} ml to go.</item>
+        <item>Water check: it\'s been a couple of hours.</item>
+    </string-array>
+    <string-array name="titles_mood_thirsty_coach">
+        <item>Long gap</item>
+    </string-array>
+    <string-array name="lines_mood_thirsty_coach">
+        <item>A long gap since your last drink. Start again with one glass.</item>
+        <item>Several hours without water. A glass now gets you moving again.</item>
+        <item>Time to drink: {left} ml left and the clock is running.</item>
+        <item>A long stretch without water. One glass, then keep going.</item>
+    </string-array>
+    <string-array name="titles_mood_drying_coach">
+        <item>Progress paused</item>
+    </string-array>
+    <string-array name="lines_mood_drying_coach">
+        <item>Most of the day without water so far. One glass restarts your progress.</item>
+        <item>Today\'s log is quiet. A glass now puts it back on track.</item>
+        <item>Little water today so far. Begin with one glass.</item>
+        <item>Your progress has stalled. A glass gets it moving.</item>
+    </string-array>
+    <string-array name="titles_mood_faded_coach">
+        <item>Day not started</item>
+    </string-array>
+    <string-array name="lines_mood_faded_coach">
+        <item>Nothing logged today yet. Start with one glass.</item>
+        <item>Your day hasn\'t started on water yet. One glass changes that.</item>
+        <item>Zero so far today. The first glass is the easiest step.</item>
+        <item>Today is still open. Log your first glass.</item>
+    </string-array>
+    <string-array name="titles_mood_evaporated_coach">
+        <item>Welcome back</item>
+    </string-array>
+    <string-array name="lines_mood_evaporated_coach">
+        <item>It\'s been a few days. Pick up where you left off with one glass.</item>
+        <item>Welcome back. Your history is waiting: log a glass to restart.</item>
+        <item>A fresh start is one glass away.</item>
+        <item>Ready when you are: one glass restarts your log.</item>
+    </string-array>
+</resources>

@@ -63,6 +63,21 @@ fun reminderArrays(voice: ReminderVoice, kind: LineKind): Pair<Int, Int> = when 
         LineKind.FADED -> R.array.titles_mood_faded_hindi to R.array.lines_mood_faded_hindi
         LineKind.EVAPORATED -> R.array.titles_mood_evaporated_hindi to R.array.lines_mood_evaporated_hindi
     }
+    ReminderVoice.COACH -> when (kind) {
+        LineKind.CHEERFUL -> R.array.titles_cheerful_coach to R.array.lines_cheerful_coach
+        LineKind.PLEADING -> R.array.titles_pleading_coach to R.array.lines_pleading_coach
+        LineKind.DRAMATIC -> R.array.titles_dramatic_coach to R.array.lines_dramatic_coach
+        LineKind.STREAK -> R.array.titles_streak_coach to R.array.lines_streak_coach
+        LineKind.NEW_STREAK -> R.array.titles_new_streak_coach to R.array.lines_new_streak_coach
+        LineKind.BREAKFAST -> R.array.titles_breakfast_coach to R.array.lines_breakfast_coach
+        LineKind.LUNCH -> R.array.titles_lunch_coach to R.array.lines_lunch_coach
+        LineKind.DINNER -> R.array.titles_dinner_coach to R.array.lines_dinner_coach
+        LineKind.GRUMPY -> R.array.titles_mood_grumpy_coach to R.array.lines_mood_grumpy_coach
+        LineKind.THIRSTY -> R.array.titles_mood_thirsty_coach to R.array.lines_mood_thirsty_coach
+        LineKind.DRYING -> R.array.titles_mood_drying_coach to R.array.lines_mood_drying_coach
+        LineKind.FADED -> R.array.titles_mood_faded_coach to R.array.lines_mood_faded_coach
+        LineKind.EVAPORATED -> R.array.titles_mood_evaporated_coach to R.array.lines_mood_evaporated_coach
+    }
     ReminderVoice.MARATHI -> when (kind) {
         LineKind.CHEERFUL -> R.array.titles_cheerful_marathi to R.array.lines_cheerful_marathi
         LineKind.PLEADING -> R.array.titles_pleading_marathi to R.array.lines_pleading_marathi
@@ -87,6 +102,7 @@ fun missingWaterLine(voice: ReminderVoice): Int = when (voice) {
     ReminderVoice.HINGLISH -> R.string.missing_water_hinglish
     ReminderVoice.HINDI -> R.string.missing_water_hindi
     ReminderVoice.MARATHI -> R.string.missing_water_marathi
+    ReminderVoice.COACH -> R.string.missing_water_coach
 }
 
 /** The mood's own reminder lines, or null if Mizu is fine or happy and the usual lines fit. */
