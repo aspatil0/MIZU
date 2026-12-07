@@ -33,7 +33,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -52,33 +57,43 @@ import com.devinetech.mizu.R
 import com.devinetech.mizu.ui.theme.MizuColors
 import com.devinetech.mizu.ui.theme.MizuShapes
 
-class BottomTab(val label: String, val icon: ImageVector)
+/** A tab: a Material icon, or a [painter] such as Focus's line icons. */
+class BottomTab(val label: String, val painter: Painter?, val icon: ImageVector?) {
+    constructor(label: String, icon: ImageVector) : this(label, null, icon)
+    constructor(label: String, painter: Painter) : this(label, painter, null)
+}
 
 private val MarkerWidth = 26.dp
 private val ButtonSize = 64.dp
 
 /** How far the + button rises above the bar. */
 private val Rise = 24.dp
+private val FocusRise = 14.dp
+private val FocusButtonSize = 56.dp
 
 /**
  * Four tabs, two on each side of a raised "Add Water" button. A small marker springs between
- * the tabs, and their icons pop.
+ * the tabs, and their icons pop. In Focus the bar is flat, with a thin line on top, and calm.
  */
 @Composable
 fun BottomBar(tabs: List<BottomTab>, selected: Int, onSelect: (Int) -> Unit, onAdd: () -> Unit) {
     val addLabel = stringResource(R.string.add_water_label)
     require(tabs.size == 4) { "The bar is laid out for four tabs and the button" }
     val haptics = rememberHaptics()
-    val barShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+    val focus = MizuColors.isFocus
+    val barShape = if (focus) RectangleShape else RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+    val rise = if (focus) FocusRise else Rise
+    val line = MizuColors.Line
 
     Box(Modifier.fillMaxWidth()) {
         BoxWithConstraints(
             Modifier
-                .padding(top = Rise)
+                .padding(top = rise)
                 .fillMaxWidth()
                 .softShadow(barShape)
                 .clip(barShape)
                 .background(MizuColors.Card)
+                .then(if (focus) Modifier.drawBehind { drawLine(line, Offset.Zero, Offset(size.width, 0f), 1.dp.toPx()) } else Modifier)
                 .navigationBarsPadding()
                 .padding(top = 8.dp, bottom = 6.dp)
         ) {
@@ -105,27 +120,32 @@ fun BottomBar(tabs: List<BottomTab>, selected: Int, onSelect: (Int) -> Unit, onA
                     onAdd()
                 },
                 modifier = Modifier
-                    .size(ButtonSize)
+                    .size(if (focus) FocusButtonSize else ButtonSize)
                     .softShadow(CircleShape)
                     .semantics { contentDescription = addLabel },
                 shape = CircleShape,
-                color = MizuColors.Accent,
-                border = BorderStroke(4.dp, MizuColors.Card)
+                color = if (focus) MizuColors.Button else MizuColors.Accent,
+                border = BorderStroke(if (focus) 0.dp else 4.dp, MizuColors.Card)
             ) {
                 Box(
-                    Modifier.fillMaxSize().background(
-                        Brush.verticalGradient(listOf(MizuColors.Accent2, MizuColors.Accent))
+                    Modifier.fillMaxSize().then(
+                        if (focus) Modifier
+                        else Modifier.background(Brush.verticalGradient(listOf(MizuColors.Accent2, MizuColors.Accent)))
                     ),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
+                    if (focus) Icon(
+                        painterResource(R.drawable.sym_add), contentDescription = null,
+                        tint = MizuColors.OnButton, modifier = Modifier.size(30.dp)
+                    ) else Icon(
                         Icons.Filled.Add, contentDescription = null,
                         tint = if (MizuColors.isDark) MizuColors.Ink else Color.White,
                         modifier = Modifier.size(34.dp)
                     )
                 }
             }
-            Text(
+            // Focus keeps the bar quiet: the button's TalkBack label already says what it does.
+            if (!focus) Text(
                 stringResource(R.string.add_water_button),
                 modifier = Modifier.clearAndSetSemantics {}, // the button already says it
                 color = MizuColors.Link, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1
@@ -154,7 +174,7 @@ private fun Marker(slot: Dp, selected: Int) {
 @Composable
 private fun TabItem(tab: BottomTab, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val pop by animateFloatAsState(
-        if (on) 1.14f else 1f, spring(dampingRatio = 0.35f, stiffness = 420f), label = "navPop"
+        if (on && !MizuColors.isFocus) 1.14f else 1f, spring(dampingRatio = 0.35f, stiffness = 420f), label = "navPop"
     )
     val tint by animateColorAsState(if (on) MizuColors.Link else MizuColors.Muted, label = "navTint")
     Column(
@@ -167,13 +187,12 @@ private fun TabItem(tab: BottomTab, on: Boolean, modifier: Modifier, onClick: ()
         verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically)
     ) {
         // The label below names the tab, so the icon needs no description.
-        Icon(
-            tab.icon, contentDescription = null, tint = tint,
-            modifier = Modifier.size(25.dp).graphicsLayer {
-                scaleX = pop
-                scaleY = pop
-            }
-        )
+        val iconModifier = Modifier.size(25.dp).graphicsLayer {
+            scaleX = pop
+            scaleY = pop
+        }
+        if (tab.painter != null) Icon(tab.painter, contentDescription = null, tint = tint, modifier = iconModifier)
+        else if (tab.icon != null) Icon(tab.icon, contentDescription = null, tint = tint, modifier = iconModifier)
         Text(
             tab.label, color = tint, fontSize = 12.sp,
             fontWeight = if (on) FontWeight.ExtraBold else FontWeight.Bold,

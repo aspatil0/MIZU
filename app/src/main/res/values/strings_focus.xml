@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    The Focus style's text: short, direct and respectful, with no emojis. Translations go in
+    values-hi and values-mr, marked <!- - REVIEW - -> like the others.
+-->
+<resources>
+    <!-- One insight a day (data/Insights.kt) -->
+    <string name="insight_starter">Log water for a few days and your patterns will show up here.</string>
+    <string name="insight_ahead">You\'re %1$d %% ahead of your usual pace for this time of day.</string>
+    <string name="insight_behind">You\'re %1$d %% behind your usual pace for this time of day. A glass now closes the gap.</string>
+    <string name="insight_afternoon">You drink %1$d %% less after 3 PM than before it. An afternoon glass would even it out.</string>
+    <string name="insight_weekend">You reach your goal on %1$d %% of weekdays and %2$d %% of weekends.</string>
+    <string name="insight_week_up">Your daily average is up %1$d %% on last week.</string>
+    <string name="insight_week_down">Your daily average is down %1$d %% on last week.</string>
+    <string name="insight_best_hour">Your strongest hour is %1$s: %2$d %% of your water.</string>
+
+    <!-- Home -->
+    <string name="focus_today">Today</string>
+    <string name="focus_amount">%1$s / %2$s ml</string>
+    <string name="focus_percent">%1$d %%</string>
+    <string name="focus_ring_label">Today\'s water: %1$s, %2$d %%</string>
+    <string name="focus_pace_start">%1$s ml to go today</string>
+    <string name="focus_pace_on_track">%1$s ml left · on track for %2$s</string>
+    <string name="focus_pace_behind">%1$s ml left · a glass now helps you catch up</string>
+    <string name="focus_goal_reached">Goal reached</string>
+    <string name="focus_streak_label">Streak: %1$d days</string>
+    <string name="focus_quick_label">Add %1$d ml of water</string>
+    <string name="focus_quick_custom">Custom</string>
+    <string name="focus_undo">Undo last drink</string>
+    <string name="focus_timeline">Today by hour</string>
+    <string name="focus_timeline_label">Water by hour today. The most was at %1$s.</string>
+    <string name="focus_timeline_empty">Water by hour today. Nothing logged yet.</string>
+    <string name="focus_insight">Insight</string>
+    <string name="focus_meals_summary">%1$d of 4 logged · %2$s kcal</string>
+    <string name="focus_meals_kid">%1$d of 4 logged</string>
+    <string name="focus_badge_today">New badge: %1$s</string>
+
+    <!-- Insights -->
+    <string name="tab_insights">Insights</string>
+    <string name="insights_sub">Your patterns, from what you log.</string>
+    <string name="insights_week">Week</string>
+    <string name="insights_month">Month</string>
+    <string name="insights_intake">Daily intake</string>
+    <string name="insights_intake_label">Water per day for the last %1$d days, with today last. Average: %2$s ml a day.</string>
+    <string name="insights_average">Daily average</string>
+    <string name="insights_hit_rate">Goal hit rate</string>
+    <string name="insights_goal_days">Goal days</string>
+    <string name="insights_goal_days_value">%1$d of %2$d</string>
+    <string name="insights_meals">Meals logged</string>
+    <string name="insights_consistency">Consistency</string>
+    <string name="insights_consistency_sub">The last %1$d weeks. Brighter squares mean more of the goal reached.</string>
+    <string name="insights_heat_label">Consistency over the last %1$d weeks: the goal was reached on %2$d days.</string>
+    <string name="insights_less">Less</string>
+    <string name="insights_more">More</string>
+    <string name="insights_times">Your usual times</string>
+    <string name="insights_first_drink">First drink</string>
+    <string name="insights_goal_time">Goal reached</string>
+    <string name="insights_best_hour">Strongest hour</string>
+    <string name="insights_none">Not yet</string>
+</resources>

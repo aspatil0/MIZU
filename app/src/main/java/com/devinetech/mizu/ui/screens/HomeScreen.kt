@@ -159,7 +159,9 @@ class HomeActions(
     val onComebackSeen: () -> Unit = {},
     val onWidgetPromptSeen: () -> Unit = {},
     val onIsland: () -> Unit = {},
-    val onSecret: () -> Unit = {}
+    val onSecret: () -> Unit = {},
+    /** Focus's "Custom" quick add: opens the full Add Water sheet. */
+    val onCustomAdd: () -> Unit = {}
 )
 
 /**

@@ -40,6 +40,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -59,6 +60,7 @@ import com.devinetech.mizu.data.UpdateKind
 import com.devinetech.mizu.data.badgeToAnnounce
 import com.devinetech.mizu.data.canCreateAccount
 import com.devinetech.mizu.data.hasAccount
+import com.devinetech.mizu.data.isFocus
 import com.devinetech.mizu.data.legendPerks
 import com.devinetech.mizu.data.nextNudge
 import com.devinetech.mizu.data.nudgeText
@@ -75,6 +77,8 @@ import com.devinetech.mizu.ui.components.mizuBackdrop
 import com.devinetech.mizu.ui.components.slidePage
 import com.devinetech.mizu.ui.components.text
 import com.devinetech.mizu.ui.components.translated
+import com.devinetech.mizu.ui.focus.FocusHome
+import com.devinetech.mizu.ui.focus.FocusInsights
 import com.devinetech.mizu.ui.island.IslandActions
 import com.devinetech.mizu.ui.island.IslandScreen
 import com.devinetech.mizu.ui.island.IslandSettingsActions
@@ -282,8 +286,11 @@ fun MizuApp(vm: MizuViewModel, showSplash: Boolean = false) {
         if (paywall || codeEntry) return@CompositionLocalProvider
 
         home?.pendingReveals?.firstOrNull()?.let { id ->
+            // Focus hides buddies: the day's buddy is still collected, just without the reveal,
+            // so the queue clears and the badges after it can show.
+            if (home.isFocus) LaunchedEffect(id, home.pendingReveals.size) { vm.revealShown() }
             // The key restarts the animation when several buddies are waiting.
-            key(id, home.pendingReveals.size) {
+            else key(id, home.pendingReveals.size) {
                 BuddyReveal(Buddies.byId(id), home, onDismiss = vm::revealShown)
             }
         }
@@ -404,14 +411,21 @@ private fun CloudNotConfigured(onClose: () -> Unit) = AlertDialog(
     confirmButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.got_it), fontWeight = FontWeight.Bold) } }
 )
 
-/** The four tabs, in the app's language. */
+/** The four tabs, in the app's language. Focus has Insights where Playful has the island. */
 @Composable
-private fun tabs(): List<BottomTab> = listOf(
+private fun tabs(focus: Boolean): List<BottomTab> = if (focus) listOf(
+    BottomTab(stringResource(R.string.tab_home), painterResource(R.drawable.sym_home)),
+    BottomTab(stringResource(R.string.tab_insights), painterResource(R.drawable.sym_insights)),
+    BottomTab(stringResource(R.string.tab_goals), painterResource(R.drawable.sym_goals)),
+    BottomTab(stringResource(R.string.tab_profile), painterResource(R.drawable.sym_profile))
+) else listOf(
     BottomTab(stringResource(R.string.tab_home), Icons.Filled.Home),
     BottomTab(stringResource(R.string.tab_island), Icons.Filled.Place),
     BottomTab(stringResource(R.string.tab_goals), Icons.Filled.Star),
     BottomTab(stringResource(R.string.tab_profile), Icons.Filled.Person)
 )
+
+/** The island in Playful, and Insights in Focus. */
 private const val ISLAND_TAB = 1
 private const val GOALS_TAB = 2
 
@@ -483,7 +497,7 @@ private fun MainShell(
                     Scaffold(
                         containerColor = Color.Transparent,
                         contentColor = MizuColors.Text,
-                        bottomBar = { BottomBar(tabs(), tab, { tab = it }, onAdd = { adding = true }) }
+                        bottomBar = { BottomBar(tabs(d.isFocus), tab, { tab = it }, onAdd = { adding = true }) }
                     ) { padding ->
                         val actions = HomeActions(
                             onMenu = { scope.launch { drawer.open() } },
@@ -497,7 +511,8 @@ private fun MainShell(
                             onMealRemove = { vm.removeMeal(it) },
                             onComebackSeen = vm::comebackSeen,
                             onWidgetPromptSeen = vm::widgetPromptSeen,
-                            onSecret = vm::foundSecret
+                            onSecret = vm::foundSecret,
+                            onCustomAdd = { adding = true }
                         )
                         val islandActions = remember(vm) { IslandActions(vm::setIslandCrew, vm::islandGrowthSeen, vm::islandStorySeen) }
                         Tabs(tab, d, log, actions, islandActions, open, onPro, padding)
@@ -538,9 +553,19 @@ private fun Tabs(
     ) { shown ->
         saved.SaveableStateProvider(shown) {
             when (shown) {
-                0 -> Box(Modifier.fillMaxSize().padding(padding)) { if (log == null) HomeSkeleton() else HomeScreen(d, log, actions) }
-                // Edge to edge: the island is drawn behind the status bar, its chips above the nav bar.
-                ISLAND_TAB -> IslandScreen(d, islandActions, bottom = PaddingValues(bottom = padding.calculateBottomPadding()))
+                0 -> Box(Modifier.fillMaxSize().padding(padding)) {
+                    when {
+                        log == null -> HomeSkeleton()
+                        d.isFocus -> FocusHome(d, log, actions)
+                        else -> HomeScreen(d, log, actions)
+                    }
+                }
+                ISLAND_TAB -> if (d.isFocus) {
+                    Box(Modifier.fillMaxSize().padding(padding)) { FocusInsights(d, onPro) }
+                } else {
+                    // Edge to edge: the island is drawn behind the status bar, its chips above the nav bar.
+                    IslandScreen(d, islandActions, bottom = PaddingValues(bottom = padding.calculateBottomPadding()))
+                }
                 GOALS_TAB -> Box(Modifier.fillMaxSize().padding(padding)) { RanksScreen(d, onPro) }
                 else -> Box(Modifier.fillMaxSize().padding(padding)) { ProfileScreen(d, onPage) }
             }
