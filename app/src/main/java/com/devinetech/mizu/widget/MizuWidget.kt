@@ -16,6 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.graphics.ColorUtils
 import androidx.glance.Button
 import androidx.glance.ButtonDefaults
 import androidx.glance.ColorFilter
@@ -263,12 +264,21 @@ internal fun focusRingBitmap(percent: Int, dark: Boolean, px: Int = 240): Bitmap
     canvas.drawCircle(c, c, r, paint)
     val sweep = 360f * percent.coerceIn(0, 100) / 100f
     if (sweep > 0f) {
-        paint.shader = SweepGradient(c, c, intArrayOf(0xFF3DD6F5.toInt(), 0xFF2F7DFF.toInt()), null)
-        paint.strokeCap = Paint.Cap.ROUND
+        val aqua = 0xFF3DD6F5.toInt()
+        val blue = 0xFF2F7DFF.toInt()
+        paint.shader = SweepGradient(c, c, intArrayOf(aqua, blue), null)
         canvas.save()
         canvas.rotate(-90f, c, c)
         canvas.drawArc(RectF(c - r, c - r, c + r, c + r), 0f, sweep, false, paint)
         canvas.restore()
+        // Round ends as dots, each in its own colour (a round cap would take the gradient's far end).
+        val dot = Paint(Paint.ANTI_ALIAS_FLAG)
+        dot.color = aqua
+        canvas.drawCircle(c, c - r, stroke / 2, dot)
+        val t = sweep / 360f
+        dot.color = ColorUtils.blendARGB(aqua, blue, t)
+        val angle = Math.toRadians(sweep - 90.0)
+        canvas.drawCircle(c + r * Math.cos(angle).toFloat(), c + r * Math.sin(angle).toFloat(), stroke / 2, dot)
     }
     return bitmap
 }
