@@ -48,6 +48,7 @@ import com.devinetech.mizu.ui.components.GlassSurface
 import com.devinetech.mizu.ui.components.GoldTag
 import com.devinetech.mizu.ui.components.MenuRow
 import com.devinetech.mizu.ui.components.ScreenHeader
+import com.devinetech.mizu.ui.focus.Monogram
 import com.devinetech.mizu.ui.theme.HeadingFont
 import com.devinetech.mizu.ui.theme.MizuColors
 import com.devinetech.mizu.ui.theme.Space
@@ -59,6 +60,7 @@ fun ProfileScreen(data: AppData, onPage: (Page) -> Unit) {
     val buddy = data.todayBuddy()
     val litres = data.days.values.sumOf { it.hydrationMl } / 1000f
     val accent = Color(buddy.accent)
+    val focus = MizuColors.isFocus
 
     Column(
         Modifier
@@ -75,7 +77,9 @@ fun ProfileScreen(data: AppData, onPage: (Page) -> Unit) {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(Space.s)
             ) {
-                Box(
+                // Focus shows initials on an aqua ring instead of the day's buddy.
+                if (focus) Monogram(data.profile?.name.orEmpty(), size = 96.dp)
+                else Box(
                     Modifier
                         .size(124.dp)
                         .clip(CircleShape)
@@ -99,14 +103,16 @@ fun ProfileScreen(data: AppData, onPage: (Page) -> Unit) {
         }
 
         Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(Space.m)) {
-            Stat("${data.streak().days}", stringResource(R.string.profile_day_streak), MizuColors.AmberText, Modifier.weight(1f))
-            Stat("${data.collected.size}", "buddies", MizuColors.Violet, Modifier.weight(1f))
-            Stat(String.format(Locale.US, "%.1f L", litres), stringResource(R.string.profile_total), MizuColors.Link, Modifier.weight(1f))
+            val number = if (focus) MizuColors.Text else null
+            Stat("${data.streak().days}", stringResource(R.string.profile_day_streak), number ?: MizuColors.AmberText, Modifier.weight(1f))
+            if (focus) Stat("${data.bestStreak()}", stringResource(R.string.focus_best_streak), MizuColors.Text, Modifier.weight(1f))
+            else Stat("${data.collected.size}", "buddies", MizuColors.Violet, Modifier.weight(1f))
+            Stat(String.format(Locale.US, "%.1f L", litres), stringResource(R.string.profile_total), number ?: MizuColors.Link, Modifier.weight(1f))
         }
 
         GlassSurface {
             Column {
-                Page.entries.forEachIndexed { i, page ->
+                Page.entries.filter { !(focus && it.playfulOnly) }.forEachIndexed { i, page ->
                     if (i > 0) HorizontalDivider(Modifier.padding(horizontal = Space.l), color = MizuColors.Line)
                     MenuRow(page.icon, page.title, subtitle(page, data)) { onPage(page) }
                 }

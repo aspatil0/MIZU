@@ -60,6 +60,7 @@ import com.devinetech.mizu.ui.components.Confetti
 import com.devinetech.mizu.ui.components.LightRays
 import com.devinetech.mizu.ui.components.tierColours
 import com.devinetech.mizu.ui.theme.HeadingFont
+import com.devinetech.mizu.ui.theme.MizuColors
 import com.devinetech.mizu.ui.theme.MizuShapes
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -122,6 +123,10 @@ fun BadgeUnlockContent(
     nameAvailable: Boolean = true,
     animate: Boolean = true
 ) {
+    if (MizuColors.isFocus) {
+        FocusBadgeUnlock(def, earned, celebrate, showName, onShowName, onShare, onDownload, onClose, more, message, nameAvailable, animate)
+        return
+    }
     val metal = tierColours(def.tier)
     val legendary = def.tier == BadgeTier.LEGENDARY
     val fly = remember { Animatable(if (celebrate && animate) 0f else 1f) }
@@ -222,6 +227,10 @@ fun BadgeSummaryContent(
     message: String? = null,
     animate: Boolean = true
 ) {
+    if (MizuColors.isFocus) {
+        FocusBadgeSummary(badges, already, onShare, onClose, message)
+        return
+    }
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xF0081428), Color(0xF0122A55))))) {
         Column(
             Modifier
@@ -304,6 +313,7 @@ private val fullScreen = DialogProperties(usePlatformDefaultWidth = false, dismi
  */
 @Composable
 fun BadgeUnlockDialog(def: BadgeDef, data: AppData, celebrate: Boolean, onClose: () -> Unit, more: Boolean = false) {
+    val focus = MizuColors.isFocus
     var showName by rememberSaveable(def.id) { mutableStateOf(showNameByDefault(data.profile)) }
     var message by remember(def.id) { mutableStateOf<String?>(null) }
     val earned = data.badgeEarnedOn(def.id)
@@ -311,7 +321,7 @@ fun BadgeUnlockDialog(def: BadgeDef, data: AppData, celebrate: Boolean, onClose:
     val (share, download) = rememberCardActions(
         fileName = "mizu-badge-${def.id}",
         text = badgeShareText(def),
-        render = { BadgeCard.render(it, def, earned, name?.takeIf { showName }) },
+        render = { BadgeCard.render(it, def, earned, name?.takeIf { showName }, focus) },
         onMessage = { message = it }
     )
     Dialog(onDismissRequest = onClose, properties = fullScreen) {
@@ -332,12 +342,13 @@ fun BadgeSummaryDialog(ids: List<String>, data: AppData, onClose: () -> Unit) {
         return
     }
     var message by remember { mutableStateOf<String?>(null) }
+    val focus = MizuColors.isFocus
     val name = shareName(data.profile)?.takeIf { showNameByDefault(data.profile) }
     val already = ids.all { (data.badgeDates[it] ?: 0L) == 0L }
     val (share, _) = rememberCardActions(
         fileName = "mizu-badges",
         text = badgesShareText(defs.size),
-        render = { BadgeCard.renderMany(it, defs, name) },
+        render = { BadgeCard.renderMany(it, defs, name, focus) },
         onMessage = { message = it }
     )
     Dialog(onDismissRequest = onClose, properties = fullScreen) {

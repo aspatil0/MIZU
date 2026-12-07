@@ -28,7 +28,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.ui.res.painterResource
+import com.devinetech.mizu.R
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.key
@@ -180,7 +183,7 @@ fun HomeSkeleton(modifier: Modifier = Modifier) {
     }
 }
 
-/** A friendly buddy for when there's nothing to show yet. */
+/** A friendly buddy (in Focus, a drop) for when there's nothing to show yet. */
 @Composable
 fun EmptyState(buddy: Buddy, title: String, text: String, modifier: Modifier = Modifier) {
     Column(
@@ -188,7 +191,11 @@ fun EmptyState(buddy: Buddy, title: String, text: String, modifier: Modifier = M
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Space.s)
     ) {
-        CharacterCanvas(buddy, 1f, Modifier.height(150.dp))
+        if (MizuColors.isFocus) {
+            Icon(painterResource(R.drawable.sym_drop), null, tint = MizuColors.Accent, modifier = Modifier.size(56.dp))
+        } else {
+            CharacterCanvas(buddy, 1f, Modifier.height(150.dp))
+        }
         Text(
             title, color = MizuColors.Text, fontSize = 20.sp, fontFamily = HeadingFont,
             fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center

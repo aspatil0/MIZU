@@ -16,12 +16,15 @@ import android.text.StaticLayout
 import android.text.TextPaint
 import android.text.TextUtils
 import androidx.compose.ui.graphics.toArgb
+import androidx.core.content.ContextCompat
 import androidx.core.content.res.ResourcesCompat
 import com.devinetech.mizu.R
 import com.devinetech.mizu.data.BadgeDef
 import com.devinetech.mizu.data.BadgeTier
 import com.devinetech.mizu.ui.components.drawMedallion
 import com.devinetech.mizu.ui.components.tierColours
+import com.devinetech.mizu.ui.focus.metal
+import com.devinetech.mizu.ui.focus.symbol
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import kotlin.math.cos
@@ -39,7 +42,8 @@ object BadgeCard {
     const val WIDTH = 1080
     const val HEIGHT = 1920
 
-    fun render(context: Context, def: BadgeDef, earned: LocalDate?, name: String?): Bitmap {
+    fun render(context: Context, def: BadgeDef, earned: LocalDate?, name: String?, focus: Boolean = false): Bitmap {
+        if (focus) return renderFocus(context, def, earned, name)
         val bitmap = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         val fonts = Fonts(context)
@@ -71,7 +75,8 @@ object BadgeCard {
     }
 
     /** A card for several badges at once: "12 badges earned!" and up to 12 medallions. */
-    fun renderMany(context: Context, defs: List<BadgeDef>, name: String?): Bitmap {
+    fun renderMany(context: Context, defs: List<BadgeDef>, name: String?, focus: Boolean = false): Bitmap {
+        if (focus) return renderManyFocus(context, defs, name)
         val bitmap = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         val fonts = Fonts(context)
@@ -89,6 +94,126 @@ object BadgeCard {
         }
         mizuAndFooter(context, canvas, fonts, below = y + ((shown.size + 2) / 3) * cell * 0.92f)
         return bitmap
+    }
+
+    // ---------- Focus: a dark, quiet card ----------
+
+    private val FOCUS_BG = 0xFF0B0F14.toInt()
+    private val FOCUS_PANEL = 0xFF121A24.toInt()
+    private val FOCUS_LINE = 0xFF22303F.toInt()
+    private val FOCUS_TEXT = 0xFFE8EEF5.toInt()
+    private val FOCUS_MUTED = 0xFF8FA1B5.toInt()
+    private val FOCUS_AQUA = 0xFF3DD6F5.toInt()
+
+    /** Focus's card: the medal on a dark panel, the badge, its tier and date, and "Mizu". */
+    private fun renderFocus(context: Context, def: BadgeDef, earned: LocalDate?, name: String?): Bitmap {
+        val bitmap = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val inter = Inter(context)
+        val (ring, _) = metal(def.tier)
+        focusBackground(canvas, ring.toArgb())
+
+        val heading = name?.let { context.getString(R.string.focus_card_by, it) } ?: context.getString(R.string.focus_badge_earned)
+        var y = 230f
+        y += text(canvas, heading, inter.paint(46f, 500, FOCUS_MUTED), y, maxLines = 2) + 90f
+        val r = 280f
+        drawFocusMedal(context, canvas, def, WIDTH / 2f, y + r, r)
+        y += r * 2 + 110f
+        y += text(canvas, def.name, inter.paint(92f, 700, FOCUS_TEXT), y, maxLines = 2) + 28f
+        y += text(canvas, def.tag, inter.paint(46f, 400, FOCUS_MUTED), y, maxLines = 3) + 56f
+        val tier = context.getString(tierName(def.tier))
+        val date = earned?.let { context.getString(R.string.badge_card_earned_on, it.format(dateFormat(context))) }
+        text(canvas, listOfNotNull(tier, date).joinToString("  ·  "), inter.paint(40f, 600, ring.toArgb()), y, maxLines = 2)
+        focusFooter(context, canvas, inter)
+        return bitmap
+    }
+
+    /** Focus's card for several badges: the count and up to 12 medals. */
+    private fun renderManyFocus(context: Context, defs: List<BadgeDef>, name: String?): Bitmap {
+        val bitmap = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val inter = Inter(context)
+        val best = defs.maxByOrNull { it.tier.ordinal }?.tier ?: BadgeTier.BRONZE
+        focusBackground(canvas, metal(best).first.toArgb())
+        var y = 230f
+        name?.let { y += text(canvas, it, inter.paint(46f, 500, FOCUS_MUTED), y, maxLines = 1) + 16f }
+        val title = context.resources.getQuantityString(R.plurals.focus_badge_summary, defs.size, defs.size)
+        y += text(canvas, title, inter.paint(84f, 700, FOCUS_TEXT), y, maxLines = 2) + 90f
+        val shown = defs.sortedByDescending { it.tier.ordinal }.take(12)
+        val cell = 290f
+        val left = (WIDTH - cell * 3) / 2
+        shown.forEachIndexed { i, def ->
+            drawFocusMedal(context, canvas, def, left + (i % 3) * cell + cell / 2, y + (i / 3) * cell + cell / 2, cell * 0.4f)
+        }
+        focusFooter(context, canvas, inter)
+        return bitmap
+    }
+
+    private fun focusBackground(canvas: Canvas, glow: Int) {
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        canvas.drawColor(FOCUS_BG)
+        val panel = RectF(60f, 60f, WIDTH - 60f, HEIGHT - 60f)
+        paint.color = FOCUS_PANEL
+        canvas.drawRoundRect(panel, 56f, 56f, paint)
+        // A faint light in the medal's metal, where it sits.
+        paint.shader = RadialGradient(WIDTH / 2f, 720f, 560f, (glow and 0x00FFFFFF) or 0x1F000000, glow and 0x00FFFFFF, Shader.TileMode.CLAMP)
+        canvas.drawRoundRect(panel, 56f, 56f, paint)
+        paint.shader = null
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = 3f
+        paint.color = FOCUS_LINE
+        canvas.drawRoundRect(panel, 56f, 56f, paint)
+    }
+
+    /** The flat metal medal, as Focus draws it on screen: a ring, a thin line inside, and the line icon. */
+    private fun drawFocusMedal(context: Context, canvas: Canvas, def: BadgeDef, cx: Float, cy: Float, r: Float) {
+        val (ring, inner) = metal(def.tier)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        paint.color = FOCUS_BG
+        canvas.drawCircle(cx, cy, r, paint)
+        val width = r * 0.16f
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = width
+        paint.color = ring.toArgb()
+        canvas.drawCircle(cx, cy, r - width / 2, paint)
+        paint.strokeWidth = maxOf(2f, r * 0.012f)
+        paint.color = inner.toArgb()
+        canvas.drawCircle(cx, cy, r - width * 1.6f, paint)
+        ContextCompat.getDrawable(context, def.category.symbol())?.mutate()?.let { icon ->
+            val half = r * 0.42f
+            icon.setTint(ring.toArgb())
+            icon.setBounds((cx - half).toInt(), (cy - half).toInt(), (cx + half).toInt(), (cy + half).toInt())
+            icon.draw(canvas)
+        }
+    }
+
+    /** A small aqua drop and "Mizu", centred at the bottom. */
+    private fun focusFooter(context: Context, canvas: Canvas, inter: Inter) {
+        val paint = inter.paint(48f, 600, FOCUS_TEXT)
+        val word = context.getString(R.string.focus_card_footer)
+        val drop = 64f
+        val textWidth = paint.measureText(word)
+        val left = (WIDTH - drop - 18f - textWidth) / 2
+        val cy = HEIGHT - 170f
+        ContextCompat.getDrawable(context, R.drawable.sym_drop)?.mutate()?.let {
+            it.setTint(FOCUS_AQUA)
+            it.setBounds(left.toInt(), (cy - drop / 2).toInt(), (left + drop).toInt(), (cy + drop / 2).toInt())
+            it.draw(canvas)
+        }
+        paint.textAlign = Paint.Align.LEFT
+        canvas.drawText(word, left + drop + 18f, cy - (paint.descent() + paint.ascent()) / 2, paint)
+    }
+
+    /** Inter at any weight. Falls back to the system font if it can't be loaded. */
+    private class Inter(context: Context) {
+        private val font = runCatching { ResourcesCompat.getFont(context, R.font.inter) }.getOrNull() ?: Typeface.DEFAULT
+
+        fun paint(size: Float, weight: Int, colour: Int) = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            typeface = font
+            textSize = size
+            color = colour
+            runCatching { fontVariationSettings = "'wght' $weight" }
+        }
     }
 
     private fun background(canvas: Canvas, metal: List<Int>) {

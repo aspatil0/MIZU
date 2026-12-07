@@ -84,6 +84,9 @@ enum class Page(@StringRes val titleRes: Int, val icon: ImageVector) {
     ISLAND(R.string.page_island, Icons.Filled.Place)
 }
 
+/** The buddies' and the island's pages. Focus hides them (nothing is removed). */
+val Page.playfulOnly: Boolean get() = this == Page.CREW || this == Page.ISLAND
+
 /** The page's name in the app's language. */
 val Page.title: String
     @Composable get() = stringResource(titleRes)
@@ -110,7 +113,8 @@ fun MenuDrawer(data: AppData, onPage: (Page) -> Unit) {
                 }
             }
             HorizontalDivider(color = MizuColors.Line)
-            Page.entries.filter { it != Page.ISLAND }.forEach { page -> MenuRow(page.icon, page.title) { onPage(page) } }
+            Page.entries.filter { it != Page.ISLAND && !(MizuColors.isFocus && it.playfulOnly) }
+                .forEach { page -> MenuRow(page.icon, page.title) { onPage(page) } }
         }
     }
 }

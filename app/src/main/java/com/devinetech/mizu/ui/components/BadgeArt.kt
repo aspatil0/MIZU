@@ -44,6 +44,8 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import com.devinetech.mizu.data.BadgeDef
 import com.devinetech.mizu.data.BadgeTier
+import com.devinetech.mizu.ui.focus.Medal
+import com.devinetech.mizu.ui.theme.MizuColors
 
 /** Each tier's metal, from dark to light, and the colour for text about it. */
 internal fun tierColours(tier: BadgeTier): List<Color> = when (tier) {
@@ -65,6 +67,11 @@ fun badgeArt(context: Context, id: String): Int =
  */
 @Composable
 fun BadgeMedallion(def: BadgeDef, earned: Boolean, diameter: Dp, modifier: Modifier = Modifier, animate: Boolean = true) {
+    // Focus draws the same badge as a flat metal medal.
+    if (MizuColors.isFocus) {
+        Medal(def.tier, def.category, earned, modifier, diameter)
+        return
+    }
     val context = LocalContext.current
     val art = remember(def.id) { badgeArt(context, def.id) }
     val shines = earned && animate && (def.tier == BadgeTier.GOLD || def.tier == BadgeTier.LEGENDARY)

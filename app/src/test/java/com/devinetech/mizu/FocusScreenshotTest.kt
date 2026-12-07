@@ -34,7 +34,18 @@ import com.devinetech.mizu.data.todayKey
 import com.devinetech.mizu.data.todayLog
 import com.devinetech.mizu.data.withToday
 import com.devinetech.mizu.ui.components.MizuCard
+import com.devinetech.mizu.ui.focus.FocusGoals
 import com.devinetech.mizu.ui.focus.FocusHome
+import com.devinetech.mizu.data.BADGES
+import com.devinetech.mizu.data.BadgeTier
+import com.devinetech.mizu.ui.MizuViewModel
+import com.devinetech.mizu.ui.badges.BadgeCard
+import com.devinetech.mizu.ui.badges.BadgeSummaryContent
+import com.devinetech.mizu.ui.badges.BadgeUnlockContent
+import com.devinetech.mizu.ui.screens.MealsScreen
+import com.devinetech.mizu.ui.screens.ProfileScreen
+import androidx.test.core.app.ApplicationProvider
+import org.junit.Assert.assertEquals
 import com.devinetech.mizu.ui.focus.FocusInsights
 import com.devinetech.mizu.ui.screens.HomeActions
 import java.time.LocalDate
@@ -191,6 +202,86 @@ class FocusScreenshotTest {
         largeText()
         shot("insights_large_text", dark = true) { FocusInsights(focusSample()) {} }
     }
+
+    // ---------- Goals, Profile and Meals ----------
+
+    /** The sample with a dozen badges earned, three of them recently. */
+    private fun withBadges(d: AppData = focusSample()) = d.copy(
+        badgeDates = BADGES.filter { !it.hidden }.take(12).mapIndexed { i, b -> b.id to (if (i < 3) 1_765_000_000_000L + i else 0L) }.toMap()
+    )
+
+    @Test @Config(qualifiers = "w411dp-h3200dp-xhdpi")
+    fun goalsDark() = shot("goals_dark", dark = true) { FocusGoals(withBadges()) }
+    @Test @Config(qualifiers = "w411dp-h3200dp-xhdpi")
+    fun goalsLight() = shot("goals_light", dark = false) { FocusGoals(withBadges()) }
+    @Test @Config(qualifiers = "w411dp-h4000dp-xhdpi")
+    fun goalsLargeText() {
+        largeText()
+        shot("goals_large_text", dark = true) { FocusGoals(withBadges()) }
+    }
+
+    @Test @Config(qualifiers = "w411dp-h1300dp-xhdpi")
+    fun profileDark() = shot("profile_dark", dark = true) { ProfileScreen(focusSample()) {} }
+    @Test @Config(qualifiers = "w411dp-h1300dp-xhdpi")
+    fun profileLight() = shot("profile_light", dark = false) { ProfileScreen(focusSample()) {} }
+    @Test @Config(qualifiers = "w411dp-h2200dp-xhdpi")
+    fun profileLargeText() {
+        largeText()
+        shot("profile_large_text", dark = true) { ProfileScreen(focusSample()) {} }
+    }
+
+    private val vm by lazy { MizuViewModel(ApplicationProvider.getApplicationContext()) }
+    private fun meals(name: String, dark: Boolean) {
+        val d = focusSample()
+        shot(name, dark = dark) { MealsScreen(sampleProfile, d.todayLog()!!, vm, null, {}, {}) }
+    }
+    @Test @Config(qualifiers = "w411dp-h1500dp-xhdpi")
+    fun mealsDark() = meals("meals_dark", dark = true)
+    @Test @Config(qualifiers = "w411dp-h1500dp-xhdpi")
+    fun mealsLight() = meals("meals_light", dark = false)
+    @Test @Config(qualifiers = "w411dp-h2600dp-xhdpi")
+    fun mealsLargeText() {
+        largeText()
+        meals("meals_large_text", dark = true)
+    }
+
+    // ---------- Badges ----------
+
+    private fun tierBadge(tier: BadgeTier) = BADGES.first { it.tier == tier && !it.hidden }
+    private val badgeDate: LocalDate = LocalDate.of(2026, 3, 3)
+
+    private fun unlock(name: String, tier: BadgeTier, dark: Boolean) = shot(name, dark, millis = 1800) {
+        BadgeUnlockContent(
+            tierBadge(tier), badgeDate, celebrate = true, showName = true, onShowName = {},
+            onShare = {}, onDownload = {}, onClose = {}
+        )
+    }
+    @Test fun badgeUnlockGold() = unlock("badge_unlock_gold", BadgeTier.GOLD, dark = true)
+    @Test fun badgeUnlockPlatinum() = unlock("badge_unlock_platinum", BadgeTier.LEGENDARY, dark = true)
+    @Test fun badgeUnlockBronzeLight() = unlock("badge_unlock_bronze_light", BadgeTier.BRONZE, dark = false)
+    @Test @Config(qualifiers = "w360dp-h1400dp-xhdpi")
+    fun badgeUnlockLargeText() {
+        largeText()
+        unlock("badge_unlock_large_text", BadgeTier.SILVER, dark = true)
+    }
+    @Test fun badgeSummary() = shot("badge_summary", dark = true) {
+        BadgeSummaryContent(BADGES.filter { !it.hidden }.take(14), already = true, onShare = {}, onClose = {})
+    }
+
+    /** The 1080 × 1920 share cards, saved as they'd be shared. */
+    private fun saveCard(name: String, bitmap: android.graphics.Bitmap) {
+        assertEquals(BadgeCard.WIDTH, bitmap.width)
+        assertEquals(BadgeCard.HEIGHT, bitmap.height)
+        val file = java.io.File("build/screens/focus_$name.png").apply { parentFile?.mkdirs() }
+        file.outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+    }
+    @Test fun badgeCard() =
+        saveCard("badge_card", BadgeCard.render(RuntimeEnvironment.getApplication(), tierBadge(BadgeTier.GOLD), badgeDate, "Asha", focus = true))
+    @Test fun badgeCardNoName() =
+        saveCard("badge_card_no_name", BadgeCard.render(RuntimeEnvironment.getApplication(), tierBadge(BadgeTier.LEGENDARY), null, null, focus = true))
+    @Test fun badgeCardMany() = saveCard(
+        "badge_card_many", BadgeCard.renderMany(RuntimeEnvironment.getApplication(), BADGES.filter { !it.hidden }.take(14), "Asha", focus = true)
+    )
 
     private companion object {
         val SYMBOLS = listOf(

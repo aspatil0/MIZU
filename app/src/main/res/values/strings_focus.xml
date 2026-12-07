@@ -57,4 +57,33 @@
     <string name="insights_goal_time">Goal reached</string>
     <string name="insights_best_hour">Strongest hour</string>
     <string name="insights_none">Not yet</string>
+
+    <!-- Badges -->
+    <string name="focus_badge_earned">Badge earned</string>
+    <string name="focus_badge_title">Badge</string>
+    <string name="focus_card_by">%1$s earned a badge</string>
+    <string name="focus_card_footer" translatable="false">Mizu</string>
+    <plurals name="focus_badge_summary">
+        <item quantity="one">%1$d badge earned</item>
+        <item quantity="other">%1$d badges earned</item>
+    </plurals>
+    <plurals name="focus_badge_summary_more">
+        <item quantity="one">%1$d more badge earned</item>
+        <item quantity="other">%1$d more badges earned</item>
+    </plurals>
+
+    <!-- Goals and Profile -->
+    <string name="focus_streak_title">Current streak</string>
+    <string name="focus_days_unit">days</string>
+    <string name="focus_best">Best</string>
+    <string name="focus_best_streak">best streak</string>
+    <string name="focus_week_done">%1$s: goal reached</string>
+    <string name="focus_week_open">%1$s: goal not reached</string>
+    <string name="focus_streak_done">Today is done. The streak continues tomorrow.</string>
+    <string name="focus_streak_keep">Reach today\'s goal to keep the streak.</string>
+    <string name="focus_streak_start">Reach today\'s goal to start a streak.</string>
+    <string name="focus_rank_top">You hold the highest rank.</string>
+
+    <!-- Meals -->
+    <string name="focus_meals_of_four">of 4 meals</string>
 </resources>

@@ -77,6 +77,7 @@ import com.devinetech.mizu.ui.components.mizuBackdrop
 import com.devinetech.mizu.ui.components.slidePage
 import com.devinetech.mizu.ui.components.text
 import com.devinetech.mizu.ui.components.translated
+import com.devinetech.mizu.ui.focus.FocusGoals
 import com.devinetech.mizu.ui.focus.FocusHome
 import com.devinetech.mizu.ui.focus.FocusInsights
 import com.devinetech.mizu.ui.island.IslandActions
@@ -566,7 +567,7 @@ private fun Tabs(
                     // Edge to edge: the island is drawn behind the status bar, its chips above the nav bar.
                     IslandScreen(d, islandActions, bottom = PaddingValues(bottom = padding.calculateBottomPadding()))
                 }
-                GOALS_TAB -> Box(Modifier.fillMaxSize().padding(padding)) { RanksScreen(d, onPro) }
+                GOALS_TAB -> Box(Modifier.fillMaxSize().padding(padding)) { if (d.isFocus) FocusGoals(d) else RanksScreen(d, onPro) }
                 else -> Box(Modifier.fillMaxSize().padding(padding)) { ProfileScreen(d, onPage) }
             }
         }

@@ -102,7 +102,8 @@ fun LazyListScope.badgeGallery(data: AppData, tier: BadgeTier?, onTier: (BadgeTi
         if (shown.isEmpty()) return@forEach
         item(key = "cat_${category.name}") {
             Text(
-                "${category.icon}  ${categoryName(category)}", color = MizuColors.Muted, fontSize = 14.sp,
+                if (MizuColors.isFocus) categoryName(category) else "${category.icon}  ${categoryName(category)}",
+                color = MizuColors.Muted, fontSize = 14.sp,
                 fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = Space.s).semantics { heading() }
             )
         }
@@ -132,7 +133,7 @@ private fun BadgeTile(def: BadgeDef, earned: Boolean, modifier: Modifier, onOpen
             },
         shape = MizuShapes.Card,
         color = if (earned) MizuColors.CardHi else MizuColors.Card,
-        border = BorderStroke(1.dp, if (earned) MizuColors.Amber else MizuColors.Line)
+        border = BorderStroke(1.dp, if (earned && !MizuColors.isFocus) MizuColors.Amber else MizuColors.Line)
     ) {
         Column(
             Modifier.padding(8.dp).fillMaxWidth(),

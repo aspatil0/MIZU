@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import com.devinetech.mizu.ui.focus.ProgressRing
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
@@ -76,7 +78,8 @@ fun LazyListScope.historyItems(data: AppData) {
             )
             Stat("${logs.count { it.isDone }}", stringResource(R.string.hist_days_done), MizuColors.AmberText, Modifier.weight(1f))
             Stat("${data.bestStreak()}", stringResource(R.string.hist_best), MizuColors.Pink, Modifier.weight(1f))
-            Stat("${data.collected.size}", "buddies", MizuColors.Violet, Modifier.weight(1f))
+            // Focus hides buddies.
+            if (!MizuColors.isFocus) Stat("${data.collected.size}", "buddies", MizuColors.Violet, Modifier.weight(1f))
         }
     }
     if (logs.none { it.water.isNotEmpty() || it.meals.isNotEmpty() }) {
@@ -108,7 +111,8 @@ private fun HistoryDay(data: AppData, log: DayLog) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Space.m)
         ) {
-            CharacterCanvas(c, log.waterProgress, Modifier.height(58.dp))
+            if (MizuColors.isFocus) ProgressRing(log.waterProgress, Modifier.size(44.dp), stroke = 5.dp)
+            else CharacterCanvas(c, log.waterProgress, Modifier.height(58.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
                 Text(
                     if (log.date == todayKey) stringResource(R.string.today) else LocalDate.parse(log.date).format(fmt),
@@ -119,14 +123,14 @@ private fun HistoryDay(data: AppData, log: DayLog) {
                 val food = if (kid) stringResource(R.string.hist_meals_kid, log.meals.size)
                 else stringResource(R.string.hist_meals, log.kcal, log.meals.size)
                 Text("$water · $food", color = MizuColors.Muted, fontSize = 13.sp)
-                ProgressBar(
+                if (!MizuColors.isFocus) ProgressBar(
                     log.waterProgress, if (log.isDone) MizuColors.Amber else MizuColors.Accent, height = 6
                 )
             }
             if (log.isDone) {
                 Icon(
                     Icons.Filled.CheckCircle, contentDescription = stringResource(R.string.goal_achieved_label),
-                    tint = MizuColors.Amber
+                    tint = if (MizuColors.isFocus) MizuColors.Success else MizuColors.Amber
                 )
             }
         }

@@ -14,7 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -181,12 +181,12 @@ private fun Hero(log: DayLog, now: ZonedDateTime) {
             Modifier.fillMaxWidth().padding(top = 8.dp),
             contentAlignment = Alignment.Center
         ) {
-            ProgressRing(log.waterProgress, Modifier.widthIn(max = 260.dp).fillMaxWidth(0.78f))
+            ProgressRing(log.waterProgress, Modifier.size(240.dp))
             FillingDrop(
                 progress = log.waterProgress,
                 bumpKey = log.water.size,
                 description = stringResource(R.string.focus_ring_label, amount, percent),
-                modifier = Modifier.widthIn(max = 118.dp).fillMaxWidth(0.33f),
+                modifier = Modifier.width(100.dp),
                 splashStrength = (log.water.lastOrNull()?.ml ?: 250) / 250f
             )
         }
@@ -266,7 +266,7 @@ private fun Timeline(log: DayLog, now: ZonedDateTime) {
             description = if (busiest == null) stringResource(R.string.focus_timeline_empty)
             else stringResource(R.string.focus_timeline_label, hourLabel(busiest)),
             highlight = (now.hour - 6).takeIf { it in shown.indices },
-            labels = mapOf(0 to hourLabel(6), 6 to hourLabel(12), 12 to hourLabel(18), 17 to hourLabel(23)),
+            labels = mapOf(0 to hourLabel(6), 6 to hourLabel(12), 12 to hourLabel(18)),
             height = 96.dp
         )
     }

@@ -327,7 +327,7 @@ fun Monogram(name: String, modifier: Modifier = Modifier, size: Dp = 72.dp) {
 // ---------- Medals and insignia ----------
 
 /** Each tier's metal: the ring, and a darker line inside it. Flat colours, no cartoon shine. */
-private fun metal(tier: BadgeTier): Pair<Color, Color> = when (tier) {
+internal fun metal(tier: BadgeTier): Pair<Color, Color> = when (tier) {
     BadgeTier.BRONZE -> Color(0xFFC8895B) to Color(0xFF8C5A33)
     BadgeTier.SILVER -> Color(0xFFC9D3DE) to Color(0xFF8593A3)
     BadgeTier.GOLD -> Color(0xFFE6C15C) to Color(0xFFA8842A)

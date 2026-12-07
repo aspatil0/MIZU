@@ -90,6 +90,7 @@ import com.devinetech.mizu.data.portionCount
 import com.devinetech.mizu.data.proteinG
 import com.devinetech.mizu.data.searchFoods
 import com.devinetech.mizu.data.thali
+import com.devinetech.mizu.ui.focus.FocusMealList
 import com.devinetech.mizu.ui.MizuViewModel
 import com.devinetech.mizu.ui.components.MizuCard
 import com.devinetech.mizu.ui.components.MizuField
@@ -163,6 +164,9 @@ fun MealsScreen(
             }
         }
 
+        if (MizuColors.isFocus) {
+            FocusMealList(log, kid) { openType = it }
+        } else {
         Text(
             stringResource(R.string.meals_tap_box),
             color = MizuColors.Muted, fontSize = 14.sp, textAlign = TextAlign.Center
@@ -189,6 +193,7 @@ fun MealsScreen(
                     }
                 }
             }
+        }
         }
         Text(
             stringResource(R.string.meals_discipline_note),
