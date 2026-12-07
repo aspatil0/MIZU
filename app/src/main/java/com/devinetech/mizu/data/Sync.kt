@@ -13,7 +13,7 @@ val AppData.needsSync: Boolean get() = canSync && (dirtyDays.isNotEmpty() || dir
 
 // The island's name, crew and settings ride along with the other settings: only a change to them
 // is a write, never the island's animations or its state (which come from the day history).
-private fun AppData.settingsParts(): List<Any?> = listOf(reminders, fillTheme, appTheme, nickname, hideFromBoard, island)
+private fun AppData.settingsParts(): List<Any?> = listOf(reminders, fillTheme, appTheme, nickname, hideFromBoard, island, style)
 
 /**
  * Everything in users/{uid} that's worth a write by itself. The total amount drunk isn't here:

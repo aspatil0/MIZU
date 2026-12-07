@@ -4,6 +4,7 @@ import com.devinetech.mizu.data.Island
 import com.devinetech.mizu.data.Account
 import com.devinetech.mizu.data.Activity
 import com.devinetech.mizu.data.AppData
+import com.devinetech.mizu.data.AppStyle
 import com.devinetech.mizu.data.BoardEntry
 import com.devinetech.mizu.data.Climate
 import com.devinetech.mizu.data.DayLog
@@ -120,7 +121,9 @@ internal fun AppData.toCloudState(now: Long): Map<String, Any?> = mapOf(
         "appTheme" to appTheme.name,
         "nickname" to nickname,
         "hidden" to hideFromBoard,
-        "island" to toCloudMap(Island.serializer(), island)
+        "island" to toCloudMap(Island.serializer(), island),
+        // Null until chosen, so a phone with an older copy still offers Focus once.
+        "style" to style?.name
     ),
     "premium" to premium.name,
     "stats" to mapOf(
@@ -201,6 +204,8 @@ internal fun AppData.mergedWithCloud(doc: Map<String, Any?>, preferCloud: Boolea
         reminders = newerSettings?.get("reminders")?.let { fromCloud(ReminderSettings.serializer(), it) } ?: reminders,
         fillTheme = if (newerSettings != null) choice(newerSettings["fillTheme"], fillTheme) else fillTheme,
         appTheme = if (newerSettings != null) choice(newerSettings["appTheme"], appTheme) else appTheme,
+        // Copies from before styles have none, and one this version doesn't know is ignored.
+        style = (newerSettings?.get("style") as? String)?.let { n -> AppStyle.entries.firstOrNull { it.name == n } } ?: style,
         nickname = (newerSettings?.get("nickname") as? String)?.takeIf { it.isEmpty() || isNickname(it) } ?: nickname,
         hideFromBoard = newerSettings?.get("hidden") as? Boolean ?: hideFromBoard,
         // Growth already celebrated is never celebrated again, whichever copy is newer.

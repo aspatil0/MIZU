@@ -17,6 +17,8 @@ import com.devinetech.mizu.cloud.SyncState
 import com.devinetech.mizu.cloud.SyncStatus
 import com.devinetech.mizu.cloud.syncStatus
 import com.devinetech.mizu.data.AppData
+import com.devinetech.mizu.data.AppStyle
+import com.devinetech.mizu.data.withStyle
 import com.devinetech.mizu.data.AppIcon
 import com.devinetech.mizu.data.AppMode
 import com.devinetech.mizu.data.AppTheme
@@ -323,6 +325,9 @@ class MizuViewModel(app: Application) : AndroidViewModel(app) {
     fun removeMeal(id: Long) = update { it.removeMeal(id) }
 
     fun setAppTheme(theme: AppTheme) = update { it.copy(appTheme = theme) }
+
+    /** Focus or Playful. Only the look changes: everything saved stays as it is. */
+    fun setStyle(style: AppStyle) = update { it.withStyle(style) }
 
     fun setFillTheme(theme: FillTheme) = update { it.copy(fillTheme = theme) }
 

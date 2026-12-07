@@ -114,6 +114,14 @@ enum class ReminderVoice(val label: String, val sample: String) {
 enum class AppTheme(val label: String) { LIGHT("Light"), DARK("Dark"), SYSTEM("Match phone") }
 
 /**
+ * How the app looks. Focus is clean and minimal, and Playful has the buddies, the island and
+ * Mizu's moods. Everything below the screens is shared. Never rename a constant: it's saved.
+ * See Style.kt.
+ */
+@Serializable
+enum class AppStyle { FOCUS, PLAYFUL }
+
+/**
  * The packages, smallest first. Each one includes everything in the one before.
  *
  * @property buddies how many buddies can be collected, counting from the first.
@@ -261,5 +269,7 @@ data class AppData(
     /** Badges earned but not shown on the unlock screen yet, oldest first. */
     val pendingBadges: List<String> = emptyList(),
     /** Badges awarded at the update, for the one-time "You already earned …" screen. */
-    val badgeSummary: List<String> = emptyList()
+    val badgeSummary: List<String> = emptyList(),
+    /** Focus or Playful. Null until chosen, which includes everyone from before styles. See Style.kt. */
+    val style: AppStyle? = null
 )

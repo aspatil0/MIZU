@@ -2,6 +2,9 @@ package com.devinetech.mizu
 
 import com.devinetech.mizu.data.AppData
 import com.devinetech.mizu.data.AppMode
+import com.devinetech.mizu.data.AppStyle
+import com.devinetech.mizu.data.activeStyle
+import com.devinetech.mizu.data.offersFocus
 import com.devinetech.mizu.data.FillTheme
 import com.devinetech.mizu.data.MizuJson
 import com.devinetech.mizu.data.Premium
@@ -60,6 +63,14 @@ class SavedDataTest {
         assertNull(d.board)
         assertFalse(d.removeEntry)
         assertEquals("the welcome guide is only for new users", StartStep.CHOOSE_MODE, d.startStep)
+    }
+
+    @Test
+    fun `a version 1 user keeps the Playful style and is offered Focus once`() {
+        val d = MizuJson.decodeOrNull(v1Save)!!
+        assertNull(d.style)
+        assertEquals(AppStyle.PLAYFUL, d.activeStyle)
+        assertTrue(d.offersFocus)
     }
 
     @Test
