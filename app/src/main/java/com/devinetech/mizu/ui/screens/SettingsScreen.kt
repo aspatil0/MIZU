@@ -70,6 +70,7 @@ import com.devinetech.mizu.data.AppMode
 import com.devinetech.mizu.data.AppStyle
 import com.devinetech.mizu.data.AppTheme
 import com.devinetech.mizu.data.activeStyle
+import com.devinetech.mizu.data.progressOn
 import com.devinetech.mizu.ui.focus.blurb
 import com.devinetech.mizu.ui.focus.title
 import com.devinetech.mizu.data.Buddy
@@ -464,14 +465,26 @@ private fun AppIconCard(data: AppData, vm: MizuViewModel) {
         Text(stringResource(R.string.icon_living_note), color = MizuColors.Muted, fontSize = 13.sp, lineHeight = 18.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
             CHOOSABLE_ICONS.forEach { icon ->
-                IconChoice(icon, chosen = !data.livingOn && data.appIcon == icon, unlocked = data.iconUnlocked(icon), Modifier.weight(1f)) {
+                IconChoice(icon, chosen = !data.livingOn && !data.progressOn && data.appIcon == icon, unlocked = data.iconUnlocked(icon), Modifier.weight(1f)) {
                     vm.setAppIcon(icon)
                 }
             }
         }
         Text(stringResource(R.string.icon_when), color = MizuColors.Muted, fontSize = 13.sp, lineHeight = 18.sp)
+        // The default icon's ring can follow today's water instead (off unless turned on).
+        Row(
+            Modifier.fillMaxWidth().toggleable(value = data.progressOn, role = Role.Switch, onValueChange = { vm.setProgressIcon(it) }),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                stringResource(R.string.icon_progress), modifier = Modifier.weight(1f),
+                color = MizuColors.Text, fontSize = 16.sp, fontWeight = FontWeight.Bold
+            )
+            Switch(checked = data.progressOn, onCheckedChange = null)
+        }
+        Text(stringResource(R.string.icon_progress_note), color = MizuColors.Muted, fontSize = 13.sp, lineHeight = 18.sp)
         // The Living icon has its own evening states, so the mood icon only applies without it.
-        if (!data.livingOn) Row(
+        if (!data.livingOn && !data.progressOn) Row(
             Modifier.fillMaxWidth().toggleable(value = data.moodIcon, role = Role.Switch, onValueChange = { vm.setMoodIcon(it) }),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -481,7 +494,7 @@ private fun AppIconCard(data: AppData, vm: MizuViewModel) {
             )
             Switch(checked = data.moodIcon, onCheckedChange = null)
         }
-        if (!data.livingOn) {
+        if (!data.livingOn && !data.progressOn) {
             Text(stringResource(R.string.icon_mood_note), color = MizuColors.Muted, fontSize = 13.sp, lineHeight = 18.sp)
         }
     }
@@ -493,6 +506,7 @@ private fun IconChoice(icon: AppIcon, chosen: Boolean, unlocked: Boolean, modifi
         when (icon) {
             AppIcon.SPARKLE -> R.string.icon_sparkle
             AppIcon.GOLDEN -> R.string.icon_golden
+            AppIcon.MIZU -> R.string.icon_mizu
             else -> R.string.icon_classic
         }
     )
@@ -523,11 +537,17 @@ private fun IconChoice(icon: AppIcon, chosen: Boolean, unlocked: Boolean, modifi
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(Space.xs)
         ) {
+            // The default icon is Focus's drop in a ring: its background is a separate layer.
+            Box(Modifier.size(56.dp).clip(CircleShape)) {
+            if (icon == AppIcon.CLASSIC) Image(
+                painterResource(R.drawable.ic_focus_bg), contentDescription = null, modifier = Modifier.size(56.dp)
+            )
             Image(
                 painterResource(
                     when (icon) {
                         AppIcon.SPARKLE -> R.drawable.ic_launcher_fg_sparkle
                         AppIcon.GOLDEN -> R.drawable.ic_launcher_fg_golden
+                        AppIcon.CLASSIC -> R.drawable.ic_focus_fg
                         else -> R.drawable.ic_launcher_fg
                     }
                 ),
@@ -542,6 +562,7 @@ private fun IconChoice(icon: AppIcon, chosen: Boolean, unlocked: Boolean, modifi
                         alpha = if (unlocked) 1f else 0.45f
                     }
             )
+            }
             Text(name, color = MizuColors.Text, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
             if (!unlocked) {
                 Text(

@@ -21,7 +21,13 @@ enum class AppIcon {
     WORRIED,
 
     // The Living icon's states (LivingIcon.kt). Never chosen directly.
-    LIVING_WAKEUP, LIVING_TIRED, LIVING_JOYFUL, LIVING_WILT, LIVING_BLOOM, LIVING_CELEBRATE
+    LIVING_WAKEUP, LIVING_TIRED, LIVING_JOYFUL, LIVING_WILT, LIVING_BLOOM, LIVING_CELEBRATE,
+
+    /** The Mizu character, the app's icon before Focus. CLASSIC is now Focus's drop in a ring. */
+    MIZU,
+
+    // The progress icon's quarters (Settings > App icon > Progress icon). Never chosen directly.
+    PROGRESS_0, PROGRESS_25, PROGRESS_50, PROGRESS_75, PROGRESS_100
 }
 
 /** The launcher icon for a Living icon state. */
@@ -34,16 +40,36 @@ fun LivingState.icon(): AppIcon = when (this) {
     LivingState.CELEBRATE -> AppIcon.LIVING_CELEBRATE
 }
 
+/** The progress icon is on, over the default icon. The Living icon wins if both are somehow on. */
+val AppData.progressOn: Boolean get() = progressIcon && appIcon == AppIcon.CLASSIC && !livingOn
+
+/**
+ * The progress icon for today: the ring at the last quarter reached (0, 25, 50, 75 or 100 %), so
+ * it changes at most four times a day, and only when a quarter is reached.
+ */
+fun AppData.progressIconFor(now: ZonedDateTime): AppIcon {
+    val today = now.toLocalDate().plusDays(dayOffset.toLong())
+    val log = days[today.toString()]
+    val percent = if (log == null || log.waterGoalMl <= 0) 0 else (log.hydrationMl * 100L / log.waterGoalMl).toInt()
+    return when {
+        percent >= 100 -> AppIcon.PROGRESS_100
+        percent >= 75 -> AppIcon.PROGRESS_75
+        percent >= 50 -> AppIcon.PROGRESS_50
+        percent >= 25 -> AppIcon.PROGRESS_25
+        else -> AppIcon.PROGRESS_0
+    }
+}
+
 object IconRules {
     const val SPARKLE_STREAK = 7
     const val WORRIED_FROM_MIN = 20 * 60
 }
 
-/** The icons people can choose in Settings. */
-val CHOOSABLE_ICONS = listOf(AppIcon.CLASSIC, AppIcon.SPARKLE, AppIcon.GOLDEN)
+/** The icons people can choose in Settings. CLASSIC, the default, is Focus's drop in a ring. */
+val CHOOSABLE_ICONS = listOf(AppIcon.CLASSIC, AppIcon.MIZU, AppIcon.SPARKLE, AppIcon.GOLDEN)
 
 fun AppData.iconUnlocked(icon: AppIcon): Boolean = when (icon) {
-    AppIcon.CLASSIC -> true
+    AppIcon.CLASSIC, AppIcon.MIZU -> true
     AppIcon.SPARKLE -> bestStreak() >= IconRules.SPARKLE_STREAK
     AppIcon.GOLDEN -> premium.legendPerks
     else -> false
@@ -58,6 +84,7 @@ fun AppData.iconUnlocked(icon: AppIcon): Boolean = when (icon) {
  */
 fun AppData.iconFor(now: ZonedDateTime): AppIcon {
     if (livingOn) return livingStateFor(this, now).icon()
+    if (progressOn) return progressIconFor(now)
     val chosen = appIcon.takeIf { it in CHOOSABLE_ICONS && iconUnlocked(it) } ?: AppIcon.CLASSIC
     if (!moodIcon) return chosen
     val today = now.toLocalDate().plusDays(dayOffset.toLong())

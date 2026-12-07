@@ -137,10 +137,15 @@ separate CI job, so check that both jobs pass. `RulesMatchAppTest` checks that t
   Draw buddies with `CharacterCanvas` or `rememberBuddyPainter(buddy)`, so both kinds work.
   `char_test_image.webp` is a sample in `src/debug` for the tests.
 - `tools/art/build.py export` overwrites the XML files you name. Never use it on hand-made art.
-- The splash icon (`splash_logo`: the pale logo in a 192 dp circle on 288 dp) and `SplashOverlay` must
-  show the logo at the same size and place.
-- **The logo** is `tools/brand/mizu_logo_source.png`. `tools/brand/make_icons.py` makes the launcher
-  icon, splash, `mizu_scene` and the store art from it. Change the script, never the WebPs by hand.
+- The splash icon (`splash_icon`: the app icon's empty drop, `ic_focus_fg_p0`, inside a 192 dp circle on
+  288 dp) and `SplashOverlay` must show it at the same size and place.
+- **The default app icon** is Focus's option A (`tools/brand/icons_mature/icon_A.svg`).
+  `tools/brand/make_focus_icons.py` writes it as vectors (`ic_focus_*`, `ic_launcher`, the progress
+  icons); `FocusScreenshotTest` draws the store icon, previews and feature graphic from them into
+  `build/screens`, from where they're copied to `docs/store`. Change the script, never the XML.
+- **The Mizu logo** is `tools/brand/mizu_logo_source.png`. `tools/brand/make_icons.py` makes the Mizu
+  icon (`ic_launcher_mizu`), `mizu_scene` and Mizu store art (in `tools/brand/out`) from it. Change the
+  script, never the WebPs by hand.
   Draw the logo with `MizuLogo`. `drawable-nodpi` holds only `char_<id>`, `mizu_mood_<mood>`, those
   logo files, the `living_*` files from `tools/brand/make_living_icons.py`, the `island_*` files, the
   `scene_*` page backdrops and any `badge_<id>` art (`tools/art/convert_images.py` checks the names).
@@ -152,7 +157,7 @@ separate CI job, so check that both jobs pass. `RulesMatchAppTest` checks that t
   use `Link` and `AmberText` for coloured text. `Accent` and `Amber` are only for fills, icons and lines.
 - **Shadows:** use `softShadow`, never `Modifier.shadow`. On tall screens, Android shadows leave a
   hard-edged strip under cards.
-- The two halves of the splash are always light. Keep their colours the same.
+- The two halves of the splash are always the app icon's navy. Keep their colours the same.
 - Put every rule in a pure function in `data/` so it can be unit tested.
 - Use `AppData.today()` / `todayKey()`, never `LocalDate.now()`. Settings → Testing can shift the date.
 - Read animation state in the draw or layer phase (`drawWithCache`, `graphicsLayer {}`), not in
@@ -180,7 +185,8 @@ separate CI job, so check that both jobs pass. `RulesMatchAppTest` checks that t
 - **Widget** (`widget/MizuWidget.kt`, Glance): it reads saved data only. Its +250 ml goes through
   `AddWaterReceiver.addWater`, so the usual limits apply. Refresh it with `MizuWidget.refresh`.
 - **App icons:** one `activity-alias` per `AppIcon`, all opening `MizuActivity`. The classic alias is
-  called `.MainActivity` (the activity's old name) so home-screen icons survive updates. Never rename
+  called `.MainActivity` (the activity's old name) so home-screen icons survive updates; it shows the
+  default (Focus) icon, and the Mizu character is `.IconMizu`. The progress icon is off by default. Never rename
   an alias, never turn the classic one off in the manifest, and switch only through
   `AppIconSwitcher` (new one on first, then the old one off, and never while the app is on screen).
 - **Living icon** (`data/LivingIcon.kt`): `livingStateFor` is the only place its state is worked out

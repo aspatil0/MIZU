@@ -349,8 +349,19 @@ class MizuViewModel(app: Application) : AndroidViewModel(app) {
 
     /** The Living icon starts from Classic, so turning it on also goes back to Classic. */
     fun setLivingIcon(on: Boolean) {
-        update { it.copy(livingIcon = on, appIcon = if (on) AppIcon.CLASSIC else it.appIcon) }
+        update {
+            it.copy(livingIcon = on, appIcon = if (on) AppIcon.CLASSIC else it.appIcon, progressIcon = if (on) false else it.progressIcon)
+        }
         bookLivingIcon()
+    }
+
+    /** The progress icon is the default icon with its ring following today, so it turns the Living icon off. */
+    fun setProgressIcon(on: Boolean) {
+        update {
+            it.copy(progressIcon = on, appIcon = if (on) AppIcon.CLASSIC else it.appIcon, livingIcon = if (on) false else it.livingIcon)
+        }
+        bookLivingIcon()
+        if (on) IconWorker.schedule(getApplication())
     }
 
     /** Debug builds: show one Living icon state whatever the time, or null for the real one. */

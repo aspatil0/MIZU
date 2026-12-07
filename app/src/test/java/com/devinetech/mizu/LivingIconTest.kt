@@ -131,13 +131,16 @@ class LivingIconTest {
     // ---- The launcher icon ----
 
     @Test
-    fun `the Living icon is on by default, and a fixed icon turns it off`() {
-        val d = data(day(today, 0))
+    fun `the Living icon is off unless turned on, and a fixed icon turns it off`() {
+        val d = data(day(today, 0)).copy(livingIcon = null)
+        assertFalse("off by default since Focus", LivingRules.ON_BY_DEFAULT)
         assertEquals(LivingRules.ON_BY_DEFAULT, d.livingOn)
-        assertEquals(AppIcon.LIVING_TIRED, d.iconFor(at(13)))
-        assertFalse(d.copy(appIcon = AppIcon.SPARKLE).livingOn)
-        assertFalse(d.copy(livingIcon = false).livingOn)
-        assertEquals(AppIcon.CLASSIC, d.copy(livingIcon = false).iconFor(at(13)))
+        assertEquals(AppIcon.CLASSIC, d.iconFor(at(13)))
+        val on = d.copy(livingIcon = true)
+        assertEquals(AppIcon.LIVING_TIRED, on.iconFor(at(13)))
+        assertFalse(on.copy(appIcon = AppIcon.SPARKLE).livingOn)
+        assertFalse(on.copy(appIcon = AppIcon.MIZU).livingOn)
+        assertFalse(on.copy(livingIcon = false).livingOn)
     }
 
     @Test

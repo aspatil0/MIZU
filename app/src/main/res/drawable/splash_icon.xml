@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android's splash icon: the pale logo from tools/brand/make_icons.py, with its padding built in
-     (a 192 dp circle on 288 dp). No fixed size here: the item fills whatever box the phone draws
-     splash icons in. Pinned to 288 dp, phones with a smaller box (Xiaomi, for one) showed only its
-     top-left corner. SplashOverlay.kt continues from it at 288 dp, the size Android uses. -->
+<!-- Android's splash icon: the app icon's empty drop and ring (tools/brand/make_focus_icons.py),
+     which keeps its content inside the 192 dp circle of the 288 dp box. No fixed size here: the
+     item fills whatever box the phone draws splash icons in. Pinned to 288 dp, phones with a
+     smaller box (Xiaomi, for one) showed only its top-left corner. SplashOverlay.kt continues from
+     it at 288 dp, the size Android uses, filling the drop. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@drawable/splash_logo" />
+    <item android:drawable="@drawable/ic_focus_fg_p0" />
 </layer-list>

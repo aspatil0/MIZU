@@ -46,6 +46,12 @@ object AppIconSwitcher {
         AppIcon.LIVING_WILT -> "LivingWilt"
         AppIcon.LIVING_BLOOM -> "LivingBloom"
         AppIcon.LIVING_CELEBRATE -> "LivingCelebrate"
+        AppIcon.MIZU -> "IconMizu"
+        AppIcon.PROGRESS_0 -> "IconProgress0"
+        AppIcon.PROGRESS_25 -> "IconProgress25"
+        AppIcon.PROGRESS_50 -> "IconProgress50"
+        AppIcon.PROGRESS_75 -> "IconProgress75"
+        AppIcon.PROGRESS_100 -> "IconProgress100"
     }
 
     private fun component(context: Context, icon: AppIcon) = ComponentName(context.packageName, aliasName(icon))
@@ -127,12 +133,15 @@ class LivingIconWorker(context: Context, params: WorkerParameters) : CoroutineWo
     }
 }
 
-/** Checks the icon every hour while the mood icon is on, so it can turn worried and back. */
+/**
+ * Checks the icon every hour while the mood or progress icon is on, so it can turn worried and
+ * back, or catch up with drinks logged from a notification or the widget.
+ */
 class IconWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         val data = MizuRepository(applicationContext).data.first()
         AppIconSwitcher.sync(applicationContext, data)
-        if (!data.moodIcon) cancel(applicationContext)
+        if (!data.moodIcon && !data.progressOn) cancel(applicationContext)
         return Result.success()
     }
 

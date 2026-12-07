@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Focus icon: a drop filling inside a progress ring. Made by tools/brand/make_focus_icons.py from icon_A.svg: change the script, not this file. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <group android:pivotX="54" android:pivotY="54" android:scaleX="0.78" android:scaleY="0.78">
+        <path android:pathData="M54,14 a40,40 0 1,1 0,80 a40,40 0 1,1 0,-80" android:strokeColor="#1FFFFFFF" android:strokeWidth="4" />
+        <path android:pathData="M54,14 a40,40 0 1,1 0,80 a40,40 0 1,1 0,-80" android:strokeColor="#FF5FE1FF" android:strokeWidth="4"
+            android:strokeLineCap="round" android:trimPathEnd="0.75" />
+        <path android:pathData="M54,18 C46,31 33,44 33,60 C33,72.7 42.4,82 54,82 C65.6,82 75,72.7 75,60 C75,44 62,31 54,18 Z" android:strokeColor="#59FFFFFF" android:strokeWidth="1.2">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="54" android:startY="18"
+                    android:endX="54" android:endY="82"
+                    android:startColor="#38FFFFFF" android:endColor="#14FFFFFF" />
+            </aapt:attr>
+        </path>
+        <group>
+            <clip-path android:pathData="M54,18 C46,31 33,44 33,60 C33,72.7 42.4,82 54,82 C65.6,82 75,72.7 75,60 C75,44 62,31 54,18 Z" />
+            <path android:pathData="M28,55 C36,51 42,59 54,55 C66,51 72,59 80,55 L80,90 L28,90 Z">
+                <aapt:attr name="android:fillColor">
+                    <gradient android:type="linear" android:startX="54" android:startY="51"
+                        android:endX="54" android:endY="82"
+                        android:startColor="#FF5FE1FF" android:endColor="#FF1F7BFF" />
+                </aapt:attr>
+            </path>
+        </group>
+        <path android:pathData="M44,48 C42,52 41,56 41.5,60" android:strokeColor="#B3FFFFFF" android:strokeWidth="2.2"
+            android:strokeLineCap="round" />
+    </group>
+</vector>

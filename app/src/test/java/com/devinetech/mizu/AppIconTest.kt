@@ -62,6 +62,23 @@ class AppIconTest {
     }
 
     @Test
+    fun `the Mizu character is a choice, and the progress icon follows today a quarter at a time`() {
+        assertTrue(AppData().iconUnlocked(AppIcon.MIZU))
+        assertEquals(AppIcon.MIZU, streakOf(0).copy(appIcon = AppIcon.MIZU).iconFor(at(12)))
+
+        fun progress(ml: Int) = streakOf(0, todayMl = ml).copy(progressIcon = true).iconFor(at(12))
+        assertEquals(AppIcon.PROGRESS_0, progress(0))
+        assertEquals(AppIcon.PROGRESS_0, progress(499))
+        assertEquals(AppIcon.PROGRESS_25, progress(500))
+        assertEquals(AppIcon.PROGRESS_50, progress(1000))
+        assertEquals(AppIcon.PROGRESS_75, progress(1999))
+        assertEquals(AppIcon.PROGRESS_100, progress(2600))
+        assertEquals("off by default", AppIcon.CLASSIC, streakOf(0, todayMl = 1000).iconFor(at(12)))
+        assertEquals("another icon wins", AppIcon.MIZU,
+            streakOf(0, todayMl = 1000).copy(progressIcon = true, appIcon = AppIcon.MIZU).iconFor(at(12)))
+    }
+
+    @Test
     fun `a locked choice shows Classic, but stays saved`() {
         val d = AppData(profile = sampleProfile, appIcon = AppIcon.GOLDEN)
         assertEquals(AppIcon.CLASSIC, d.iconFor(at(12)))
@@ -98,7 +115,10 @@ class AppIconTest {
 
     @Test
     fun `switching always leaves exactly one icon`() {
-        for (icon in listOf(AppIcon.SPARKLE, AppIcon.GOLDEN, AppIcon.WORRIED, AppIcon.WORRIED, AppIcon.CLASSIC, AppIcon.GOLDEN)) {
+        for (icon in listOf(
+            AppIcon.SPARKLE, AppIcon.GOLDEN, AppIcon.WORRIED, AppIcon.WORRIED, AppIcon.MIZU, AppIcon.PROGRESS_50,
+            AppIcon.PROGRESS_75, AppIcon.CLASSIC, AppIcon.GOLDEN
+        )) {
             AppIconSwitcher.switchTo(app, icon)
             assertEquals(listOf(icon), AppIconSwitcher.shown(app))
         }

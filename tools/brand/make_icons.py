@@ -17,7 +17,9 @@ BRAND = os.path.join(ROOT, 'tools', 'brand')
 SOURCE = os.path.join(BRAND, 'mizu_logo_source.png')
 OUT = os.path.join(BRAND, 'out')
 RES = os.path.join(ROOT, 'app', 'src', 'main', 'res', 'drawable-nodpi')
-STORE = os.path.join(ROOT, 'docs', 'store')
+# The Play Store art is Focus's now (FocusScreenshotTest draws it into docs/store), so the Mizu
+# versions go here, where they can't replace it.
+STORE = os.path.join(BRAND, 'out', 'mizu_store')
 FONT = os.path.join(ROOT, 'app', 'src', 'main', 'res', 'font', 'fredoka.ttf')
 
 # Inside the frame: the black corners end about 125 px in along the diagonal and the light rim

@@ -70,6 +70,80 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity-alias>
+        <!-- The Mizu character, the icon before Focus (Settings > App icon). -->
+        <activity-alias
+            android:name=".IconMizu"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_mizu"
+            android:roundIcon="@mipmap/ic_launcher_mizu"
+            android:targetActivity=".MizuActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <!-- The progress icon's quarters (data/AppIcons.kt). -->
+        <activity-alias
+            android:name=".IconProgress0"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_progress_0"
+            android:roundIcon="@mipmap/ic_launcher_progress_0"
+            android:targetActivity=".MizuActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".IconProgress25"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_progress_25"
+            android:roundIcon="@mipmap/ic_launcher_progress_25"
+            android:targetActivity=".MizuActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".IconProgress50"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_progress_50"
+            android:roundIcon="@mipmap/ic_launcher_progress_50"
+            android:targetActivity=".MizuActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".IconProgress75"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_progress_75"
+            android:roundIcon="@mipmap/ic_launcher_progress_75"
+            android:targetActivity=".MizuActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".IconProgress100"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_progress_100"
+            android:roundIcon="@mipmap/ic_launcher_progress_100"
+            android:targetActivity=".MizuActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
         <!-- The Living icon's states (data/LivingIcon.kt). -->
         <activity-alias
             android:name=".LivingWakeup"

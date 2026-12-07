@@ -829,7 +829,7 @@
 
     <!-- Settings: app icon -->
     <string name="icon_title">App icon</string>
-    <string name="icon_classic">Classic</string>
+    <string name="icon_classic">Default</string>
     <string name="icon_sparkle">Sparkle</string>
     <string name="icon_golden">Golden</string>
     <string name="icon_sparkle_lock">Reach a 7-day streak</string>
@@ -844,7 +844,7 @@
     <string name="living_badge_title">Mizu is celebrating your %1$s badge today! 🏅</string>
     <string name="living_badge_text">Mizu\'s icon is celebrating with you for a day.</string>
     <string name="icon_living">Living icon</string>
-    <string name="icon_living_note">Mizu\'s icon follows your day: waking up in the morning, joyful or tired at midday, blooming or wilting in the evening, and celebrating for a day after a new badge. Choosing Sparkle or Golden turns it off.</string>
+    <string name="icon_living_note">Mizu\'s icon follows your day: waking up in the morning, joyful or tired at midday, blooming or wilting in the evening, and celebrating for a day after a new badge. Choosing another icon turns it off.</string>
 
     <!-- The island -->
     <string name="island_custom_name">%1$s</string>

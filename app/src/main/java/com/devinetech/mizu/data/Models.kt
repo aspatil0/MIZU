@@ -274,5 +274,7 @@ data class AppData(
     /** Badges awarded at the update, for the one-time "You already earned …" screen. */
     val badgeSummary: List<String> = emptyList(),
     /** Focus or Playful. Null until chosen, which includes everyone from before styles. See Style.kt. */
-    val style: AppStyle? = null
+    val style: AppStyle? = null,
+    /** Settings > App icon > Progress icon: the icon's ring follows today's water. See AppIcons.kt. */
+    val progressIcon: Boolean = false
 )

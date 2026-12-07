@@ -23,7 +23,8 @@ object LivingRules {
     const val CELEBRATE_MS = 24 * 60 * 60 * 1000L
 
     /** Whether the Living icon is on for people who haven't chosen. On for the test builds. */
-    const val ON_BY_DEFAULT = true
+    // Off since Focus became the default: the Living cycle only runs for people who turn it on.
+    const val ON_BY_DEFAULT = false
 }
 
 /** The picture for each state, made by tools/brand/make_living_icons.py. */

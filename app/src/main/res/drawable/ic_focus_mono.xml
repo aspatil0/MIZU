@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Focus icon in one colour (Android 13's themed icon). Made by tools/brand/make_focus_icons.py from icon_A.svg: change the script, not this file. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <group android:pivotX="54" android:pivotY="54" android:scaleX="0.78" android:scaleY="0.78">
+        <path android:pathData="M54,14 a40,40 0 1,1 0,80 a40,40 0 1,1 0,-80" android:strokeColor="#FF000000" android:strokeWidth="4.5"
+            android:strokeLineCap="round" android:trimPathEnd="0.75" />
+        <path android:pathData="M54,18 C46,31 33,44 33,60 C33,72.7 42.4,82 54,82 C65.6,82 75,72.7 75,60 C75,44 62,31 54,18 Z" android:strokeColor="#FF000000" android:strokeWidth="2.5" />
+        <group>
+            <clip-path android:pathData="M54,18 C46,31 33,44 33,60 C33,72.7 42.4,82 54,82 C65.6,82 75,72.7 75,60 C75,44 62,31 54,18 Z" />
+            <path android:pathData="M28,55 C36,51 42,59 54,55 C66,51 72,59 80,55 L80,90 L28,90 Z" android:fillColor="#FF000000" />
+        </group>
+    </group>
+</vector>

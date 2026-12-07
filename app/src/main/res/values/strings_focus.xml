@@ -100,4 +100,9 @@
     <string name="style_offer_keep">Keep this look</string>
     <string name="settings_style">Style</string>
     <string name="settings_theme">Theme</string>
+
+    <!-- App icon -->
+    <string name="icon_mizu">Mizu</string>
+    <string name="icon_progress">Progress icon</string>
+    <string name="icon_progress_note">The default icon\'s ring follows today\'s water, a quarter at a time. It changes after you leave the app.</string>
 </resources>

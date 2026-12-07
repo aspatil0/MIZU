@@ -346,6 +346,103 @@ class FocusScreenshotTest {
     @Test fun widgetDark() = shot("widget_dark", dark = true) { Widgets(dark = true) }
     @Test fun widgetLight() = shot("widget_light", dark = false) { Widgets(dark = false) }
 
+    // ---------- The app icon and store art (copied to docs/store) ----------
+
+    private val app get() = RuntimeEnvironment.getApplication()
+
+    private fun savePng(name: String, bitmap: android.graphics.Bitmap) {
+        val file = java.io.File("build/screens/focus_$name.png").apply { parentFile?.mkdirs() }
+        file.outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    /**
+     * The adaptive icon as a launcher shows it at [px]: the middle 72 of its 108 dp, in a circle,
+     * a rounded square, or (for the Play Store, which rounds it itself) a plain square.
+     */
+    private fun icon(px: Int, mask: String, fg: Int = R.drawable.ic_focus_fg): android.graphics.Bitmap {
+        val full = (px * 108f / 72f).toInt()
+        val layers = android.graphics.Bitmap.createBitmap(full, full, android.graphics.Bitmap.Config.ARGB_8888)
+        val lc = android.graphics.Canvas(layers)
+        listOf(R.drawable.ic_focus_bg, fg).forEach { id ->
+            androidx.core.content.ContextCompat.getDrawable(app, id)!!.apply { setBounds(0, 0, full, full) }.draw(lc)
+        }
+        val out = android.graphics.Bitmap.createBitmap(px, px, android.graphics.Bitmap.Config.ARGB_8888)
+        val c = android.graphics.Canvas(out)
+        val shape = android.graphics.Path()
+        when (mask) {
+            "circle" -> shape.addCircle(px / 2f, px / 2f, px / 2f, android.graphics.Path.Direction.CW)
+            "squircle" -> shape.addRoundRect(0f, 0f, px.toFloat(), px.toFloat(), px * 0.3f, px * 0.3f, android.graphics.Path.Direction.CW)
+            else -> shape.addRect(0f, 0f, px.toFloat(), px.toFloat(), android.graphics.Path.Direction.CW)
+        }
+        c.clipPath(shape)
+        val off = (full - px) / 2f
+        c.drawBitmap(layers, -off, -off, android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG or android.graphics.Paint.ANTI_ALIAS_FLAG))
+        return out
+    }
+
+    @Test fun appIconSizes() {
+        listOf(48, 96, 192).forEach { savePng("icon_$it", icon(it, "circle")) }
+        savePng("store_icon_512", icon(512, "square"))
+    }
+
+    /** 192, 96 and 48 px in a circle and a rounded square, on a light and a dark wallpaper. */
+    @Test fun appIconSheet() {
+        val sizes = listOf(192, 96, 48)
+        val cell = 220
+        val sheet = android.graphics.Bitmap.createBitmap(cell * 6, cell * 2, android.graphics.Bitmap.Config.ARGB_8888)
+        val c = android.graphics.Canvas(sheet)
+        val paint = android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG)
+        listOf(0xFFECF2F8.toInt(), 0xFF181A20.toInt()).forEachIndexed { half, wall ->
+            paint.color = wall
+            c.drawRect((half * cell * 3).toFloat(), 0f, ((half + 1) * cell * 3).toFloat(), (cell * 2).toFloat(), paint)
+            listOf("circle", "squircle").forEachIndexed { row, mask ->
+                sizes.forEachIndexed { col, size ->
+                    val x = half * cell * 3 + col * cell + (cell - size) / 2f
+                    c.drawBitmap(icon(size, mask), x, row * cell + (cell - size) / 2f, paint)
+                }
+            }
+        }
+        savePng("icon_sheet", sheet)
+    }
+
+    /** The optional progress icon at 0, 25, 50, 75 and 100 %. */
+    @Test fun progressIcons() {
+        val fgs = listOf(
+            R.drawable.ic_focus_fg_p0, R.drawable.ic_focus_fg_p25, R.drawable.ic_focus_fg_p50,
+            R.drawable.ic_focus_fg_p75, R.drawable.ic_focus_fg_p100
+        )
+        val sheet = android.graphics.Bitmap.createBitmap(5 * 180, 180, android.graphics.Bitmap.Config.ARGB_8888)
+        val c = android.graphics.Canvas(sheet)
+        c.drawColor(0xFF181A20.toInt())
+        fgs.forEachIndexed { i, fg -> c.drawBitmap(icon(144, "circle", fg), i * 180 + 18f, 18f, null) }
+        savePng("progress_icons", sheet)
+    }
+
+    /** The Play Store feature graphic: the icon, "Mizu" and the line under it, on the navy gradient. */
+    @Test fun featureGraphic() {
+        val w = 1024
+        val h = 500
+        val bitmap = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
+        val c = android.graphics.Canvas(bitmap)
+        val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG or android.graphics.Paint.FILTER_BITMAP_FLAG)
+        paint.shader = android.graphics.LinearGradient(
+            0f, 0f, w.toFloat(), h.toFloat(), 0xFF123A6B.toInt(), 0xFF071A33.toInt(), android.graphics.Shader.TileMode.CLAMP
+        )
+        c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), paint)
+        paint.shader = null
+        c.drawBitmap(icon(260, "squircle"), 110f, (h - 260) / 2f, paint)
+        val inter = androidx.core.content.res.ResourcesCompat.getFont(app, R.font.inter)
+        fun text(size: Float, weight: Int, colour: Int) = android.text.TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            typeface = inter
+            textSize = size
+            color = colour
+            fontVariationSettings = "'wght' $weight"
+        }
+        c.drawText("Mizu", 430f, 250f, text(132f, 700, 0xFFFFFFFF.toInt()))
+        c.drawText("Hydration. Discipline. Streaks.", 436f, 318f, text(38f, 500, 0xFFB7CCE3.toInt()))
+        savePng("feature_1024x500", bitmap)
+    }
+
     private companion object {
         val SYMBOLS = listOf(
             R.drawable.sym_home, R.drawable.sym_insights, R.drawable.sym_goals, R.drawable.sym_profile,

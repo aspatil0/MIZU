@@ -33,7 +33,7 @@ class MizuActivity : AppCompatActivity() {
     private val vm: MizuViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        // Android's splash shows the pale logo. SplashOverlay takes over from it.
+        // Android's splash shows the icon's empty drop. SplashOverlay takes over from it.
         installSplashScreen().setOnExitAnimationListener { it.remove() }
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
