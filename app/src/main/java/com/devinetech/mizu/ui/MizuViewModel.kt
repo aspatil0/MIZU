@@ -329,6 +329,9 @@ class MizuViewModel(app: Application) : AndroidViewModel(app) {
     /** Focus or Playful. Only the look changes: everything saved stays as it is. */
     fun setStyle(style: AppStyle) = update { it.withStyle(style) }
 
+    /** The style chosen while setting up a profile, saved just before the profile itself. */
+    fun chooseStyle(style: AppStyle) = update { it.withStyle(style, firstTime = true) }
+
     fun setFillTheme(theme: FillTheme) = update { it.copy(fillTheme = theme) }
 
     fun setShowSadMoods(on: Boolean) = update { it.copy(showSadMoods = on) }

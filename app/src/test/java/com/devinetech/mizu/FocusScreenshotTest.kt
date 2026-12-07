@@ -44,6 +44,8 @@ import com.devinetech.mizu.ui.badges.BadgeSummaryContent
 import com.devinetech.mizu.ui.badges.BadgeUnlockContent
 import com.devinetech.mizu.ui.screens.MealsScreen
 import com.devinetech.mizu.ui.screens.ProfileScreen
+import com.devinetech.mizu.ui.screens.SettingsScreen
+import com.devinetech.mizu.ui.focus.StylePicker
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
 import com.devinetech.mizu.ui.focus.FocusInsights
@@ -282,6 +284,22 @@ class FocusScreenshotTest {
     @Test fun badgeCardMany() = saveCard(
         "badge_card_many", BadgeCard.renderMany(RuntimeEnvironment.getApplication(), BADGES.filter { !it.hidden }.take(14), "Asha", focus = true)
     )
+
+    // ---------- Choosing a style ----------
+
+    @Composable
+    private fun Picker() = Column(Modifier.padding(20.dp)) { StylePicker(AppStyle.FOCUS, {}) }
+    @Test fun stylePickerDark() = shot("style_picker_dark", dark = true) { Picker() }
+    @Test fun stylePickerLight() = shot("style_picker_light", dark = false) { Picker() }
+    @Test @Config(qualifiers = "w411dp-h1400dp-xhdpi")
+    fun stylePickerLargeText() {
+        largeText()
+        shot("style_picker_large_text", dark = true) { Picker() }
+    }
+    @Test @Config(qualifiers = "w411dp-h2600dp-xhdpi")
+    fun settingsDark() = shot("settings_dark", dark = true) { SettingsScreen(focusSample(), vm, {}, {}, {}) }
+    @Test @Config(qualifiers = "w411dp-h2600dp-xhdpi")
+    fun settingsLight() = shot("settings_light", dark = false) { SettingsScreen(focusSample(), vm, {}, {}, {}) }
 
     private companion object {
         val SYMBOLS = listOf(

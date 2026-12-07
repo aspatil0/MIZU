@@ -63,6 +63,7 @@ import androidx.compose.ui.unit.sp
 import com.devinetech.mizu.R
 import com.devinetech.mizu.cloud.CloudError
 import com.devinetech.mizu.data.Activity
+import com.devinetech.mizu.data.AppStyle
 import com.devinetech.mizu.data.Buddies
 import com.devinetech.mizu.data.CLOUD_NOTICE
 import com.devinetech.mizu.data.Climate
@@ -91,6 +92,7 @@ import com.devinetech.mizu.ui.components.RoundIconButton
 import com.devinetech.mizu.ui.components.SectionLabel
 import com.devinetech.mizu.ui.components.StrengthMeter
 import com.devinetech.mizu.ui.components.rememberHaptics
+import com.devinetech.mizu.ui.focus.StylePicker
 import com.devinetech.mizu.ui.components.slidePage
 import com.devinetech.mizu.ui.components.translated
 import com.devinetech.mizu.ui.isBusy
@@ -109,10 +111,11 @@ private val DraftSaver = Saver<ProfileDraft, String>(
 private const val ACCOUNT = 0
 private const val BODY = 1
 private const val GOAL = 2
-private const val STEPS = 3
+private const val STYLE = 3
+private const val STEPS = 4
 
-private val TITLES = listOf(R.string.su_title_account, R.string.su_title_about, R.string.onb_goal)
-private val CHEERS = listOf(R.string.su_cheer_safe, R.string.su_cheer_great, R.string.su_cheer_last)
+private val TITLES = listOf(R.string.su_title_account, R.string.su_title_about, R.string.onb_goal, R.string.style_title)
+private val CHEERS = listOf(R.string.su_cheer_safe, R.string.su_cheer_great, R.string.su_cheer_great, R.string.style_cheer)
 
 /** Errors that are fixed on the first step. */
 private val ACCOUNT_STEP_ERRORS =
@@ -123,6 +126,7 @@ private val ACCOUNT_STEP_ERRORS =
  * to the cloud for anyone under 18.
  *
  * @param onEdit clears an error from the cloud, because what caused it may have changed.
+ * @param onStyle the style chosen on the last step. It's saved just before [onSubmit].
  * @param startStep the last three are only for tests.
  */
 @Composable
@@ -135,9 +139,11 @@ fun SignUpFlow(
     onClose: () -> Unit,
     startStep: Int = ACCOUNT,
     startDraft: ProfileDraft = ProfileDraft(),
-    showErrors: Boolean = false
+    showErrors: Boolean = false,
+    onStyle: (AppStyle) -> Unit = {}
 ) {
     var step by rememberSaveable { mutableIntStateOf(startStep) }
+    var style by rememberSaveable { mutableStateOf(AppStyle.FOCUS) }
     // Errors appear once someone tries to leave a step, not while they're still typing.
     var triedStep by rememberSaveable { mutableIntStateOf(if (showErrors) startStep else -1) }
     var draft by rememberSaveable(stateSaver = DraftSaver) { mutableStateOf(startDraft) }
@@ -162,6 +168,7 @@ fun SignUpFlow(
             // Checked before the other details, so a minor isn't asked for any more of them.
             draft.isTooYoungForAccount -> tooYoung = true
             step == BODY -> if (draft.bodyErrors().isEmpty()) step = GOAL
+            step == GOAL -> step = STYLE
             accountProblems.isNotEmpty() -> {
                 triedStep = ACCOUNT
                 step = ACCOUNT
@@ -170,7 +177,10 @@ fun SignUpFlow(
                 triedStep = BODY
                 step = BODY
             }
-            else -> onSubmit(email, password, profile)
+            else -> {
+                onStyle(style)
+                onSubmit(email, password, profile)
+            }
         }
     }
 
@@ -178,7 +188,7 @@ fun SignUpFlow(
         step = step, steps = STEPS, working = working,
         button = when {
             working -> stringResource(R.string.creating_account)
-            step == GOAL -> stringResource(R.string.create_account)
+            step == STYLE -> stringResource(R.string.create_account)
             else -> stringResource(R.string.guide_next)
         },
         onBack = { if (step > ACCOUNT) step-- else onClose() },
@@ -204,7 +214,8 @@ fun SignUpFlow(
                     errors = if (tried) accountProblems else emptyMap()
                 )
                 BODY -> BodyFields(draft, { draft = it }, if (tried) draft.bodyErrors() else emptyMap())
-                else -> GoalFields(draft, { draft = it })
+                GOAL -> GoalFields(draft, { draft = it })
+                else -> StylePicker(style, { style = it })
             }
             if (failure != null) {
                 ErrorCard(failure.message) {
@@ -274,9 +285,11 @@ internal fun StepsFrame(
 @Composable
 fun ProfileFlow(
     work: AccountWork, forAccount: Boolean,
-    onSubmit: (Profile) -> Unit, onTooYoung: () -> Unit, onClose: () -> Unit
+    onSubmit: (Profile) -> Unit, onTooYoung: () -> Unit, onClose: () -> Unit,
+    onStyle: (AppStyle) -> Unit = {}
 ) {
     var step by rememberSaveable { mutableIntStateOf(0) }
+    var style by rememberSaveable { mutableStateOf(AppStyle.FOCUS) }
     var triedStep by rememberSaveable { mutableIntStateOf(-1) }
     var draft by rememberSaveable(stateSaver = DraftSaver) { mutableStateOf(ProfileDraft()) }
     var tooYoung by rememberSaveable { mutableStateOf(false) }
@@ -293,16 +306,19 @@ fun ProfileFlow(
                 triedStep = 0
                 step = 0
             }
-            step == 0 -> step = 1
-            else -> onSubmit(profile)
+            step < 2 -> step++
+            else -> {
+                onStyle(style)
+                onSubmit(profile)
+            }
         }
     }
 
     StepsFrame(
-        step = step, steps = 2, working = working,
+        step = step, steps = 3, working = working,
         button = when {
             working -> stringResource(R.string.please_wait)
-            step == 0 -> stringResource(R.string.guide_next)
+            step < 2 -> stringResource(R.string.guide_next)
             forAccount -> stringResource(R.string.su_save_profile)
             else -> stringResource(R.string.onb_start)
         },
@@ -319,9 +335,14 @@ fun ProfileFlow(
                 BodyFields(draft, { draft = it }, if (tried) errors else emptyMap())
                 AccountResult(work)
             }
-        } else {
-            StepPage(stringResource(TITLES[GOAL]), stringResource(CHEERS[GOAL])) {
+        } else if (shown == 1) {
+            StepPage(stringResource(TITLES[GOAL]), stringResource(R.string.su_cheer_great)) {
                 GoalFields(draft, { draft = it })
+                AccountResult(work)
+            }
+        } else {
+            StepPage(stringResource(TITLES[STYLE]), stringResource(CHEERS[STYLE])) {
+                StylePicker(style, { style = it })
                 AccountResult(work)
             }
         }

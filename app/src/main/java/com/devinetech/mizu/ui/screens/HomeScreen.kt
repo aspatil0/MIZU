@@ -141,6 +141,10 @@ import com.devinetech.mizu.ui.island.statusText
 import com.devinetech.mizu.ui.theme.HeadingFont
 import com.devinetech.mizu.ui.theme.MizuColors
 import com.devinetech.mizu.ui.theme.MizuShapes
+import com.devinetech.mizu.data.offersFocus
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.OutlinedButton
 import com.devinetech.mizu.ui.theme.Space
 import com.devinetech.mizu.widget.WideWidgetReceiver
 import java.time.LocalTime
@@ -161,7 +165,10 @@ class HomeActions(
     val onIsland: () -> Unit = {},
     val onSecret: () -> Unit = {},
     /** Focus's "Custom" quick add: opens the full Add Water sheet. */
-    val onCustomAdd: () -> Unit = {}
+    val onCustomAdd: () -> Unit = {},
+    /** The one-time "Try the new Focus style" card. */
+    val onTryFocus: () -> Unit = {},
+    val onKeepPlayful: () -> Unit = {}
 )
 
 /**
@@ -185,6 +192,7 @@ fun HomeScreen(data: AppData, log: DayLog, actions: HomeActions, startMenu: Meal
         verticalArrangement = Arrangement.spacedBy(Space.l)
     ) {
         TopRow(profile.name, data, streak, actions)
+        if (data.offersFocus) FocusOffer(actions.onTryFocus, actions.onKeepPlayful)
         val screen by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
         val living = remember(data, screen) { livingStateFor(data, ZonedDateTime.now()) }
         Stage(log, buddy, data.activeTheme, living)
@@ -219,6 +227,27 @@ fun HomeScreen(data: AppData, log: DayLog, actions: HomeActions, startMenu: Meal
             onRemove = actions.onMealRemove,
             onDismiss = { menuFor = null }
         )
+    }
+}
+
+/** Shown once to people from before styles: try Focus, or keep this look. Either answer hides it. */
+@Composable
+private fun FocusOffer(onTry: () -> Unit, onKeep: () -> Unit) {
+    MizuCard(border = MizuColors.Accent) {
+        Text(
+            stringResource(R.string.style_offer_title), color = MizuColors.Text, fontSize = 18.sp,
+            fontFamily = HeadingFont, fontWeight = FontWeight.SemiBold
+        )
+        Text(stringResource(R.string.style_offer_text), color = MizuColors.Muted, fontSize = 14.sp, lineHeight = 19.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
+            Button(
+                onClick = onTry, modifier = Modifier.weight(1f).heightIn(min = 48.dp), shape = MizuShapes.Control,
+                colors = ButtonDefaults.buttonColors(containerColor = MizuColors.Button, contentColor = MizuColors.OnButton)
+            ) { Text(stringResource(R.string.style_offer_try), fontWeight = FontWeight.Bold) }
+            OutlinedButton(
+                onClick = onKeep, modifier = Modifier.weight(1f).heightIn(min = 48.dp), shape = MizuShapes.Control
+            ) { Text(stringResource(R.string.style_offer_keep), color = MizuColors.Text, fontWeight = FontWeight.Bold) }
+        }
     }
 }
 

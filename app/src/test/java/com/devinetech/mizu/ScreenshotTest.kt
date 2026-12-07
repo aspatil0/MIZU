@@ -887,6 +887,9 @@ class ScreenshotTest {
     }
 
     @Test fun onboarding() = shot("onboarding") { OnboardingScreen(initial = null, onSave = {}) }
+
+    // Someone from before styles: Home offers Focus once.
+    @Test fun homeFocusOffer() = home("home_focus_offer", sampleData(0.4f).copy(style = null))
 }
 
 val sampleProfile = Profile(
@@ -896,7 +899,10 @@ val sampleProfile = Profile(
 
 /** A user with three finished days, part-way through today. */
 fun sampleData(level: Float): AppData {
-    var d = AppData(profile = sampleProfile, premium = Premium.PRO, collected = listOf("mizu", "botto", "pipko", "kenji", "hootini", "snowpuff"))
+    var d = AppData(
+        profile = sampleProfile, premium = Premium.PRO, style = com.devinetech.mizu.data.AppStyle.PLAYFUL,
+        collected = listOf("mizu", "botto", "pipko", "kenji", "hootini", "snowpuff")
+    )
     val ids = listOf("mizu", "botto", "pipko")
     d = d.withToday()
     val today = d.todayLog()!!

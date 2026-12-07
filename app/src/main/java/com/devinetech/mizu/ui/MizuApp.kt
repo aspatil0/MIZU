@@ -47,6 +47,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.devinetech.mizu.R
 import com.devinetech.mizu.cloud.CloudError
 import com.devinetech.mizu.data.AppData
+import com.devinetech.mizu.data.AppStyle
 import com.devinetech.mizu.data.Buddies
 import com.devinetech.mizu.data.badgeDef
 import com.devinetech.mizu.data.badgesWaiting
@@ -179,13 +180,13 @@ fun MizuApp(vm: MizuViewModel, showSplash: Boolean = false) {
                     val work by vm.accountWork.collectAsStateWithLifecycle()
                     ProfileFlow(
                         work, forAccount = true, onSubmit = vm::completeProfile,
-                        onTooYoung = vm::deleteUnfinished, onClose = vm::leaveUnfinished
+                        onTooYoung = vm::deleteUnfinished, onClose = vm::leaveUnfinished, onStyle = vm::chooseStyle
                     )
                 }
                 StartStep.BACKED_UP -> BackedUpScreen(onContinue = vm::backedUpSeen)
                 StartStep.PROFILE -> ProfileFlow(
                     AccountWork.Idle, forAccount = false, onSubmit = vm::saveProfile,
-                    onTooYoung = {}, onClose = vm::backToWelcome
+                    onTooYoung = {}, onClose = vm::backToWelcome, onStyle = vm::chooseStyle
                 )
                 StartStep.CHOOSE_MODE, StartStep.HOME -> {
                     val work by vm.accountWork.collectAsStateWithLifecycle()
@@ -362,7 +363,8 @@ private fun NewUser(introSeen: Boolean, vm: MizuViewModel, onUnavailable: () -> 
                     open(NewUserPage.LOGIN)
                 },
                 onGuest = vm::startGuest,
-                onClose = { open(NewUserPage.WELCOME) }
+                onClose = { open(NewUserPage.WELCOME) },
+                onStyle = vm::chooseStyle
             )
             NewUserPage.LOGIN -> LoginScreen(
                 work = work,
@@ -513,7 +515,9 @@ private fun MainShell(
                             onComebackSeen = vm::comebackSeen,
                             onWidgetPromptSeen = vm::widgetPromptSeen,
                             onSecret = vm::foundSecret,
-                            onCustomAdd = { adding = true }
+                            onCustomAdd = { adding = true },
+                            onTryFocus = { vm.setStyle(AppStyle.FOCUS) },
+                            onKeepPlayful = { vm.setStyle(AppStyle.PLAYFUL) }
                         )
                         val islandActions = remember(vm) { IslandActions(vm::setIslandCrew, vm::islandGrowthSeen, vm::islandStorySeen) }
                         Tabs(tab, d, log, actions, islandActions, open, onPro, padding)

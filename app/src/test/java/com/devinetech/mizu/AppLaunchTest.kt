@@ -30,6 +30,7 @@ import com.devinetech.mizu.cloud.toCloudState
 import com.devinetech.mizu.data.Account
 import com.devinetech.mizu.data.AppData
 import com.devinetech.mizu.data.AppMode
+import com.devinetech.mizu.data.AppStyle
 import com.devinetech.mizu.data.AppTheme
 import com.devinetech.mizu.data.DRINKS
 import com.devinetech.mizu.data.Goal
@@ -106,9 +107,10 @@ class AppLaunchTest {
         }
     }
     private fun saved() = runBlocking { repo.data.first() }
+    // Playful, the style these walk-throughs were written for. FocusOffer and Focus have their own tests.
     private val ready = AppData(
         profile = sampleProfile, reminderIntroSeen = true, mode = AppMode.ACCOUNT,
-        account = Account("uid", "asha@example.com", 1L)
+        account = Account("uid", "asha@example.com", 1L), style = AppStyle.PLAYFUL
     ).withToday()
 
     private fun launch(intent: Intent = Intent(app, MizuActivity::class.java)) =
@@ -189,9 +191,13 @@ class AppLaunchTest {
             tapText("Next")
             waitForText("Your goal")
             assertTrue("no weight goals in kid mode", rule.onAllNodesWithText("Lose fat").fetchSemanticsNodes().isEmpty())
+            tapText("Next")
+            // Focus is chosen already: someone new starts with it.
+            waitForText("Choose your style")
             tapText("Start my journey")
-            waitForText("Hi Asha!")
+            waitForText("Today by hour")
             waitForText("Guest")
+            assertEquals(AppStyle.FOCUS, saved().style)
         }
         assertTrue("guests never use the cloud", cloud.calls.isEmpty())
         assertTrue(FirebaseApp.getApps(app).isEmpty())
@@ -309,6 +315,9 @@ class AppLaunchTest {
 
             waitForText("Your goal")
             tapText("Gain muscle")
+            tapText("Next")
+            waitForText("Choose your style")
+            tapText("Playful")
             assertTrue("nothing is sent before the last step", cloud.calls.isEmpty())
             cloud.failures["createProfile"] = CloudError.NO_INTERNET
             tapText("Create account")
@@ -320,6 +329,7 @@ class AppLaunchTest {
             waitForText("Hi Asha!")
             assertEquals(AppMode.ACCOUNT, saved().mode)
             assertEquals(Goal.BUILD, cloud.profiles.getValue("uid-asha@example.com").goal)
+            assertEquals(AppStyle.PLAYFUL, saved().style)
         }
         assertTrue("tests never use the real Firebase", FirebaseApp.getApps(app).isEmpty())
     }
@@ -789,14 +799,14 @@ class AppLaunchTest {
             waitForText("Choose a nickname to join")
             goBack()
             tapText("Goals, look, fill theme and data")
-            waitForText("LOOK")
+            waitForText("APPEARANCE")
             waitForText("Read the Privacy Policy")
             tapText("Dark")
             waitFor("dark mode") { saved().appTheme == AppTheme.DARK && MizuColors.isDark }
             tapText("See the welcome guide again")
             waitForText(GuidePage.FILL.title)
             tapText("Close")
-            waitForText("LOOK")
+            waitForText("APPEARANCE")
 
             // Packages and codes
             tapText("Unlock more buddies, themes and extras")
@@ -814,7 +824,7 @@ class AppLaunchTest {
                 rule.onAllNodesWithText("Enter your code").fetchSemanticsNodes().isEmpty()
             }
             goBack() // to Settings
-            waitForText("LOOK")
+            waitForText("APPEARANCE")
             goBack() // to Profile
 
             // The menu and the bell
@@ -829,6 +839,42 @@ class AppLaunchTest {
             waitForText("Today's updates")
             tapText("Reminders are off")
             waitForText("Remind me")
+        }
+    }
+
+    @Test
+    fun `an existing user is offered Focus once, every Focus tab opens, and switching keeps everything`() {
+        val before = ready.copy(style = null).logWater(DRINKS.first(), 500, 1L)
+        save(before)
+        launch().use {
+            waitForText("Try the new Focus style")
+            waitForSplashToEnd()
+            tapText("Try Focus")
+            waitForText("Today by hour")
+            assertEquals(AppStyle.FOCUS, saved().style)
+            assertEquals(before.collected, saved().collected)
+            assertEquals(500, saved().todayLog()?.hydrationMl)
+
+            tapLabel("Add 250 ml of water")
+            waitFor("the drink to be saved") { saved().todayLog()?.hydrationMl == 750 }
+            tapText("Insights")
+            waitForText("Daily intake")
+            tapText("Goals")
+            waitForText("Current streak")
+            tapText("Profile")
+            waitForText("best streak")
+            assertTrue("Focus hides the buddies", rule.onAllNodesWithText("0 of 60 buddies").fetchSemanticsNodes().isEmpty())
+
+            // Back to Playful in Settings: nothing is lost, and the offer doesn't come back.
+            tapText("Goals, look, fill theme and data")
+            waitForText("APPEARANCE")
+            tapText("Playful")
+            waitFor("Playful") { saved().style == AppStyle.PLAYFUL && !MizuColors.isFocus }
+            assertEquals(750, saved().todayLog()?.hydrationMl)
+            goBack()
+            tapText("Home")
+            waitForText("Hi Asha!")
+            assertTrue(rule.onAllNodesWithText("Try the new Focus style").fetchSemanticsNodes().isEmpty())
         }
     }
 

@@ -67,7 +67,11 @@ import com.devinetech.mizu.data.AppData
 import com.devinetech.mizu.data.AppIcon
 import com.devinetech.mizu.data.AppLanguage
 import com.devinetech.mizu.data.AppMode
+import com.devinetech.mizu.data.AppStyle
 import com.devinetech.mizu.data.AppTheme
+import com.devinetech.mizu.data.activeStyle
+import com.devinetech.mizu.ui.focus.blurb
+import com.devinetech.mizu.ui.focus.title
 import com.devinetech.mizu.data.Buddy
 import com.devinetech.mizu.data.CHOOSABLE_ICONS
 import com.devinetech.mizu.data.FillTheme
@@ -207,6 +211,7 @@ private fun SettingsMain(
     var confirmReset by remember { mutableStateOf(false) }
     val links = LocalUriHandler.current
     val profile = data.profile
+    val focus = MizuColors.isFocus
 
     Column(
         Modifier
@@ -255,13 +260,21 @@ private fun SettingsMain(
 
         MizuCard {
             SectionLabel(stringResource(R.string.settings_look))
-            val themeNames = AppTheme.entries.associateWith { stringResource(it.nameRes) }
-            ChoiceRow(AppTheme.entries, data.appTheme, { themeNames.getValue(it) }, vm::setAppTheme)
+            // Switching is instant and keeps everything: only the look changes.
+            Text(stringResource(R.string.settings_style), color = MizuColors.Text, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            val styleNames = AppStyle.entries.associateWith { it.title() }
+            ChoiceRow(AppStyle.entries, data.activeStyle, { styleNames.getValue(it) }, vm::setStyle)
+            Text(data.activeStyle.blurb(), color = MizuColors.Muted, fontSize = 13.sp, lineHeight = 18.sp)
+            Text(stringResource(R.string.settings_theme), color = MizuColors.Text, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            val themes = listOf(AppTheme.SYSTEM, AppTheme.LIGHT, AppTheme.DARK)
+            val themeNames = themes.associateWith { stringResource(it.nameRes) }
+            ChoiceRow(themes, data.appTheme, { themeNames.getValue(it) }, vm::setAppTheme)
         }
 
         LanguageCard()
         AppIconCard(data, vm)
-        MizuCard {
+        // Mizu's moods and the fill themes belong to Playful's characters.
+        if (!focus) MizuCard {
             SectionLabel(stringResource(R.string.settings_moods))
             Row(
                 Modifier.fillMaxWidth().toggleable(
@@ -278,7 +291,7 @@ private fun SettingsMain(
             Text(stringResource(R.string.settings_sad_moods_note), color = MizuColors.Muted, fontSize = 13.sp, lineHeight = 18.sp)
         }
 
-        MizuCard {
+        if (!focus) MizuCard {
             SectionLabel(stringResource(R.string.settings_fill))
             Text(
                 stringResource(R.string.settings_fill_text),
@@ -314,8 +327,11 @@ private fun SettingsMain(
                     else stringResource(R.string.settings_premium_active, data.premium.label)
                 ) { onPage(Page.PREMIUM) }
                 HorizontalDivider(Modifier.padding(horizontal = Space.l), color = MizuColors.Line)
-                MenuRow(Page.ISLAND.icon, Page.ISLAND.title, stringResource(R.string.settings_island_sub)) { onPage(Page.ISLAND) }
-                HorizontalDivider(Modifier.padding(horizontal = Space.l), color = MizuColors.Line)
+                // Focus hides the island (it's kept for Playful).
+                if (!focus) {
+                    MenuRow(Page.ISLAND.icon, Page.ISLAND.title, stringResource(R.string.settings_island_sub)) { onPage(Page.ISLAND) }
+                    HorizontalDivider(Modifier.padding(horizontal = Space.l), color = MizuColors.Line)
+                }
                 MenuRow(Page.GUIDE.icon, Page.GUIDE.title, stringResource(R.string.settings_guide_again)) {
                     onPage(Page.GUIDE)
                 }
