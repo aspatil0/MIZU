@@ -20,8 +20,7 @@ class LanguageTest {
     /** All the folder's string files: strings.xml, and others such as strings_focus.xml. */
     private fun allStrings(folder: String) =
         File(res, folder).listFiles { f -> f.name.startsWith("strings") && f.name.endsWith(".xml") }!!
-            .sortedBy { it.name }.joinToString("
-") { it.readText() }
+            .sortedBy { it.name }.joinToString(" ") { it.readText() }
 
     private fun names(folder: String) =
         Regex("<(?:string|plurals) name=\"([a-z0-9_]+)\"").findAll(allStrings(folder)).map { it.groupValues[1] }.toList()
