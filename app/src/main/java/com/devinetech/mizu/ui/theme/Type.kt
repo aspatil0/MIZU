@@ -19,20 +19,28 @@ private val headingWeights = listOf(FontWeight.Normal, FontWeight.Medium, FontWe
 private val bodyWeights = headingWeights + FontWeight.ExtraBold
 
 @OptIn(ExperimentalTextApi::class)
-private fun family(file: Int, weights: List<FontWeight>, heaviest: Int = 1000) = FontFamily(
+internal fun family(file: Int, weights: List<FontWeight>, heaviest: Int = 1000) = FontFamily(
     weights.map { w ->
         val drawn = w.weight.coerceAtMost(heaviest)
         Font(file, weight = w, variationSettings = FontVariation.Settings(FontVariation.weight(drawn)))
     }
 )
 
-/** Fredoka: headings, big numbers and buttons. Its bold is too heavy, so it stops at semi-bold. */
-val HeadingFont: FontFamily = family(R.font.fredoka, headingWeights, heaviest = 600)
+private val Fredoka: FontFamily = family(R.font.fredoka, headingWeights, heaviest = 600)
+private val Nunito: FontFamily = family(R.font.nunito, bodyWeights)
 
-/** Nunito: everything else. */
-val BodyFont: FontFamily = family(R.font.nunito, bodyWeights)
+/**
+ * Headings, big numbers and buttons: Fredoka, whose bold is too heavy, so it stops at semi-bold.
+ * Focus uses Inter for everything. It follows the style, so never copy it into a top-level `val`.
+ */
+val HeadingFont: FontFamily get() = if (MizuColors.isFocus) InterFont else Fredoka
+
+/** Everything else: Nunito, or Inter in Focus. */
+val BodyFont: FontFamily get() = if (MizuColors.isFocus) InterFont else Nunito
 
 internal val MizuTypography: Typography = Typography().let { t ->
+    val HeadingFont = Fredoka
+    val BodyFont = Nunito
     Typography(
         displayLarge = t.displayLarge.copy(fontFamily = HeadingFont),
         displayMedium = t.displayMedium.copy(fontFamily = HeadingFont),
@@ -65,12 +73,17 @@ object Space {
     val xl = 24.dp
 }
 
+/** Corners. Focus's are tighter, so these follow the style: never copy one into a top-level `val`. */
 object MizuShapes {
+    private val Round24 = RoundedCornerShape(24.dp)
+    private val Round16 = RoundedCornerShape(16.dp)
+    private val Round12 = RoundedCornerShape(12.dp)
+
     /** Cards, rows and tiles. */
-    val Card = RoundedCornerShape(24.dp)
+    val Card get() = if (MizuColors.isFocus) Round16 else Round24
 
     /** Buttons and inputs. */
-    val Control = RoundedCornerShape(16.dp)
+    val Control get() = if (MizuColors.isFocus) Round12 else Round16
     val Small = RoundedCornerShape(6.dp)
     val Pill = RoundedCornerShape(50)
 }

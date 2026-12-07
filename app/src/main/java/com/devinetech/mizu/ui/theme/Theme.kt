@@ -19,12 +19,16 @@ import com.devinetech.mizu.data.AppTheme
  */
 class MizuPalette(
     val isDark: Boolean,
+    /** The Focus style's colours (FocusTheme.kt): flat surfaces with thin borders, and no painted backdrop. */
+    val focus: Boolean = false,
     val bgTop: Color, val bg: Color, val bgBottom: Color,
     val card: Color, val cardHi: Color, val inset: Color, val line: Color, val track: Color,
     val text: Color, val muted: Color, val link: Color,
     val accent: Color, val accent2: Color, val button: Color, val onButton: Color,
     val amberText: Color, val amberSoft: Color, val amberLine: Color,
     val red: Color, val pink: Color, val violet: Color, val bronze: Color,
+    /** Text and icons for good news, such as a goal reached. */
+    val success: Color,
     val silhouette: Color, val shadow: Color,
     val wood: Color, val woodEdge: Color, val woodEmpty: Color, val woodText: Color
 )
@@ -39,6 +43,7 @@ private val Light = MizuPalette(
     button = Color(0xFF1F6FE5), onButton = Color(0xFFFFFFFF),
     amberText = Color(0xFF935500), amberSoft = Color(0xFFFFF3DF), amberLine = Color(0xFFFFD79A),
     red = Color(0xFFBC2233), pink = Color(0xFFB83266), violet = Color(0xFF7443CE), bronze = Color(0xFF925527),
+    success = Color(0xFF1B7F55),
     silhouette = Color(0xFFB9D0EA), shadow = Color(0xFF3B82D6),
     wood = Color(0xFFF0CFA3), woodEdge = Color(0xFFC99462),
     woodEmpty = Color(0xFFFBEBD3), woodText = Color(0xFF7A4B20)
@@ -54,6 +59,7 @@ private val Dark = MizuPalette(
     button = Color(0xFF5BC0FF), onButton = Color(0xFF0B1D36),
     amberText = Color(0xFFFFB84D), amberSoft = Color(0xFF2A1F12), amberLine = Color(0xFF5A3E17),
     red = Color(0xFFFF7C84), pink = Color(0xFFFF8FA3), violet = Color(0xFFB79CFF), bronze = Color(0xFFE0A67A),
+    success = Color(0xFF5FE0A6),
     silhouette = Color(0xFF2A3B52), shadow = Color(0xFF02060C),
     wood = Color(0xFF3A2414), woodEdge = Color(0xFF6B3F1F),
     woodEmpty = Color(0xFF24170C), woodText = Color(0xFFC9A27A)
@@ -68,6 +74,9 @@ object MizuColors {
     internal var palette by mutableStateOf(Light)
 
     val isDark get() = palette.isDark
+
+    /** The Focus style is showing. Prefer the shared colours to checking this. */
+    val isFocus get() = palette.focus
 
     val BgTop get() = palette.bgTop
     val Bg get() = palette.bg
@@ -111,6 +120,7 @@ object MizuColors {
     val Pink get() = palette.pink
     val Violet get() = palette.violet
     val Bronze get() = palette.bronze
+    val Success get() = palette.success
 
     /** Dark text on any bright fill, such as a rarity colour or an avatar. */
     val Ink = Color(0xFF0B1D36)
@@ -136,10 +146,19 @@ fun isDarkTheme(theme: AppTheme): Boolean = when (theme) {
     AppTheme.SYSTEM -> isSystemInDarkTheme()
 }
 
+/**
+ * The app's colours, fonts and shapes. [focus] picks the Focus style's (FocusTheme.kt), and
+ * otherwise the Playful style's.
+ */
 @Composable
-fun MizuTheme(dark: Boolean = false, content: @Composable () -> Unit) {
+fun MizuTheme(dark: Boolean = false, focus: Boolean = false, content: @Composable () -> Unit) {
     // Set before anything below reads a colour, so the first frame is already right.
-    val palette = if (dark) Dark else Light
+    val palette = when {
+        focus && dark -> FocusDark
+        focus -> FocusLight
+        dark -> Dark
+        else -> Light
+    }
     if (MizuColors.palette !== palette) MizuColors.palette = palette
 
     val base = if (dark) darkColorScheme() else lightColorScheme()
@@ -167,5 +186,7 @@ fun MizuTheme(dark: Boolean = false, content: @Composable () -> Unit) {
         outlineVariant = palette.line,
         error = palette.red
     )
-    MaterialTheme(colorScheme = scheme, typography = MizuTypography) { LatinDigits(content) }
+    MaterialTheme(colorScheme = scheme, typography = if (focus) FocusTypography else MizuTypography) {
+        LatinDigits(content)
+    }
 }

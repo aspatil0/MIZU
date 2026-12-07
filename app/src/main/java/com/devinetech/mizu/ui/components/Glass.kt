@@ -10,6 +10,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
@@ -46,6 +47,8 @@ private val GlassEdge = Brush.verticalGradient(
  * that leaves a hard-edged strip under the card, so this draws a shadow that never moves.
  */
 fun Modifier.softShadow(shape: Shape): Modifier {
+    // Focus is flat: its cards are set apart by a thin border instead.
+    if (MizuColors.isFocus) return clip(shape)
     // Before Android 9, shadow layers only work on text. Android's own shadows are grey there.
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return shadow(8.dp, shape)
     return drawWithCache {
@@ -72,9 +75,14 @@ fun GlassSurface(
     onClick: (() -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit
 ) {
-    val dark = MizuColors.isDark
+    val focus = MizuColors.isFocus
+    val dark = MizuColors.isDark && !focus
     val outer = modifier.fillMaxWidth().softShadow(shape)
-    val edge = border ?: if (dark) BorderStroke(1.dp, GlassEdge) else null
+    val edge = border ?: when {
+        focus -> BorderStroke(1.dp, MizuColors.Line)
+        dark -> BorderStroke(1.dp, GlassEdge)
+        else -> null
+    }
     val inner: @Composable () -> Unit = {
         Box((if (dark) Modifier.background(GlassSheen) else Modifier).fillMaxWidth(), content = content)
     }
@@ -98,6 +106,11 @@ fun GlassSurface(
  */
 @Composable
 fun Modifier.mizuBackdrop(): Modifier {
+    // Focus has a plain background.
+    if (MizuColors.isFocus) {
+        val bg = MizuColors.Bg
+        return drawBehind { drawRect(bg) }
+    }
     val image = ImageBitmap.imageResource(if (MizuColors.isDark) R.drawable.scene_page_night else R.drawable.scene_page_day)
     val fallback = MizuColors.Bg
     return drawWithCache {

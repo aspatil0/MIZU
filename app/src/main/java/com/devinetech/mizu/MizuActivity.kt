@@ -14,6 +14,8 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.devinetech.mizu.data.AppTheme
 import com.devinetech.mizu.data.MealType
+import com.devinetech.mizu.data.isFocus
+import com.devinetech.mizu.data.shownTheme
 import com.devinetech.mizu.icons.AppIconSwitcher
 import com.devinetech.mizu.ui.MizuApp
 import com.devinetech.mizu.ui.MizuViewModel
@@ -43,14 +45,15 @@ class MizuActivity : AppCompatActivity() {
             // Skip the animation when a notification asked for a meal: go straight there.
             val coldStart = savedInstanceState == null && !intent.hasExtra(EXTRA_MEAL)
             val data by vm.data.collectAsStateWithLifecycle()
-            val dark = isDarkTheme(data?.appTheme ?: AppTheme.LIGHT)
+            val dark = isDarkTheme(data?.shownTheme ?: AppTheme.LIGHT)
+            val focus = data?.isFocus ?: false
             // Status and navigation bar icons have to stand out against the app's theme, which
             // can be different from the phone's.
             LaunchedEffect(dark) {
                 val style = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
                 enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
             }
-            MizuTheme(dark) { MizuApp(vm, showSplash = coldStart) }
+            MizuTheme(dark, focus) { MizuApp(vm, showSplash = coldStart) }
         }
     }
 

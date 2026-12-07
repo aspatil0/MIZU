@@ -69,6 +69,7 @@ private val DefaultPalette = LiquidPalette()
  *
  * @param bumpKey goes up by one with each drink. An increase causes a splash.
  * @param splashStrength how hard the latest drink lands (about 0.6 to 1.6).
+ * @param celebrate a full goal glows gold and sparkles. Focus turns it off: it stays calm.
  */
 @Composable
 fun LiquidFill(
@@ -78,13 +79,14 @@ fun LiquidFill(
     description: String,
     modifier: Modifier = Modifier,
     splashStrength: Float = 1f,
-    palette: LiquidPalette = DefaultPalette
+    palette: LiquidPalette = DefaultPalette,
+    celebrate: Boolean = true
 ) {
     val state = rememberFillState(art.id, progress, bumpKey, splashStrength)
     val sim = state.sim
     val frame = state.frame
 
-    val full = progress >= 1f
+    val full = progress >= 1f && celebrate
     Box(
         modifier
             .aspectRatio(LiquidSim.WIDTH / LiquidSim.HEIGHT)
