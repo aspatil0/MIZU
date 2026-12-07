@@ -157,7 +157,7 @@ class AppLaunchTest {
     fun `a new user tries the guide, then continues as a guest`() {
         save(AppData())
         launch().use {
-            waitForText(GuidePage.FILL.title)
+            waitForText(GuidePage.FILL.focusTitle)
             waitForSplashToEnd()
             tapText("Add a glass")
             waitForText("1 of 4 glasses")
@@ -168,7 +168,7 @@ class AppLaunchTest {
             tapText("Coconut")
             waitForText("200 ml of coconut water has about 192 ml of water.")
             tapText("Next")
-            waitForText(GuidePage.STREAKS.title)
+            waitForText(GuidePage.STREAKS.focusTitle)
             tapText("Next")
             waitForText(GuidePage.MEALS.title)
             tapText("Lunch")
@@ -210,12 +210,16 @@ class AppLaunchTest {
             waitForText("You earned a badge! 🏅")
             waitForSplashToEnd()
             assertTrue(saved().badgeDates.isNotEmpty())
-            repeat(10) {
-                when {
-                    rule.onAllNodesWithText("Next badge").fetchSemanticsNodes().isNotEmpty() -> tapText("Next badge")
-                    rule.onAllNodesWithText("Skip").fetchSemanticsNodes().isNotEmpty() -> tapText("Skip")
+            // Settles first, then taps whatever button is showing right then: the screens change
+            // as each one closes, so one found before settling may already be gone.
+            repeat(12) {
+                settle()
+                val button = listOf("Next badge", "Skip").firstOrNull {
+                    rule.onAllNodesWithText(it).fetchSemanticsNodes().isNotEmpty()
                 }
+                if (button != null) runCatching { rule.onAllNodesWithText(button).onFirst().performClick() }
             }
+            settle()
             waitFor("every badge screen to close") { !saved().badgesWaiting }
             assertTrue(rule.onAllNodesWithText("You earned a badge! 🏅").fetchSemanticsNodes().isEmpty())
         }
@@ -225,21 +229,21 @@ class AppLaunchTest {
     fun `the guide can be skipped and reopened, and Back works`() {
         save(AppData())
         launch().use { activity ->
-            waitForText(GuidePage.FILL.title)
+            waitForText(GuidePage.FILL.focusTitle)
             waitForSplashToEnd()
             tapText("Next")
             waitForText(GuidePage.DRINKS.title)
             pressBack(activity)
-            waitForText(GuidePage.FILL.title)
+            waitForText(GuidePage.FILL.focusTitle)
             tapText("Skip")
             waitForText(TAGLINE)
 
             tapText("How Mizu works")
-            waitForText(GuidePage.FILL.title)
+            waitForText(GuidePage.FILL.focusTitle)
             tapText("Next")
             waitForText(GuidePage.DRINKS.title)
             pressBack(activity)
-            waitForText(GuidePage.FILL.title)
+            waitForText(GuidePage.FILL.focusTitle)
             pressBack(activity)
             waitForText(TAGLINE)
 
