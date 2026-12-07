@@ -103,6 +103,8 @@ class GuestTest {
         GuidePage.entries.forEach {
             assertEquals(it.title, it.titleTxt.en())
             assertEquals(it.text, it.textTxt.en())
+            assertEquals(it.focusTitle, it.titleTxt(focus = true).en())
+            assertEquals(it.focusText, it.textTxt(focus = true).en())
         }
     }
 

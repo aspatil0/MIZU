@@ -21,6 +21,22 @@ val GuidePage.textTxt: Txt
         GuidePage.MEALS -> Txt(R.string.guide_meals_text)
     }
 
+/** Focus's versions ([GuidePage.focusTitle]), in the app's language. */
+fun GuidePage.titleTxt(focus: Boolean): Txt = when {
+    !focus -> titleTxt
+    this == GuidePage.FILL -> Txt(R.string.focus_guide_fill_title)
+    this == GuidePage.STREAKS -> Txt(R.string.focus_guide_streaks_title)
+    else -> titleTxt
+}
+
+fun GuidePage.textTxt(focus: Boolean): Txt = when {
+    !focus -> textTxt
+    this == GuidePage.FILL -> Txt(R.string.focus_guide_fill_text)
+    this == GuidePage.STREAKS -> Txt(R.string.focus_guide_streaks_text)
+    this == GuidePage.MEALS -> Txt(R.string.focus_guide_meals_text)
+    else -> textTxt
+}
+
 /** [guestWarning] in the app's language. */
 fun guestWarningTxt(canCreateAccount: Boolean): Txt =
     Txt(if (canCreateAccount) R.string.guest_risk_create else R.string.guest_risk)

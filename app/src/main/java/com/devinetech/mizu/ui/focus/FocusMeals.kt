@@ -27,6 +27,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -91,13 +92,13 @@ private fun MealRow(type: MealType, count: Int, kcal: Int, names: String, kid: B
     val name = stringResource(type.nameRes)
     val detail = when {
         count == 0 -> stringResource(R.string.meals_tap_to_log)
-        kid -> names.take(40)
+        kid -> names.take(40).ifBlank { stringResource(R.string.focus_meal_logged) }
         count == 1 -> stringResource(R.string.meals_items_one, formatMl(kcal))
         else -> stringResource(R.string.meals_items_many, count, formatMl(kcal))
     }
     Surface(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp).clearAndSetSemantics { contentDescription = "$name. $detail" },
+        modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp).semantics(mergeDescendants = true) {},
         shape = MizuShapes.Card, color = MizuColors.Card, contentColor = MizuColors.Text,
         border = BorderStroke(1.dp, if (count > 0) MizuColors.Accent else MizuColors.Line)
     ) {

@@ -11,6 +11,7 @@ import com.devinetech.mizu.data.AppData
 import com.devinetech.mizu.data.Buddies
 import com.devinetech.mizu.data.IslandNoticeKind
 import com.devinetech.mizu.data.MizuRepository
+import com.devinetech.mizu.data.isFocus
 import com.devinetech.mizu.data.ReminderVoice
 import com.devinetech.mizu.data.islandNotice
 import com.devinetech.mizu.data.IslandNotice
@@ -34,8 +35,10 @@ object IslandNotices {
         val app = context.applicationContext
         val repo = MizuRepository(app)
         val now = ZonedDateTime.now()
-        val notice = repo.data.first().islandNotice(now) ?: return
-        if (AppIconSwitcher.isForeground()) {
+        val current = repo.data.first()
+        val notice = current.islandNotice(now) ?: return
+        // Focus hides the island, so its news isn't sent there either (and isn't saved up for later).
+        if (AppIconSwitcher.isForeground() || current.isFocus) {
             // The island tells it on screen; just don't send it later.
             repo.update { it.withIslandNoticeSent(notice) }
             return

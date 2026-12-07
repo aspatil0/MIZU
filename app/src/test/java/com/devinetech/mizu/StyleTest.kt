@@ -9,7 +9,10 @@ import com.devinetech.mizu.data.AppTheme
 import com.devinetech.mizu.data.Climate
 import com.devinetech.mizu.data.Goal
 import com.devinetech.mizu.data.MizuJson
+import com.devinetech.mizu.data.AppMode
+import com.devinetech.mizu.data.Nudge
 import com.devinetech.mizu.data.Profile
+import com.devinetech.mizu.data.nextNudge
 import com.devinetech.mizu.data.ReminderVoice
 import com.devinetech.mizu.data.Sex
 import com.devinetech.mizu.data.activeStyle
@@ -100,6 +103,13 @@ class StyleTest {
         // English chosen in Focus stays too, as long as the style doesn't change.
         val english = existing.withStyle(AppStyle.FOCUS).let { it.copy(reminders = it.reminders.copy(voice = ReminderVoice.ENGLISH)) }
         assertEquals(ReminderVoice.ENGLISH, english.withStyle(AppStyle.FOCUS).reminders.voice)
+    }
+
+    @Test
+    fun `Focus doesn't mention buddies when suggesting an account`() {
+        val guest = existing.copy(mode = AppMode.GUEST)
+        assertEquals(Nudge.FIRST_BUDDY, guest.withStyle(AppStyle.PLAYFUL).nextNudge())
+        assertNull(guest.withStyle(AppStyle.FOCUS).nextNudge())
     }
 
     @Test

@@ -103,26 +103,41 @@ Choose **Create account** and enter an age of 17. **Mizu should politely offer g
 
 ### 12. Mizu's moods, the widget and app icons
 
-1. Open **Settings › App icon**. Classic is chosen. Sparkle says "Reach a 7-day streak" and Golden
-   says "Comes with Legend" until you unlock them.
+1. The launcher icon is the drop in a ring, on navy. Open **Settings › App icon**: **Default** is chosen,
+   and **Mizu** can be chosen at any time. Sparkle says "Reach a 7-day streak" and Golden says "Comes
+   with Legend" until you unlock them.
 2. Choose an unlocked icon, then go to the home screen. After a few seconds the launcher shows the
    new icon (some launchers take longer). Open the app from it: everything is still there.
 3. Turn on **Mood icon**. After 20:00, on a day your streak is at risk, the icon turns grey within an
    hour. Reach your goal, leave the app, and it goes back.
-4. On Home, tap **Add widget** on "Add Mizu to your home screen", or add the Mizu widgets from the
+4. Choose **Default** and turn on **Progress icon**. Log water past a quarter of your goal and leave the
+   app: the ring on the launcher icon shows that quarter. Turn it off again.
+5. On Home, tap **Add widget** on "Add Mizu to your home screen", or add the Mizu widgets from the
    launcher's widget list. Tap **+250 ml** on the 4 × 2 widget: the water goes up in the app too.
-5. Turn off **Settings › Mizu's moods › Show sad moods**: Mizu never looks sadder than thirsty.
-6. Restart the phone: the icon you chose and the widgets are still there.
+6. In Playful, turn off **Settings › Mizu's moods › Show sad moods**: Mizu never looks sadder than thirsty.
+7. Restart the phone: the icon you chose and the widgets are still there.
 
 ### 13. Living icon
 
-1. In **Settings › App icon**, **Living icon** is on. Leave the app: the launcher icon matches the time
+1. In **Settings › App icon**, turn on **Living icon** (it's off at first). Leave the app: the launcher icon matches the time
    of day (morning: waking up; midday: joyful or tired; evening: blooming or wilting).
 2. Debug app only: **Settings › Testing** has a button for each Living icon state. Tap one, leave the
    app, and the launcher icon changes to it. Tap **auto** to go back to the real time.
 3. Put Mizu in a home-screen folder, switch the state, and check whether it stays in the folder.
-4. Choose **Sparkle** or **Golden**: Living icon turns off. Turn Living icon on again: the icon follows
+4. Choose **Mizu**, **Sparkle** or **Golden**: Living icon turns off. Turn Living icon on again: the icon follows
    the day again.
+
+### 14. Focus and Playful
+
+1. Install Mizu fresh. The guide says **Drink water, fill the ring**. Profile setup ends with **Choose
+   your style**, with Focus chosen. Home shows the ring and **Today by hour**, and the tabs are Home,
+   Insights, Goals and Profile.
+2. In **Settings › Appearance**, choose **Playful**: buddies, the island and Mizu's moods appear, and
+   every drink, streak and badge is still there. Choose **Focus** again: the same data, the Focus look.
+3. In Focus, **Settings › Reminders › Tone** is **Coach**, and a reminder has no emoji or buddy. The
+   widget shows the ring and **+250 ml**.
+4. Install a new build over an older one (before styles): the look doesn't change, and Home shows
+   **Try the new Focus style** once. **Keep this look** hides it for good.
 
 ## If something goes wrong
 

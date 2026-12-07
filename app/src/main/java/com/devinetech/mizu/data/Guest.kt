@@ -33,7 +33,8 @@ const val NUDGE_STREAK_DAYS = 3
 /** The next reminder to show a guest. Celebrations always come first. */
 fun AppData.nextNudge(): Nudge? = when {
     !isGuest || !canCreateAccount || pendingReveals.isNotEmpty() -> null
-    collected.isNotEmpty() && Nudge.FIRST_BUDDY.name !in nudgesSeen -> Nudge.FIRST_BUDDY
+    // Focus hides the buddies, so it doesn't mention them.
+    collected.isNotEmpty() && !isFocus && Nudge.FIRST_BUDDY.name !in nudgesSeen -> Nudge.FIRST_BUDDY
     streak().days >= NUDGE_STREAK_DAYS && Nudge.STREAK.name !in nudgesSeen -> Nudge.STREAK
     else -> null
 }

@@ -84,7 +84,7 @@ class WelcomeTest {
     @Test
     fun `the guide never mentions calories, weight, trials, prices or health`() {
         val words = listOf("calorie", "kcal", "weight", "trial", "₹", "$", "kidney", "disease", "cure", "doctor")
-        val text = GuidePage.entries.joinToString(" ") { it.title + " " + it.text }.lowercase()
+        val text = GuidePage.entries.joinToString(" ") { "${it.title} ${it.text} ${it.focusTitle} ${it.focusText}" }.lowercase()
         words.forEach { assertFalse("mentions $it", it in text) }
     }
 }

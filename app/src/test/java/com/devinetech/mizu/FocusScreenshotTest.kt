@@ -45,6 +45,9 @@ import com.devinetech.mizu.ui.badges.BadgeUnlockContent
 import com.devinetech.mizu.ui.screens.MealsScreen
 import com.devinetech.mizu.ui.screens.ProfileScreen
 import com.devinetech.mizu.ui.screens.SettingsScreen
+import com.devinetech.mizu.ui.screens.GuideScreen
+import com.devinetech.mizu.ui.screens.ReminderIntroContent
+import com.devinetech.mizu.ui.screens.rememberGuidePager
 import com.devinetech.mizu.ui.focus.StylePicker
 import com.devinetech.mizu.widget.focusRingBitmap
 import androidx.compose.foundation.Image
@@ -441,6 +444,18 @@ class FocusScreenshotTest {
         c.drawText("Mizu", 430f, 250f, text(132f, 700, 0xFFFFFFFF.toInt()))
         c.drawText("Hydration. Discipline. Streaks.", 436f, 318f, text(38f, 500, 0xFFB7CCE3.toInt()))
         savePng("feature_1024x500", bitmap)
+    }
+
+    // ---------- Before Home: the guide and the reminder intro ----------
+
+    @Test @Config(qualifiers = "w411dp-h1000dp-xhdpi")
+    fun guideFill() = shot("guide_fill", dark = true) { GuideScreen("Skip", "Get started", onClose = {}, pager = rememberGuidePager(0)) }
+    @Test @Config(qualifiers = "w411dp-h1000dp-xhdpi")
+    fun guideStreaks() = shot("guide_streaks", dark = true) { GuideScreen("Skip", "Get started", onClose = {}, pager = rememberGuidePager(2)) }
+    @Test @Config(qualifiers = "w411dp-h1200dp-xhdpi")
+    fun guideMeals() = shot("guide_meals", dark = true) { GuideScreen("Skip", "Get started", onClose = {}, pager = rememberGuidePager(3)) }
+    @Test fun reminderIntro() = shot("reminder_intro", dark = true) {
+        ReminderIntroContent(com.devinetech.mizu.data.Buddies.byId("mizu"), {}, {})
     }
 
     private companion object {

@@ -46,5 +46,21 @@ enum class GuidePage(val title: String, val text: String) {
     MEALS(
         "Log meals, get gentle nudges",
         "Tap a meal to fill the bento box. Reminders stay off until you turn them on, and you choose the hours."
-    )
+    );
+
+    /** Focus's title and text: the same app, without buddies or the bento. */
+    val focusTitle: String
+        get() = when (this) {
+            FILL -> "Drink water, fill the ring"
+            STREAKS -> "Build a streak, rise through the ranks"
+            else -> title
+        }
+
+    val focusText: String
+        get() = when (this) {
+            FILL -> "Every drink fills today's ring. Try it here! This is just practice, so nothing is saved."
+            STREAKS -> "Reach your water goal each day to keep your streak going and rise from Recruit to Legend. Badges mark the milestones."
+            MEALS -> "Tap a meal to log it. Reminders stay off until you turn them on, and you choose the hours."
+            else -> text
+        }
 }

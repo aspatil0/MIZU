@@ -153,8 +153,9 @@ private fun Stat(value: String, label: String, color: Color, modifier: Modifier)
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
+                // Two lines, so "108.6 L" isn't cut off with large text.
                 value, color = color, fontSize = 22.sp, fontFamily = HeadingFont,
-                fontWeight = FontWeight.SemiBold, maxLines = 1
+                fontWeight = FontWeight.SemiBold, maxLines = 2, textAlign = TextAlign.Center
             )
             Text(label, color = MizuColors.Muted, fontSize = 13.sp, textAlign = TextAlign.Center)
         }

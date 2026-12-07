@@ -30,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -220,16 +221,23 @@ private fun Hero(log: DayLog, now: ZonedDateTime) {
 private fun QuickAdd(log: DayLog, actions: HomeActions) {
     val haptics = rememberHaptics()
     val water = remember { drinkById("water") }
+    val custom = stringResource(R.string.focus_quick_custom)
+    // With large text the four buttons don't fit in a row, so they make a 2 × 2 grid.
+    val perRow = if (LocalDensity.current.fontScale > 1.3f) 2 else 4
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            QUICK_ML.forEach { ml ->
-                QuickButton("$ml ml", stringResource(R.string.focus_quick_label, ml), Modifier.weight(1f)) {
-                    haptics.tick()
-                    actions.onAdd(water, ml)
+        (QUICK_ML + null).chunked(perRow).forEach { row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                row.forEach { ml ->
+                    if (ml == null) {
+                        QuickButton(custom, custom, Modifier.weight(1f), accent = true, onClick = actions.onCustomAdd)
+                    } else {
+                        QuickButton("$ml ml", stringResource(R.string.focus_quick_label, ml), Modifier.weight(1f)) {
+                            haptics.tick()
+                            actions.onAdd(water, ml)
+                        }
+                    }
                 }
             }
-            val custom = stringResource(R.string.focus_quick_custom)
-            QuickButton(custom, custom, Modifier.weight(1f), accent = true, onClick = actions.onCustomAdd)
         }
         if (log.undosLeft() > 0) {
             TextButton(onClick = actions.onUndo, modifier = Modifier.align(Alignment.End)) {

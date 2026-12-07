@@ -86,6 +86,7 @@
 
     <!-- Meals -->
     <string name="focus_meals_of_four">of 4 meals</string>
+    <string name="focus_meal_logged">Logged</string>
 
     <!-- Choosing a style -->
     <string name="style_title">Choose your style</string>
@@ -105,4 +106,15 @@
     <string name="icon_mizu">Mizu</string>
     <string name="icon_progress">Progress icon</string>
     <string name="icon_progress_note">The default icon\'s ring follows today\'s water, a quarter at a time. It changes after you leave the app.</string>
+
+    <!-- Reminders -->
+    <string name="focus_ri_title">Stay on track with reminders</string>
+    <string name="focus_ri_sample_title">Hydration check</string>
+
+    <!-- The welcome guide (GuidePage.focusTitle and focusText) -->
+    <string name="focus_guide_fill_title">Drink water, fill the ring</string>
+    <string name="focus_guide_fill_text">Every drink fills today\'s ring. Try it here! This is just practice, so nothing is saved.</string>
+    <string name="focus_guide_streaks_title">Build a streak, rise through the ranks</string>
+    <string name="focus_guide_streaks_text">Reach your water goal each day to keep your streak going and rise from Recruit to Legend. Badges mark the milestones.</string>
+    <string name="focus_guide_meals_text">Tap a meal to log it. Reminders stay off until you turn them on, and you choose the hours.</string>
 </resources>

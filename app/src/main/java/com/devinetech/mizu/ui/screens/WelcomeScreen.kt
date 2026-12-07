@@ -61,6 +61,14 @@ import com.devinetech.mizu.data.Buddies
 import com.devinetech.mizu.data.DRINKS
 import com.devinetech.mizu.data.GuidePage
 import com.devinetech.mizu.data.MealType
+import com.devinetech.mizu.data.DayLog
+import com.devinetech.mizu.data.MealEntry
+import com.devinetech.mizu.data.RANKS
+import com.devinetech.mizu.ui.focus.FillingDrop
+import com.devinetech.mizu.ui.focus.FocusMealList
+import com.devinetech.mizu.ui.focus.Insignia
+import com.devinetech.mizu.ui.focus.ProgressRing
+import androidx.compose.foundation.layout.width
 import com.devinetech.mizu.data.WeekDay
 import com.devinetech.mizu.data.drinkById
 import com.devinetech.mizu.data.textTxt
@@ -180,18 +188,19 @@ fun GuideScreen(
                     .padding(horizontal = Space.screen, vertical = Space.l),
                 verticalArrangement = Arrangement.spacedBy(Space.l, Alignment.CenterVertically)
             ) {
+                val focus = MizuColors.isFocus
                 when (page) {
                     GuidePage.FILL -> FillDemo()
                     GuidePage.DRINKS -> DrinksDemo()
-                    GuidePage.STREAKS -> StreaksDemo()
-                    GuidePage.MEALS -> MealsDemo()
+                    GuidePage.STREAKS -> if (focus) FocusStreaksDemo() else StreaksDemo()
+                    GuidePage.MEALS -> if (focus) FocusMealsDemo() else MealsDemo()
                 }
                 Text(
-                    page.titleTxt.text(), modifier = Modifier.padding(top = Space.s).semantics { heading() },
+                    page.titleTxt(focus).text(), modifier = Modifier.padding(top = Space.s).semantics { heading() },
                     color = MizuColors.Text, fontSize = 28.sp, lineHeight = 34.sp,
                     fontFamily = HeadingFont, fontWeight = FontWeight.SemiBold
                 )
-                Text(page.textTxt.text(), color = MizuColors.Muted, fontSize = 16.sp, lineHeight = 23.sp)
+                Text(page.textTxt(focus).text(), color = MizuColors.Muted, fontSize = 16.sp, lineHeight = 23.sp)
             }
         }
 
@@ -242,8 +251,13 @@ private fun FillDemo() {
     val water = DRINKS.first()
 
     DemoCard {
-        FillingCharacter(
-            Buddies.byId("mizu"), glasses / DEMO_GLASSES.toFloat(), bumpKey = glasses,
+        val progress = glasses / DEMO_GLASSES.toFloat()
+        // Focus fills a drop inside the ring, as on its Home.
+        if (MizuColors.isFocus) Box(contentAlignment = Alignment.Center) {
+            ProgressRing(progress, Modifier.size(200.dp))
+            FillingDrop(progress, glasses, stringResource(R.string.guide_glasses, glasses, DEMO_GLASSES), Modifier.width(84.dp))
+        } else FillingCharacter(
+            Buddies.byId("mizu"), progress, bumpKey = glasses,
             Modifier.size(width = 170.dp, height = 204.dp)
         )
         Text(
@@ -313,6 +327,41 @@ private fun StreaksDemo() {
         val example = stringResource(R.string.guide_example_week)
         Box(Modifier.clearAndSetSemantics { contentDescription = example }) {
             WeekDrops(SampleWeek)
+        }
+    }
+}
+
+/** Focus: the ranks a streak climbs through, then the same example week. */
+@Composable
+private fun FocusStreaksDemo() {
+    DemoCard {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+            RANKS.take(4).forEachIndexed { i, rank -> Insignia(rank.name, reached = i < 2, size = 52.dp) }
+        }
+        Text(stringResource(R.string.guide_four_days), color = MizuColors.Text, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+        val example = stringResource(R.string.guide_example_week)
+        Box(Modifier.clearAndSetSemantics { contentDescription = example }) {
+            WeekDrops(SampleWeek)
+        }
+    }
+}
+
+/** Focus: the four-part meal ring and list, to try. Nothing is saved. */
+@Composable
+private fun FocusMealsDemo() {
+    val haptics = rememberHaptics()
+    var eaten by rememberSaveable { mutableStateOf(listOf(MealType.BREAKFAST.name)) }
+    val log = DayLog(
+        date = "2024-01-01", characterId = "mizu", waterGoalMl = 2000, kcalGoal = 2000,
+        meals = eaten.mapIndexed { i, name ->
+            MealEntry(i.toLong(), 0, MealType.valueOf(name), "", 0, 0)
+        }
+    )
+    DemoCard {
+        // Calories aren't shown here: the guide comes before we know someone's age.
+        FocusMealList(log, kid = true) { type ->
+            haptics.tick()
+            eaten = if (type.name in eaten) eaten - type.name else eaten + type.name
         }
     }
 }
