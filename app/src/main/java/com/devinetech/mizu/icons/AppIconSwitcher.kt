@@ -17,6 +17,7 @@ import com.devinetech.mizu.data.MizuRepository
 import com.devinetech.mizu.data.iconFor
 import com.devinetech.mizu.data.livingOn
 import com.devinetech.mizu.data.nextLivingChange
+import com.devinetech.mizu.data.progressOn
 import kotlinx.coroutines.flow.first
 import java.time.Duration
 import java.time.ZonedDateTime
