@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -128,6 +129,7 @@ class StreakCalendarScreenshotTest {
         rule.mainClock.advanceTimeBy(2000)
         assertTrue(rule.onAllNodesWithText(todaysQuote()).fetchSemanticsNodes().isNotEmpty())
         shown = pro.copy(showQuotes = false)
+        Snapshot.sendApplyNotifications() // the clock doesn't pass on a change made by the test
         rule.mainClock.advanceTimeBy(500)
         assertTrue(rule.onAllNodesWithText(todaysQuote()).fetchSemanticsNodes().isEmpty())
     }
