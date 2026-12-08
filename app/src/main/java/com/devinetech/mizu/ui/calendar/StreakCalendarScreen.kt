@@ -216,10 +216,10 @@ fun StreakCalendarScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             TopBar(data, look, mode, { mode = it }, actions)
-            SegmentedTabs(
-                listOf(stringResource(R.string.cal_day), stringResource(R.string.cal_week), stringResource(R.string.cal_month)),
-                view, { view = it }
-            )
+            val tabs = listOf(stringResource(R.string.cal_day), stringResource(R.string.cal_week), stringResource(R.string.cal_month))
+            // Pro's tabs match the app; Playful's take the calendar's night-violet colours.
+            if (pro) SegmentedTabs(tabs, view, { view = it })
+            else SegmentedTabs(tabs, view, { view = it }, track = look.empty, picked = look.chainEnd, onPicked = look.ink, other = look.muted)
             when (view) {
                 0 -> DayView(data, look, LocalDate.parse(selected), mode, onDay = { selected = it.toString() })
                 1 -> WeekView(data, look, LocalDate.parse(selected), mode) { openDay = it.toString() }
@@ -397,8 +397,9 @@ private fun Bubble(day: CalendarDay, look: Look, shown: () -> Float, onTap: (Loc
     val chain = look.chainColor(day)
     val numberColor = when (day.state) {
         DayState.COMPLETE -> look.numberOn(chain)
+        DayState.PARTIAL -> look.text // reads on both the water and the empty half
         DayState.FUTURE -> look.future
-        else -> look.emptyText
+        DayState.MISSED -> look.emptyText
     }
     val density = LocalDensity.current
     val still = rememberReduceMotion()
@@ -430,7 +431,8 @@ private fun Bubble(day: CalendarDay, look: Look, shown: () -> Float, onTap: (Loc
                         drawCircle(look.empty, r, c)
                         drawCircle(chain.copy(alpha = t), r, c)
                     }
-                    DayState.PARTIAL, DayState.MISSED -> {
+                    DayState.MISSED -> drawCircle(look.empty, r, c)
+                    DayState.PARTIAL -> {
                         drawCircle(look.empty, r, c)
                         if (day.level > 0f) {
                             // Water level: filled from the bottom.

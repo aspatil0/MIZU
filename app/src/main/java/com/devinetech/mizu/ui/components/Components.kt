@@ -73,20 +73,24 @@ fun SectionLabel(text: String, modifier: Modifier = Modifier) {
 
 /** Pill-style segmented control. */
 @Composable
-fun SegmentedTabs(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
+fun SegmentedTabs(
+    options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier,
+    track: Color = MizuColors.Card, picked: Color = MizuColors.Button,
+    onPicked: Color = MizuColors.OnButton, other: Color = MizuColors.Muted
+) {
     val haptics = rememberHaptics()
     Row(
         modifier
             .fillMaxWidth()
             .clip(MizuShapes.Control)
-            .background(MizuColors.Card)
+            .background(track)
             .padding(Space.xs)
             .selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(Space.xs)
     ) {
         options.forEachIndexed { i, label ->
-            val bg by animateColorAsState(if (i == selected) MizuColors.Button else Color.Transparent, label = "segBg")
-            val fg by animateColorAsState(if (i == selected) MizuColors.OnButton else MizuColors.Muted, label = "segFg")
+            val bg by animateColorAsState(if (i == selected) picked else Color.Transparent, label = "segBg")
+            val fg by animateColorAsState(if (i == selected) onPicked else other, label = "segFg")
             Surface(
                 selected = i == selected,
                 onClick = {
