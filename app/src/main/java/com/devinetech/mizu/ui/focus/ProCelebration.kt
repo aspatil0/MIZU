@@ -117,8 +117,11 @@ fun ProGoalReachedContent(moment: GoalMoment, onDone: () -> Unit, onEditGoal: ()
                     modifier = Modifier.clip(CircleShape).background(FocusAccents.Orange).padding(horizontal = 14.dp, vertical = 6.dp)
                 )
                 Box(contentAlignment = Alignment.Center) {
-                    VesselFill(
-                        vessel, fill.value, description = vessel.name, modifier = Modifier.width(200.dp),
+                    // The picture follows the debug-build trial avatar (see DEBUG_HERO_AVATAR); the
+                    // words below always name what was really collected.
+                    val shown = debugHeroOr(vessel)
+                    CrewFill(
+                        shown, fill.value, description = shown.proName(), modifier = Modifier.width(200.dp),
                         bumpKey = 1, live = !still
                     )
                     Droplets(burst.value, Modifier.size(280.dp))
@@ -132,7 +135,7 @@ fun ProGoalReachedContent(moment: GoalMoment, onDone: () -> Unit, onEditGoal: ()
                     }
                 )
                 Text(
-                    stringResource(R.string.celebrate_vessel, vessel.name, stringResource(vessel.rarity.nameRes)),
+                    stringResource(R.string.celebrate_vessel, vessel.proName(), stringResource(vessel.rarity.nameRes)),
                     color = vessel.rarity.proColor(), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center
                 )
                 moment.newRank?.let { rank ->

@@ -8,6 +8,11 @@ app/src/main/res/drawable-nodpi/char_<id>.png. Each picture is trimmed, centred 
 at most 1024 x 1024 and saved as WebP, and the PNG isn't packaged. A picture that's already a
 WebP of at most 1024 x 1024 is only checked, so it never loses quality by being saved again.
 
+The Mizu Crew (Pro's crystal avatars) work the same way, from a separate source folder: each
+tools/art/crew/crew_<id>.png, where <id> is one of CrewAvatars.kt, becomes
+res/drawable-nodpi/crew_<id>.webp (quality 90, transparency kept). The PNG stays in tools/art/crew
+as the original, so a crew picture is always made from it and never from an older WebP.
+
 Needs Pillow:  python -m pip install pillow
 """
 import os
@@ -21,6 +26,8 @@ MAIN = os.path.normpath(os.path.join(HERE, '..', '..', 'app', 'src', 'main'))
 SIZE = 1024
 MARGIN = 16       # kept clear around the character, in pixels
 QUALITY = 88
+CREW_QUALITY = 90
+CREW_SOURCE = os.path.normpath(os.path.join(HERE, 'crew'))
 VISIBLE = 24      # the same as VISIBLE_ALPHA in BuddyImages.kt
 
 
@@ -37,14 +44,21 @@ def is_brand(name):
     # living_* comes from tools/brand/make_living_icons.py, island_* from make_island_scenes.py and
     # make_island_assets.py, badge_<id> is optional custom art for a badge (ui/components/BadgeArt.kt),
     # and scene_* are the painted page backdrops from make_page_backdrops.py.
+    # crew_<id> comes from tools/art/crew and is checked by convert_crew().
     stem = os.path.splitext(name)[0]
-    return stem in BRAND or stem.startswith(('living_', 'island_', 'badge_', 'scene_')) or stem == 'ocean_tile'
+    return stem in BRAND or stem.startswith(('living_', 'island_', 'badge_', 'scene_', 'crew_')) or stem == 'ocean_tile'
 
 
 def buddy_ids():
     path = os.path.join(MAIN, 'java', 'com', 'devinetech', 'mizu', 'data', 'Buddies.kt')
     with open(path, encoding='utf-8') as f:
         return set(re.findall(r'^\s+Buddy\("(\w+)"', f.read(), flags=re.M))
+
+
+def crew_ids():
+    path = os.path.join(MAIN, 'java', 'com', 'devinetech', 'mizu', 'data', 'CrewAvatars.kt')
+    with open(path, encoding='utf-8') as f:
+        return set(re.findall(r'Triple\("(\w+)"', f.read()))
 
 
 def problem_with(name, image, ids):
@@ -54,6 +68,10 @@ def problem_with(name, image, ids):
     if not is_mood and (not stem.startswith('char_') or stem[5:] not in ids):
         return ('the name must be char_<id>, where <id> is a buddy id from Buddies.kt, or '
                 'mizu_mood_<mood> (%s), all in lowercase (for example char_mizu.png)' % ', '.join(MOODS))
+    return transparency_problem(image)
+
+
+def transparency_problem(image):
     if 'A' not in image.getbands() and 'transparency' not in image.info:
         return 'it has no transparent background, so it would show as a box'
     alpha = image.convert('RGBA').getchannel('A')
@@ -64,7 +82,7 @@ def problem_with(name, image, ids):
     return None
 
 
-def convert(path, target):
+def convert(path, target, quality=QUALITY):
     with Image.open(path) as source:
         image = source.convert('RGBA')
     box = image.getchannel('A').point(lambda a: 255 if a >= VISIBLE else 0).getbbox()
@@ -77,8 +95,45 @@ def convert(path, target):
     square = Image.new('RGBA', (side, side), (0, 0, 0, 0))
     square.paste(image, ((side - image.width) // 2, (side - image.height) // 2))
     temp = target + '.tmp'
-    square.save(temp, 'WEBP', quality=QUALITY, alpha_quality=100, method=6)
+    square.save(temp, 'WEBP', quality=quality, alpha_quality=100, method=6)
     os.replace(temp, target)
+
+
+def convert_crew(folder):
+    """Makes crew_<id>.webp in [folder] from each tools/art/crew/crew_<id>.png. True if all went well."""
+    ids = crew_ids()
+    ok = True
+    sources = sorted(os.listdir(CREW_SOURCE)) if os.path.isdir(CREW_SOURCE) else []
+    made = set()
+    for name in sources:
+        stem, ext = os.path.splitext(name)
+        if ext.lower() != '.png' or not stem.startswith('crew_') or stem[5:] not in ids:
+            print('::error title=Crew picture::tools/art/crew/%s: the name must be crew_<id>.png, where <id> '
+                  'is an id from CrewAvatars.kt, in lowercase (for example crew_ronin.png).' % name)
+            ok = False
+            continue
+        path = os.path.join(CREW_SOURCE, name)
+        with Image.open(path) as image:
+            problem = transparency_problem(image)
+        if problem:
+            print('::error title=Crew picture::tools/art/crew/%s: %s.' % (name, problem))
+            ok = False
+            continue
+        target = os.path.join(folder, stem + '.webp')
+        made.add(stem + '.webp')
+        if os.path.exists(target) and os.path.getmtime(target) >= os.path.getmtime(path):
+            print('%s: up to date (%d KB)' % (stem + '.webp', os.path.getsize(target) // 1024))
+            continue
+        convert(path, target, CREW_QUALITY)
+        print('%s: made from tools/art/crew/%s, %d KB' % (stem + '.webp', name, os.path.getsize(target) // 1024))
+    # A crew picture without its original, or with a name the app doesn't know, is a mistake.
+    for name in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
+        if name.startswith('crew_') and name not in made:
+            print('::error title=Crew picture::res/drawable-nodpi/%s: add tools/art/crew/%s.png instead; '
+                  'crew pictures are made from it.' % (name, os.path.splitext(name)[0]))
+            ok = False
+    print('%d crew picture%s' % (len(made), '' if len(made) == 1 else 's'))
+    return ok
 
 
 def main():
@@ -110,6 +165,8 @@ def main():
         print('%s: converted, %d KB -> %d KB' % (name, before // 1024, os.path.getsize(target) // 1024))
 
     print('%d character picture%s' % (len(pictures), '' if len(pictures) == 1 else 's'))
+    if len(sys.argv) <= 1 and not convert_crew(folder):
+        failed = True
     sys.exit(1 if failed else 0)
 
 

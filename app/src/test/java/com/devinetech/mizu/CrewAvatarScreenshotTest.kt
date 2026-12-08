@@ -1,0 +1,153 @@
+package com.devinetech.mizu
+
+import android.app.Application
+import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.unit.dp
+import androidx.test.core.app.ApplicationProvider
+import com.devinetech.mizu.data.AppData
+import com.devinetech.mizu.data.GoalMoment
+import com.devinetech.mizu.data.RANKS
+import com.devinetech.mizu.data.Vessels
+import com.devinetech.mizu.data.todayLog
+import com.devinetech.mizu.ui.components.mizuBackdrop
+import com.devinetech.mizu.ui.focus.CrewFill
+import com.devinetech.mizu.ui.focus.CrewImages
+import com.devinetech.mizu.ui.focus.FocusGoals
+import com.devinetech.mizu.ui.focus.FocusHome
+import com.devinetech.mizu.ui.focus.ProGoalReachedContent
+import com.devinetech.mizu.ui.screens.HomeActions
+import com.devinetech.mizu.ui.theme.MizuColors
+import com.devinetech.mizu.ui.theme.MizuTheme
+import com.github.takahirom.roborazzi.captureRoboImage
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/**
+ * The Mizu Crew's crystal avatars in Pro: Home at 0, 50 and 100 % in light and dark, the Crew grid,
+ * the showroom, the celebration, a locked silhouette and the vessel an avatar without a picture
+ * falls back to. Debug builds show Ronin on Home (DEBUG_HERO_AVATAR). PNGs: build/screens/crew_*.png.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], qualifiers = "w411dp-h891dp-xhdpi")
+class CrewAvatarScreenshotTest {
+
+    @get:Rule
+    val rule = createAndroidComposeRule<ComponentActivity>()
+
+    /** Loaded up front, so the first frame already has the picture (the app loads it in the background). */
+    @Before
+    fun preload() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        listOf(256, 512, 1024).forEach { CrewImages.loadNow(app, "ronin", it) }
+    }
+
+    private fun shot(name: String, dark: Boolean, millis: Long = 3000, content: @Composable () -> Unit) {
+        rule.mainClock.autoAdvance = false // the water moves forever
+        rule.setContent {
+            MizuTheme(dark = dark, focus = true) {
+                Surface(
+                    Modifier.fillMaxSize().mizuBackdrop(),
+                    color = Color.Transparent, contentColor = MizuColors.Text, content = content
+                )
+            }
+        }
+        rule.mainClock.advanceTimeBy(millis)
+        rule.onRoot().captureRoboImage("build/screens/crew_$name.png")
+    }
+
+    private fun home(level: Float): @Composable () -> Unit = {
+        val d = focusSample(level = level)
+        FocusHome(d, d.todayLog()!!, HomeActions())
+    }
+
+    // ---------- Home, Ronin at 0, 50 and 100 % ----------
+
+    @Test fun home0Dark() = shot("home_0_dark", dark = true, content = home(0f))
+    @Test fun home50Dark() = shot("home_50_dark", dark = true, content = home(0.5f))
+    @Test fun home100Dark() = shot("home_100_dark", dark = true, content = home(1f))
+    @Test fun home0Light() = shot("home_0_light", dark = false, content = home(0f))
+    @Test fun home50Light() = shot("home_50_light", dark = false, content = home(0.5f))
+    @Test fun home100Light() = shot("home_100_light", dark = false, content = home(1f))
+
+    // ---------- The fill on its own, large, at each level and as a silhouette ----------
+
+    @Composable
+    private fun Levels() {
+        val ronin = Vessels.forBuddy("ponpoko")
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
+                listOf(0f, 0.25f, 0.5f, 0.75f, 1f).forEach { level ->
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        CrewFill(ronin, level, null, Modifier.width(68.dp), live = false)
+                        Text("${(level * 100).toInt()} %", color = MizuColors.Muted)
+                    }
+                }
+            }
+            // The showroom's size, live; then locked, and an avatar with no picture yet (its vessel).
+            CrewFill(ronin, 0.62f, null, Modifier.width(220.dp).align(Alignment.CenterHorizontally))
+            Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                CrewFill(ronin, 0f, null, Modifier.width(120.dp), live = false, locked = true)
+                CrewFill(Vessels.forBuddy("mizu"), 0.6f, null, Modifier.width(120.dp), live = false)
+            }
+        }
+    }
+
+    @Test fun levelsDark() = shot("levels_dark", dark = true) { Levels() }
+    @Test fun levelsLight() = shot("levels_light", dark = false) { Levels() }
+
+    // ---------- Crew grid, celebration ----------
+
+    /** Ronin's buddy collected, so its tile shows the avatar; the next ones are locked silhouettes. */
+    private fun crew(owned: Boolean): AppData {
+        val ids = Vessels.all.take(26).map { it.buddyId } + if (owned) listOf("ponpoko") else emptyList()
+        return focusSample().copy(collected = ids)
+    }
+
+    @Test @Config(qualifiers = "w411dp-h2600dp-xhdpi")
+    fun crewGridDark() = shot("grid_dark", dark = true) { FocusGoals(crew(owned = true)) }
+
+    @Test @Config(qualifiers = "w411dp-h2600dp-xhdpi")
+    fun crewGridLockedLight() = shot("grid_locked_light", dark = false) { FocusGoals(crew(owned = false)) }
+
+    @Test fun celebrateDark() = shot("celebrate_dark", dark = true) {
+        ProGoalReachedContent(GoalMoment(Vessels.forBuddy("ponpoko"), 140, 3, RANKS[1], null), {}, {})
+    }
+
+    @Test fun celebrateLight() = shot("celebrate_light", dark = false) {
+        ProGoalReachedContent(GoalMoment(Vessels.forBuddy("ponpoko"), 140, 3, RANKS[1], null), {}, {})
+    }
+
+    /** The debug trial only changes the picture: the words name what was really collected. */
+    @Test
+    fun `the celebration names what was really collected`() {
+        rule.mainClock.autoAdvance = false
+        rule.setContent {
+            MizuTheme(dark = true, focus = true) {
+                ProGoalReachedContent(GoalMoment(Vessels.forBuddy("kenji"), 140, 3, RANKS[1], null), {}, {})
+            }
+        }
+        rule.mainClock.advanceTimeBy(2000)
+        val name = Vessels.forBuddy("kenji").name
+        assertTrue(rule.onAllNodesWithText("$name collected", substring = true).fetchSemanticsNodes().isNotEmpty())
+    }
+}

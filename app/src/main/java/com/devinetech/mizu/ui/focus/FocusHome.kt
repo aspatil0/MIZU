@@ -83,7 +83,6 @@ import com.devinetech.mizu.data.nameRes
 import com.devinetech.mizu.data.pace
 import com.devinetech.mizu.data.proteinG
 import com.devinetech.mizu.data.rankFor
-import com.devinetech.mizu.data.shownVessel
 import com.devinetech.mizu.data.streak
 import com.devinetech.mizu.data.timeLabel
 import com.devinetech.mizu.data.today
@@ -221,7 +220,7 @@ private fun Hero(data: AppData, log: DayLog, now: ZonedDateTime, kid: Boolean, p
 
 @Composable
 private fun WaterHero(data: AppData, log: DayLog, now: ZonedDateTime) {
-    val vessel = data.shownVessel()
+    val vessel = data.heroVessel()
     val percent = (log.waterProgress * 100).toInt()
     val of = stringResource(R.string.pro_of_goal, formatMl(log.waterGoalMl), percent)
     Row(
@@ -229,7 +228,7 @@ private fun WaterHero(data: AppData, log: DayLog, now: ZonedDateTime) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        VesselFill(
+        CrewFill(
             vessel, log.waterProgress,
             description = stringResource(R.string.focus_ring_label, formatMl(log.hydrationMl) + " ml", percent),
             modifier = Modifier.weight(0.42f),
@@ -240,7 +239,7 @@ private fun WaterHero(data: AppData, log: DayLog, now: ZonedDateTime) {
             Text(formatMl(log.hydrationMl), style = focusNumber(44), color = MizuColors.Text, maxLines = 1)
             Text(of, color = if (log.isDone) MizuColors.Success else MizuColors.Muted, fontSize = 14.sp)
             Spacer(Modifier.height(8.dp))
-            Text(vessel.name, color = MizuColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 2)
+            Text(vessel.proName(), color = MizuColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 2)
             Text(stringResource(vessel.rarity.nameRes), color = MizuColors.Link, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(8.dp))
             val pace = log.pace(now)

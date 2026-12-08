@@ -189,6 +189,11 @@ private fun vesselStatus(vessel: Vessel, data: AppData): String {
     }
 }
 
+/** "Locked crew member" once the avatar has a picture, "Locked vessel" until then. */
+@Composable
+private fun Vessel.lockedName(): String =
+    stringResource(if (proName() == name) R.string.crew_locked_vessel else R.string.crew_locked_avatar)
+
 @Composable
 private fun VesselCard(vessel: Vessel, data: AppData, modifier: Modifier, onOpen: () -> Unit) {
     val owned = data.hasVessel(vessel)
@@ -196,7 +201,7 @@ private fun VesselCard(vessel: Vessel, data: AppData, modifier: Modifier, onOpen
     val filling = !owned && today?.characterId == vessel.buddyId
     val active = owned && data.shownVessel() == vessel
     val status = vesselStatus(vessel, data)
-    val name = if (owned || filling) vessel.name else stringResource(R.string.crew_locked_vessel)
+    val name = if (owned || filling) vessel.proName() else vessel.lockedName()
     val glow = vessel.rarity.proColor()
     Surface(
         onClick = onOpen,
@@ -221,7 +226,7 @@ private fun VesselCard(vessel: Vessel, data: AppData, modifier: Modifier, onOpen
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            VesselFill(
+            CrewFill(
                 vessel, if (owned) 0.72f else if (filling) today?.waterProgress ?: 0f else 0f, description = null,
                 modifier = Modifier.fillMaxWidth(0.8f), live = false, locked = !owned && !filling
             )
@@ -260,13 +265,13 @@ private fun Showroom(vessel: Vessel, data: AppData, onSet: (Vessel?) -> Unit, on
                     stringResource(vessel.rarity.nameRes), color = if (MizuColors.isDark) vessel.rarity.proColor() else MizuColors.Link,
                     fontSize = 14.sp, fontWeight = FontWeight.SemiBold
                 )
-                VesselFill(
+                CrewFill(
                     vessel, if (owned) 0.7f else 0f,
-                    description = if (owned) vessel.name else stringResource(R.string.crew_locked_vessel),
+                    description = if (owned) vessel.proName() else vessel.lockedName(),
                     modifier = Modifier.width(220.dp), live = owned, locked = !owned
                 )
                 Text(
-                    if (owned) vessel.name else stringResource(R.string.crew_locked_vessel), color = MizuColors.Text,
+                    if (owned) vessel.proName() else vessel.lockedName(), color = MizuColors.Text,
                     fontSize = 28.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, modifier = Modifier.semantics { heading() }
                 )
                 Text(status, color = MizuColors.Muted, fontSize = 15.sp, textAlign = TextAlign.Center)

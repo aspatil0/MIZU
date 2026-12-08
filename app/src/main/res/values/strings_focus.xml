@@ -167,6 +167,7 @@
     <string name="crew_unlock_streak">Unlock at a %1$d-day streak</string>
     <string name="crew_unlock_goal">Collect it on a goal day</string>
     <string name="crew_locked_vessel">Locked vessel</string>
+    <string name="crew_locked_avatar">Locked crew member</string>
     <string name="crew_active">Filling on Home</string>
     <string name="crew_use_today">Use today\'s vessel</string>
     <string name="crew_set_active">Set as active</string>

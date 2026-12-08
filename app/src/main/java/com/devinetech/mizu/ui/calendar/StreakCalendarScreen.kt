@@ -110,7 +110,6 @@ import com.devinetech.mizu.data.leadingBlanks
 import com.devinetech.mizu.data.monthSummary
 import com.devinetech.mizu.data.nameRes
 import com.devinetech.mizu.data.quoteIndex
-import com.devinetech.mizu.data.shownVessel
 import com.devinetech.mizu.data.streak
 import com.devinetech.mizu.data.timeLabel
 import com.devinetech.mizu.data.today
@@ -120,7 +119,8 @@ import com.devinetech.mizu.ui.characters.CharacterCanvas
 import com.devinetech.mizu.ui.characters.Mood
 import com.devinetech.mizu.ui.components.SegmentedTabs
 import com.devinetech.mizu.ui.focus.ProgressRing
-import com.devinetech.mizu.ui.focus.VesselFill
+import com.devinetech.mizu.ui.focus.CrewFill
+import com.devinetech.mizu.ui.focus.heroVessel
 import com.devinetech.mizu.ui.focus.rememberReduceMotion
 import com.devinetech.mizu.ui.theme.HeadingFont
 import com.devinetech.mizu.ui.theme.MizuColors
@@ -636,7 +636,7 @@ private fun RecordCard(data: AppData, look: Look, mode: CalendarMode) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             if (data.isFocus) {
-                VesselFill(data.shownVessel(), percent / 100f, description = null, modifier = Modifier.width(76.dp), live = false)
+                CrewFill(data.heroVessel(), percent / 100f, description = null, modifier = Modifier.width(76.dp), live = false)
             } else {
                 PlayfulBuddy(data, streak.doneToday)
             }
