@@ -44,7 +44,7 @@ class CrewAvatarsTest {
     }
 
     @Test
-    fun `twelve are golden: every Legendary, then the last Epics`() {
+    fun `twelve are golden, every Legendary and then the last Epics`() {
         val golden = CrewAvatars.all.filter { it.golden }
         assertEquals(CrewAvatars.GOLDEN, golden.size)
         val rarity = Buddies.all.associate { it.id to it.rarity }
