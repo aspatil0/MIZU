@@ -162,7 +162,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.vessels(data: AppData
         Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.semantics(mergeDescendants = true) {}) {
             Text(owned.toString(), style = focusNumber(36), color = MizuColors.Text)
             Text(
-                " / ${Vessels.all.size} " + stringResource(R.string.crew_collected), color = MizuColors.Muted, fontSize = 15.sp,
+                " / ${Vessels.all.size} " + stringResource(R.string.pro_crew_collected), color = MizuColors.Muted, fontSize = 15.sp,
                 modifier = Modifier.padding(bottom = 6.dp)
             )
         }
