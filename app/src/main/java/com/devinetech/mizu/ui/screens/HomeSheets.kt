@@ -1,5 +1,6 @@
 package com.devinetech.mizu.ui.screens
 
+import androidx.compose.material.icons.filled.DateRange
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -76,6 +77,7 @@ import com.devinetech.mizu.ui.theme.Space
 /** Full screens that open on top of the tabs. */
 enum class Page(@StringRes val titleRes: Int, val icon: ImageVector) {
     MEALS(R.string.page_meals, Icons.Filled.ShoppingCart),
+    CALENDAR(R.string.page_calendar, Icons.Filled.DateRange),
     CREW(R.string.page_crew, Icons.Filled.Face),
     DOJO(R.string.page_dojo, Icons.Filled.Person),
     REMINDERS(R.string.page_reminders, Icons.Filled.Notifications),

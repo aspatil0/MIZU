@@ -1,5 +1,7 @@
 package com.devinetech.mizu.ui.screens
 
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import androidx.compose.animation.core.Animatable
@@ -168,7 +170,9 @@ class HomeActions(
     val onCustomAdd: () -> Unit = {},
     /** The one-time "Try the new Focus style" card. */
     val onTryFocus: () -> Unit = {},
-    val onKeepPlayful: () -> Unit = {}
+    val onKeepPlayful: () -> Unit = {},
+    /** The streak chip: opens the Streak Calendar. */
+    val onStreak: () -> Unit = {}
 )
 
 /**
@@ -269,7 +273,7 @@ private fun TopRow(name: String, data: AppData, streak: Streak, actions: HomeAct
             )
             if (data.isGuest) GuestChip()
         }
-        StreakChip(streak)
+        StreakChip(streak, actions.onStreak)
         val waiting = data.updates().count { it.needsAction }
         RoundIconButton(
             Icons.Filled.Notifications,
@@ -282,11 +286,12 @@ private fun TopRow(name: String, data: AppData, streak: Streak, actions: HomeAct
 }
 
 @Composable
-private fun StreakChip(streak: Streak) {
+private fun StreakChip(streak: Streak, onClick: () -> Unit) {
     val label = stringResource(R.string.home_streak_label, streak.days, streak.hint.text())
     Row(
         Modifier
             .clip(MizuShapes.Pill)
+            .clickable(onClickLabel = stringResource(R.string.cal_open), role = Role.Button, onClick = onClick)
             .background(MizuColors.AmberSoft)
             .border(1.dp, MizuColors.AmberLine, MizuShapes.Pill)
             .padding(horizontal = Space.m, vertical = Space.s)

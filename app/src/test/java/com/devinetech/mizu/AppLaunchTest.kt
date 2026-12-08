@@ -831,6 +831,13 @@ class AppLaunchTest {
             waitForText("APPEARANCE")
             goBack() // to Profile
 
+            // The Streak Calendar ("Current streak N" is its row's subtitle)
+            rule.onNodeWithText("Current streak ", substring = true).tap()
+            waitForText("Current record")
+            waitForText("Drink water")
+            goBack()
+            waitForText("This week's leaderboard")
+
             // The menu and the bell
             tapText("Home")
             waitForText("Hi Asha!")
@@ -870,6 +877,10 @@ class AppLaunchTest {
             tapText("Me")
             waitForText("best streak")
             assertTrue("Focus hides the buddies", rule.onAllNodesWithText("0 of 60 buddies").fetchSemanticsNodes().isEmpty())
+            rule.onNodeWithText("Current streak ", substring = true).tap()
+            waitForText("Current record")
+            goBack()
+            waitForText("best streak")
 
             // Back to Playful in Settings: nothing is lost, and the offer doesn't come back.
             tapText("Goals, look, fill theme and data")

@@ -142,6 +142,7 @@ private fun subtitle(page: Page, data: AppData): String = when (page) {
     Page.GUIDE -> stringResource(R.string.profile_guide)
     Page.ACCOUNT -> data.account?.email ?: stringResource(R.string.profile_no_account)
     Page.ISLAND -> stringResource(R.string.settings_island_sub)
+    Page.CALENDAR -> stringResource(R.string.cal_current, data.streak().days)
 }
 
 @Composable

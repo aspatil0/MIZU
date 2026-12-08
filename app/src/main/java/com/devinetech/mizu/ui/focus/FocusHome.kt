@@ -1,5 +1,7 @@
 package com.devinetech.mizu.ui.focus
 
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -153,10 +155,12 @@ fun LineIconButton(@DrawableRes icon: Int, label: String, onClick: () -> Unit, d
 
 /** The orange streak chip: a flame and the days. */
 @Composable
-fun StreakChip(days: Int, label: String) {
+fun StreakChip(days: Int, label: String, onClick: (() -> Unit)? = null) {
+    val open = stringResource(R.string.cal_open)
     Row(
         Modifier
             .clip(MizuShapes.Pill)
+            .then(if (onClick != null) Modifier.clickable(onClickLabel = open, role = Role.Button, onClick = onClick) else Modifier)
             .background(MizuColors.AmberSoft)
             .padding(horizontal = 12.dp, vertical = 8.dp)
             .clearAndSetSemantics { contentDescription = label },
@@ -184,7 +188,7 @@ private fun Header(data: AppData, name: String, now: ZonedDateTime, actions: Hom
             )
             if (data.isGuest) GuestChip()
         }
-        StreakChip(streak.days, stringResource(R.string.focus_streak_label, streak.days))
+        StreakChip(streak.days, stringResource(R.string.focus_streak_label, streak.days), actions.onStreak)
         val waiting = data.updates().count { it.needsAction }
         LineIconButton(
             R.drawable.sym_bell,

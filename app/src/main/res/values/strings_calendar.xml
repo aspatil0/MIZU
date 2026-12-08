@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Streak Calendar, in both styles. -->
+<resources>
+    <string name="page_calendar">Streak calendar</string>
+    <string name="cal_open">Open the streak calendar</string>
+    <string name="cal_day">Day</string>
+    <string name="cal_week">Week</string>
+    <string name="cal_month">Month</string>
+    <string name="cal_mode_water">Drink water</string>
+    <string name="cal_mode_meals">Log meals</string>
+    <string name="cal_mode_both">Water and meals</string>
+    <string name="cal_change_mode">Change what the calendar shows</string>
+    <string name="cal_more">More options</string>
+    <string name="cal_show_quotes">Show discipline quotes</string>
+    <string name="cal_counts">Your streak counts days with the water goal reached.</string>
+    <string name="cal_prev_month">Previous month</string>
+    <string name="cal_next_month">Next month</string>
+    <string name="cal_prev_day">Previous day</string>
+    <string name="cal_next_day">Next day</string>
+    <string name="cal_state_complete">goal complete</string>
+    <string name="cal_state_partial">more than half done</string>
+    <string name="cal_state_missed">not complete</string>
+    <string name="cal_state_future">still to come</string>
+    <string name="cal_state_chain">part of a %1$d-day streak</string>
+    <string name="cal_state_today">today</string>
+    <string name="cal_nothing">Nothing logged on this day.</string>
+    <string name="cal_sheet_water">Water: %1$s of %2$s ml</string>
+    <string name="cal_record">Current record</string>
+    <plurals name="cal_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <string name="cal_current">Current streak %1$d</string>
+    <string name="cal_month_percent">%1$d %% this month</string>
+    <string name="cal_playful_line">%1$d days in a row! %2$s is proud of you.</string>
+    <string name="cal_playful_one">Day one done! %1$s is proud of you.</string>
+    <string name="cal_playful_start">Start a new chain today! %1$s believes in you.</string>
+    <string name="cal_copied">Quote copied</string>
+    <string name="cal_copy_quote">Copy this quote</string>
+    <string name="cal_share_quote">Share this quote</string>
+    <string name="cal_card_streak">%1$d-day streak</string>
+    <string name="cal_card_tag">Daily discipline</string>
+    <string name="settings_quotes_note">A short line on the streak calendar, new each day.</string>
+    <string name="stats_calendar_sub">Every day of your chain, month by month</string>
+</resources>

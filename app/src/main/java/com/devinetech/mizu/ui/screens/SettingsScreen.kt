@@ -270,6 +270,22 @@ private fun SettingsMain(
             val themes = listOf(AppTheme.SYSTEM, AppTheme.LIGHT, AppTheme.DARK)
             val themeNames = themes.associateWith { stringResource(it.nameRes) }
             ChoiceRow(themes, data.appTheme, { themeNames.getValue(it) }, vm::setAppTheme)
+            // The quote under the Streak Calendar's record card is Pro's.
+            if (focus) {
+                Row(
+                    Modifier.fillMaxWidth().toggleable(
+                        value = data.showQuotes, role = Role.Switch, onValueChange = { vm.setShowQuotes(it) }
+                    ),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        stringResource(R.string.cal_show_quotes), modifier = Modifier.weight(1f),
+                        color = MizuColors.Text, fontSize = 16.sp, fontWeight = FontWeight.Bold
+                    )
+                    Switch(checked = data.showQuotes, onCheckedChange = null)
+                }
+                Text(stringResource(R.string.settings_quotes_note), color = MizuColors.Muted, fontSize = 13.sp, lineHeight = 18.sp)
+            }
         }
 
         LanguageCard()

@@ -1,5 +1,10 @@
 package com.devinetech.mizu.ui.focus
 
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.size
+import com.devinetech.mizu.ui.theme.MizuShapes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -74,7 +79,7 @@ private fun litres(ml: Int) = String.format(Locale.US, "%.1f", ml / 1000f)
  * consistency heatmap, averages against last month, the meals trend and the Discipline score.
  */
 @Composable
-fun FocusInsights(data: AppData, startRange: Int = 1, onPro: () -> Unit) {
+fun FocusInsights(data: AppData, startRange: Int = 1, onCalendar: () -> Unit = {}, onPro: () -> Unit) {
     var index by rememberSaveable { mutableIntStateOf(startRange) }
     val range = Range.entries[index]
     val zone = ZoneId.systemDefault()
@@ -186,6 +191,22 @@ fun FocusInsights(data: AppData, startRange: Int = 1, onPro: () -> Unit) {
                 Heatmap(heat, stringResource(R.string.insights_heat_label, HEAT_WEEKS, reached))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                     HeatLegend(stringResource(R.string.insights_less), stringResource(R.string.insights_more))
+                }
+            }
+        }
+
+        item {
+            // The way into the Streak Calendar.
+            MizuCard(
+                Modifier.clip(MizuShapes.Card).clickable(role = Role.Button, onClick = onCalendar)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    LineIcon(R.drawable.sym_calendar, Modifier.size(26.dp), tint = MizuColors.Link)
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.page_calendar), color = MizuColors.Text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.stats_calendar_sub), color = MizuColors.Muted, fontSize = 13.sp, lineHeight = 18.sp)
+                    }
+                    LineIcon(R.drawable.sym_chevron, Modifier.size(18.dp), tint = MizuColors.Muted)
                 }
             }
         }

@@ -1,5 +1,7 @@
 package com.devinetech.mizu.ui
 
+import com.devinetech.mizu.ui.calendar.CalendarActions
+import com.devinetech.mizu.ui.calendar.StreakCalendarScreen
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -547,7 +549,8 @@ private fun MainShell(
                             onSecret = vm::foundSecret,
                             onCustomAdd = { adding = true },
                             onTryFocus = { vm.setStyle(AppStyle.FOCUS) },
-                            onKeepPlayful = { vm.setStyle(AppStyle.PLAYFUL) }
+                            onKeepPlayful = { vm.setStyle(AppStyle.PLAYFUL) },
+                            onStreak = { open(Page.CALENDAR) }
                         )
                         val islandActions = remember(vm) { IslandActions(vm::setIslandCrew, vm::islandGrowthSeen, vm::islandStorySeen) }
                         val crewActions = remember(vm) { CrewActions(vm::setActiveVessel) { open(Page.DOJO) } }
@@ -604,7 +607,7 @@ private fun Tabs(
                     }
                 }
                 ISLAND_TAB -> if (d.isFocus) {
-                    Box(Modifier.fillMaxSize().padding(padding)) { FocusInsights(d, onPro = onPro) }
+                    Box(Modifier.fillMaxSize().padding(padding)) { FocusInsights(d, onCalendar = { onPage(Page.CALENDAR) }, onPro = onPro) }
                 } else {
                     // Edge to edge: the island is drawn behind the status bar, its chips above the nav bar.
                     IslandScreen(d, islandActions, bottom = PaddingValues(bottom = padding.calculateBottomPadding()))
@@ -651,6 +654,7 @@ private fun PageContent(
         Page.ISLAND -> IslandSettingsScreen(
             d, IslandSettingsActions(vm::setIslandName, vm::setIslandGentle, vm::setIslandNotify), onBack
         )
+        Page.CALENDAR -> StreakCalendarScreen(d, CalendarActions(onBack, vm::setShowQuotes))
         Page.GUIDE -> GuideScreen(stringResource(R.string.guide_close), stringResource(R.string.guide_done), onClose = onBack)
         Page.ACCOUNT -> {
             val work by vm.accountWork.collectAsStateWithLifecycle()
