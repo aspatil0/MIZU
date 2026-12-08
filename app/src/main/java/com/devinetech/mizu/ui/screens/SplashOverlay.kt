@@ -26,7 +26,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.devinetech.mizu.R
-import com.devinetech.mizu.ui.theme.InterFont
+import com.devinetech.mizu.ui.theme.ProFont
 import kotlinx.coroutines.delay
 
 // Android's splash can't follow the theme chosen in the app, so both halves are always this navy,
@@ -75,7 +75,7 @@ fun SplashOverlay(onFinished: () -> Unit) {
                 alpha = name.value
                 translationY = (1f - name.value) * 12.dp.toPx()
             },
-            color = Color(0xFFE8EEF5), fontSize = 36.sp, fontFamily = InterFont, fontWeight = FontWeight.SemiBold
+            color = Color(0xFFE8EEF5), fontSize = 36.sp, fontFamily = ProFont, fontWeight = FontWeight.SemiBold
         )
     }
 }

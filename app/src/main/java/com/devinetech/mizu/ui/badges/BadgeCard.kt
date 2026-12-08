@@ -98,12 +98,12 @@ object BadgeCard {
 
     // ---------- Focus: a dark, quiet card ----------
 
-    private val FOCUS_BG = 0xFF0B0F14.toInt()
-    private val FOCUS_PANEL = 0xFF121A24.toInt()
-    private val FOCUS_LINE = 0xFF22303F.toInt()
-    private val FOCUS_TEXT = 0xFFE8EEF5.toInt()
-    private val FOCUS_MUTED = 0xFF8FA1B5.toInt()
-    private val FOCUS_AQUA = 0xFF3DD6F5.toInt()
+    private val FOCUS_BG = 0xFF050608.toInt()
+    private val FOCUS_PANEL = 0xFF101318.toInt()
+    private val FOCUS_LINE = 0xFF1D232C.toInt()
+    private val FOCUS_TEXT = 0xFFF2F5F9.toInt()
+    private val FOCUS_MUTED = 0xFF8A94A3.toInt()
+    private val FOCUS_AQUA = 0xFF3D8BFF.toInt()
 
     /** Focus's card: the medal on a dark panel, the badge, its tier and date, and "Mizu". */
     private fun renderFocus(context: Context, def: BadgeDef, earned: LocalDate?, name: String?): Bitmap {
@@ -206,7 +206,7 @@ object BadgeCard {
 
     /** Inter at any weight. Falls back to the system font if it can't be loaded. */
     private class Inter(context: Context) {
-        private val font = runCatching { ResourcesCompat.getFont(context, R.font.inter) }.getOrNull() ?: Typeface.DEFAULT
+        private val font = runCatching { ResourcesCompat.getFont(context, R.font.sora) }.getOrNull() ?: Typeface.DEFAULT
 
         fun paint(size: Float, weight: Int, colour: Int) = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             typeface = font

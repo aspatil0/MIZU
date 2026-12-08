@@ -180,11 +180,12 @@ private fun WidgetContent(state: WidgetState, face: Bitmap?, wide: Boolean) {
 
 /** Focus's widget colours: its dark and light surfaces, with the aqua accent. */
 private class FocusWidgetColors(dark: Boolean) {
-    val surface = Color(if (dark) 0xFF121A24 else 0xFFFFFFFF)
-    val text = Color(if (dark) 0xFFE8EEF5 else 0xFF0B1F3A)
-    val muted = Color(if (dark) 0xFF8FA1B5 else 0xFF5B6B7F)
-    val button = Color(if (dark) 0xFF3DD6F5 else 0xFF08738E)
-    val onButton = Color(if (dark) 0xFF0B0F14 else 0xFFFFFFFF)
+    val surface = Color(if (dark) 0xFF101318 else 0xFFFFFFFF)
+    val text = Color(if (dark) 0xFFF2F5F9 else 0xFF0B1F3A)
+    val muted = Color(if (dark) 0xFF8A94A3 else 0xFF5B6B80)
+    // The orange, with dark ink: white on it would be too faint.
+    val button = Color(0xFFFF7A1A)
+    val onButton = Color(0xFF1A0B00)
 }
 
 /** Focus: a ring with today's percent, and in the wide one ml of the goal, the streak and +250 ml. */
@@ -259,13 +260,13 @@ internal fun focusRingBitmap(percent: Int, dark: Boolean, px: Int = 240): Bitmap
     val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = stroke
-        color = (if (dark) 0xFF22303F else 0xFFE3E8EF).toInt()
+        color = (if (dark) 0xFF1D232C else 0xFFE3EAF3).toInt()
     }
     canvas.drawCircle(c, c, r, paint)
     val sweep = 360f * percent.coerceIn(0, 100) / 100f
     if (sweep > 0f) {
-        val aqua = 0xFF3DD6F5.toInt()
-        val blue = 0xFF2F7DFF.toInt()
+        val aqua = 0xFF3D8BFF.toInt()
+        val blue = 0xFF1F6BFF.toInt()
         paint.shader = SweepGradient(c, c, intArrayOf(aqua, blue), null)
         canvas.save()
         canvas.rotate(-90f, c, c)

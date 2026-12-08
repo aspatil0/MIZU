@@ -19,7 +19,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
 STORE = os.path.join(ROOT, 'docs', 'store')
-FONT = os.path.join(ROOT, 'app', 'src', 'main', 'res', 'font', 'inter.ttf')
+FONT = os.path.join(ROOT, 'app', 'src', 'main', 'res', 'font', 'sora.ttf')
 
 W, H = 1080, 1920
 TOP, BOTTOM = (18, 58, 107), (7, 26, 51)  # the icon's navy gradient

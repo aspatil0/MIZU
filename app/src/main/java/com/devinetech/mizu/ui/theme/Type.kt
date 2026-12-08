@@ -33,10 +33,10 @@ private val Nunito: FontFamily = family(R.font.nunito, bodyWeights)
  * Headings, big numbers and buttons: Fredoka, whose bold is too heavy, so it stops at semi-bold.
  * Focus uses Inter for everything. It follows the style, so never copy it into a top-level `val`.
  */
-val HeadingFont: FontFamily get() = if (MizuColors.isFocus) InterFont else Fredoka
+val HeadingFont: FontFamily get() = if (MizuColors.isFocus) ProFont else Fredoka
 
 /** Everything else: Nunito, or Inter in Focus. */
-val BodyFont: FontFamily get() = if (MizuColors.isFocus) InterFont else Nunito
+val BodyFont: FontFamily get() = if (MizuColors.isFocus) ProFont else Nunito
 
 internal val MizuTypography: Typography = Typography().let { t ->
     val HeadingFont = Fredoka
@@ -77,13 +77,12 @@ object Space {
 object MizuShapes {
     private val Round24 = RoundedCornerShape(24.dp)
     private val Round16 = RoundedCornerShape(16.dp)
-    private val Round12 = RoundedCornerShape(12.dp)
 
     /** Cards, rows and tiles. */
-    val Card get() = if (MizuColors.isFocus) Round16 else Round24
+    val Card get() = Round24
 
     /** Buttons and inputs. */
-    val Control get() = if (MizuColors.isFocus) Round12 else Round16
+    val Control get() = Round16
     val Small = RoundedCornerShape(6.dp)
     val Pill = RoundedCornerShape(50)
 }

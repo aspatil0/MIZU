@@ -42,6 +42,12 @@ class LiquidSim(seed: Int = 7) {
         private set
     private var tiltV = 0f
 
+    /**
+     * Where the surface settles when the phone is held at an angle, in the same units as [tilt].
+     * Pro's vessels set it from the accelerometer; it stays 0 otherwise, so nothing else changes.
+     */
+    var phoneTilt = 0f
+
     /** Squash and stretch: above 0 is short and wide, below 0 is tall and thin. */
     var squash = 0f
         private set
@@ -142,7 +148,7 @@ class LiquidSim(seed: Int = 7) {
         slosh += sloshV * dt
         sloshAmp = sqrt(slosh * slosh + sloshV * sloshV / SLOSH_K).coerceAtMost(9f)
 
-        tiltV += (-tilt * 52f - tiltV * 2.0f) * dt
+        tiltV += (-(tilt - phoneTilt) * 52f - tiltV * 2.0f) * dt
         tilt += tiltV * dt
 
         squashV += (-squash * 210f - squashV * 8.5f) * dt
@@ -189,7 +195,7 @@ class LiquidSim(seed: Int = 7) {
     /** True once nothing but the gentle idle wave is moving. */
     val isSettled: Boolean
         get() = abs(target - level) < 0.002f && sloshAmp < 0.05f && abs(squash) < 0.002f &&
-            abs(tilt) < 0.05f && abs(pulse) < 0.002f
+            abs(tilt - phoneTilt) < 0.05f && abs(pulse) < 0.002f
 
     companion object {
         const val WIDTH = 100f

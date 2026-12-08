@@ -325,10 +325,10 @@ class FocusScreenshotTest {
      */
     @Composable
     private fun Widgets(dark: Boolean) {
-        val surface = if (dark) Color(0xFF121A24) else Color.White
-        val text = if (dark) Color(0xFFE8EEF5) else Color(0xFF0B1F3A)
-        val muted = if (dark) Color(0xFF8FA1B5) else Color(0xFF5B6B7F)
-        val button = if (dark) Color(0xFF3DD6F5) else Color(0xFF08738E)
+        val surface = if (dark) Color(0xFF101318) else Color.White
+        val text = if (dark) Color(0xFFF2F5F9) else Color(0xFF0B1F3A)
+        val muted = if (dark) Color(0xFF8A94A3) else Color(0xFF5B6B80)
+        val button = Color(0xFFFF7A1A)
         val ring = remember { focusRingBitmap(62, dark).asImageBitmap() }
         @Composable
         fun Ring(size: Int) = Box(Modifier.size(size.dp), contentAlignment = Alignment.Center) {
@@ -347,7 +347,7 @@ class FocusScreenshotTest {
                     Text("Streak: 12 days", color = muted, fontSize = 13.sp)
                     Box(
                         Modifier.padding(top = 6.dp).background(button, RoundedCornerShape(20.dp)).padding(horizontal = 16.dp, vertical = 8.dp)
-                    ) { Text("+250 ml", color = if (dark) Color(0xFF0B0F14) else Color.White, fontWeight = FontWeight.Bold) }
+                    ) { Text("+250 ml", color = Color(0xFF1A0B00), fontWeight = FontWeight.Bold) }
                 }
             }
         }
@@ -440,7 +440,7 @@ class FocusScreenshotTest {
         c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), paint)
         paint.shader = null
         c.drawBitmap(icon(260, "squircle"), 110f, (h - 260) / 2f, paint)
-        val inter = androidx.core.content.res.ResourcesCompat.getFont(app, R.font.inter)
+        val inter = androidx.core.content.res.ResourcesCompat.getFont(app, R.font.sora)
         fun text(size: Float, weight: Int, colour: Int) = android.text.TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
             typeface = inter
             textSize = size

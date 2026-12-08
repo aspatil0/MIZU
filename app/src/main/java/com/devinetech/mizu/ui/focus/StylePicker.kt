@@ -93,20 +93,20 @@ fun StylePicker(selected: AppStyle, onSelect: (AppStyle) -> Unit, modifier: Modi
 
 private val PreviewShape = RoundedCornerShape(14.dp)
 
-/** A tiny dark Focus screen: a ring and a few bars. */
+/** A tiny dark Pro screen: a ring, a few bars, and today in orange. */
 @Composable
 private fun FocusPreview() {
     Box(
         Modifier
             .size(width = 96.dp, height = 116.dp)
             .clip(PreviewShape)
-            .background(Color(0xFF0B0F14))
+            .background(Color(0xFF050608))
             .clearAndSetSemantics {}
             .drawBehind {
                 val stroke = 6.dp.toPx()
                 val r = size.width * 0.28f
                 val c = Offset(size.width / 2, size.height * 0.38f)
-                drawCircle(Color(0xFF22303F), r, c, style = Stroke(stroke))
+                drawCircle(Color(0xFF1D232C), r, c, style = Stroke(stroke))
                 drawArc(
                     Brush.sweepGradient(listOf(FocusAccents.Aqua, FocusAccents.Blue), c), -90f, 250f, false,
                     Offset(c.x - r, c.y - r), Size(r * 2, r * 2), style = Stroke(stroke, cap = StrokeCap.Round)
@@ -117,7 +117,7 @@ private fun FocusPreview() {
                 bars.forEachIndexed { i, h ->
                     val bh = size.height * 0.16f * h
                     drawRoundRect(
-                        if (i == 3) FocusAccents.Aqua else FocusAccents.Aqua.copy(alpha = 0.4f),
+                        if (i == 3) FocusAccents.Orange else FocusAccents.Aqua.copy(alpha = 0.55f),
                         Offset(left + i * w * 1.5f, size.height * 0.88f - bh), Size(w, bh), CornerRadius(w / 2)
                     )
                 }

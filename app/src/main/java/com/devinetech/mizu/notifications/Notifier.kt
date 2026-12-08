@@ -317,7 +317,7 @@ class Notifier(
 
     companion object {
         /** Focus's aqua, for its notifications' colour. */
-        private val FOCUS_AQUA = 0xFF3DD6F5.toInt()
+        private val FOCUS_AQUA = 0xFF3D8BFF.toInt()
         const val CHANNEL_WATER = "water"
         const val CHANNEL_MEALS = "meals"
         const val CHANNEL_STREAK = "streak"

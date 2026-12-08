@@ -35,19 +35,19 @@ class StyleTest {
     private val existing = AppData(profile = profile, collected = listOf("mizu", "botto"))
 
     @Test
-    fun `someone new starts in Focus, in the dark theme`() {
+    fun `someone new starts in Pro, following the phone's theme`() {
         val fresh = AppData()
         assertEquals(AppStyle.FOCUS, fresh.activeStyle)
         assertTrue(fresh.isFocus)
         assertFalse("nothing to offer before there's a profile", fresh.offersFocus)
-        assertEquals(AppTheme.DARK, fresh.shownTheme)
+        assertEquals(AppTheme.SYSTEM, fresh.shownTheme)
     }
 
     @Test
-    fun `choosing Focus while setting up starts it dark, and Playful keeps the light theme`() {
+    fun `choosing Pro while setting up follows the phone, and Playful keeps the light theme`() {
         val focus = AppData().withStyle(AppStyle.FOCUS, firstTime = true).copy(profile = profile)
         assertEquals(AppStyle.FOCUS, focus.activeStyle)
-        assertEquals(AppTheme.DARK, focus.shownTheme)
+        assertEquals(AppTheme.SYSTEM, focus.shownTheme)
         assertFalse(focus.offersFocus)
 
         val playful = AppData().withStyle(AppStyle.PLAYFUL, firstTime = true).copy(profile = profile)

@@ -91,13 +91,13 @@
     <!-- Choosing a style -->
     <string name="style_title">Choose your style</string>
     <string name="style_cheer">Last step. You can switch any time in Settings.</string>
-    <string name="style_focus">Focus</string>
-    <string name="style_focus_sub">Clean and minimal: numbers, rings and insights.</string>
+    <string name="style_focus">Pro</string>
+    <string name="style_focus_sub">Bold and premium: big numbers, vessels that fill, stats and leagues.</string>
     <string name="style_playful">Playful</string>
     <string name="style_playful_sub">Buddies, an island and a lot of fun.</string>
-    <string name="style_offer_title">Try the new Focus style</string>
-    <string name="style_offer_text">A clean, minimal look with rings, charts and insights. Your water, streaks, badges and buddies all stay. You can switch back any time in Settings.</string>
-    <string name="style_offer_try">Try Focus</string>
+    <string name="style_offer_title">Try the new Pro style</string>
+    <string name="style_offer_text">A bold, premium look: big numbers, vessels that fill with every glass, stats and leagues. Your water, streaks, badges and collection all stay. You can switch back any time in Settings.</string>
+    <string name="style_offer_try">Try Pro</string>
     <string name="style_offer_keep">Keep this look</string>
     <string name="settings_style">Style</string>
     <string name="settings_theme">Theme</string>
