@@ -75,7 +75,8 @@ class StyleTest {
     @Test
     fun `switching back and forth keeps everything`() {
         val there = existing.withStyle(AppStyle.FOCUS).withStyle(AppStyle.PLAYFUL)
-        assertEquals(existing.copy(style = AppStyle.PLAYFUL), there)
+        // Only the style changes, and both styles are now noted as tried (no more "Try …" note).
+        assertEquals(existing.copy(style = AppStyle.PLAYFUL, triedStyles = listOf("PLAYFUL", "FOCUS")), there)
     }
 
     @Test
