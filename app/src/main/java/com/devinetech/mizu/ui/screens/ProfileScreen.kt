@@ -116,7 +116,7 @@ fun ProfileScreen(data: AppData, onPage: (Page) -> Unit) {
             Column {
                 Page.entries.filter { !(focus && it.playfulOnly) }.forEachIndexed { i, page ->
                     if (i > 0) HorizontalDivider(Modifier.padding(horizontal = Space.l), color = MizuColors.Line)
-                    MenuRow(page.icon, page.title, subtitle(page, data)) { onPage(page) }
+                    MenuRow(page.vector, page.title, subtitle(page, data)) { onPage(page) }
                 }
             }
         }
@@ -138,6 +138,7 @@ private fun subtitle(page: Page, data: AppData): String = when (page) {
     Page.PREMIUM ->
         if (data.premium == Premium.NONE) stringResource(R.string.profile_premium_none)
         else stringResource(R.string.settings_premium_active, data.premium.label)
+    Page.APPEARANCE -> stringResource(R.string.profile_appearance)
     Page.SETTINGS -> stringResource(R.string.profile_settings)
     Page.GUIDE -> stringResource(R.string.profile_guide)
     Page.ACCOUNT -> data.account?.email ?: stringResource(R.string.profile_no_account)

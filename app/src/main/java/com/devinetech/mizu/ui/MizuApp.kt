@@ -1,5 +1,6 @@
 package com.devinetech.mizu.ui
 
+import com.devinetech.mizu.ui.screens.AppearanceScreen
 import com.devinetech.mizu.ui.calendar.CalendarActions
 import com.devinetech.mizu.ui.calendar.StreakCalendarScreen
 import androidx.activity.compose.BackHandler
@@ -651,6 +652,7 @@ private fun PageContent(
             val sync by vm.syncStatus.collectAsStateWithLifecycle()
             SettingsScreen(d, vm, onBack, onPage, onPro, onBackUp, sync)
         }
+        Page.APPEARANCE -> AppearanceScreen(d, vm, onBack, onPro)
         Page.ISLAND -> IslandSettingsScreen(
             d, IslandSettingsActions(vm::setIslandName, vm::setIslandGentle, vm::setIslandNotify), onBack
         )

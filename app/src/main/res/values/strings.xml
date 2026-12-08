@@ -363,7 +363,10 @@
     <string name="profile_crew">%1$d of %2$d buddies</string>
     <string name="profile_dojo">This week\'s leaderboard</string>
     <string name="profile_premium_none">Packages and codes</string>
-    <string name="profile_settings">Goals, look, fill theme and data</string>
+    <string name="profile_settings">Goals, language, reminders and data</string>
+    <string name="profile_appearance">Style, light or dark, app icon and fill</string>
+    <string name="page_appearance">Appearance</string>
+    <string name="settings_style_theme">Style and theme</string>
     <string name="profile_guide">A quick tour</string>
     <string name="profile_no_account">No account yet</string>
     <string name="disc_title">Discipline score</string>

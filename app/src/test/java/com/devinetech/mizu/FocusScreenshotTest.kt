@@ -45,6 +45,7 @@ import com.devinetech.mizu.ui.badges.BadgeUnlockContent
 import com.devinetech.mizu.ui.screens.MealsScreen
 import com.devinetech.mizu.ui.screens.ProfileScreen
 import com.devinetech.mizu.ui.screens.SettingsScreen
+import com.devinetech.mizu.ui.screens.AppearanceScreen
 import com.devinetech.mizu.ui.screens.GuideScreen
 import com.devinetech.mizu.ui.screens.ReminderIntroContent
 import com.devinetech.mizu.ui.screens.rememberGuidePager
@@ -374,6 +375,12 @@ class FocusScreenshotTest {
     fun settingsDark() = shot("settings_dark", dark = true) { SettingsScreen(focusSample(), vm, {}, {}, {}) }
     @Test @Config(qualifiers = "w411dp-h2600dp-xhdpi")
     fun settingsLight() = shot("settings_light", dark = false) { SettingsScreen(focusSample(), vm, {}, {}, {}) }
+
+    // Profile > Appearance: style, light or dark, quotes and the app icon (tall, so it all shows).
+    @Test @Config(qualifiers = "w411dp-h1800dp-xhdpi")
+    fun appearanceDark() = shot("appearance_dark", dark = true) { AppearanceScreen(focusSample(), vm, {}, {}) }
+    @Test @Config(qualifiers = "w411dp-h1800dp-xhdpi")
+    fun appearanceLight() = shot("appearance_light", dark = false) { AppearanceScreen(focusSample(), vm, {}, {}) }
 
     // ---------- The widget ----------
 

@@ -1,5 +1,7 @@
 package com.devinetech.mizu.ui.screens
 
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.material.icons.filled.Create
 import androidx.compose.material.icons.filled.DateRange
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
@@ -82,6 +84,7 @@ enum class Page(@StringRes val titleRes: Int, val icon: ImageVector) {
     DOJO(R.string.page_dojo, Icons.Filled.Person),
     REMINDERS(R.string.page_reminders, Icons.Filled.Notifications),
     PREMIUM(R.string.page_premium, Icons.Filled.Star),
+    APPEARANCE(R.string.page_appearance, Icons.Filled.Create),
     SETTINGS(R.string.page_settings, Icons.Filled.Settings),
     GUIDE(R.string.page_guide, Icons.Filled.Info),
     ACCOUNT(R.string.page_account, Icons.Filled.AccountCircle),
@@ -92,6 +95,10 @@ enum class Page(@StringRes val titleRes: Int, val icon: ImageVector) {
 
 /** The buddies' and the island's pages. Focus hides them (nothing is removed). */
 val Page.playfulOnly: Boolean get() = this == Page.CREW || this == Page.ISLAND
+
+/** The page's icon: Appearance uses the palette line icon, the others a Material icon. */
+val Page.vector: ImageVector
+    @Composable get() = if (this == Page.APPEARANCE) ImageVector.vectorResource(R.drawable.sym_palette) else icon
 
 /** The page's name in the app's language. */
 val Page.title: String
@@ -120,7 +127,7 @@ fun MenuDrawer(data: AppData, onPage: (Page) -> Unit) {
             }
             HorizontalDivider(color = MizuColors.Line)
             Page.entries.filter { it != Page.ISLAND && !(MizuColors.isFocus && it.playfulOnly) }
-                .forEach { page -> MenuRow(page.icon, page.title) { onPage(page) } }
+                .forEach { page -> MenuRow(page.vector, page.title) { onPage(page) } }
         }
     }
 }

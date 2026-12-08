@@ -64,6 +64,13 @@ val DayLog.waterProgress: Float
     }
 
 fun AppData.today(): LocalDate = LocalDate.now().plusDays(dayOffset.toLong())
+
+/**
+ * Back to the real date and the real Living icon. Settings used to have a Testing section that
+ * could shift the date or pin an icon state; it's gone, so anyone left in one comes back.
+ */
+fun AppData.withoutTestTools(): AppData =
+    if (dayOffset == 0 && livingTest == null) this else copy(dayOffset = 0, livingTest = null)
 fun AppData.todayKey(): String = today().toString()
 fun AppData.todayLog(): DayLog? = days[todayKey()]
 

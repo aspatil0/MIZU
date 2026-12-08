@@ -1,5 +1,6 @@
 package com.devinetech.mizu.ui
 
+import com.devinetech.mizu.data.withoutTestTools
 import android.app.Activity
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
@@ -106,7 +107,7 @@ class MizuViewModel(app: Application) : AndroidViewModel(app) {
     init { ensureToday() }
 
     /** Call on resume too, so a new day starts after midnight. */
-    fun ensureToday() = update { it.withToday().withUnlocks() }
+    fun ensureToday() = update { it.withoutTestTools().withToday().withUnlocks() }
 
     fun introDone() = update { it.copy(introSeen = true) }
 
@@ -482,7 +483,7 @@ class MizuViewModel(app: Application) : AndroidViewModel(app) {
     /** Mizu was tapped ten times in a row on Home: the secret badge. */
     fun foundSecret() = update { if (it.secretFound) it else it.copy(secretFound = true).withNewBadges(System.currentTimeMillis()) }
 
-    // ---- Testing helpers (Settings → Testing) ----
+    // ---- Testing helpers. Settings no longer shows them; ensureToday() undoes them. ----
     fun nextDay() = update { it.copy(dayOffset = it.dayOffset + 1).withToday() }
 
     fun backToRealDate() = update { it.copy(dayOffset = 0).withToday() }

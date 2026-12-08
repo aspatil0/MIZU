@@ -705,7 +705,7 @@ class AppLaunchTest {
             waitForText("The leaderboard needs an account")
             assertTrue(rule.onAllNodesWithText("Create account").fetchSemanticsNodes().isEmpty())
             goBack()
-            tapText("Goals, look, fill theme and data")
+            tapText("Goals, language, reminders and data")
             waitForText(guestWarning(canCreateAccount = false))
             assertTrue(rule.onAllNodesWithText("Create a free account").fetchSemanticsNodes().isEmpty())
         }
@@ -738,7 +738,7 @@ class AppLaunchTest {
             waitForText("Hi Asha!")
             waitForSplashToEnd()
             tapText("Profile")
-            tapText("Goals, look, fill theme and data")
+            tapText("Goals, language, reminders and data")
             waitForText("Back up my progress")
             tapText("Leave guest mode")
             waitForText("Delete all your progress?")
@@ -802,15 +802,13 @@ class AppLaunchTest {
             tapText("This week's leaderboard")
             waitForText("Choose a nickname to join")
             goBack()
-            tapText("Goals, look, fill theme and data")
-            waitForText("APPEARANCE")
+            tapText("Goals, language, reminders and data")
             waitForText("Read the Privacy Policy")
-            tapText("Dark")
-            waitFor("dark mode") { saved().appTheme == AppTheme.DARK && MizuColors.isDark }
+            assertTrue("no Testing section", rule.onAllNodesWithText("TESTING").fetchSemanticsNodes().isEmpty())
             tapText("See the welcome guide again")
             waitForText(GuidePage.FILL.title)
             tapText("Close")
-            waitForText("APPEARANCE")
+            waitForText("Read the Privacy Policy")
 
             // Packages and codes
             tapText("Unlock more buddies, themes and extras")
@@ -828,8 +826,16 @@ class AppLaunchTest {
                 rule.onAllNodesWithText("Enter your code").fetchSemanticsNodes().isEmpty()
             }
             goBack() // to Settings
-            waitForText("APPEARANCE")
+            waitForText("Read the Privacy Policy")
             goBack() // to Profile
+
+            // Appearance: the style, light or dark, the app icon and the fill theme
+            tapText("Style, light or dark, app icon and fill")
+            waitForText("STYLE AND THEME")
+            tapText("Dark")
+            waitFor("dark mode") { saved().appTheme == AppTheme.DARK && MizuColors.isDark }
+            goBack()
+            waitForText("This week's leaderboard")
 
             // The Streak Calendar ("Current streak N" is its row's subtitle)
             rule.onNodeWithText("Current streak ", substring = true).tap()
@@ -883,8 +889,8 @@ class AppLaunchTest {
             waitForText("best streak")
 
             // Back to Playful in Settings: nothing is lost, and the offer doesn't come back.
-            tapText("Goals, look, fill theme and data")
-            waitForText("APPEARANCE")
+            tapText("Style, light or dark, app icon and fill")
+            waitForText("STYLE AND THEME")
             tapText("Playful")
             waitFor("Playful") { saved().style == AppStyle.PLAYFUL && !MizuColors.isFocus }
             assertEquals(750, saved().todayLog()?.hydrationMl)

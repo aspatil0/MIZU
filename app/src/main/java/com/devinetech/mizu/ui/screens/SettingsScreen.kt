@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -77,7 +76,6 @@ import com.devinetech.mizu.data.Buddy
 import com.devinetech.mizu.data.CHOOSABLE_ICONS
 import com.devinetech.mizu.data.FillTheme
 import com.devinetech.mizu.data.HEALTH_NOTE
-import com.devinetech.mizu.data.LivingState
 import com.devinetech.mizu.data.PRIVACY_URL
 import com.devinetech.mizu.data.Premium
 import com.devinetech.mizu.data.Targets
@@ -118,7 +116,6 @@ import com.devinetech.mizu.ui.theme.MizuColors
 import com.devinetech.mizu.ui.theme.MizuShapes
 import com.devinetech.mizu.ui.theme.Space
 import java.time.ZonedDateTime
-import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 @Composable
@@ -259,68 +256,7 @@ private fun SettingsMain(
             }
         }
 
-        MizuCard {
-            SectionLabel(stringResource(R.string.settings_look))
-            // Switching is instant and keeps everything: only the look changes.
-            Text(stringResource(R.string.settings_style), color = MizuColors.Text, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-            val styleNames = AppStyle.entries.associateWith { it.title() }
-            ChoiceRow(AppStyle.entries, data.activeStyle, { styleNames.getValue(it) }, vm::setStyle)
-            Text(data.activeStyle.blurb(), color = MizuColors.Muted, fontSize = 13.sp, lineHeight = 18.sp)
-            Text(stringResource(R.string.settings_theme), color = MizuColors.Text, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-            val themes = listOf(AppTheme.SYSTEM, AppTheme.LIGHT, AppTheme.DARK)
-            val themeNames = themes.associateWith { stringResource(it.nameRes) }
-            ChoiceRow(themes, data.appTheme, { themeNames.getValue(it) }, vm::setAppTheme)
-            // The quote under the Streak Calendar's record card is Pro's.
-            if (focus) {
-                Row(
-                    Modifier.fillMaxWidth().toggleable(
-                        value = data.showQuotes, role = Role.Switch, onValueChange = { vm.setShowQuotes(it) }
-                    ),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        stringResource(R.string.cal_show_quotes), modifier = Modifier.weight(1f),
-                        color = MizuColors.Text, fontSize = 16.sp, fontWeight = FontWeight.Bold
-                    )
-                    Switch(checked = data.showQuotes, onCheckedChange = null)
-                }
-                Text(stringResource(R.string.settings_quotes_note), color = MizuColors.Muted, fontSize = 13.sp, lineHeight = 18.sp)
-            }
-        }
-
         LanguageCard()
-        AppIconCard(data, vm)
-        // Mizu's moods and the fill themes belong to Playful's characters.
-        if (!focus) MizuCard {
-            SectionLabel(stringResource(R.string.settings_moods))
-            Row(
-                Modifier.fillMaxWidth().toggleable(
-                    value = data.showSadMoods, role = Role.Switch, onValueChange = { vm.setShowSadMoods(it) }
-                ),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    stringResource(R.string.settings_sad_moods), modifier = Modifier.weight(1f),
-                    color = MizuColors.Text, fontSize = 16.sp, fontWeight = FontWeight.Bold
-                )
-                Switch(checked = data.showSadMoods, onCheckedChange = null)
-            }
-            Text(stringResource(R.string.settings_sad_moods_note), color = MizuColors.Muted, fontSize = 13.sp, lineHeight = 18.sp)
-        }
-
-        if (!focus) MizuCard {
-            SectionLabel(stringResource(R.string.settings_fill))
-            Text(
-                stringResource(R.string.settings_fill_text),
-                color = MizuColors.Muted, fontSize = 14.sp
-            )
-            FillThemePicker(
-                selected = data.activeTheme,
-                buddy = data.todayBuddy(),
-                plan = data.premium,
-                onSelect = { if (data.premium.includes(it)) vm.setFillTheme(it) else onPlans() }
-            )
-        }
 
         GlassSurface {
             Column {
@@ -351,47 +287,6 @@ private fun SettingsMain(
                 }
                 MenuRow(Page.GUIDE.icon, Page.GUIDE.title, stringResource(R.string.settings_guide_again)) {
                     onPage(Page.GUIDE)
-                }
-            }
-        }
-
-        // Jumping ahead would let anyone fake a streak, so it's only in debug builds. Someone who
-        // already jumped can still get back to the real date in any build.
-        if (BuildConfig.DEBUG || data.dayOffset > 0) MizuCard {
-            SectionLabel("Testing")
-            val appDate = data.today().format(DateTimeFormatter.ofPattern("d MMM yyyy", Locale.getDefault()))
-            val shift = if (data.dayOffset > 0) " (+${data.dayOffset} days)" else ""
-            Text(
-                "Try streaks, ranks and new buddies without waiting a day. App date: $appDate$shift",
-                color = MizuColors.Muted, fontSize = 14.sp
-            )
-            if (BuildConfig.DEBUG) {
-                OutlinedButton(onClick = { vm.nextDay() }, modifier = Modifier.fillMaxWidth()) {
-                    Text("Jump to next day", color = MizuColors.Link)
-                }
-            }
-            if (BuildConfig.DEBUG) {
-                // Shows one Living icon state whatever the time. Leave the app to see the launcher change.
-                Text(
-                    "Living icon: " + (data.livingTest?.name?.lowercase() ?: "follows the time") +
-                        ". Leave the app to update the launcher icon.",
-                    color = MizuColors.Muted, fontSize = 14.sp
-                )
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.s), verticalArrangement = Arrangement.spacedBy(Space.s)) {
-                    (listOf<LivingState?>(null) + LivingState.entries).forEach { state ->
-                        OutlinedButton(onClick = { vm.setLivingTest(state) }) {
-                            Text(
-                                state?.name?.lowercase() ?: "auto",
-                                color = if (data.livingTest == state) MizuColors.Link else MizuColors.Muted,
-                                fontWeight = if (data.livingTest == state) FontWeight.Bold else FontWeight.Normal
-                            )
-                        }
-                    }
-                }
-            }
-            if (data.dayOffset > 0) {
-                TextButton(onClick = { vm.backToRealDate() }, modifier = Modifier.fillMaxWidth()) {
-                    Text("Back to the real date", color = MizuColors.Muted)
                 }
             }
         }
@@ -462,6 +357,88 @@ private fun SettingsMain(
 }
 
 /** Settings > App icon: Classic, Sparkle (7-day streak) and Golden (Legend), and the mood icon. */
+/**
+ * Profile > Appearance: everything about how the app looks, in one place. The style (Pro or
+ * Playful), light or dark, the quotes, the app icon, and Playful's moods and fill theme.
+ * Switching is instant and keeps everything saved: only the look changes.
+ */
+@Composable
+fun AppearanceScreen(data: AppData, vm: MizuViewModel, onBack: () -> Unit, onPlans: () -> Unit) {
+    val focus = MizuColors.isFocus
+    Column(
+        Modifier
+            .fillMaxSize()
+            .statusBarsPadding()
+            .verticalScroll(rememberScrollState())
+            .padding(Space.screen)
+            .navigationBarsPadding(),
+        verticalArrangement = Arrangement.spacedBy(Space.l)
+    ) {
+        ScreenHeader(Page.APPEARANCE.title, onBack)
+        MizuCard {
+            SectionLabel(stringResource(R.string.settings_style_theme))
+            // Switching is instant and keeps everything: only the look changes.
+            Text(stringResource(R.string.settings_style), color = MizuColors.Text, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            val styleNames = AppStyle.entries.associateWith { it.title() }
+            ChoiceRow(AppStyle.entries, data.activeStyle, { styleNames.getValue(it) }, vm::setStyle)
+            Text(data.activeStyle.blurb(), color = MizuColors.Muted, fontSize = 13.sp, lineHeight = 18.sp)
+            Text(stringResource(R.string.settings_theme), color = MizuColors.Text, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            val themes = listOf(AppTheme.SYSTEM, AppTheme.LIGHT, AppTheme.DARK)
+            val themeNames = themes.associateWith { stringResource(it.nameRes) }
+            ChoiceRow(themes, data.appTheme, { themeNames.getValue(it) }, vm::setAppTheme)
+            // The quote under the Streak Calendar's record card is Pro's.
+            if (focus) {
+                Row(
+                    Modifier.fillMaxWidth().toggleable(
+                        value = data.showQuotes, role = Role.Switch, onValueChange = { vm.setShowQuotes(it) }
+                    ),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        stringResource(R.string.cal_show_quotes), modifier = Modifier.weight(1f),
+                        color = MizuColors.Text, fontSize = 16.sp, fontWeight = FontWeight.Bold
+                    )
+                    Switch(checked = data.showQuotes, onCheckedChange = null)
+                }
+                Text(stringResource(R.string.settings_quotes_note), color = MizuColors.Muted, fontSize = 13.sp, lineHeight = 18.sp)
+            }
+        }
+
+        AppIconCard(data, vm)
+        // Mizu's moods and the fill themes belong to Playful's characters.
+        if (!focus) MizuCard {
+            SectionLabel(stringResource(R.string.settings_moods))
+            Row(
+                Modifier.fillMaxWidth().toggleable(
+                    value = data.showSadMoods, role = Role.Switch, onValueChange = { vm.setShowSadMoods(it) }
+                ),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    stringResource(R.string.settings_sad_moods), modifier = Modifier.weight(1f),
+                    color = MizuColors.Text, fontSize = 16.sp, fontWeight = FontWeight.Bold
+                )
+                Switch(checked = data.showSadMoods, onCheckedChange = null)
+            }
+            Text(stringResource(R.string.settings_sad_moods_note), color = MizuColors.Muted, fontSize = 13.sp, lineHeight = 18.sp)
+        }
+
+        if (!focus) MizuCard {
+            SectionLabel(stringResource(R.string.settings_fill))
+            Text(
+                stringResource(R.string.settings_fill_text),
+                color = MizuColors.Muted, fontSize = 14.sp
+            )
+            FillThemePicker(
+                selected = data.activeTheme,
+                buddy = data.todayBuddy(),
+                plan = data.premium,
+                onSelect = { if (data.premium.includes(it)) vm.setFillTheme(it) else onPlans() }
+            )
+        }
+    }
+}
+
 @Composable
 private fun AppIconCard(data: AppData, vm: MizuViewModel) {
     MizuCard {

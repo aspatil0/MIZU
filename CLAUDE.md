@@ -163,7 +163,7 @@ separate CI job, so check that both jobs pass. `RulesMatchAppTest` checks that t
   hard-edged strip under cards.
 - The two halves of the splash are always the app icon's navy. Keep their colours the same.
 - Put every rule in a pure function in `data/` so it can be unit tested.
-- Use `AppData.today()` / `todayKey()`, never `LocalDate.now()`. Settings → Testing can shift the date.
+- Use `AppData.today()` / `todayKey()`, never `LocalDate.now()`. Tests can shift the date (`dayOffset`); the app clears it on open (`withoutTestTools`).
 - Read animation state in the draw or layer phase (`drawWithCache`, `graphicsLayer {}`), not in
   composition. Don't allocate in draw loops: reuse `Path`s, brushes and `FloatArray`s.
 - Guard newer APIs with `Build.VERSION.SDK_INT` and provide a fallback down to API 26.
