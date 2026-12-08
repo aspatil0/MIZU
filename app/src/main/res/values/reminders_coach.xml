@@ -23,6 +23,7 @@
         <item>Water break: {left} ml left for today.</item>
         <item>Drink now and you stay on schedule. {left} ml to go.</item>
         <item>Strong start, {name}. Keep it going: {left} ml to go.</item>
+        <item>Pace check: {left} ml to go.</item>
     </string-array>
 
     <string-array name="titles_pleading_coach">
@@ -63,6 +64,7 @@
         <item>{streak} days of consistency. Keep it going tonight.</item>
         <item>Don\'t let a {streak}-day streak end today.</item>
         <item>Day {streak} is on the line. Finish strong.</item>
+        <item>Streak {streak} is on the line. One glass keeps it.</item>
     </string-array>
 
     <string-array name="titles_new_streak_coach">

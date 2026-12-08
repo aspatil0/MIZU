@@ -22,6 +22,8 @@ import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.asAndroidPath
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
@@ -389,4 +391,76 @@ fun VesselFill(
                 }
             }
     )
+}
+
+/**
+ * [vessel] filled to [progress] as a still picture [width] pixels wide, for places that can't run
+ * Compose, such as the home-screen widget. The same shapes and materials as [VesselFill].
+ */
+fun vesselBitmap(vessel: Vessel, progress: Float, dark: Boolean, width: Int = 200): android.graphics.Bitmap {
+    val height = (width * H / W).toInt()
+    val bitmap = android.graphics.Bitmap.createBitmap(width, height, android.graphics.Bitmap.Config.ARGB_8888)
+    val canvas = android.graphics.Canvas(bitmap)
+    val u = width / W
+    val shape = vessel.family.shape()
+    val scale = android.graphics.Matrix().apply { setScale(u, u) }
+    fun toAndroid(path: Path) = android.graphics.Path(path.asAndroidPath()).apply { transform(scale) }
+    val body = toAndroid(profilePath(shape.profile))
+    val cavity = toAndroid(profilePath(shape.profile, inset = shape.wall, top = 1f, bottom = shape.base))
+    val clear = vessel.material.clear
+    val window = if (clear) cavity else android.graphics.Path().apply {
+        addRoundRect(
+            (W / 2 - 6f) * u, (shape.cavityTop + 6f) * u, (W / 2 + 6f) * u, (shape.cavityBottom - 4f) * u,
+            6f * u, 6f * u, android.graphics.Path.Direction.CW
+        )
+        op(cavity, android.graphics.Path.Op.INTERSECT)
+    }
+    val (light, mid, shade) = vessel.material.tones()
+    val half = shape.widest * u
+    val cx = W / 2 * u
+    val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+
+    if (clear) paint.color = vessel.material.glass(dark).toArgb()
+    else paint.shader = android.graphics.LinearGradient(
+        cx - half, 0f, cx + half, 0f,
+        intArrayOf(shade.toArgb(), light.toArgb(), mid.toArgb(), shade.toArgb()), floatArrayOf(0f, 0.3f, 0.62f, 1f),
+        android.graphics.Shader.TileMode.CLAMP
+    )
+    canvas.drawPath(body, paint)
+    paint.shader = null
+
+    canvas.save()
+    canvas.clipPath(window)
+    if (!clear) {
+        paint.color = (if (dark) Color(0xFF07090C) else Color(0xFF16222F)).toArgb()
+        canvas.drawPaint(paint)
+    }
+    val top = shape.cavityTop
+    val bottom = shape.cavityBottom
+    val surface = (bottom - progress.coerceIn(0f, 1f) * (bottom - top)) * u
+    if (progress > 0f) {
+        paint.shader = android.graphics.LinearGradient(
+            0f, surface, 0f, bottom * u,
+            (if (dark) Color(0xFF8CC2FF) else Color(0xFF6BB2F7)).toArgb(), (if (dark) Color(0xFF1F6BFF) else Color(0xFF0A5FC0)).toArgb(),
+            android.graphics.Shader.TileMode.CLAMP
+        )
+        canvas.drawRect(0f, surface, width.toFloat(), height.toFloat(), paint)
+        paint.shader = null
+    }
+    canvas.restore()
+
+    paint.style = android.graphics.Paint.Style.STROKE
+    paint.strokeWidth = 1.4f * u
+    paint.color = if (clear) (if (dark) Color.White.copy(alpha = 0.5f) else Color(0xFF5F86AD)).toArgb() else shade.toArgb()
+    canvas.drawPath(if (clear) body else window, paint)
+    paint.style = android.graphics.Paint.Style.FILL
+    shape.cap?.let { c ->
+        paint.shader = android.graphics.LinearGradient(
+            cx - c.half * u, 0f, cx + c.half * u, 0f,
+            intArrayOf(shade.toArgb(), light.toArgb(), shade.toArgb()), floatArrayOf(0f, 0.35f, 1f), android.graphics.Shader.TileMode.CLAMP
+        )
+        canvas.drawRoundRect((W / 2 - c.half) * u, c.top * u, (W / 2 + c.half) * u, c.bottom * u, 2.5f * u, 2.5f * u, paint)
+        paint.shader = null
+    }
+    return bitmap
 }

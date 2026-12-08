@@ -176,4 +176,17 @@
     <string name="crew_league_account">The league is for accounts. Create a free account to join it and keep your progress safe.</string>
     <string name="crew_league_open">Open the league</string>
     <string name="crew_points">points</string>
+
+    <!-- Pro: celebrations -->
+    <string name="celebrate_points">+%1$d points</string>
+    <string name="celebrate_goal">You\'ve reached your hydration goal</string>
+    <string name="celebrate_vessel">%1$s collected · %2$s</string>
+    <string name="celebrate_rank_up">Rank up</string>
+    <string name="celebrate_streak">%1$d-day streak</string>
+    <string name="celebrate_thanks">Great, thanks</string>
+    <string name="celebrate_edit_goal">Edit goal</string>
+
+    <!-- Pro: setting up -->
+    <string name="pro_target">Your daily target</string>
+    <string name="pro_target_meals">%1$s kcal · %2$d g protein</string>
 </resources>

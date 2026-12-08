@@ -49,13 +49,15 @@ import com.devinetech.mizu.ui.screens.GuideScreen
 import com.devinetech.mizu.ui.screens.ReminderIntroContent
 import com.devinetech.mizu.ui.screens.rememberGuidePager
 import com.devinetech.mizu.ui.focus.StylePicker
-import com.devinetech.mizu.widget.focusRingBitmap
+import com.devinetech.mizu.ui.focus.vesselBitmap
 import com.devinetech.mizu.data.Vessels
 import com.devinetech.mizu.data.Account
 import com.devinetech.mizu.data.AppMode
 import com.devinetech.mizu.data.Board
 import com.devinetech.mizu.data.BoardEntry
 import com.devinetech.mizu.data.RANKS
+import com.devinetech.mizu.data.GoalMoment
+import com.devinetech.mizu.ui.focus.ProGoalReachedContent
 import com.devinetech.mizu.data.weekId
 import com.devinetech.mizu.ui.focus.VesselFill
 import androidx.compose.foundation.Image
@@ -281,6 +283,13 @@ class FocusScreenshotTest {
     @Test @Config(qualifiers = "w411dp-h1900dp-xhdpi")
     fun statsAll() = shot("stats_all", dark = false) { FocusInsights(focusSample(), startRange = 3) {} }
 
+    // The goal reached: the vessel collected, a rank up, and a milestone. Dark in both themes.
+    private fun celebrate(name: String, dark: Boolean, moment: GoalMoment) =
+        shot(name, dark, millis = 3000) { ProGoalReachedContent(moment, {}, {}) }
+    @Test fun celebrateDark() = celebrate("celebrate_dark", true, GoalMoment(Vessels.forBuddy("kenji"), 140, 3, RANKS[1], null))
+    @Test fun celebrateLight() = celebrate("celebrate_light", false, GoalMoment(Vessels.forBuddy("kenji"), 140, 3, RANKS[1], null))
+    @Test fun celebrateLegend() = celebrate("celebrate_legend", true, GoalMoment(Vessels.forBuddy("mizu_legend"), 200, 7, RANKS[2], 7))
+
     @Test @Config(qualifiers = "w411dp-h4000dp-xhdpi")
     fun goalsLargeText() {
         largeText()
@@ -378,19 +387,19 @@ class FocusScreenshotTest {
         val text = if (dark) Color(0xFFF2F5F9) else Color(0xFF0B1F3A)
         val muted = if (dark) Color(0xFF8A94A3) else Color(0xFF5B6B80)
         val button = Color(0xFFFF7A1A)
-        val ring = remember { focusRingBitmap(62, dark).asImageBitmap() }
+        val vessel = remember { vesselBitmap(Vessels.forBuddy("kenji"), 0.62f, dark).asImageBitmap() }
         @Composable
-        fun Ring(size: Int) = Box(Modifier.size(size.dp), contentAlignment = Alignment.Center) {
-            Image(ring, null, Modifier.size(size.dp))
-            Text("62 %", color = text, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        fun Ring(size: Int) = Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Image(vessel, null, Modifier.size(width = size.dp, height = (size * 1.2f).dp))
+            Text("62 %", color = text, fontSize = 16.sp, fontWeight = FontWeight.Bold)
         }
         Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
-            Box(Modifier.size(150.dp).background(surface, RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) { Ring(104) }
+            Box(Modifier.size(150.dp).background(surface, RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) { Ring(84) }
             Row(
                 Modifier.size(width = 320.dp, height = 150.dp).background(surface, RoundedCornerShape(16.dp)).padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Ring(92)
+                Ring(72)
                 Column(Modifier.padding(start = 14.dp)) {
                     Text("1,828 / 2,950 ml", color = text, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                     Text("Streak: 12 days", color = muted, fontSize = 13.sp)

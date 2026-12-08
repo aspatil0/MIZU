@@ -17,7 +17,9 @@ data class WidgetState(
     /** Focus's widget: a ring and the numbers, with no character. */
     val focus: Boolean = false,
     /** The app's theme, so the widget matches it. */
-    val theme: AppTheme = AppTheme.LIGHT
+    val theme: AppTheme = AppTheme.LIGHT,
+    /** Pro's vessel on Home, drawn small on the widget. */
+    val vesselId: String = ""
 )
 
 fun widgetState(data: AppData, now: ZonedDateTime): WidgetState {
@@ -36,6 +38,7 @@ fun widgetState(data: AppData, now: ZonedDateTime): WidgetState {
         mood = moodFor(data, now),
         living = livingStateFor(data, now),
         focus = data.isFocus,
-        theme = data.shownTheme
+        theme = data.shownTheme,
+        vesselId = if (profile != null) data.shownVessel().id else ""
     )
 }

@@ -79,6 +79,8 @@ import com.devinetech.mizu.ui.components.slidePage
 import com.devinetech.mizu.ui.components.text
 import com.devinetech.mizu.ui.components.translated
 import com.devinetech.mizu.ui.focus.CrewActions
+import com.devinetech.mizu.ui.focus.ProGoalReached
+import com.devinetech.mizu.data.goalMoment
 import com.devinetech.mizu.ui.focus.FocusGoals
 import com.devinetech.mizu.ui.focus.FocusHome
 import com.devinetech.mizu.ui.focus.FocusInsights
@@ -142,6 +144,7 @@ fun MizuApp(vm: MizuViewModel, showSplash: Boolean = false) {
     var premiumNeedsAccount by rememberSaveable { mutableStateOf(false) }
     var nudge by rememberSaveable { mutableStateOf<Nudge?>(null) }
     var nudged by rememberSaveable { mutableStateOf(false) } // at most one each time the app opens
+    var pageRequest by rememberSaveable { mutableStateOf<Page?>(null) }
     val state by vm.data.collectAsStateWithLifecycle()
 
     val openBackUp: (BackUpPage) -> Unit = { page ->
@@ -228,7 +231,9 @@ fun MizuApp(vm: MizuViewModel, showSplash: Boolean = false) {
                                     d, vm,
                                     onPro = { paywall = true },
                                     onCode = { if (d.hasAccount) codeEntry = true else premiumNeedsAccount = true },
-                                    onBackUp = backUp
+                                    onBackUp = backUp,
+                                    pageRequest = pageRequest,
+                                    onPageRequestDone = { pageRequest = null }
                                 )
                             }
                         }
@@ -289,9 +294,16 @@ fun MizuApp(vm: MizuViewModel, showSplash: Boolean = false) {
         if (paywall || codeEntry) return@CompositionLocalProvider
 
         home?.pendingReveals?.firstOrNull()?.let { id ->
-            // Focus hides buddies: the day's buddy is still collected, just without the reveal,
-            // so the queue clears and the badges after it can show.
-            if (home.isFocus) LaunchedEffect(id, home.pendingReveals.size) { vm.revealShown() }
+            // Pro shows the vessel this buddy stands for, in its own dark celebration.
+            if (home.isFocus) key(id, home.pendingReveals.size) {
+                ProGoalReached(
+                    home.goalMoment(id), onDone = vm::revealShown,
+                    onEditGoal = {
+                        vm.revealShown()
+                        pageRequest = Page.SETTINGS
+                    }
+                )
+            }
             // The key restarts the animation when several buddies are waiting.
             else key(id, home.pendingReveals.size) {
                 BuddyReveal(Buddies.byId(id), home, onDismiss = vm::revealShown)
@@ -438,7 +450,8 @@ private data class Place(val page: Page?, val depth: Int)
 
 @Composable
 private fun MainShell(
-    d: AppData, vm: MizuViewModel, onPro: () -> Unit, onCode: () -> Unit, onBackUp: () -> Unit
+    d: AppData, vm: MizuViewModel, onPro: () -> Unit, onCode: () -> Unit, onBackUp: () -> Unit,
+    pageRequest: Page? = null, onPageRequestDone: () -> Unit = {}
 ) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     // Pages opened on top of the tabs, newest last. Back closes them one at a time.
@@ -452,6 +465,13 @@ private fun MainShell(
 
     val open: (Page) -> Unit = { page -> if (pages.lastOrNull() != page) pages = ArrayList(pages + page) }
     val back: () -> Unit = { pages = ArrayList(pages.dropLast(1)) }
+    // A page asked for from outside the tabs, such as "Edit goal" on Pro's celebration.
+    LaunchedEffect(pageRequest) {
+        if (pageRequest != null) {
+            open(pageRequest)
+            onPageRequestDone()
+        }
+    }
 
     val widgetShows = remember(d) { widgetState(d, ZonedDateTime.now()) }
     val appContext = LocalContext.current.applicationContext

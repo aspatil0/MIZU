@@ -58,6 +58,8 @@ import androidx.work.WorkerParameters
 import com.devinetech.mizu.MizuActivity
 import com.devinetech.mizu.R
 import com.devinetech.mizu.data.AppTheme
+import com.devinetech.mizu.data.Vessels
+import com.devinetech.mizu.ui.focus.vesselBitmap
 import com.devinetech.mizu.data.MizuRepository
 import com.devinetech.mizu.data.WidgetState
 import com.devinetech.mizu.data.formatMl
@@ -95,8 +97,10 @@ abstract class MizuWidget(private val wide: Boolean) : GlanceAppWidget() {
                     AppTheme.SYSTEM -> (app.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
                         Configuration.UI_MODE_NIGHT_YES
                 }
-                val ring = remember(state.percent, dark) { focusRingBitmap(state.percent, dark) }
-                FocusWidgetContent(state, ring, wide, dark)
+                val picture = remember(state.percent, dark, state.vesselId) {
+                    vesselBitmap(Vessels.byId(state.vesselId) ?: Vessels.all.first(), state.percent / 100f, dark)
+                }
+                FocusWidgetContent(state, picture, wide, dark)
             } else {
                 val face = remember(state.living) { livingBitmap(app, state.living, 192) }
                 WidgetContent(state, face, wide)
@@ -190,7 +194,7 @@ private class FocusWidgetColors(dark: Boolean) {
 
 /** Focus: a ring with today's percent, and in the wide one ml of the goal, the streak and +250 ml. */
 @Composable
-private fun FocusWidgetContent(state: WidgetState, ring: Bitmap, wide: Boolean, dark: Boolean) {
+private fun FocusWidgetContent(state: WidgetState, vessel: Bitmap, wide: Boolean, dark: Boolean) {
     val context = LocalContext.current
     val c = FocusWidgetColors(dark)
     Box(
@@ -212,7 +216,7 @@ private fun FocusWidgetContent(state: WidgetState, ring: Bitmap, wide: Boolean, 
             }
         } else if (wide) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                RingWithPercent(ring, state.percent, 92, c)
+                VesselWithPercent(vessel, state.percent, 72, c)
                 Spacer(GlanceModifier.width(14.dp))
                 Column {
                     Text(
@@ -234,54 +238,18 @@ private fun FocusWidgetContent(state: WidgetState, ring: Bitmap, wide: Boolean, 
                 }
             }
         } else {
-            RingWithPercent(ring, state.percent, 104, c)
+            VesselWithPercent(vessel, state.percent, 84, c)
         }
     }
 }
 
+/** Pro's vessel, filled to today's level, with the percent under it. */
 @Composable
-private fun RingWithPercent(ring: Bitmap, percent: Int, size: Int, c: FocusWidgetColors) {
-    Box(GlanceModifier.size(size.dp), contentAlignment = Alignment.Center) {
-        Image(ImageProvider(ring), contentDescription = null, modifier = GlanceModifier.size(size.dp))
-        Text("$percent %", style = TextStyle(color = ColorProvider(c.text), fontSize = 18.sp, fontWeight = FontWeight.Bold))
+private fun VesselWithPercent(vessel: Bitmap, percent: Int, width: Int, c: FocusWidgetColors) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Image(ImageProvider(vessel), contentDescription = null, modifier = GlanceModifier.size(width.dp, (width * 1.2f).dp))
+        Text("$percent %", style = TextStyle(color = ColorProvider(c.text), fontSize = 16.sp, fontWeight = FontWeight.Bold))
     }
-}
-
-/**
- * Focus's progress ring as a picture, since widgets can't draw arcs: a track and an aqua-to-blue
- * arc from the top. Used by the widget and its screenshot.
- */
-internal fun focusRingBitmap(percent: Int, dark: Boolean, px: Int = 240): Bitmap {
-    val bitmap = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
-    val canvas = Canvas(bitmap)
-    val stroke = px * 0.09f
-    val r = (px - stroke) / 2f
-    val c = px / 2f
-    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        strokeWidth = stroke
-        color = (if (dark) 0xFF1D232C else 0xFFE3EAF3).toInt()
-    }
-    canvas.drawCircle(c, c, r, paint)
-    val sweep = 360f * percent.coerceIn(0, 100) / 100f
-    if (sweep > 0f) {
-        val aqua = 0xFF3D8BFF.toInt()
-        val blue = 0xFF1F6BFF.toInt()
-        paint.shader = SweepGradient(c, c, intArrayOf(aqua, blue), null)
-        canvas.save()
-        canvas.rotate(-90f, c, c)
-        canvas.drawArc(RectF(c - r, c - r, c + r, c + r), 0f, sweep, false, paint)
-        canvas.restore()
-        // Round ends as dots, each in its own colour (a round cap would take the gradient's far end).
-        val dot = Paint(Paint.ANTI_ALIAS_FLAG)
-        dot.color = aqua
-        canvas.drawCircle(c, c - r, stroke / 2, dot)
-        val t = sweep / 360f
-        dot.color = ColorUtils.blendARGB(aqua, blue, t)
-        val angle = Math.toRadians(sweep - 90.0)
-        canvas.drawCircle(c + r * Math.cos(angle).toFloat(), c + r * Math.sin(angle).toFloat(), stroke / 2, dot)
-    }
-    return bitmap
 }
 
 @Composable

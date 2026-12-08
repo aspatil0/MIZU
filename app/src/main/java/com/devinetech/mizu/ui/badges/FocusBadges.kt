@@ -57,6 +57,7 @@ import com.devinetech.mizu.data.BadgeDef
 import com.devinetech.mizu.ui.components.rememberHaptics
 import com.devinetech.mizu.ui.focus.FOCUS_MOTION_MS
 import com.devinetech.mizu.ui.focus.Medal
+import com.devinetech.mizu.ui.theme.FocusAccents
 import com.devinetech.mizu.ui.theme.MizuColors
 import com.devinetech.mizu.ui.theme.MizuShapes
 import java.time.LocalDate
@@ -95,7 +96,7 @@ internal fun FocusBadgeUnlock(
     Page {
         Text(
             stringResource(if (celebrate) R.string.focus_badge_earned else R.string.focus_badge_title),
-            color = MizuColors.Muted, fontSize = 15.sp,
+            color = NightMuted, fontSize = 15.sp,
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
         )
         Box(
@@ -129,13 +130,13 @@ internal fun FocusBadgeUnlock(
             )
         }
         Text(
-            def.name, color = MizuColors.Text, fontSize = 28.sp, fontWeight = FontWeight.SemiBold,
+            def.name, color = NightText, fontSize = 28.sp, fontWeight = FontWeight.SemiBold,
             textAlign = TextAlign.Center, modifier = Modifier.semantics { heading() }
         )
-        Text(def.tag, color = MizuColors.Muted, fontSize = 16.sp, textAlign = TextAlign.Center, lineHeight = 22.sp)
+        Text(def.tag, color = NightMuted, fontSize = 16.sp, textAlign = TextAlign.Center, lineHeight = 22.sp)
         Text(
             listOfNotNull(tierLabel(def.tier), earnedOn(earned)).joinToString(" · "),
-            color = MizuColors.Text, fontSize = 14.sp, fontWeight = FontWeight.Medium
+            color = NightText, fontSize = 14.sp, fontWeight = FontWeight.Medium
         )
         if (nameAvailable) Row(
             Modifier
@@ -145,18 +146,18 @@ internal fun FocusBadgeUnlock(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Text(stringResource(R.string.badge_show_name), color = MizuColors.Text, fontSize = 15.sp)
+            Text(stringResource(R.string.badge_show_name), color = NightText, fontSize = 15.sp)
             Switch(checked = showName, onCheckedChange = null)
         }
         message?.let {
             Text(
-                it, color = MizuColors.Success, fontSize = 15.sp, fontWeight = FontWeight.Medium,
+                it, color = Color(0xFF2EE6A6), fontSize = 15.sp, fontWeight = FontWeight.Medium,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
             )
         }
         Buttons(onShare, onDownload)
         TextButton(onClick = onClose, modifier = Modifier.heightIn(min = 48.dp)) {
-            Text(stringResource(if (more) R.string.badge_next else R.string.badge_skip), color = MizuColors.Link, fontSize = 16.sp)
+            Text(stringResource(if (more) R.string.badge_next else R.string.badge_skip), color = NightLink, fontSize = 16.sp)
         }
     }
 }
@@ -170,7 +171,7 @@ internal fun FocusBadgeSummary(badges: List<BadgeDef>, already: Boolean, onShare
             pluralStringResource(
                 if (already) R.plurals.focus_badge_summary else R.plurals.focus_badge_summary_more, badges.size, badges.size
             ),
-            color = MizuColors.Text, fontSize = 26.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
+            color = NightText, fontSize = 26.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
             modifier = Modifier.semantics { heading() }
         )
         FlowRow(
@@ -181,27 +182,34 @@ internal fun FocusBadgeSummary(badges: List<BadgeDef>, already: Boolean, onShare
                 Column(Modifier.width(92.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Medal(b.tier, b.category, earned = true, size = 64.dp)
                     Text(
-                        b.name, color = MizuColors.Text, fontSize = 12.sp, textAlign = TextAlign.Center,
+                        b.name, color = NightText, fontSize = 12.sp, textAlign = TextAlign.Center,
                         maxLines = 2, lineHeight = 15.sp, modifier = Modifier.padding(top = 6.dp)
                     )
                 }
             }
         }
-        message?.let { Text(it, color = MizuColors.Success, fontSize = 15.sp, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
+        message?.let { Text(it, color = Color(0xFF2EE6A6), fontSize = 15.sp, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
         Button(
             onClick = onShare, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = MizuShapes.Control,
-            colors = ButtonDefaults.buttonColors(containerColor = MizuColors.Button, contentColor = MizuColors.OnButton)
+            colors = ButtonDefaults.buttonColors(containerColor = FocusAccents.Orange, contentColor = FocusAccents.OnOrange)
         ) { Text(stringResource(R.string.badge_share), fontWeight = FontWeight.SemiBold) }
         TextButton(onClick = onClose, modifier = Modifier.heightIn(min = 48.dp)) {
-            Text(stringResource(R.string.badge_skip), color = MizuColors.Link, fontSize = 16.sp)
+            Text(stringResource(R.string.badge_skip), color = NightLink, fontSize = 16.sp)
         }
     }
 }
 
 /** A plain full-screen page, centred, that scrolls with large text. */
+// Celebrations are dark in both themes (like Pro's goal reached), so these colours are fixed.
+private val Night = Color(0xFF050608)
+private val NightText = Color(0xFFF2F5F9)
+private val NightMuted = Color(0xFF8A94A3)
+private val NightLink = Color(0xFF8CC2FF)
+private val NightLine = Color(0xFF1D232C)
+
 @Composable
 private fun Page(content: @Composable () -> Unit) {
-    Box(Modifier.fillMaxSize().background(MizuColors.Bg)) {
+    Box(Modifier.fillMaxSize().background(Night)) {
         Column(
             Modifier
                 .fillMaxSize()
@@ -224,11 +232,11 @@ private fun Buttons(onShare: () -> Unit, onDownload: () -> Unit) {
     ) {
         Button(
             onClick = onShare, modifier = Modifier.heightIn(min = 52.dp).width(150.dp), shape = MizuShapes.Control,
-            colors = ButtonDefaults.buttonColors(containerColor = MizuColors.Button, contentColor = MizuColors.OnButton)
+            colors = ButtonDefaults.buttonColors(containerColor = FocusAccents.Orange, contentColor = FocusAccents.OnOrange)
         ) { Text(stringResource(R.string.badge_share), fontWeight = FontWeight.SemiBold) }
         OutlinedButton(
             onClick = onDownload, modifier = Modifier.heightIn(min = 52.dp).width(150.dp), shape = MizuShapes.Control,
-            border = BorderStroke(1.dp, MizuColors.Line)
-        ) { Text(stringResource(R.string.badge_download), color = MizuColors.Text, fontWeight = FontWeight.SemiBold) }
+            border = BorderStroke(1.dp, NightLine)
+        ) { Text(stringResource(R.string.badge_download), color = NightText, fontWeight = FontWeight.SemiBold) }
     }
 }
