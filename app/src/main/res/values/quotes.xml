@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Pro's daily discipline quotes (the Streak Calendar). Original lines only: no famous people's
+    quotes, so there's nothing to attribute. One a day, by day of the year (quoteIndex).
+-->
+<resources>
+    <string-array name="discipline_quotes">
+        <item>Discipline is choosing what you want most over what you want now.</item>
+        <item>Motivation starts the day. Discipline finishes it.</item>
+        <item>Small actions, repeated daily, build an unbreakable body.</item>
+        <item>You don\'t rise to your goals. You fall to your habits.</item>
+        <item>One glass is small. A year of glasses is a new you.</item>
+        <item>Don\'t break the chain. Today is a link.</item>
+        <item>Consistency beats intensity every single time.</item>
+        <item>The streak is proof you kept a promise to yourself.</item>
+        <item>Easy days build strong people when they\'re done every day.</item>
+        <item>No one sees the reps. Everyone sees the results.</item>
+        <item>Show up even when it\'s boring. Especially then.</item>
+        <item>Your body keeps the score of every small choice.</item>
+        <item>Comfort is loud. Discipline is quiet and wins.</item>
+        <item>Win the morning, win the day.</item>
+        <item>Do it tired. Do it busy. Just do it.</item>
+        <item>A habit is a vote for the person you\'re becoming.</item>
+        <item>Results are slow. Quitting is fast. Choose slow.</item>
+        <item>Hydrate like it matters, because it does.</item>
+        <item>Today\'s effort is tomorrow\'s baseline.</item>
+        <item>The chain only breaks if you let it.</item>
+        <item>Progress is built in ordinary days.</item>
+        <item>Be the person who finishes what they start.</item>
+        <item>Strong habits make hard days easier.</item>
+        <item>Don\'t wait to feel ready. Ready comes from doing.</item>
+        <item>Every complete day is a brick. Keep building.</item>
+        <item>Fuel well. Train hard. Rest right. Repeat.</item>
+        <item>Excuses don\'t fill glasses.</item>
+        <item>Self-respect is keeping promises no one else hears.</item>
+        <item>You\'ve done harder things than one more glass.</item>
+        <item>Make today count toward the streak you\'re proud of.</item>
+    </string-array>
+</resources>

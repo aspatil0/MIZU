@@ -126,7 +126,8 @@ internal fun AppData.toCloudState(now: Long): Map<String, Any?> = mapOf(
         // Null until chosen, so a phone with an older copy still offers Focus once.
         "style" to style?.name,
         // Pro's chosen vessel, by id; null fills today's.
-        "activeVessel" to activeVessel
+        "activeVessel" to activeVessel,
+        "showQuotes" to showQuotes
     ),
     "premium" to premium.name,
     "stats" to mapOf(
@@ -221,6 +222,7 @@ internal fun AppData.mergedWithCloud(doc: Map<String, Any?>, preferCloud: Boolea
         },
         nickname = (newerSettings?.get("nickname") as? String)?.takeIf { it.isEmpty() || isNickname(it) } ?: nickname,
         hideFromBoard = newerSettings?.get("hidden") as? Boolean ?: hideFromBoard,
+        showQuotes = newerSettings?.get("showQuotes") as? Boolean ?: showQuotes,
         // Growth already celebrated is never celebrated again, whichever copy is newer.
         island = newerSettings?.get("island")?.let { fromCloud(Island.serializer(), it) }
             ?.let { it.copy(grownSeen = maxOf(it.grownSeen, island.grownSeen), seen = (island.seen + it.seen).distinct().takeLast(30)) }

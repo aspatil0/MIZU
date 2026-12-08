@@ -331,6 +331,9 @@ class MizuViewModel(app: Application) : AndroidViewModel(app) {
     /** Focus or Playful. Only the look changes: everything saved stays as it is. */
     fun setStyle(style: AppStyle) = update { it.withStyle(style) }
 
+    /** Settings > Appearance > Show discipline quotes. */
+    fun setShowQuotes(on: Boolean) = update { it.copy(showQuotes = on) }
+
     /** Pro: the vessel Home fills, chosen in Crew. Null goes back to today's vessel. */
     fun setActiveVessel(vessel: Vessel?) = update { it.withActiveVessel(vessel) }
 

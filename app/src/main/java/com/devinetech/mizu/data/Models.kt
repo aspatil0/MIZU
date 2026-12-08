@@ -278,5 +278,7 @@ data class AppData(
     /** Settings > App icon > Progress icon: the icon's ring follows today's water. See AppIcons.kt. */
     val progressIcon: Boolean = false,
     /** Pro's vessel chosen in Crew ("Set as active"), by vessel id. Null fills today's. See ProVessels.kt. */
-    val activeVessel: String? = null
+    val activeVessel: String? = null,
+    /** Settings > Appearance > Show discipline quotes (Pro's Streak Calendar). */
+    val showQuotes: Boolean = true
 )
