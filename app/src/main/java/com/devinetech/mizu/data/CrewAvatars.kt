@@ -11,9 +11,10 @@ package com.devinetech.mizu.data
 
 /**
  * One crystal avatar. [colour] is its signature colour (ARGB), used for the glow behind it.
- * [buddyId] is the buddy it stands for in Playful.
+ * [buddyId] is the buddy it stands for in Playful. [golden] ones are drawn in a gold skin: the
+ * rare collection (see [CrewAvatars.GOLDEN]).
  */
-class CrewAvatar(val id: String, val buddyId: String, val name: String, val colour: Long)
+class CrewAvatar(val id: String, val buddyId: String, val name: String, val colour: Long, val golden: Boolean = false)
 
 object CrewAvatars {
 
@@ -81,9 +82,24 @@ object CrewAvatars {
         Triple("mizu_god", "Mizu God", 0xFF5CE1FF)
     )
 
+    /** How many avatars are golden. */
+    const val GOLDEN = 12
+
+    /**
+     * The golden ones, by buddy: every Legendary, then the last Epics in crew order (the later a
+     * buddy comes, the longer it takes to meet) until there are [GOLDEN]. Worked out from rarity,
+     * so it follows the buddies and is never saved.
+     */
+    private val goldenBuddies: Set<String> = run {
+        val legendary = Buddies.all.filter { it.rarity == Rarity.LEGENDARY }.map { it.id }
+        val epic = Buddies.all.filter { it.rarity == Rarity.EPIC }.map { it.id }
+        (legendary + epic.takeLast((GOLDEN - legendary.size).coerceAtLeast(0))).toSet()
+    }
+
     /** Every avatar, paired 1:1 with Buddies.all by position. */
     val all: List<CrewAvatar> = list.mapIndexed { i, (id, name, colour) ->
-        CrewAvatar(id, Buddies.all.getOrNull(i)?.id ?: id, name, colour)
+        val buddy = Buddies.all.getOrNull(i)?.id ?: id
+        CrewAvatar(id, buddy, name, colour, golden = buddy in goldenBuddies)
     }
 
     private val byBuddy = all.associateBy { it.buddyId }

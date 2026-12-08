@@ -135,7 +135,7 @@ fun ProGoalReachedContent(moment: GoalMoment, onDone: () -> Unit, onEditGoal: ()
                     }
                 )
                 Text(
-                    stringResource(R.string.celebrate_vessel, vessel.proName(), stringResource(vessel.rarity.nameRes)),
+                    stringResource(R.string.celebrate_vessel, vessel.proName(), vessel.rarityLabel()),
                     color = vessel.rarity.proColor(), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center
                 )
                 moment.newRank?.let { rank ->

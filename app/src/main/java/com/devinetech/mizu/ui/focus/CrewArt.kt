@@ -34,6 +34,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import com.devinetech.mizu.R
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.IntOffset
@@ -45,6 +47,7 @@ import com.devinetech.mizu.data.CrewAvatars
 import com.devinetech.mizu.data.Vessel
 import com.devinetech.mizu.data.Vessels
 import com.devinetech.mizu.data.crew
+import com.devinetech.mizu.data.nameRes
 import com.devinetech.mizu.data.shownVessel
 import com.devinetech.mizu.ui.characters.decodeTrimmed
 import com.devinetech.mizu.ui.fill.LiquidSim
@@ -114,13 +117,26 @@ object CrewImages {
         cached(id, size) ?: withContext(Dispatchers.IO) { loadNow(context, id, size) }
 }
 
-/** The name Pro shows for [this]: its avatar's, once the avatar has a picture, otherwise the vessel's. */
+/** Whether [this] vessel's avatar has a picture, so Pro shows the avatar instead of the vessel. */
 @Composable
-fun Vessel.proName(): String {
+fun Vessel.hasCrewArt(): Boolean {
     val context = LocalContext.current.applicationContext
     val avatar = crew
-    return if (remember(avatar.id) { CrewImages.has(context, avatar) }) avatar.name else name
+    return remember(avatar.id) { CrewImages.has(context, avatar) }
 }
+
+/** The name Pro shows for [this]: its avatar's, once the avatar has a picture, otherwise the vessel's. */
+@Composable
+fun Vessel.proName(): String = if (hasCrewArt()) crew.name else name
+
+/** Its rarity, with "Golden" in front for a golden avatar that's shown as one. */
+@Composable
+fun Vessel.rarityLabel(): String {
+    val label = stringResource(rarity.nameRes)
+    return if (crew.golden && hasCrewArt()) stringResource(R.string.crew_golden_rarity, label) else label
+}
+
+private val Gold = Color(0xFFFFC94A)
 
 /**
  * [vessel]'s crystal avatar filled to [progress], or the vessel itself while the avatar has no
@@ -136,7 +152,8 @@ fun CrewFill(
     bumpKey: Int = 0,
     splashStrength: Float = 1f,
     live: Boolean = true,
-    locked: Boolean = false
+    locked: Boolean = false,
+    golden: Boolean = vessel.crew.golden
 ) {
     val context = LocalContext.current.applicationContext
     val avatar = vessel.crew
@@ -161,7 +178,7 @@ fun CrewFill(
             broken -> VesselFill(vessel, progress, description, Modifier.fillMaxSize(), bumpKey, splashStrength, live, locked)
             image != null -> {
                 val art = remember(image) { image.asImageBitmap() }
-                CrystalFill(avatar, art, progress, description, bumpKey, splashStrength, live, locked)
+                CrystalFill(avatar, art, progress, description, bumpKey, splashStrength, live, locked, golden)
             }
             // Still loading (a few milliseconds): keep the space, so nothing jumps.
             else -> Spacer(Modifier.fillMaxSize().clearAndSetSemantics { if (description != null) contentDescription = description })
@@ -178,6 +195,21 @@ private val EmptyGlass: ColorFilter = ColorFilter.colorMatrix(
     }
 )
 
+/**
+ * The golden skin: each pixel's brightness mapped onto gold, from deep amber in the shadows to pale
+ * gold in the highlights, so the crystal's facets and sparkle stay but every colour becomes gold.
+ */
+private val GoldCrystal: ColorFilter = ColorFilter.colorMatrix(
+    ColorMatrix(
+        floatArrayOf(
+            0.95f * 0.299f, 0.95f * 0.587f, 0.95f * 0.114f, 0f, 60f,
+            0.80f * 0.299f, 0.80f * 0.587f, 0.80f * 0.114f, 0f, 30f,
+            0.35f * 0.299f, 0.35f * 0.587f, 0.35f * 0.114f, 0f, 0f,
+            0f, 0f, 0f, 1f, 0f
+        )
+    )
+)
+
 @Composable
 private fun CrystalFill(
     avatar: CrewAvatar,
@@ -187,12 +219,14 @@ private fun CrystalFill(
     bumpKey: Int,
     splashStrength: Float,
     live: Boolean,
-    locked: Boolean
+    locked: Boolean,
+    golden: Boolean
 ) {
     val animate = live && !locked && !rememberReduceMotion()
     val state = if (animate) rememberFillState("crew_" + avatar.id, progress, bumpKey, splashStrength) else null
     if (state != null) TiltFeed(state.sim)
-    val signature = Color(avatar.colour)
+    val signature = if (golden) Gold else Color(avatar.colour)
+    val water = if (golden) GoldCrystal else null
     val silhouette = MizuColors.Line
 
     Box(Modifier.fillMaxSize().clearAndSetSemantics { if (description != null) contentDescription = description }) {
@@ -280,9 +314,9 @@ private fun CrystalFill(
 
                         // 2. The water: a slower, fainter back wave, then the front one in full colour.
                         wave(back, null, surface - 1.2f * u, amp * 1.1f, tilt * 0.6f, 0.11f, -t * 1.5f + 1.9f)
-                        clipPath(back) { drawImage(art, dstOffset = at, dstSize = dst, alpha = 0.55f, filterQuality = FilterQuality.Medium) }
+                        clipPath(back) { drawImage(art, dstOffset = at, dstSize = dst, alpha = 0.55f, colorFilter = water, filterQuality = FilterQuality.Medium) }
                         wave(front, line, surface, amp, tilt, 0.14f, t * 2.6f)
-                        clipPath(front) { drawImage(art, dstOffset = at, dstSize = dst, filterQuality = FilterQuality.Medium) }
+                        clipPath(front) { drawImage(art, dstOffset = at, dstSize = dst, colorFilter = water, filterQuality = FilterQuality.Medium) }
 
                         // 3. Bubbles rising through the water, inside the picture only.
                         if (sim != null) for (i in 0 until LiquidSim.BUBBLES) {

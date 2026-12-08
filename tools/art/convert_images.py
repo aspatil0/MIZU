@@ -106,6 +106,9 @@ def convert_crew(folder):
     sources = sorted(os.listdir(CREW_SOURCE)) if os.path.isdir(CREW_SOURCE) else []
     made = set()
     for name in sources:
+        # tools/art/crew/unused holds pictures waiting to be given an avatar.
+        if os.path.isdir(os.path.join(CREW_SOURCE, name)):
+            continue
         stem, ext = os.path.splitext(name)
         if ext.lower() != '.png' or not stem.startswith('crew_') or stem[5:] not in ids:
             print('::error title=Crew picture::tools/art/crew/%s: the name must be crew_<id>.png, where <id> '

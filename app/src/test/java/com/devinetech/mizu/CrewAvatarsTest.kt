@@ -5,6 +5,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.devinetech.mizu.data.AppData
 import com.devinetech.mizu.data.Buddies
 import com.devinetech.mizu.data.CrewAvatars
+import com.devinetech.mizu.data.Rarity
 import com.devinetech.mizu.data.Vessels
 import com.devinetech.mizu.data.crew
 import com.devinetech.mizu.data.shownVessel
@@ -43,6 +44,17 @@ class CrewAvatarsTest {
     }
 
     @Test
+    fun `twelve are golden: every Legendary, then the last Epics`() {
+        val golden = CrewAvatars.all.filter { it.golden }
+        assertEquals(CrewAvatars.GOLDEN, golden.size)
+        val rarity = Buddies.all.associate { it.id to it.rarity }
+        Buddies.all.filter { it.rarity == Rarity.LEGENDARY }.forEach { assertTrue(it.id, CrewAvatars.forBuddy(it.id).golden) }
+        assertTrue("only rare ones", golden.all { rarity[it.buddyId] == Rarity.LEGENDARY || rarity[it.buddyId] == Rarity.EPIC })
+        assertTrue(CrewAvatars.byId("shogun")!!.golden)
+        assertTrue(!CrewAvatars.byId("ronin")!!.golden)
+    }
+
+    @Test
     fun `ids can be file names, names are filled in, and colours are opaque`() {
         CrewAvatars.all.forEach {
             assertTrue(it.id, Regex("[a-z][a-z0-9_]*").matches(it.id))
@@ -58,7 +70,7 @@ class CrewAvatarsTest {
             .filter { it.startsWith("crew_") }.map { it.removePrefix("crew_").removeSuffix(".webp") }.toSet()
         val originals = File(root, "tools/art/crew").list().orEmpty()
             .filter { it.startsWith("crew_") }.map { it.removePrefix("crew_").removeSuffix(".png") }.toSet()
-        assertTrue("the first avatar is here", "ronin" in pictures)
+        assertTrue("the first avatars are here", pictures.containsAll(listOf("ronin", "shadow_oni", "shinobi", "sea_warden", "shogun", "storm_jarl")))
         assertTrue("unknown ids: ${pictures - ids}", (pictures - ids).isEmpty())
         assertEquals("each picture is made from tools/art/crew", originals, pictures)
     }

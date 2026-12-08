@@ -181,7 +181,7 @@ private fun vesselStatus(vessel: Vessel, data: AppData): String {
     val buddy = Buddies.byId(vessel.buddyId)
     val today = data.todayLog()
     return when {
-        data.hasVessel(vessel) -> stringResource(vessel.rarity.nameRes)
+        data.hasVessel(vessel) -> vessel.rarityLabel()
         today?.characterId == vessel.buddyId -> stringResource(R.string.crew_today, (today.waterProgress * 100).toInt())
         buddy.streakDays != null -> stringResource(R.string.crew_unlock_streak, buddy.streakDays)
         !data.canCollect(buddy) -> stringResource(R.string.package_name, buddy.neededPlan().label)
@@ -262,7 +262,7 @@ private fun Showroom(vessel: Vessel, data: AppData, onSet: (Vessel?) -> Unit, on
             ) {
                 // Rarity colours are bright: on the light theme they'd be too faint as text.
                 Text(
-                    stringResource(vessel.rarity.nameRes), color = if (MizuColors.isDark) vessel.rarity.proColor() else MizuColors.Link,
+                    vessel.rarityLabel(), color = if (MizuColors.isDark) vessel.rarity.proColor() else MizuColors.Link,
                     fontSize = 14.sp, fontWeight = FontWeight.SemiBold
                 )
                 CrewFill(

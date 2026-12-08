@@ -240,7 +240,7 @@ private fun WaterHero(data: AppData, log: DayLog, now: ZonedDateTime) {
             Text(of, color = if (log.isDone) MizuColors.Success else MizuColors.Muted, fontSize = 14.sp)
             Spacer(Modifier.height(8.dp))
             Text(vessel.proName(), color = MizuColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 2)
-            Text(stringResource(vessel.rarity.nameRes), color = MizuColors.Link, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            Text(vessel.rarityLabel(), color = MizuColors.Link, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(8.dp))
             val pace = log.pace(now)
             Text(

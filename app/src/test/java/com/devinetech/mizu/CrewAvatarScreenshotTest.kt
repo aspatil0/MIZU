@@ -20,6 +20,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import com.devinetech.mizu.data.AppData
+import com.devinetech.mizu.data.CrewAvatars
 import com.devinetech.mizu.data.GoalMoment
 import com.devinetech.mizu.data.RANKS
 import com.devinetech.mizu.data.Vessels
@@ -30,6 +31,8 @@ import com.devinetech.mizu.ui.focus.CrewImages
 import com.devinetech.mizu.ui.focus.FocusGoals
 import com.devinetech.mizu.ui.focus.FocusHome
 import com.devinetech.mizu.ui.focus.ProGoalReachedContent
+import com.devinetech.mizu.ui.focus.proName
+import com.devinetech.mizu.ui.focus.rarityLabel
 import com.devinetech.mizu.ui.screens.HomeActions
 import com.devinetech.mizu.ui.theme.MizuColors
 import com.devinetech.mizu.ui.theme.MizuTheme
@@ -58,7 +61,7 @@ class CrewAvatarScreenshotTest {
     @Before
     fun preload() {
         val app = ApplicationProvider.getApplicationContext<Application>()
-        listOf(256, 512, 1024).forEach { CrewImages.loadNow(app, "ronin", it) }
+        GALLERY.forEach { id -> listOf(256, 512, 1024).forEach { CrewImages.loadNow(app, id, it) } }
     }
 
     private fun shot(name: String, dark: Boolean, millis: Long = 3000, content: @Composable () -> Unit) {
@@ -112,6 +115,35 @@ class CrewAvatarScreenshotTest {
         }
     }
 
+    // ---------- Every avatar with a picture, and the golden skin ----------
+
+    @Composable
+    private fun Gallery() {
+        val vessels = GALLERY.map { id -> Vessels.forBuddy(CrewAvatars.byId(id)!!.buddyId) }
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            vessels.chunked(3).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    row.forEach { v ->
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            CrewFill(v, 0.7f, null, Modifier.width(115.dp), live = false)
+                            Text(v.proName(), color = MizuColors.Text)
+                            Text(v.rarityLabel(), color = MizuColors.Muted)
+                        }
+                    }
+                }
+            }
+            // The golden skin: Shogun (golden) full and half, and Ronin as it would look in gold.
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                CrewFill(vessels[4], 1f, null, Modifier.width(115.dp), live = false)
+                CrewFill(vessels[4], 0.5f, null, Modifier.width(115.dp), live = false)
+                CrewFill(vessels[0], 0.6f, null, Modifier.width(115.dp), live = false, golden = true)
+            }
+        }
+    }
+
+    @Test fun galleryDark() = shot("gallery_dark", dark = true) { Gallery() }
+    @Test fun galleryLight() = shot("gallery_light", dark = false) { Gallery() }
+
     @Test fun levelsDark() = shot("levels_dark", dark = true) { Levels() }
     @Test fun levelsLight() = shot("levels_light", dark = false) { Levels() }
 
@@ -135,6 +167,10 @@ class CrewAvatarScreenshotTest {
 
     @Test fun celebrateLight() = shot("celebrate_light", dark = false) {
         ProGoalReachedContent(GoalMoment(Vessels.forBuddy("ponpoko"), 140, 3, RANKS[1], null), {}, {})
+    }
+
+    private companion object {
+        val GALLERY = listOf("ronin", "shadow_oni", "shinobi", "sea_warden", "shogun", "storm_jarl")
     }
 
     /** The debug trial only changes the picture: the words name what was really collected. */

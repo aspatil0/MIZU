@@ -168,6 +168,8 @@
     <string name="crew_unlock_goal">Collect it on a goal day</string>
     <string name="crew_locked_vessel">Locked vessel</string>
     <string name="crew_locked_avatar">Locked crew member</string>
+    <!-- A golden avatar's rarity, for example "Golden · Legendary". -->
+    <string name="crew_golden_rarity">Golden · %1$s</string>
     <string name="crew_active">Filling on Home</string>
     <string name="crew_use_today">Use today\'s vessel</string>
     <string name="crew_set_active">Set as active</string>
