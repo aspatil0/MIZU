@@ -51,6 +51,12 @@ import com.devinetech.mizu.ui.screens.rememberGuidePager
 import com.devinetech.mizu.ui.focus.StylePicker
 import com.devinetech.mizu.widget.focusRingBitmap
 import com.devinetech.mizu.data.Vessels
+import com.devinetech.mizu.data.Account
+import com.devinetech.mizu.data.AppMode
+import com.devinetech.mizu.data.Board
+import com.devinetech.mizu.data.BoardEntry
+import com.devinetech.mizu.data.RANKS
+import com.devinetech.mizu.data.weekId
 import com.devinetech.mizu.ui.focus.VesselFill
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -234,6 +240,47 @@ class FocusScreenshotTest {
     fun goalsDark() = shot("goals_dark", dark = true) { FocusGoals(withBadges()) }
     @Test @Config(qualifiers = "w411dp-h3200dp-xhdpi")
     fun goalsLight() = shot("goals_light", dark = false) { FocusGoals(withBadges()) }
+    // Crew: a bigger collection, each segment, and the league with a sample leaderboard.
+    private fun crewSample() = withBadges().copy(collected = Vessels.all.take(26).map { it.buddyId })
+
+    private fun leagueSample(): AppData {
+        val d = crewSample()
+        val week = weekId(d.today())
+        val names = listOf(
+            "Swift Otter 42", "Calm Fox 11", "Brave Falcon 27", "Misty River 63", "Golden Lotus 18", "Sunny Whale 35", "Frosty Pebble 74"
+        )
+        val entries = names.mapIndexed { i, n ->
+            BoardEntry("u$i", n, RANKS[(5 - i).coerceAtLeast(0)].name, 30 - i * 3, 900 - i * 95, week)
+        }
+        return d.copy(
+            mode = AppMode.ACCOUNT, account = Account("uid", "asha@example.com", 1L), nickname = "Happy Panda 21",
+            board = Board(week, System.currentTimeMillis(), entries)
+        )
+    }
+
+    @Test @Config(qualifiers = "w411dp-h2600dp-xhdpi")
+    fun crewVesselsDark() = shot("crew_vessels_dark", dark = true) { FocusGoals(crewSample()) }
+    @Test @Config(qualifiers = "w411dp-h2600dp-xhdpi")
+    fun crewVesselsLight() = shot("crew_vessels_light", dark = false) { FocusGoals(crewSample()) }
+    @Test @Config(qualifiers = "w411dp-h1700dp-xhdpi")
+    fun crewRanksDark() = shot("crew_ranks_dark", dark = true) { FocusGoals(crewSample(), startSegment = 1) }
+    @Test @Config(qualifiers = "w411dp-h1700dp-xhdpi")
+    fun crewRanksLight() = shot("crew_ranks_light", dark = false) { FocusGoals(crewSample(), startSegment = 1) }
+    @Test @Config(qualifiers = "w411dp-h2600dp-xhdpi")
+    fun crewBadgesDark() = shot("crew_badges_dark", dark = true) { FocusGoals(crewSample(), startSegment = 2) }
+    @Test @Config(qualifiers = "w411dp-h2600dp-xhdpi")
+    fun crewBadgesLight() = shot("crew_badges_light", dark = false) { FocusGoals(crewSample(), startSegment = 2) }
+    @Test @Config(qualifiers = "w411dp-h1400dp-xhdpi")
+    fun crewLeagueDark() = shot("crew_league_dark", dark = true) { FocusGoals(leagueSample(), startSegment = 3) }
+    @Test @Config(qualifiers = "w411dp-h1400dp-xhdpi")
+    fun crewLeagueLight() = shot("crew_league_light", dark = false) { FocusGoals(leagueSample(), startSegment = 3) }
+    @Test fun crewLeagueGuest() = shot("crew_league_guest", dark = true) { FocusGoals(crewSample(), startSegment = 3) }
+
+    @Test @Config(qualifiers = "w411dp-h1900dp-xhdpi")
+    fun statsDay() = shot("stats_day", dark = true) { FocusInsights(focusSample(), startRange = 0) {} }
+    @Test @Config(qualifiers = "w411dp-h1900dp-xhdpi")
+    fun statsAll() = shot("stats_all", dark = false) { FocusInsights(focusSample(), startRange = 3) {} }
+
     @Test @Config(qualifiers = "w411dp-h4000dp-xhdpi")
     fun goalsLargeText() {
         largeText()

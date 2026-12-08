@@ -49,6 +49,7 @@ import com.devinetech.mizu.ui.components.GoldTag
 import com.devinetech.mizu.ui.components.MenuRow
 import com.devinetech.mizu.ui.components.ScreenHeader
 import com.devinetech.mizu.ui.focus.Monogram
+import com.devinetech.mizu.ui.focus.rankMetal
 import com.devinetech.mizu.ui.theme.HeadingFont
 import com.devinetech.mizu.ui.theme.MizuColors
 import com.devinetech.mizu.ui.theme.Space
@@ -69,7 +70,7 @@ fun ProfileScreen(data: AppData, onPage: (Page) -> Unit) {
             .padding(Space.screen),
         verticalArrangement = Arrangement.spacedBy(Space.l)
     ) {
-        ScreenHeader(stringResource(R.string.tab_profile))
+        ScreenHeader(stringResource(if (focus) R.string.tab_me else R.string.tab_profile))
 
         GlassSurface {
             Column(
@@ -78,7 +79,8 @@ fun ProfileScreen(data: AppData, onPage: (Page) -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(Space.s)
             ) {
                 // Focus shows initials on an aqua ring instead of the day's buddy.
-                if (focus) Monogram(data.profile?.name.orEmpty(), size = 96.dp)
+                // Pro: initials in a ring of the rank's metal.
+                if (focus) Monogram(data.profile?.name.orEmpty(), size = 96.dp, ring = rankMetal(rankFor(data.bestStreak()).name).brush)
                 else Box(
                     Modifier
                         .size(124.dp)

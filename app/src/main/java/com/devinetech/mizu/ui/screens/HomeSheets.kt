@@ -32,6 +32,8 @@ import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -40,6 +42,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -149,8 +153,9 @@ private fun MizuSheet(title: String, onDismiss: () -> Unit, content: @Composable
 
 /** The raised + button: the usual servings, or any amount. */
 @Composable
-fun AddWaterSheet(onAdd: (Drink, Int) -> Unit, onDismiss: () -> Unit) {
-    MizuSheet(stringResource(R.string.add_water_label), onDismiss) { AddWaterContent(onAdd, onDismiss) }
+/** [focusAmount] puts the cursor in "another amount" (Pro's long-press on its add button). */
+fun AddWaterSheet(onAdd: (Drink, Int) -> Unit, onDismiss: () -> Unit, focusAmount: Boolean = false) {
+    MizuSheet(stringResource(R.string.add_water_label), onDismiss) { AddWaterContent(onAdd, onDismiss, focusAmount = focusAmount) }
 }
 
 /** The amounts allowed in the "Another amount" box. */
@@ -158,10 +163,13 @@ internal val CUSTOM_ML = 10..2000
 
 @Composable
 internal fun AddWaterContent(
-    onAdd: (Drink, Int) -> Unit, onDismiss: () -> Unit, startDrink: Int = 0, startAmount: String = ""
+    onAdd: (Drink, Int) -> Unit, onDismiss: () -> Unit, startDrink: Int = 0, startAmount: String = "",
+    focusAmount: Boolean = false
 ) {
     var drinkIndex by rememberSaveable { mutableIntStateOf(startDrink) }
     var amount by rememberSaveable { mutableStateOf(startAmount) }
+    val amountFocus = remember { FocusRequester() }
+    LaunchedEffect(focusAmount) { if (focusAmount) runCatching { amountFocus.requestFocus() } }
     val drink = DRINKS[drinkIndex]
     val ml = amount.toIntOrNull()?.takeIf { it in CUSTOM_ML }
 
@@ -177,7 +185,7 @@ internal fun AddWaterContent(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Space.m)
         ) {
-            MizuField("ml", amount, { amount = it.filter(Char::isDigit).take(4) }, Modifier.weight(1f))
+            MizuField("ml", amount, { amount = it.filter(Char::isDigit).take(4) }, Modifier.weight(1f).focusRequester(amountFocus))
             Button(
                 onClick = {
                     ml?.let { onAdd(drink, it) }

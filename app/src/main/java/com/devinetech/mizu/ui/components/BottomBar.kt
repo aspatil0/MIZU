@@ -5,6 +5,8 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -76,7 +78,9 @@ private val FocusButtonSize = 56.dp
  * the tabs, and their icons pop. In Focus the bar is flat, with a thin line on top, and calm.
  */
 @Composable
-fun BottomBar(tabs: List<BottomTab>, selected: Int, onSelect: (Int) -> Unit, onAdd: () -> Unit) {
+fun BottomBar(
+    tabs: List<BottomTab>, selected: Int, onSelect: (Int) -> Unit, onAdd: () -> Unit, onAddLong: (() -> Unit)? = null
+) {
     val addLabel = stringResource(R.string.add_water_label)
     require(tabs.size == 4) { "The bar is laid out for four tabs and the button" }
     val haptics = rememberHaptics()
@@ -114,7 +118,14 @@ fun BottomBar(tabs: List<BottomTab>, selected: Int, onSelect: (Int) -> Unit, onA
             Modifier.align(Alignment.TopCenter),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Surface(
+            if (focus) ProDiamond(
+                addLabel, stringResource(R.string.pro_quick_other),
+                onAdd = {
+                    haptics.tick()
+                    onAdd()
+                },
+                onLong = onAddLong?.let { long -> { haptics.confirm(); long() } }
+            ) else Surface(
                 onClick = {
                     haptics.tick()
                     onAdd()
@@ -151,6 +162,33 @@ fun BottomBar(tabs: List<BottomTab>, selected: Int, onSelect: (Int) -> Unit, onA
                 color = MizuColors.Link, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1
             )
         }
+    }
+}
+
+/**
+ * Pro's centre button: a diamond (a rounded square turned 45°) with an upright drop. Water blue
+ * in the light theme, orange in the dark one. Tap adds water; holding it asks for another amount.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun ProDiamond(label: String, longLabel: String, onAdd: () -> Unit, onLong: (() -> Unit)?) {
+    val fill = if (MizuColors.isDark) MizuColors.Button else MizuColors.Accent
+    val ink = if (MizuColors.isDark) MizuColors.OnButton else Color.White
+    Box(
+        Modifier
+            .size(FocusButtonSize)
+            .semantics(mergeDescendants = true) { contentDescription = label }
+            .combinedClickable(onClick = onAdd, onLongClick = onLong, onLongClickLabel = longLabel, role = Role.Button),
+        contentAlignment = Alignment.Center
+    ) {
+        Box(
+            Modifier
+                .size(44.dp)
+                .graphicsLayer { rotationZ = 45f }
+                .clip(RoundedCornerShape(12.dp))
+                .background(fill)
+        )
+        Icon(painterResource(R.drawable.sym_drop), contentDescription = null, tint = ink, modifier = Modifier.size(26.dp))
     }
 }
 

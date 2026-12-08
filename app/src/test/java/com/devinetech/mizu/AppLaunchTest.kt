@@ -195,7 +195,7 @@ class AppLaunchTest {
             // Focus is chosen already: someone new starts with it.
             waitForText("Choose your style")
             tapText("Start my journey")
-            waitForText("Today by hour")
+            waitForText("Today's timeline")
             waitForText("Guest")
             assertEquals(AppStyle.FOCUS, saved().style)
         }
@@ -854,18 +854,20 @@ class AppLaunchTest {
             waitForText("Try the new Pro style")
             waitForSplashToEnd()
             tapText("Try Pro")
-            waitForText("Today by hour")
+            waitForText("Today's timeline")
             assertEquals(AppStyle.FOCUS, saved().style)
             assertEquals(before.collected, saved().collected)
             assertEquals(500, saved().todayLog()?.hydrationMl)
 
             tapLabel("Add 250 ml of water")
             waitFor("the drink to be saved") { saved().todayLog()?.hydrationMl == 750 }
-            tapText("Insights")
-            waitForText("Daily intake")
-            tapText("Goals")
+            tapText("Stats")
+            waitForText("Consistency")
+            tapText("Crew")
+            waitForText("Vessels")
+            tapText("Ranks")
             waitForText("Current streak")
-            tapText("Profile")
+            tapText("Me")
             waitForText("best streak")
             assertTrue("Focus hides the buddies", rule.onAllNodesWithText("0 of 60 buddies").fetchSemanticsNodes().isEmpty())
 

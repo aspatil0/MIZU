@@ -78,6 +78,7 @@ import com.devinetech.mizu.ui.components.mizuBackdrop
 import com.devinetech.mizu.ui.components.slidePage
 import com.devinetech.mizu.ui.components.text
 import com.devinetech.mizu.ui.components.translated
+import com.devinetech.mizu.ui.focus.CrewActions
 import com.devinetech.mizu.ui.focus.FocusGoals
 import com.devinetech.mizu.ui.focus.FocusHome
 import com.devinetech.mizu.ui.focus.FocusInsights
@@ -414,13 +415,13 @@ private fun CloudNotConfigured(onClose: () -> Unit) = AlertDialog(
     confirmButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.got_it), fontWeight = FontWeight.Bold) } }
 )
 
-/** The four tabs, in the app's language. Focus has Insights where Playful has the island. */
+/** The four tabs, in the app's language. Pro has Stats, Crew and Me where Playful has Island, Goals and Profile. */
 @Composable
 private fun tabs(focus: Boolean): List<BottomTab> = if (focus) listOf(
     BottomTab(stringResource(R.string.tab_home), painterResource(R.drawable.sym_home)),
-    BottomTab(stringResource(R.string.tab_insights), painterResource(R.drawable.sym_insights)),
-    BottomTab(stringResource(R.string.tab_goals), painterResource(R.drawable.sym_goals)),
-    BottomTab(stringResource(R.string.tab_profile), painterResource(R.drawable.sym_profile))
+    BottomTab(stringResource(R.string.tab_stats), painterResource(R.drawable.sym_insights)),
+    BottomTab(stringResource(R.string.tab_crew), painterResource(R.drawable.sym_badge_dojo)),
+    BottomTab(stringResource(R.string.tab_me), painterResource(R.drawable.sym_profile))
 ) else listOf(
     BottomTab(stringResource(R.string.tab_home), Icons.Filled.Home),
     BottomTab(stringResource(R.string.tab_island), Icons.Filled.Place),
@@ -443,6 +444,7 @@ private fun MainShell(
     // Pages opened on top of the tabs, newest last. Back closes them one at a time.
     var pages by rememberSaveable { mutableStateOf(arrayListOf<Page>()) }
     var adding by rememberSaveable { mutableStateOf(false) }
+    var addingCustom by rememberSaveable { mutableStateOf(false) }
     var showUpdates by rememberSaveable { mutableStateOf(false) }
     val drawer = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
@@ -500,7 +502,15 @@ private fun MainShell(
                     Scaffold(
                         containerColor = Color.Transparent,
                         contentColor = MizuColors.Text,
-                        bottomBar = { BottomBar(tabs(d.isFocus), tab, { tab = it }, onAdd = { adding = true }) }
+                        bottomBar = {
+                            BottomBar(
+                                tabs(d.isFocus), tab, { tab = it }, onAdd = { adding = true },
+                                onAddLong = if (d.isFocus) ({
+                                    addingCustom = true
+                                    adding = true
+                                }) else null
+                            )
+                        }
                     ) { padding ->
                         val actions = HomeActions(
                             onMenu = { scope.launch { drawer.open() } },
@@ -520,14 +530,22 @@ private fun MainShell(
                             onKeepPlayful = { vm.setStyle(AppStyle.PLAYFUL) }
                         )
                         val islandActions = remember(vm) { IslandActions(vm::setIslandCrew, vm::islandGrowthSeen, vm::islandStorySeen) }
-                        Tabs(tab, d, log, actions, islandActions, open, onPro, padding)
+                        val crewActions = remember(vm) { CrewActions(vm::setActiveVessel) { open(Page.DOJO) } }
+                        Tabs(tab, d, log, actions, islandActions, crewActions, open, onPro, padding)
                     }
                 }
             }
         }
     }
 
-    if (adding) AddWaterSheet(onAdd = { drink, ml -> vm.addWater(drink, ml) }, onDismiss = { adding = false })
+    if (adding) AddWaterSheet(
+        onAdd = { drink, ml -> vm.addWater(drink, ml) },
+        onDismiss = {
+            adding = false
+            addingCustom = false
+        },
+        focusAmount = addingCustom
+    )
     if (showUpdates) UpdatesSheet(
         updates = d.updates(),
         onOpen = { kind ->
@@ -545,7 +563,7 @@ private fun MainShell(
 
 @Composable
 private fun Tabs(
-    tab: Int, d: AppData, log: DayLog?, actions: HomeActions, islandActions: IslandActions,
+    tab: Int, d: AppData, log: DayLog?, actions: HomeActions, islandActions: IslandActions, crewActions: CrewActions,
     onPage: (Page) -> Unit, onPro: () -> Unit, padding: PaddingValues
 ) {
     val saved = rememberSaveableStateHolder()
@@ -566,12 +584,12 @@ private fun Tabs(
                     }
                 }
                 ISLAND_TAB -> if (d.isFocus) {
-                    Box(Modifier.fillMaxSize().padding(padding)) { FocusInsights(d, onPro) }
+                    Box(Modifier.fillMaxSize().padding(padding)) { FocusInsights(d, onPro = onPro) }
                 } else {
                     // Edge to edge: the island is drawn behind the status bar, its chips above the nav bar.
                     IslandScreen(d, islandActions, bottom = PaddingValues(bottom = padding.calculateBottomPadding()))
                 }
-                GOALS_TAB -> Box(Modifier.fillMaxSize().padding(padding)) { if (d.isFocus) FocusGoals(d) else RanksScreen(d, onPro) }
+                GOALS_TAB -> Box(Modifier.fillMaxSize().padding(padding)) { if (d.isFocus) FocusGoals(d, crewActions) else RanksScreen(d, onPro) }
                 else -> Box(Modifier.fillMaxSize().padding(padding)) { ProfileScreen(d, onPage) }
             }
         }

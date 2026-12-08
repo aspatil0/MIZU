@@ -5,6 +5,7 @@ import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.YearMonth
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import kotlin.math.abs
@@ -116,6 +117,51 @@ fun AppData.heatmap(weeks: Int): List<List<Pair<LocalDate, Int?>>> {
         val start = monday.minusWeeks(back.toLong())
         (0L until 7L).map { start.plusDays(it).let { d -> d to heatLevel(d) } }
     }
+}
+
+// ---------- Pro's Stats ----------
+
+/** Water over [dates] in all, from the day logs. */
+fun AppData.totalMl(dates: List<LocalDate>): Int = dates.sumOf { days[it.toString()]?.hydrationMl ?: 0 }
+
+/** The day with the most water in the last [count] days, or null if none has any. */
+fun AppData.bestDay(count: Int): Pair<LocalDate, Int>? =
+    dailyTotals(count).filter { it.second > 0 }.maxByOrNull { it.second }
+
+/**
+ * Water in each of the last [count] calendar months, oldest first, ending with this one. Months
+ * before the first log are left out.
+ */
+fun AppData.monthlyTotals(count: Int): List<Pair<YearMonth, Int>> {
+    val first = firstLoggedDay() ?: return emptyList()
+    val now = YearMonth.from(today())
+    return (count - 1 downTo 0).map { now.minusMonths(it.toLong()) }
+        .filter { !it.atEndOfMonth().isBefore(first) }
+        .map { month -> month to days.values.filter { YearMonth.from(LocalDate.parse(it.date)) == month }.sumOf { it.hydrationMl } }
+}
+
+/**
+ * The daily average of the last [count] days that are over, against the [count] days before
+ * them, in percent (+12 is up). Null until both periods have at least a week logged.
+ */
+fun AppData.averageChange(count: Int = 30): Int? {
+    val today = today()
+    fun average(from: Long): Float? {
+        val logs = (from until from + count).mapNotNull { days[today.minusDays(it).toString()] }.filter { it.hydrationMl > 0 }
+        return if (logs.size < 7) null else logs.sumOf { it.hydrationMl } / logs.size.toFloat()
+    }
+    val recent = average(1) ?: return null
+    val before = average(1L + count) ?: return null
+    return ((recent - before) / before * 100).roundToInt()
+}
+
+/** Average calories and protein a day over the last [count] days, counting days with meals. */
+data class MealTrend(val days: Int, val kcal: Int, val proteinG: Int)
+
+fun AppData.mealTrend(count: Int): MealTrend {
+    val logs = recentDates(count).mapNotNull { days[it.toString()] }.filter { it.meals.isNotEmpty() }
+    if (logs.isEmpty()) return MealTrend(0, 0, 0)
+    return MealTrend(logs.size, logs.sumOf { it.kcal } / logs.size, logs.sumOf { it.proteinG } / logs.size)
 }
 
 // ---------- A period's summary ----------

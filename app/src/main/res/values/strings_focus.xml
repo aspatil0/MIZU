@@ -117,4 +117,63 @@
     <string name="focus_guide_streaks_title">Build a streak, rise through the ranks</string>
     <string name="focus_guide_streaks_text">Reach your water goal each day to keep your streak going and rise from Recruit to Legend. Badges mark the milestones.</string>
     <string name="focus_guide_meals_text">Tap a meal to log it. Reminders stay off until you turn them on, and you choose the hours.</string>
+
+    <!-- Pro: Home and the tabs -->
+    <string name="pro_greet_morning">Good morning, %1$s</string>
+    <string name="pro_greet_afternoon">Good afternoon, %1$s</string>
+    <string name="pro_greet_evening">Good evening, %1$s</string>
+    <string name="pro_of_goal">of %1$s ml · %2$d %%</string>
+    <string name="pro_kcal_of">of %1$s kcal</string>
+    <string name="pro_protein">Protein %1$d / %2$d g</string>
+    <string name="pro_tile_glass">Glass</string>
+    <string name="pro_tile_bottle">Bottle</string>
+    <string name="pro_tile_kcal">kcal today</string>
+    <string name="pro_tile_meals">Meals today</string>
+    <string name="pro_tile_league">League #%1$d this week</string>
+    <string name="pro_tile_league_join">Your rank</string>
+    <string name="pro_timeline">Today\'s timeline</string>
+    <string name="pro_timeline_empty">Your drinks today will line up here.</string>
+    <string name="pro_swipe_undo">Swipe the latest drink away to undo it.</string>
+    <string name="pro_undo_action">Undo this drink</string>
+    <string name="tab_stats">Stats</string>
+    <string name="tab_crew">Crew</string>
+    <string name="tab_me">Me</string>
+    <string name="pro_add_hint">Tap to add water, or hold for another amount</string>
+    <string name="pro_quick_other">Other amount</string>
+
+    <!-- Pro: Stats -->
+    <string name="stats_day">Day</string>
+    <string name="stats_all">All time</string>
+    <string name="stats_total_day">today</string>
+    <string name="stats_total_week">this week</string>
+    <string name="stats_total_month">in 30 days</string>
+    <string name="stats_total_all">in %1$d days</string>
+    <string name="stats_busiest_hour">Busiest hour: %1$s</string>
+    <string name="stats_best_day">Best day: %1$s, %2$s L</string>
+    <string name="stats_best_month">Best month: %1$s, %2$s L</string>
+    <string name="stats_consistency_sub">The last 30 days, Monday at the top. Brighter squares mean more of the goal reached.</string>
+    <string name="stats_averages">Averages, last 30 days</string>
+    <string name="stats_vs_last_month">Against the 30 days before</string>
+    <string name="stats_meals">Meals, last 7 days</string>
+    <string name="stats_meal_days">Days with meals</string>
+    <string name="stats_avg_kcal">Calories a day</string>
+    <string name="stats_avg_protein">Protein a day</string>
+
+    <!-- Pro: Crew -->
+    <string name="crew_vessels">Vessels</string>
+    <string name="crew_ranks">Ranks</string>
+    <string name="crew_league">League</string>
+    <string name="crew_collected">collected</string>
+    <string name="crew_unlock_streak">Unlock at a %1$d-day streak</string>
+    <string name="crew_unlock_goal">Collect it on a goal day</string>
+    <string name="crew_locked_vessel">Locked vessel</string>
+    <string name="crew_active">Filling on Home</string>
+    <string name="crew_use_today">Use today\'s vessel</string>
+    <string name="crew_set_active">Set as active</string>
+    <string name="crew_close">Close</string>
+    <string name="crew_league_title">Weekly league</string>
+    <string name="crew_league_join">Choose a nickname to join this week\'s league.</string>
+    <string name="crew_league_account">The league is for accounts. Create a free account to join it and keep your progress safe.</string>
+    <string name="crew_league_open">Open the league</string>
+    <string name="crew_points">points</string>
 </resources>

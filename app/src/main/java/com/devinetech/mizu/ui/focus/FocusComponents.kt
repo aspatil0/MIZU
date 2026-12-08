@@ -38,6 +38,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -198,7 +199,7 @@ fun BarChart(
                     val n = values.size.coerceAtLeast(1)
                     val slot = size.width / n
                     val bar = (slot * 0.62f).coerceAtMost(28.dp.toPx())
-                    val corner = CornerRadius(minOf(bar / 2, 4.dp.toPx()))
+                    val corner = CornerRadius(bar / 2) // pill-shaped bars
                     val dash = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx()))
                     val goalY = goal?.let { size.height * (1f - it / top.toFloat()) }
                     onDrawBehind {
@@ -307,13 +308,13 @@ fun ThinProgress(progress: Float, modifier: Modifier = Modifier, color: Color = 
 
 /** Initials in a circle with an aqua ring: Focus's profile picture. */
 @Composable
-fun Monogram(name: String, modifier: Modifier = Modifier, size: Dp = 72.dp) {
+fun Monogram(name: String, modifier: Modifier = Modifier, size: Dp = 72.dp, ring: Brush? = null) {
     val initials = name.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }.take(2)
         .joinToString("") { it.first().uppercase() }.ifEmpty { "M" }
     Box(
         modifier
             .size(size)
-            .border(2.dp, MizuColors.Accent, CircleShape)
+            .border(3.dp, ring ?: SolidColor(MizuColors.Accent), CircleShape)
             .padding(4.dp)
             .clip(CircleShape)
             .background(MizuColors.CardHi)
@@ -394,19 +395,42 @@ fun rankSymbol(rank: String): Int = when (rank) {
 /** A rank's insignia in a ring: aqua once reached, an outline before. */
 @Composable
 fun Insignia(rank: String, reached: Boolean, modifier: Modifier = Modifier, size: Dp = 40.dp) {
+    val metal = rankMetal(rank)
     Box(
         modifier
             .size(size)
             .clip(CircleShape)
-            .background(if (reached) MizuColors.CardHi else Color.Transparent)
-            .border(1.dp, if (reached) MizuColors.Accent else MizuColors.Line, CircleShape)
+            .background(if (reached) metal.brush else Brush.linearGradient(listOf(Color.Transparent, Color.Transparent)))
+            .border(1.dp, if (reached) metal.edge else MizuColors.Line, CircleShape)
             .clearAndSetSemantics {},
         contentAlignment = Alignment.Center
     ) {
         Icon(
             painterResource(rankSymbol(rank)), contentDescription = null,
-            tint = if (reached) MizuColors.Accent else MizuColors.Muted, modifier = Modifier.size(size * 0.55f)
+            tint = if (reached) metal.ink else MizuColors.Muted, modifier = Modifier.size(size * 0.55f)
         )
+    }
+}
+
+/** A rank's metal: its fill, its edge, and the colour for the icon on it. */
+class RankMetal(val brush: Brush, val edge: Color, val ink: Color)
+
+/** Recruit bronze, Warrior silver, Soldier gold, Samurai platinum, Shogun obsidian, Legend aurora. */
+fun rankMetal(rank: String): RankMetal {
+    fun metal(light: Long, dark: Long, ink: Long) =
+        RankMetal(Brush.linearGradient(listOf(Color(light), Color(dark))), Color(dark), Color(ink))
+    return when (rank) {
+        "Warrior" -> metal(0xFFEEF2F6, 0xFF8593A3, 0xFF1C2530)
+        "Soldier" -> metal(0xFFF6DD8A, 0xFFA8842A, 0xFF2A1E05)
+        "Samurai" -> metal(0xFFEAF7FC, 0xFF79AFC2, 0xFF0E2A35)
+        "Shogun" -> RankMetal(
+            Brush.linearGradient(listOf(Color(0xFF4A4E58), Color(0xFF0B0C0F), Color(0xFF2B2140))), Color(0xFF6B5FA0), Color(0xFFEDE8FF)
+        )
+        "Legend" -> RankMetal(
+            Brush.linearGradient(listOf(Color(0xFF7DF0E0), Color(0xFF8C7BFF), Color(0xFFFF8AD8), Color(0xFFFFC46B))),
+            Color(0xFFB9A8FF), Color(0xFF14102A)
+        )
+        else -> metal(0xFFE8B38A, 0xFF8C5A33, 0xFF2A1708)
     }
 }
 

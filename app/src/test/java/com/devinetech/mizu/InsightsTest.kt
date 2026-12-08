@@ -4,7 +4,13 @@ import com.devinetech.mizu.data.AppData
 import com.devinetech.mizu.data.DayLog
 import com.devinetech.mizu.data.Pace
 import com.devinetech.mizu.data.WaterEntry
+import com.devinetech.mizu.data.averageChange
+import com.devinetech.mizu.data.bestDay
 import com.devinetech.mizu.data.dailyTotals
+import com.devinetech.mizu.data.mealTrend
+import com.devinetech.mizu.data.monthlyTotals
+import com.devinetech.mizu.data.recentDates
+import com.devinetech.mizu.data.totalMl
 import com.devinetech.mizu.data.heatLevel
 import com.devinetech.mizu.data.heatmap
 import com.devinetech.mizu.data.hourLabel
@@ -106,6 +112,36 @@ class InsightsTest {
         assertEquals((2000 + 2000 + 1000) / 3, s.averageMl)
         assertEquals(9, s.bestHour)
         assertEquals(LocalTime.of(8, 45), s.firstDrink) // 8:00, 9:00, 9:00 and 9:00
+    }
+
+    @Test
+    fun `Stats totals, the best day and months`() {
+        val d = data(day(today.minusDays(2), 9 to 700), day(today.minusDays(1), 9 to 1800), day(today, 9 to 300))
+        assertEquals(2800, d.totalMl(d.recentDates(7)))
+        assertEquals(today.minusDays(1) to 1800, d.bestDay(7))
+        assertNull(data().bestDay(7))
+        val months = d.monthlyTotals(12)
+        assertEquals("only months since the first log", java.time.YearMonth.from(today), months.last().first)
+        assertEquals(2800, months.sumOf { it.second })
+    }
+
+    @Test
+    fun `the daily average is compared with the 30 days before`() {
+        val recent = (1L..10L).map { day(today.minusDays(it), 9 to 2200) }
+        val before = (31L..40L).map { day(today.minusDays(it), 9 to 2000) }
+        assertEquals(10, data(*(recent + before).toTypedArray()).averageChange())
+        assertNull("needs a week in each", data(*recent.toTypedArray()).averageChange())
+    }
+
+    @Test
+    fun `meal trends count only days with meals`() {
+        val meal = { id: Long, kcal: Int -> com.devinetech.mizu.data.MealEntry(id, 1, com.devinetech.mizu.data.MealType.LUNCH, "Dal", kcal, 10) }
+        val d = data(
+            day(today.minusDays(1)).copy(meals = listOf(meal(1, 500), meal(2, 300))),
+            day(today.minusDays(2)).copy(meals = listOf(meal(3, 400))),
+            day(today.minusDays(3), 9 to 500)
+        )
+        assertEquals(com.devinetech.mizu.data.MealTrend(2, 600, 15), d.mealTrend(7))
     }
 
     @Test
