@@ -168,6 +168,11 @@
     <string name="crew_unlock_goal">Collect it on a goal day</string>
     <string name="crew_locked_vessel">Locked vessel</string>
     <string name="crew_locked_avatar">Locked crew member</string>
+    <!-- Home's small note suggesting the other style. -->
+    <string name="style_note_playful">Try our Playful style, in light or dark mode.</string>
+    <string name="style_note_pro">Try our Pro style, in light or dark mode.</string>
+    <string name="style_note_try">Try it</string>
+    <string name="style_note_close">Close the suggestion</string>
     <!-- A golden avatar's rarity, for example "Golden · Legendary". -->
     <string name="crew_golden_rarity">Golden · %1$s</string>
     <string name="crew_active">Filling on Home</string>

@@ -127,7 +127,9 @@ internal fun AppData.toCloudState(now: Long): Map<String, Any?> = mapOf(
         "style" to style?.name,
         // Pro's chosen vessel, by id; null fills today's.
         "activeVessel" to activeVessel,
-        "showQuotes" to showQuotes
+        "showQuotes" to showQuotes,
+        // Styles tried or turned down (AppStyle names), so the "Try …" note stays gone.
+        "triedStyles" to triedStyles
     ),
     "premium" to premium.name,
     "stats" to mapOf(
@@ -223,6 +225,9 @@ internal fun AppData.mergedWithCloud(doc: Map<String, Any?>, preferCloud: Boolea
         nickname = (newerSettings?.get("nickname") as? String)?.takeIf { it.isEmpty() || isNickname(it) } ?: nickname,
         hideFromBoard = newerSettings?.get("hidden") as? Boolean ?: hideFromBoard,
         showQuotes = newerSettings?.get("showQuotes") as? Boolean ?: showQuotes,
+        // Joined, whichever copy is newer: a style tried on either phone counts as tried.
+        triedStyles = (triedStyles + ((doc["settings"] as? Map<*, *>)?.get("triedStyles") as? List<*>).orEmpty()
+            .filterIsInstance<String>()).distinct(),
         // Growth already celebrated is never celebrated again, whichever copy is newer.
         island = newerSettings?.get("island")?.let { fromCloud(Island.serializer(), it) }
             ?.let { it.copy(grownSeen = maxOf(it.grownSeen, island.grownSeen), seen = (island.seen + it.seen).distinct().takeLast(30)) }

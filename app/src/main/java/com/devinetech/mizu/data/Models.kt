@@ -280,5 +280,11 @@ data class AppData(
     /** Pro's vessel chosen in Crew ("Set as active"), by vessel id. Null fills today's. See ProVessels.kt. */
     val activeVessel: String? = null,
     /** Settings > Appearance > Show discipline quotes (Pro's Streak Calendar). */
-    val showQuotes: Boolean = true
+    val showQuotes: Boolean = true,
+    /**
+     * The styles (AppStyle names) someone has used, or turned down when Home suggested them. Home
+     * stops suggesting the other style once it's here. Names, so a style from a newer version
+     * can't make the save unreadable. See Style.kt.
+     */
+    val triedStyles: List<String> = emptyList()
 )

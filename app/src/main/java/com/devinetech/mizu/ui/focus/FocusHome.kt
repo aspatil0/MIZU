@@ -1,5 +1,7 @@
 package com.devinetech.mizu.ui.focus
 
+import com.devinetech.mizu.data.styleToTry
+import com.devinetech.mizu.ui.components.StyleNote
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.semantics.Role
 import androidx.annotation.DrawableRes
@@ -119,6 +121,7 @@ fun FocusHome(data: AppData, log: DayLog, actions: HomeActions) {
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Header(data, profile.name, now, actions)
+        data.styleToTry()?.let { s -> StyleNote(s, { actions.onTryStyle(s) }, { actions.onStyleNoteClosed(s) }) }
         Hero(data, log, now, kid = profile.isKid, proteinGoal = Targets.proteinG(profile))
         data.celebratingBadge(System.currentTimeMillis())?.let { BadgeToday(it) }
         if (log.isOverWarning) Notice(

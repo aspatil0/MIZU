@@ -764,6 +764,12 @@ class AppLaunchTest {
             waitForText("Hi Asha!")
             waitForSplashToEnd()
 
+            // Home suggests the other style once; closing the note is an answer, so it stays gone.
+            waitForText("Try our Pro style, in light or dark mode.")
+            tapLabel("Close the suggestion")
+            waitFor("the note to be answered") { "FOCUS" in saved().triedStyles }
+            assertTrue(rule.onAllNodesWithText("Try our Pro style, in light or dark mode.").fetchSemanticsNodes().isEmpty())
+
             // Quick add, then the + button with another amount
             tapLabel("Add 250 millilitres of water")
             waitFor("the drink to be saved") { saved().todayLog()?.hydrationMl == 250 }

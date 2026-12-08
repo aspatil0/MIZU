@@ -1,5 +1,8 @@
 package com.devinetech.mizu.ui.screens
 
+import com.devinetech.mizu.data.styleToTry
+import com.devinetech.mizu.ui.components.StyleNote
+import com.devinetech.mizu.data.AppStyle
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.semantics.Role
 import android.appwidget.AppWidgetManager
@@ -172,7 +175,10 @@ class HomeActions(
     val onTryFocus: () -> Unit = {},
     val onKeepPlayful: () -> Unit = {},
     /** The streak chip: opens the Streak Calendar. */
-    val onStreak: () -> Unit = {}
+    val onStreak: () -> Unit = {},
+    /** The small "Try our … style" note: switch to that style, or close the note. */
+    val onTryStyle: (AppStyle) -> Unit = {},
+    val onStyleNoteClosed: (AppStyle) -> Unit = {}
 )
 
 /**
@@ -197,6 +203,7 @@ fun HomeScreen(data: AppData, log: DayLog, actions: HomeActions, startMenu: Meal
     ) {
         TopRow(profile.name, data, streak, actions)
         if (data.offersFocus) FocusOffer(actions.onTryFocus, actions.onKeepPlayful)
+        data.styleToTry()?.let { s -> StyleNote(s, { actions.onTryStyle(s) }, { actions.onStyleNoteClosed(s) }) }
         val screen by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
         val living = remember(data, screen) { livingStateFor(data, ZonedDateTime.now()) }
         Stage(log, buddy, data.activeTheme, living)

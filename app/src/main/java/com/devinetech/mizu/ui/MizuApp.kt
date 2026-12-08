@@ -550,8 +550,10 @@ private fun MainShell(
                             onSecret = vm::foundSecret,
                             onCustomAdd = { adding = true },
                             onTryFocus = { vm.setStyle(AppStyle.FOCUS) },
-                            onKeepPlayful = { vm.setStyle(AppStyle.PLAYFUL) },
-                            onStreak = { open(Page.CALENDAR) }
+                            onKeepPlayful = vm::keepPlayful,
+                            onStreak = { open(Page.CALENDAR) },
+                            onTryStyle = vm::setStyle,
+                            onStyleNoteClosed = vm::closeStyleNote
                         )
                         val islandActions = remember(vm) { IslandActions(vm::setIslandCrew, vm::islandGrowthSeen, vm::islandStorySeen) }
                         val crewActions = remember(vm) { CrewActions(vm::setActiveVessel) { open(Page.DOJO) } }

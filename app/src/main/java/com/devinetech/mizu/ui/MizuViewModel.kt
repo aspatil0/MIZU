@@ -1,5 +1,7 @@
 package com.devinetech.mizu.ui
 
+import com.devinetech.mizu.data.withStylesTried
+import com.devinetech.mizu.data.keepingPlayful
 import com.devinetech.mizu.data.withoutTestTools
 import android.app.Activity
 import android.app.Application
@@ -331,6 +333,12 @@ class MizuViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Focus or Playful. Only the look changes: everything saved stays as it is. */
     fun setStyle(style: AppStyle) = update { it.withStyle(style) }
+
+    /** The one-time Pro offer, answered "Keep Playful". */
+    fun keepPlayful() = update { it.keepingPlayful() }
+
+    /** Home's "Try our … style" note was closed: it won't suggest [style] again. */
+    fun closeStyleNote(style: AppStyle) = update { it.withStylesTried(listOf(style)) }
 
     /** Settings > Appearance > Show discipline quotes. */
     fun setShowQuotes(on: Boolean) = update { it.copy(showQuotes = on) }
