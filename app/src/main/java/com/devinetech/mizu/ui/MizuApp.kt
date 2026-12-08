@@ -187,13 +187,13 @@ fun MizuApp(vm: MizuViewModel, showSplash: Boolean = false) {
                     val work by vm.accountWork.collectAsStateWithLifecycle()
                     ProfileFlow(
                         work, forAccount = true, onSubmit = vm::completeProfile,
-                        onTooYoung = vm::deleteUnfinished, onClose = vm::leaveUnfinished, onStyle = vm::chooseStyle
+                        onTooYoung = vm::deleteUnfinished, onClose = vm::leaveUnfinished, onLook = vm::chooseLook
                     )
                 }
                 StartStep.BACKED_UP -> BackedUpScreen(onContinue = vm::backedUpSeen)
                 StartStep.PROFILE -> ProfileFlow(
                     AccountWork.Idle, forAccount = false, onSubmit = vm::saveProfile,
-                    onTooYoung = {}, onClose = vm::backToWelcome, onStyle = vm::chooseStyle
+                    onTooYoung = {}, onClose = vm::backToWelcome, onLook = vm::chooseLook
                 )
                 StartStep.CHOOSE_MODE, StartStep.HOME -> {
                     val work by vm.accountWork.collectAsStateWithLifecycle()
@@ -380,7 +380,7 @@ private fun NewUser(introSeen: Boolean, vm: MizuViewModel, onUnavailable: () -> 
                 },
                 onGuest = vm::startGuest,
                 onClose = { open(NewUserPage.WELCOME) },
-                onStyle = vm::chooseStyle
+                onLook = vm::chooseLook
             )
             NewUserPage.LOGIN -> LoginScreen(
                 work = work,

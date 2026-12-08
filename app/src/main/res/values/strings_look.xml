@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The sign-up's look step: style, light or dark, and the app icon. -->
+<resources>
+    <string name="look_mode">Light or dark</string>
+    <string name="look_icon_pro">Pro</string>
+    <string name="look_later">You can change all of this later in Profile › Appearance.</string>
+</resources>

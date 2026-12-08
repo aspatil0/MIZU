@@ -1,7 +1,19 @@
 package com.devinetech.mizu.ui.focus
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.graphics.graphicsLayer
+import com.devinetech.mizu.data.AppTheme
+import com.devinetech.mizu.data.LookChoice
+import com.devinetech.mizu.data.StartIcon
+import com.devinetech.mizu.data.LivingState
+import com.devinetech.mizu.data.nameRes
+import com.devinetech.mizu.ui.components.ChoiceRow
+import com.devinetech.mizu.ui.components.LivingImage
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -55,10 +67,11 @@ fun AppStyle.blurb(): String = stringResource(if (this == AppStyle.FOCUS) R.stri
 
 /**
  * "Choose your style": two large cards with a small preview of each. Previews use fixed
- * colours, so each looks like its own style whichever is showing now.
+ * colours, so each looks like its own style whichever is showing now. [dark] shows both previews
+ * in light or dark; null shows each in its usual one (Pro dark, Playful light).
  */
 @Composable
-fun StylePicker(selected: AppStyle, onSelect: (AppStyle) -> Unit, modifier: Modifier = Modifier) {
+fun StylePicker(selected: AppStyle, onSelect: (AppStyle) -> Unit, modifier: Modifier = Modifier, dark: Boolean? = null) {
     Column(modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         AppStyle.entries.forEach { style ->
             val on = style == selected
@@ -77,7 +90,7 @@ fun StylePicker(selected: AppStyle, onSelect: (AppStyle) -> Unit, modifier: Modi
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    if (style == AppStyle.FOCUS) FocusPreview() else PlayfulPreview()
+                    if (style == AppStyle.FOCUS) FocusPreview(dark ?: true) else PlayfulPreview(dark ?: false)
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(style.title(), fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
                         Text(style.blurb(), color = MizuColors.Muted, fontSize = 14.sp, lineHeight = 19.sp)
@@ -93,20 +106,21 @@ fun StylePicker(selected: AppStyle, onSelect: (AppStyle) -> Unit, modifier: Modi
 
 private val PreviewShape = RoundedCornerShape(14.dp)
 
-/** A tiny dark Pro screen: a ring, a few bars, and today in orange. */
+/** A tiny Pro screen, dark or light: a ring, a few bars, and today in orange. */
 @Composable
-private fun FocusPreview() {
+private fun FocusPreview(dark: Boolean) {
     Box(
         Modifier
             .size(width = 96.dp, height = 116.dp)
             .clip(PreviewShape)
-            .background(Color(0xFF050608))
+            .background(if (dark) Color(0xFF050608) else Color(0xFFF2F7FC))
+            .border(1.dp, if (dark) Color(0xFF1D232C) else Color(0xFFD6E0EB), PreviewShape)
             .clearAndSetSemantics {}
             .drawBehind {
                 val stroke = 6.dp.toPx()
                 val r = size.width * 0.28f
                 val c = Offset(size.width / 2, size.height * 0.38f)
-                drawCircle(Color(0xFF1D232C), r, c, style = Stroke(stroke))
+                drawCircle(if (dark) Color(0xFF1D232C) else Color(0xFFDCE6F1), r, c, style = Stroke(stroke))
                 drawArc(
                     Brush.sweepGradient(listOf(FocusAccents.Aqua, FocusAccents.Blue), c), -90f, 250f, false,
                     Offset(c.x - r, c.y - r), Size(r * 2, r * 2), style = Stroke(stroke, cap = StrokeCap.Round)
@@ -125,14 +139,18 @@ private fun FocusPreview() {
     )
 }
 
-/** A tiny sunny Playful screen with Mizu. */
+/** A tiny Playful screen with Mizu: a sunny sky, or a moonlit one in dark mode. */
 @Composable
-private fun PlayfulPreview() {
+private fun PlayfulPreview(dark: Boolean) {
     Box(
         Modifier
             .size(width = 96.dp, height = 116.dp)
             .clip(PreviewShape)
-            .background(Brush.verticalGradient(listOf(Color(0xFFBFE6FF), Color(0xFFEAF6FF))))
+            .background(
+                Brush.verticalGradient(
+                    if (dark) listOf(Color(0xFF0E1A3A), Color(0xFF1C2F5E)) else listOf(Color(0xFFBFE6FF), Color(0xFFEAF6FF))
+                )
+            )
             .clearAndSetSemantics {},
         contentAlignment = Alignment.Center
     ) {
@@ -140,6 +158,76 @@ private fun PlayfulPreview() {
             CharacterCanvas(Buddies.byId("mizu"), 0.65f, Modifier.height(76.dp))
             Spacer(Modifier.height(6.dp))
             Box(Modifier.width(56.dp).height(6.dp).clip(MizuShapes.Pill).background(Color(0xFF2F8CFF)))
+        }
+    }
+}
+
+/**
+ * The sign-up's last step: the style, light or dark, and the app icon, so someone new sees how
+ * the app can look. The previews follow the light or dark choice. All of it can be changed later
+ * in Profile > Appearance.
+ */
+@Composable
+fun LookPicker(choice: LookChoice, onChange: (LookChoice) -> Unit, modifier: Modifier = Modifier) {
+    val dark = when (choice.theme) {
+        AppTheme.DARK -> true
+        AppTheme.LIGHT -> false
+        else -> isSystemInDarkTheme()
+    }
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        StylePicker(choice.style, { onChange(choice.copy(style = it)) }, dark = dark)
+        Text(stringResource(R.string.look_mode), color = MizuColors.Text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+        val themes = listOf(AppTheme.SYSTEM, AppTheme.LIGHT, AppTheme.DARK)
+        val names = themes.associateWith { stringResource(it.nameRes) }
+        ChoiceRow(themes, choice.theme, { names.getValue(it) }) { onChange(choice.copy(theme = it)) }
+        Text(stringResource(R.string.icon_title), color = MizuColors.Text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+        Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            StartIcon.entries.forEach { icon ->
+                StartIconChoice(icon, icon == choice.icon, Modifier.weight(1f)) { onChange(choice.copy(icon = icon)) }
+            }
+        }
+        Text(stringResource(R.string.look_later), color = MizuColors.Muted, fontSize = 13.sp, lineHeight = 18.sp)
+    }
+}
+
+@Composable
+private fun StartIconChoice(icon: StartIcon, chosen: Boolean, modifier: Modifier, onChoose: () -> Unit) {
+    val name = stringResource(
+        when (icon) {
+            StartIcon.PRO -> R.string.look_icon_pro
+            StartIcon.MIZU -> R.string.icon_mizu
+            StartIcon.LIVING -> R.string.icon_living
+        }
+    )
+    Surface(
+        modifier = modifier.selectable(selected = chosen, role = Role.RadioButton, onClick = onChoose),
+        shape = MizuShapes.Control,
+        color = if (chosen) MizuColors.CardHi else MizuColors.Card,
+        contentColor = MizuColors.Text,
+        border = BorderStroke(if (chosen) 2.dp else 1.dp, if (chosen) MizuColors.Accent else MizuColors.Line)
+    ) {
+        Column(
+            Modifier.padding(8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Box(Modifier.size(52.dp).clip(CircleShape).clearAndSetSemantics {}) {
+                when (icon) {
+                    StartIcon.LIVING -> LivingImage(LivingState.JOYFUL, Modifier.size(52.dp), CircleShape)
+                    else -> {
+                        if (icon == StartIcon.PRO) Image(painterResource(R.drawable.ic_focus_bg), null, Modifier.size(52.dp))
+                        // The pictures leave a margin for the launcher's mask: zoom past it, as a launcher does.
+                        Image(
+                            painterResource(if (icon == StartIcon.PRO) R.drawable.ic_focus_fg else R.drawable.ic_launcher_fg), null,
+                            Modifier.size(52.dp).graphicsLayer {
+                                scaleX = 1.5f
+                                scaleY = 1.5f
+                            }
+                        )
+                    }
+                }
+            }
+            Text(name, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
         }
     }
 }

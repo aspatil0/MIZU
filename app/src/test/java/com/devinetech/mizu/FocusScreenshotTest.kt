@@ -50,6 +50,9 @@ import com.devinetech.mizu.ui.screens.GuideScreen
 import com.devinetech.mizu.ui.screens.ReminderIntroContent
 import com.devinetech.mizu.ui.screens.rememberGuidePager
 import com.devinetech.mizu.ui.focus.StylePicker
+import com.devinetech.mizu.ui.focus.LookPicker
+import com.devinetech.mizu.data.LookChoice
+import com.devinetech.mizu.data.StartIcon
 import com.devinetech.mizu.ui.focus.vesselBitmap
 import com.devinetech.mizu.data.Vessels
 import com.devinetech.mizu.data.Account
@@ -364,6 +367,16 @@ class FocusScreenshotTest {
 
     @Composable
     private fun Picker() = Column(Modifier.padding(20.dp)) { StylePicker(AppStyle.FOCUS, {}) }
+
+    // The sign-up's look step: style, light or dark (the previews follow it) and the app icon.
+    @Test @Config(qualifiers = "w411dp-h1100dp-xhdpi")
+    fun lookPickerDark() = shot("look_picker_dark", dark = true) {
+        Column(Modifier.padding(20.dp)) { LookPicker(LookChoice(theme = AppTheme.DARK), {}) }
+    }
+    @Test @Config(qualifiers = "w411dp-h1100dp-xhdpi")
+    fun lookPickerLight() = shot("look_picker_light", dark = false) {
+        Column(Modifier.padding(20.dp)) { LookPicker(LookChoice(style = AppStyle.PLAYFUL, theme = AppTheme.LIGHT, icon = StartIcon.MIZU), {}) }
+    }
     @Test fun stylePickerDark() = shot("style_picker_dark", dark = true) { Picker() }
     @Test fun stylePickerLight() = shot("style_picker_light", dark = false) { Picker() }
     @Test @Config(qualifiers = "w411dp-h1400dp-xhdpi")

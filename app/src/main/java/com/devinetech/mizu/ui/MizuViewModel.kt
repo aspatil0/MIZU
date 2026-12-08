@@ -1,5 +1,7 @@
 package com.devinetech.mizu.ui
 
+import com.devinetech.mizu.data.LookChoice
+import com.devinetech.mizu.data.withLook
 import com.devinetech.mizu.data.withStylesTried
 import com.devinetech.mizu.data.keepingPlayful
 import com.devinetech.mizu.data.withoutTestTools
@@ -347,7 +349,11 @@ class MizuViewModel(app: Application) : AndroidViewModel(app) {
     fun setActiveVessel(vessel: Vessel?) = update { it.withActiveVessel(vessel) }
 
     /** The style chosen while setting up a profile, saved just before the profile itself. */
-    fun chooseStyle(style: AppStyle) = update { it.withStyle(style, firstTime = true) }
+    /** The sign-up's last step: style, light or dark, and the app icon (switched once the app is left). */
+    fun chooseLook(choice: LookChoice) {
+        update { it.withLook(choice) }
+        bookLivingIcon()
+    }
 
     fun setFillTheme(theme: FillTheme) = update { it.copy(fillTheme = theme) }
 

@@ -192,12 +192,17 @@ class AppLaunchTest {
             waitForText("Your goal")
             assertTrue("no weight goals in kid mode", rule.onAllNodesWithText("Lose fat").fetchSemanticsNodes().isEmpty())
             tapText("Next")
-            // Focus is chosen already: someone new starts with it.
+            // Focus is chosen already: someone new starts with it. Light or dark and the icon too.
             waitForText("Choose your style")
+            waitForText("You can change all of this later in Profile › Appearance.")
+            tapText("Dark")
+            tapText("Living icon")
             tapText("Start my journey")
             waitForText("Today's timeline")
             waitForText("Guest")
             assertEquals(AppStyle.FOCUS, saved().style)
+            assertEquals(AppTheme.DARK, saved().appTheme)
+            assertEquals(true, saved().livingIcon)
         }
         assertTrue("guests never use the cloud", cloud.calls.isEmpty())
         assertTrue(FirebaseApp.getApps(app).isEmpty())

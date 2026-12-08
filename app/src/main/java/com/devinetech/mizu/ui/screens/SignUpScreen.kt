@@ -63,7 +63,7 @@ import androidx.compose.ui.unit.sp
 import com.devinetech.mizu.R
 import com.devinetech.mizu.cloud.CloudError
 import com.devinetech.mizu.data.Activity
-import com.devinetech.mizu.data.AppStyle
+import com.devinetech.mizu.data.LookChoice
 import com.devinetech.mizu.data.Buddies
 import com.devinetech.mizu.data.CLOUD_NOTICE
 import com.devinetech.mizu.data.Climate
@@ -92,7 +92,7 @@ import com.devinetech.mizu.ui.components.RoundIconButton
 import com.devinetech.mizu.ui.components.SectionLabel
 import com.devinetech.mizu.ui.components.StrengthMeter
 import com.devinetech.mizu.ui.components.rememberHaptics
-import com.devinetech.mizu.ui.focus.StylePicker
+import com.devinetech.mizu.ui.focus.LookPicker
 import com.devinetech.mizu.ui.components.slidePage
 import com.devinetech.mizu.ui.components.translated
 import com.devinetech.mizu.ui.isBusy
@@ -126,7 +126,7 @@ private val ACCOUNT_STEP_ERRORS =
  * to the cloud for anyone under 18.
  *
  * @param onEdit clears an error from the cloud, because what caused it may have changed.
- * @param onStyle the style chosen on the last step. It's saved just before [onSubmit].
+ * @param onLook the style, light or dark and app icon chosen on the last step. Saved just before [onSubmit].
  * @param startStep the last three are only for tests.
  */
 @Composable
@@ -140,10 +140,10 @@ fun SignUpFlow(
     startStep: Int = ACCOUNT,
     startDraft: ProfileDraft = ProfileDraft(),
     showErrors: Boolean = false,
-    onStyle: (AppStyle) -> Unit = {}
+    onLook: (LookChoice) -> Unit = {}
 ) {
     var step by rememberSaveable { mutableIntStateOf(startStep) }
-    var style by rememberSaveable { mutableStateOf(AppStyle.FOCUS) }
+    var look by rememberSaveable { mutableStateOf(LookChoice()) }
     // Errors appear once someone tries to leave a step, not while they're still typing.
     var triedStep by rememberSaveable { mutableIntStateOf(if (showErrors) startStep else -1) }
     var draft by rememberSaveable(stateSaver = DraftSaver) { mutableStateOf(startDraft) }
@@ -178,7 +178,7 @@ fun SignUpFlow(
                 step = BODY
             }
             else -> {
-                onStyle(style)
+                onLook(look)
                 onSubmit(email, password, profile)
             }
         }
@@ -215,7 +215,7 @@ fun SignUpFlow(
                 )
                 BODY -> BodyFields(draft, { draft = it }, if (tried) draft.bodyErrors() else emptyMap())
                 GOAL -> GoalFields(draft, { draft = it })
-                else -> StylePicker(style, { style = it })
+                else -> LookPicker(look, { look = it })
             }
             if (failure != null) {
                 ErrorCard(failure.message) {
@@ -286,10 +286,10 @@ internal fun StepsFrame(
 fun ProfileFlow(
     work: AccountWork, forAccount: Boolean,
     onSubmit: (Profile) -> Unit, onTooYoung: () -> Unit, onClose: () -> Unit,
-    onStyle: (AppStyle) -> Unit = {}
+    onLook: (LookChoice) -> Unit = {}
 ) {
     var step by rememberSaveable { mutableIntStateOf(0) }
-    var style by rememberSaveable { mutableStateOf(AppStyle.FOCUS) }
+    var look by rememberSaveable { mutableStateOf(LookChoice()) }
     var triedStep by rememberSaveable { mutableIntStateOf(-1) }
     var draft by rememberSaveable(stateSaver = DraftSaver) { mutableStateOf(ProfileDraft()) }
     var tooYoung by rememberSaveable { mutableStateOf(false) }
@@ -308,7 +308,7 @@ fun ProfileFlow(
             }
             step < 2 -> step++
             else -> {
-                onStyle(style)
+                onLook(look)
                 onSubmit(profile)
             }
         }
@@ -342,7 +342,7 @@ fun ProfileFlow(
             }
         } else {
             StepPage(stringResource(TITLES[STYLE]), stringResource(CHEERS[STYLE])) {
-                StylePicker(style, { style = it })
+                LookPicker(look, { look = it })
                 AccountResult(work)
             }
         }
