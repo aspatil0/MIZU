@@ -18,6 +18,8 @@ import com.devinetech.mizu.cloud.SyncStatus
 import com.devinetech.mizu.cloud.syncStatus
 import com.devinetech.mizu.data.AppData
 import com.devinetech.mizu.data.AppStyle
+import com.devinetech.mizu.data.Vessel
+import com.devinetech.mizu.data.withActiveVessel
 import com.devinetech.mizu.data.withStyle
 import com.devinetech.mizu.data.AppIcon
 import com.devinetech.mizu.data.AppMode
@@ -328,6 +330,9 @@ class MizuViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Focus or Playful. Only the look changes: everything saved stays as it is. */
     fun setStyle(style: AppStyle) = update { it.withStyle(style) }
+
+    /** Pro: the vessel Home fills, chosen in Crew. Null goes back to today's vessel. */
+    fun setActiveVessel(vessel: Vessel?) = update { it.withActiveVessel(vessel) }
 
     /** The style chosen while setting up a profile, saved just before the profile itself. */
     fun chooseStyle(style: AppStyle) = update { it.withStyle(style, firstTime = true) }

@@ -276,5 +276,7 @@ data class AppData(
     /** Focus or Playful. Null until chosen, which includes everyone from before styles. See Style.kt. */
     val style: AppStyle? = null,
     /** Settings > App icon > Progress icon: the icon's ring follows today's water. See AppIcons.kt. */
-    val progressIcon: Boolean = false
+    val progressIcon: Boolean = false,
+    /** Pro's vessel chosen in Crew ("Set as active"), by vessel id. Null fills today's. See ProVessels.kt. */
+    val activeVessel: String? = null
 )

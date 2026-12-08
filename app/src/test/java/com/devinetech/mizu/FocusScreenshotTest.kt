@@ -50,6 +50,8 @@ import com.devinetech.mizu.ui.screens.ReminderIntroContent
 import com.devinetech.mizu.ui.screens.rememberGuidePager
 import com.devinetech.mizu.ui.focus.StylePicker
 import com.devinetech.mizu.widget.focusRingBitmap
+import com.devinetech.mizu.data.Vessels
+import com.devinetech.mizu.ui.focus.VesselFill
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.remember
@@ -462,6 +464,42 @@ class FocusScreenshotTest {
     fun guideMeals() = shot("guide_meals", dark = true) { GuideScreen("Skip", "Get started", onClose = {}, pager = rememberGuidePager(3)) }
     @Test fun reminderIntro() = shot("reminder_intro", dark = true) {
         ReminderIntroContent(com.devinetech.mizu.data.Buddies.byId("mizu"), {}, {})
+    }
+
+    // ---------- Vessels ----------
+
+    /** All 60 vessels, still, at three fill levels, with the last row locked. */
+    @Composable
+    private fun VesselGrid() {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Vessels.all.chunked(6).forEachIndexed { row, vessels ->
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    vessels.forEachIndexed { i, v ->
+                        VesselFill(
+                            v, progress = listOf(0.3f, 0.65f, 0.95f)[(row + i) % 3], description = null,
+                            modifier = Modifier.size(width = 60.dp, height = 72.dp), live = false, locked = row == 9
+                        )
+                    }
+                }
+            }
+        }
+    }
+    @Test @Config(qualifiers = "w411dp-h900dp-xhdpi")
+    fun vesselsDark() = shot("vessels_dark", dark = true) { VesselGrid() }
+    @Test @Config(qualifiers = "w411dp-h900dp-xhdpi")
+    fun vesselsLight() = shot("vessels_light", dark = false) { VesselGrid() }
+
+    /** Four large ones, live, one of each rarity, just after a drink. */
+    @Test fun vesselsLarge() = shot("vessels_large", dark = true, millis = 1200) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            listOf("mizu", "kenji", "forge", "mizu_legend").chunked(2).forEach { pair ->
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    pair.forEach { id ->
+                        VesselFill(Vessels.forBuddy(id), 0.62f, null, Modifier.size(width = 180.dp, height = 216.dp), bumpKey = 1)
+                    }
+                }
+            }
+        }
     }
 
     private companion object {

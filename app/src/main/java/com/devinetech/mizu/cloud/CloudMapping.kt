@@ -5,6 +5,7 @@ import com.devinetech.mizu.data.Account
 import com.devinetech.mizu.data.Activity
 import com.devinetech.mizu.data.AppData
 import com.devinetech.mizu.data.AppStyle
+import com.devinetech.mizu.data.Vessels
 import com.devinetech.mizu.data.BoardEntry
 import com.devinetech.mizu.data.Climate
 import com.devinetech.mizu.data.DayLog
@@ -123,7 +124,9 @@ internal fun AppData.toCloudState(now: Long): Map<String, Any?> = mapOf(
         "hidden" to hideFromBoard,
         "island" to toCloudMap(Island.serializer(), island),
         // Null until chosen, so a phone with an older copy still offers Focus once.
-        "style" to style?.name
+        "style" to style?.name,
+        // Pro's chosen vessel, by id; null fills today's.
+        "activeVessel" to activeVessel
     ),
     "premium" to premium.name,
     "stats" to mapOf(
@@ -206,6 +209,16 @@ internal fun AppData.mergedWithCloud(doc: Map<String, Any?>, preferCloud: Boolea
         appTheme = if (newerSettings != null) choice(newerSettings["appTheme"], appTheme) else appTheme,
         // Copies from before styles have none, and one this version doesn't know is ignored.
         style = (newerSettings?.get("style") as? String)?.let { n -> AppStyle.entries.firstOrNull { it.name == n } } ?: style,
+        // A newer copy saying null (back to today's) clears it. A copy from before vessels, or an id
+        // this version doesn't know, leaves the phone's choice alone.
+        activeVessel = when {
+            newerSettings == null || !newerSettings.containsKey("activeVessel") -> activeVessel
+            else -> when (val id = newerSettings["activeVessel"]) {
+                null -> null
+                is String -> if (Vessels.byId(id) != null) id else activeVessel
+                else -> activeVessel
+            }
+        },
         nickname = (newerSettings?.get("nickname") as? String)?.takeIf { it.isEmpty() || isNickname(it) } ?: nickname,
         hideFromBoard = newerSettings?.get("hidden") as? Boolean ?: hideFromBoard,
         // Growth already celebrated is never celebrated again, whichever copy is newer.
