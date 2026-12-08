@@ -113,3 +113,21 @@ object CrewAvatars {
 
 /** The avatar that stands for [vessel]: the same buddy. */
 val Vessel.crew: CrewAvatar get() = CrewAvatars.forBuddy(buddyId)
+
+/** The avatar Home shows while the one it would show has no picture yet. */
+const val STAND_IN_AVATAR = "ronin"
+
+/**
+ * The vessel (and so the avatar) Pro's Home fills: [shownVessel] once its avatar has a picture,
+ * otherwise the stand-in ([STAND_IN_AVATAR]), so Home never shows an empty silhouette. As soon as
+ * the real one's picture exists, Home shows it again. Only what's drawn changes: nothing is saved
+ * or collected. [hasPicture] says whether an avatar's picture is in the app.
+ */
+fun AppData.homeVessel(hasPicture: (CrewAvatar) -> Boolean): Vessel = standInFor(shownVessel(), hasPicture)
+
+/** [vessel], or the stand-in's while [vessel]'s avatar has no picture (see [homeVessel]). */
+fun standInFor(vessel: Vessel, hasPicture: (CrewAvatar) -> Boolean): Vessel {
+    if (hasPicture(vessel.crew)) return vessel
+    val standIn = CrewAvatars.byId(STAND_IN_AVATAR)?.takeIf(hasPicture) ?: return vessel
+    return Vessels.forBuddy(standIn.buddyId)
+}

@@ -56,9 +56,10 @@ def buddy_ids():
 
 
 def crew_ids():
+    """Every avatar id, in the crew's order."""
     path = os.path.join(MAIN, 'java', 'com', 'devinetech', 'mizu', 'data', 'CrewAvatars.kt')
     with open(path, encoding='utf-8') as f:
-        return set(re.findall(r'Triple\("(\w+)"', f.read()))
+        return re.findall(r'Triple\("(\w+)"', f.read())
 
 
 def problem_with(name, image, ids):
@@ -136,6 +137,11 @@ def convert_crew(folder):
                   'crew pictures are made from it.' % (name, os.path.splitext(name)[0]))
             ok = False
     print('%d crew picture%s' % (len(made), '' if len(made) == 1 else 's'))
+    # Not an error: Pro shows a "coming soon" crystal bust until a picture arrives. "::notice"
+    # puts the list on the build's page, so it's easy to see what's still to draw.
+    missing = [i for i in ids if 'crew_%s.webp' % i not in made]
+    if missing:
+        print('::notice title=Crew pictures still missing::%d of %d: %s' % (len(missing), len(ids), ', '.join(missing)))
     return ok
 
 

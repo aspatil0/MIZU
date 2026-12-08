@@ -152,7 +152,8 @@ separate CI job, so check that both jobs pass. `RulesMatchAppTest` checks that t
 - **The Mizu Crew** (`data/CrewAvatars.kt`, `ui/focus/CrewArt.kt`): Pro's crystal avatars, one per buddy
   in the buddies' order, so they share its unlock. The originals are `tools/art/crew/crew_<id>.png`;
   `convert_images.py` makes `drawable-nodpi/crew_<id>.webp` from them (never edit the WebP). Draw them
-  with `CrewFill`, which shows the vessel while an avatar has no picture. Never change an id.
+  with `CrewFill`: without a picture it draws a "coming soon" crystal bust (never a vessel), and Home
+  stands in Ronin (`homeVessel`). The build log lists missing pictures. Never change an id.
 - **The page backdrop** (`mizuBackdrop`) is a painted sky over water, or a moonlit sea in the dark theme,
   from `tools/brand/make_page_backdrops.py`. Change the script, never the WebPs. Text sits on it, so
   keep the day one washed light and the night one dark.

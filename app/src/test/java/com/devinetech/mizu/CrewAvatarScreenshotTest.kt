@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import com.devinetech.mizu.data.AppData
 import com.devinetech.mizu.data.CrewAvatars
+import com.devinetech.mizu.data.crew
 import com.devinetech.mizu.data.GoalMoment
 import com.devinetech.mizu.data.RANKS
 import com.devinetech.mizu.data.Vessels
@@ -48,7 +49,8 @@ import org.robolectric.annotation.Config
 /**
  * The Mizu Crew's crystal avatars in Pro: Home at 0, 50 and 100 % in light and dark, the Crew grid,
  * the showroom, the celebration, a locked silhouette and the vessel an avatar without a picture
- * falls back to. Debug builds show Ronin on Home (DEBUG_HERO_AVATAR). PNGs: build/screens/crew_*.png.
+ * falls back to. Home shows the stand-in (Ronin) while the shown avatar has no picture yet; a slot
+ * without one is a "coming soon" crystal bust. PNGs: build/screens/crew_*.png.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp-xhdpi")
@@ -85,6 +87,12 @@ class CrewAvatarScreenshotTest {
 
     // ---------- Home, Ronin at 0, 50 and 100 % ----------
 
+    /** Someone new in Pro: their first avatar (Cadet) has no picture yet, so Ronin stands in. */
+    @Test fun homeNewUserDark() = shot("home_new_user_dark", dark = true) {
+        val d = focusSample(level = 0.3f, history = false).copy(collected = emptyList())
+        FocusHome(d, d.todayLog()!!, HomeActions())
+    }
+
     @Test fun home0Dark() = shot("home_0_dark", dark = true, content = home(0f))
     @Test fun home50Dark() = shot("home_50_dark", dark = true, content = home(0.5f))
     @Test fun home100Dark() = shot("home_100_dark", dark = true, content = home(1f))
@@ -106,7 +114,7 @@ class CrewAvatarScreenshotTest {
                     }
                 }
             }
-            // The showroom's size, live; then locked, and an avatar with no picture yet (its vessel).
+            // The showroom's size, live; then locked, and an avatar with no picture yet (the crystal bust).
             CrewFill(ronin, 0.62f, null, Modifier.width(220.dp).align(Alignment.CenterHorizontally))
             Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                 CrewFill(ronin, 0f, null, Modifier.width(120.dp), live = false, locked = true)
@@ -173,7 +181,7 @@ class CrewAvatarScreenshotTest {
         val GALLERY = listOf("ronin", "shadow_oni", "shinobi", "sea_warden", "shogun", "storm_jarl")
     }
 
-    /** The debug trial only changes the picture: the words name what was really collected. */
+    /** The stand-in only changes the picture: the words name what was really collected. */
     @Test
     fun `the celebration names what was really collected`() {
         rule.mainClock.autoAdvance = false
@@ -183,7 +191,7 @@ class CrewAvatarScreenshotTest {
             }
         }
         rule.mainClock.advanceTimeBy(2000)
-        val name = Vessels.forBuddy("kenji").name
+        val name = Vessels.forBuddy("kenji").crew.name
         assertTrue(rule.onAllNodesWithText("$name collected", substring = true).fetchSemanticsNodes().isNotEmpty())
     }
 }

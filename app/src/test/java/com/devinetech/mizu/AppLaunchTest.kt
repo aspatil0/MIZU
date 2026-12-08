@@ -888,7 +888,7 @@ class AppLaunchTest {
             tapText("Stats")
             waitForText("Consistency")
             tapText("Crew")
-            waitForText("Vessels")
+            waitForText("Avatars")
             tapText("Ranks")
             waitForText("Current streak")
             tapText("Me")

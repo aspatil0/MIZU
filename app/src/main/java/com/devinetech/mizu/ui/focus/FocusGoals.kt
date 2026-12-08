@@ -181,6 +181,7 @@ private fun vesselStatus(vessel: Vessel, data: AppData): String {
     val buddy = Buddies.byId(vessel.buddyId)
     val today = data.todayLog()
     return when {
+        data.hasVessel(vessel) && !vessel.hasCrewArt() -> stringResource(R.string.crew_coming_soon, vessel.rarityLabel())
         data.hasVessel(vessel) -> vessel.rarityLabel()
         today?.characterId == vessel.buddyId -> stringResource(R.string.crew_today, (today.waterProgress * 100).toInt())
         buddy.streakDays != null -> stringResource(R.string.crew_unlock_streak, buddy.streakDays)
@@ -189,10 +190,10 @@ private fun vesselStatus(vessel: Vessel, data: AppData): String {
     }
 }
 
-/** "Locked crew member" once the avatar has a picture, "Locked vessel" until then. */
+/** What a locked slot is called: Pro shows crew members, never vessels. */
 @Composable
-private fun Vessel.lockedName(): String =
-    stringResource(if (proName() == name) R.string.crew_locked_vessel else R.string.crew_locked_avatar)
+@Suppress("UnusedReceiverParameter")
+private fun Vessel.lockedName(): String = stringResource(R.string.crew_locked_avatar)
 
 @Composable
 private fun VesselCard(vessel: Vessel, data: AppData, modifier: Modifier, onOpen: () -> Unit) {

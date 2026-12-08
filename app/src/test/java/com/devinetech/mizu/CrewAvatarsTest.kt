@@ -4,15 +4,16 @@ import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import com.devinetech.mizu.data.AppData
 import com.devinetech.mizu.data.Buddies
+import com.devinetech.mizu.data.CrewAvatar
 import com.devinetech.mizu.data.CrewAvatars
+import com.devinetech.mizu.data.STAND_IN_AVATAR
+import com.devinetech.mizu.data.homeVessel
 import com.devinetech.mizu.data.Rarity
 import com.devinetech.mizu.data.Vessels
 import com.devinetech.mizu.data.crew
 import com.devinetech.mizu.data.shownVessel
 import com.devinetech.mizu.data.withToday
 import com.devinetech.mizu.ui.focus.CrewImages
-import com.devinetech.mizu.ui.focus.DEBUG_HERO_AVATAR
-import com.devinetech.mizu.ui.focus.heroVessel
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -84,16 +85,25 @@ class CrewAvatarsTest {
     }
 
     @Test
-    fun `the trial avatar is for debug builds only and changes nothing saved`() {
+    fun `Home shows the stand-in until the shown avatar has a picture, then switches back by itself`() {
         val d = AppData(profile = sampleProfile).withToday()
-        val hero = d.heroVessel()
-        if (BuildConfig.DEBUG) {
-            assertEquals("ronin", DEBUG_HERO_AVATAR)
-            assertEquals("ronin", hero.crew.id)
-            assertTrue("nothing is collected by showing it", hero.buddyId !in d.collected)
-        } else {
-            assertNull(DEBUG_HERO_AVATAR)
-            assertEquals(d.shownVessel(), hero)
-        }
+        val today = d.shownVessel()
+        // No pictures yet except Ronin's: Home shows Ronin.
+        val onlyRonin: (CrewAvatar) -> Boolean = { it.id == STAND_IN_AVATAR }
+        assertEquals(STAND_IN_AVATAR, d.homeVessel(onlyRonin).crew.id)
+        // Today's picture arrives: Home shows it again, with nothing saved in between.
+        val both: (CrewAvatar) -> Boolean = { it.id == STAND_IN_AVATAR || it.id == today.crew.id }
+        assertEquals(today, d.homeVessel(both))
+        // Without the stand-in's picture either, it stays on today's (the crystal bust).
+        assertEquals(today, d.homeVessel { false })
+        assertTrue("nothing is collected by standing in", Vessels.forBuddy(CrewAvatars.byId(STAND_IN_AVATAR)!!.buddyId).buddyId !in d.collected)
+    }
+
+    @Test
+    fun `a slot without a picture gets the crystal bust, never nothing`() {
+        val bust = CrewImages.placeholder(256)
+        assertEquals(256, bust.width)
+        assertTrue("the bust is drawn", bust.getPixel(128, 230) ushr 24 > 200)
+        assertEquals("the corners stay clear", 0, bust.getPixel(2, 2) ushr 24)
     }
 }

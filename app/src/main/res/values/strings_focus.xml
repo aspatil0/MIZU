@@ -160,7 +160,7 @@
     <string name="stats_avg_protein">Protein a day</string>
 
     <!-- Pro: Crew -->
-    <string name="crew_vessels">Vessels</string>
+    <string name="crew_vessels">Avatars</string>
     <string name="crew_ranks">Ranks</string>
     <string name="crew_league">League</string>
     <string name="pro_crew_collected">collected</string>
@@ -168,6 +168,8 @@
     <string name="crew_unlock_goal">Collect it on a goal day</string>
     <string name="crew_locked_vessel">Locked vessel</string>
     <string name="crew_locked_avatar">Locked crew member</string>
+    <!-- A collected crew member whose picture isn't in the app yet, e.g. "Common · Coming soon". -->
+    <string name="crew_coming_soon">%1$s · Coming soon</string>
     <!-- Home's small note suggesting the other style. -->
     <string name="style_note_playful">Try our Playful style, in light or dark mode.</string>
     <string name="style_note_pro">Try our Pro style, in light or dark mode.</string>

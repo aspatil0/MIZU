@@ -117,9 +117,9 @@ fun ProGoalReachedContent(moment: GoalMoment, onDone: () -> Unit, onEditGoal: ()
                     modifier = Modifier.clip(CircleShape).background(FocusAccents.Orange).padding(horizontal = 14.dp, vertical = 6.dp)
                 )
                 Box(contentAlignment = Alignment.Center) {
-                    // The picture follows the debug-build trial avatar (see DEBUG_HERO_AVATAR); the
+                    // An avatar without a picture yet is shown by the stand-in (pictureFor); the
                     // words below always name what was really collected.
-                    val shown = debugHeroOr(vessel)
+                    val shown = pictureFor(vessel)
                     CrewFill(
                         shown, fill.value, description = shown.proName(), modifier = Modifier.width(200.dp),
                         bumpKey = 1, live = !still

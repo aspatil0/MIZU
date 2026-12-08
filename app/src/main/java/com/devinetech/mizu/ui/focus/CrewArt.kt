@@ -40,15 +40,13 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
-import com.devinetech.mizu.BuildConfig
 import com.devinetech.mizu.data.AppData
 import com.devinetech.mizu.data.CrewAvatar
-import com.devinetech.mizu.data.CrewAvatars
 import com.devinetech.mizu.data.Vessel
-import com.devinetech.mizu.data.Vessels
 import com.devinetech.mizu.data.crew
+import com.devinetech.mizu.data.homeVessel
+import com.devinetech.mizu.data.standInFor
 import com.devinetech.mizu.data.nameRes
-import com.devinetech.mizu.data.shownVessel
 import com.devinetech.mizu.ui.characters.decodeTrimmed
 import com.devinetech.mizu.ui.fill.LiquidSim
 import com.devinetech.mizu.ui.fill.rememberFillState
@@ -64,25 +62,23 @@ import kotlinx.coroutines.withContext
  * The Mizu Crew in Pro: crystal avatars that fill with water. The empty part is the same picture,
  * greyed and darkened like dark glass; the water reveals it in full colour from the bottom up, with
  * a moving two-layer wave, a bright line on the surface, bubbles, and a glow in the avatar's colour
- * behind it. An avatar without a picture yet shows its vessel instead, so nothing ever breaks.
+ * behind it. An avatar without a picture yet is a crystal bust ("coming soon"), never a vessel;
+ * Home and the celebration show the stand-in avatar instead (homeVessel), so they never show one.
  */
 
-/**
- * TEMPORARY, for trying the first crystal avatar: debug builds show Ronin on Home and in the goal
- * celebration, whatever is collected. It only changes what's drawn: nothing is saved, collected or
- * unlocked, and release builds never see it. Remove it (and [heroVessel]'s use of it) before the
- * crew-avatars branch is merged.
- */
-internal val DEBUG_HERO_AVATAR: String? = if (BuildConfig.DEBUG) "ronin" else null
+/** The vessel Pro's Home fills: its avatar if it has a picture, otherwise the stand-in's. */
+@Composable
+fun AppData.heroVessel(): Vessel {
+    val context = LocalContext.current.applicationContext
+    return homeVessel { CrewImages.has(context, it) }
+}
 
-/** The vessel Home and the celebration show: [shownVessel], or the debug avatar's (see [DEBUG_HERO_AVATAR]). */
-fun AppData.heroVessel(): Vessel = debugHero() ?: shownVessel()
-
-/** [vessel], unless a debug build is trying an avatar (see [DEBUG_HERO_AVATAR]). */
-fun debugHeroOr(vessel: Vessel): Vessel = debugHero() ?: vessel
-
-private fun debugHero(): Vessel? =
-    DEBUG_HERO_AVATAR?.let { CrewAvatars.byId(it) }?.let { Vessels.forBuddy(it.buddyId) }
+/** [vessel] for a big picture (the celebration): the stand-in's while it has no picture. */
+@Composable
+fun pictureFor(vessel: Vessel): Vessel {
+    val context = LocalContext.current.applicationContext
+    return standInFor(vessel) { CrewImages.has(context, it) }
+}
 
 /** Loads crew pictures by name (crew_<id>), like BuddyImages does for char_<id>. */
 object CrewImages {
@@ -115,9 +111,59 @@ object CrewImages {
 
     suspend fun load(context: Context, id: String, size: Int): Bitmap? =
         cached(id, size) ?: withContext(Dispatchers.IO) { loadNow(context, id, size) }
+
+    /**
+     * The "coming soon" crystal bust for an avatar without a picture yet, [size] pixels square:
+     * a helmeted head and shoulders in pale crystal with a few facet lines. Drawn in code, once per
+     * size, and filled with water like a real picture.
+     */
+    fun placeholder(size: Int): Bitmap = cache.get("placeholder@$size") ?: drawBust(size).also { cache.put("placeholder@$size", it) }
+
+    private fun drawBust(size: Int): Bitmap {
+        val s = size.toFloat()
+        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val canvas = android.graphics.Canvas(bitmap)
+        val bust = android.graphics.Path().apply {
+            // Shoulders and chest.
+            moveTo(0.08f * s, 0.98f * s)
+            cubicTo(0.08f * s, 0.80f * s, 0.18f * s, 0.68f * s, 0.36f * s, 0.64f * s)
+            lineTo(0.64f * s, 0.64f * s)
+            cubicTo(0.82f * s, 0.68f * s, 0.92f * s, 0.80f * s, 0.92f * s, 0.98f * s)
+            close()
+            // Neck, head, and the helmet's brim.
+            addRect(0.43f * s, 0.52f * s, 0.57f * s, 0.67f * s, android.graphics.Path.Direction.CW)
+            addCircle(0.5f * s, 0.40f * s, 0.15f * s, android.graphics.Path.Direction.CW)
+            addRoundRect(0.27f * s, 0.34f * s, 0.73f * s, 0.40f * s, 0.03f * s, 0.03f * s, android.graphics.Path.Direction.CW)
+            // The crest: a crescent above the helmet.
+            moveTo(0.33f * s, 0.12f * s)
+            quadTo(0.5f * s, 0.34f * s, 0.67f * s, 0.12f * s)
+            quadTo(0.5f * s, 0.27f * s, 0.33f * s, 0.12f * s)
+            close()
+        }
+        val crystal = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            shader = android.graphics.LinearGradient(
+                0f, 0.1f * s, 0f, s, 0xFFE4F0FF.toInt(), 0xFF7FA6D6.toInt(), android.graphics.Shader.TileMode.CLAMP
+            )
+        }
+        canvas.drawPath(bust, crystal)
+        // Facets: a few faint lines, kept inside the bust.
+        canvas.save()
+        canvas.clipPath(bust)
+        val facet = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            color = 0x66FFFFFF
+            strokeWidth = 0.008f * s
+            style = android.graphics.Paint.Style.STROKE
+        }
+        canvas.drawLine(0.2f * s, 0.98f * s, 0.5f * s, 0.66f * s, facet)
+        canvas.drawLine(0.5f * s, 0.66f * s, 0.8f * s, 0.98f * s, facet)
+        canvas.drawLine(0.36f * s, 0.30f * s, 0.62f * s, 0.52f * s, facet)
+        canvas.drawLine(0.1f * s, 0.86f * s, 0.9f * s, 0.86f * s, facet)
+        canvas.restore()
+        return bitmap
+    }
 }
 
-/** Whether [this] vessel's avatar has a picture, so Pro shows the avatar instead of the vessel. */
+/** Whether [this] vessel's avatar has a picture yet (otherwise Pro shows the "coming soon" bust). */
 @Composable
 fun Vessel.hasCrewArt(): Boolean {
     val context = LocalContext.current.applicationContext
@@ -125,23 +171,23 @@ fun Vessel.hasCrewArt(): Boolean {
     return remember(avatar.id) { CrewImages.has(context, avatar) }
 }
 
-/** The name Pro shows for [this]: its avatar's, once the avatar has a picture, otherwise the vessel's. */
-@Composable
-fun Vessel.proName(): String = if (hasCrewArt()) crew.name else name
+/** The name Pro shows for [this]: always its avatar's (Pro no longer shows vessels). */
+fun Vessel.proName(): String = crew.name
 
-/** Its rarity, with "Golden" in front for a golden avatar that's shown as one. */
+/** Its rarity, with "Golden" in front for a golden avatar. */
 @Composable
 fun Vessel.rarityLabel(): String {
     val label = stringResource(rarity.nameRes)
-    return if (crew.golden && hasCrewArt()) stringResource(R.string.crew_golden_rarity, label) else label
+    return if (crew.golden) stringResource(R.string.crew_golden_rarity, label) else label
 }
 
 private val Gold = Color(0xFFFFC94A)
 
 /**
- * [vessel]'s crystal avatar filled to [progress], or the vessel itself while the avatar has no
- * picture. The same parameters as [VesselFill]: [live] runs the water (waves, slosh, bubbles, the
- * phone's tilt and a haptic tap on each drink), [locked] draws a dark silhouette.
+ * [vessel]'s crystal avatar filled to [progress], or the "coming soon" crystal bust while the
+ * avatar has no picture (never the vessel). The same parameters as [VesselFill]: [live] runs the
+ * water (waves, slosh, bubbles, the phone's tilt and a haptic tap on each drink), [locked] draws a
+ * dark silhouette.
  */
 @Composable
 fun CrewFill(
@@ -158,24 +204,17 @@ fun CrewFill(
     val context = LocalContext.current.applicationContext
     val avatar = vessel.crew
     val exists = remember(avatar.id) { CrewImages.has(context, avatar) }
-    if (!exists) {
-        VesselFill(vessel, progress, description, modifier, bumpKey, splashStrength, live, locked)
-        return
-    }
     BoxWithConstraints(modifier.aspectRatio(1f)) {
         val size = CrewImages.sizeFor(constraints.maxWidth)
-        var bitmap by remember(avatar.id, size) { mutableStateOf(CrewImages.cached(avatar.id, size)) }
-        var broken by remember(avatar.id) { mutableStateOf(false) }
+        var bitmap by remember(avatar.id, size) {
+            mutableStateOf(if (exists) CrewImages.cached(avatar.id, size) else CrewImages.placeholder(size))
+        }
         LaunchedEffect(avatar.id, size) {
-            if (bitmap == null) {
-                val loaded = CrewImages.load(context, avatar.id, size)
-                if (loaded == null) broken = true else bitmap = loaded
-            }
+            // A picture that can't be read is shown like a missing one: the crystal bust.
+            if (bitmap == null) bitmap = CrewImages.load(context, avatar.id, size) ?: CrewImages.placeholder(size)
         }
         val image = bitmap
         when {
-            // A picture that can't be read: the vessel, as if there were none.
-            broken -> VesselFill(vessel, progress, description, Modifier.fillMaxSize(), bumpKey, splashStrength, live, locked)
             image != null -> {
                 val art = remember(image) { image.asImageBitmap() }
                 CrystalFill(avatar, art, progress, description, bumpKey, splashStrength, live, locked, golden)
