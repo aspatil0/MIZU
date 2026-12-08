@@ -851,9 +851,9 @@ class AppLaunchTest {
         val before = ready.copy(style = null).logWater(DRINKS.first(), 500, 1L)
         save(before)
         launch().use {
-            waitForText("Try the new Focus style")
+            waitForText("Try the new Pro style")
             waitForSplashToEnd()
-            tapText("Try Focus")
+            tapText("Try Pro")
             waitForText("Today by hour")
             assertEquals(AppStyle.FOCUS, saved().style)
             assertEquals(before.collected, saved().collected)
@@ -878,7 +878,7 @@ class AppLaunchTest {
             goBack()
             tapText("Home")
             waitForText("Hi Asha!")
-            assertTrue(rule.onAllNodesWithText("Try the new Focus style").fetchSemanticsNodes().isEmpty())
+            assertTrue(rule.onAllNodesWithText("Try the new Pro style").fetchSemanticsNodes().isEmpty())
         }
     }
 
