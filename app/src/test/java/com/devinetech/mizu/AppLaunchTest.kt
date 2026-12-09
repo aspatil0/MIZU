@@ -1,5 +1,8 @@
 package com.devinetech.mizu
 
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.Role
 import android.app.Application
 import android.content.Intent
 import android.os.Looper
@@ -891,7 +894,8 @@ class AppLaunchTest {
             waitForText("Avatars")
             tapText("Ranks")
             waitForText("Current streak")
-            tapText("You")
+            // The tab, not the "You" in the ranks list.
+            rule.onNode(hasText("You") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)).tap()
             waitForText("best streak")
             assertTrue("Focus hides the buddies", rule.onAllNodesWithText("0 of 60 buddies").fetchSemanticsNodes().isEmpty())
             rule.onNodeWithText("Current streak ", substring = true).tap()
