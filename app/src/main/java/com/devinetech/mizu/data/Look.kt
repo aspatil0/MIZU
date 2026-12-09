@@ -12,7 +12,7 @@ enum class StartIcon { PRO, MIZU, LIVING }
 /** What was picked on the sign-up's last step. */
 data class LookChoice(
     val style: AppStyle = AppStyle.FOCUS,
-    val theme: AppTheme = AppTheme.SYSTEM,
+    val theme: AppTheme = AppTheme.LIGHT,
     val icon: StartIcon = StartIcon.PRO
 ) : java.io.Serializable // so the sign-up keeps it when the screen is recreated
 

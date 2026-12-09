@@ -76,6 +76,8 @@ import androidx.lifecycle.compose.currentStateAsState
 import com.devinetech.mizu.R
 import com.devinetech.mizu.data.AppData
 import com.devinetech.mizu.data.DayLog
+import com.devinetech.mizu.data.HydrationFacts
+import com.devinetech.mizu.data.SourcedFact
 import com.devinetech.mizu.data.MealType
 import com.devinetech.mizu.data.Targets
 import com.devinetech.mizu.data.WaterLimits
@@ -153,7 +155,7 @@ fun FocusHome(data: AppData, log: DayLog, actions: HomeActions) {
             data.styleToTry()?.let { s -> StyleNote(s, { actions.onTryStyle(s) }, { actions.onStyleNoteClosed(s) }) }
             Headline(meals = pager.currentPage == 1)
             HorizontalPager(state = pager, modifier = Modifier.fillMaxWidth()) { page ->
-                if (page == 0) WaterHero(data, log, amount) { amount = it }
+                if (page == 0) WaterHero(data, log, amount, { amount = it }, actions.onUndo)
                 else MealsHero(log, profile.isKid, Targets.proteinG(profile), actions.onMeals)
             }
             PageDots(pager.currentPage)
@@ -162,8 +164,8 @@ fun FocusHome(data: AppData, log: DayLog, actions: HomeActions) {
                 stringResource(R.string.home_plenty_title),
                 stringResource(R.string.home_plenty_text, WaterLimits.WARN_PERCENT / 100)
             )
-            WeekCard(data, log, Modifier.calmEnter(0))
-            TodayCard(log, now, actions.onUndo, Modifier.calmEnter(1))
+            // One quiet card: a short, sourced fact about water, the same for everyone today.
+            FactCard(HydrationFacts.forDate(data.today()), Modifier.calmEnter(0))
             CoachLine(data.insight(now).text())
         }
         LogWaterButton(
@@ -267,7 +269,7 @@ private fun Headline(meals: Boolean) {
  * green and sends one slow ripple through the avatar.
  */
 @Composable
-private fun WaterHero(data: AppData, log: DayLog, amount: Int, onAmount: (Int) -> Unit) {
+private fun WaterHero(data: AppData, log: DayLog, amount: Int, onAmount: (Int) -> Unit, onUndo: () -> Unit) {
     val vessel = data.heroVessel()
     val percent = (log.waterProgress * 100).toInt()
     val done = log.isDone
@@ -306,6 +308,7 @@ private fun WaterHero(data: AppData, log: DayLog, amount: Int, onAmount: (Int) -
             }
             Spacer(Modifier.height(12.dp))
             Stepper(amount, onAmount)
+            UndoLink(log, onUndo)
         }
         Row(Modifier.weight(0.48f), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -446,6 +449,35 @@ private fun PageDots(current: Int) {
             Box(Modifier.padding(horizontal = 3.dp).size(6.dp).clip(CircleShape).background(on))
         }
     }
+}
+
+/** The day's water fact, and where it comes from. */
+@Composable
+private fun FactCard(fact: SourcedFact, modifier: Modifier) {
+    MizuCard(modifier.semantics(mergeDescendants = true) {}) {
+        Text(stringResource(R.string.calm_fact_title), color = MizuColors.Muted, fontSize = 14.sp)
+        Text(fact.text, color = MizuColors.Text, fontSize = 20.sp, lineHeight = 27.sp, fontWeight = FontWeight.Light)
+        Text(stringResource(R.string.calm_fact_source, fact.source), color = MizuColors.Muted, fontSize = 12.sp, lineHeight = 16.sp)
+    }
+}
+
+/** "Undo 250 ml": takes back the latest drink, within the usual undo limits. */
+@Composable
+private fun UndoLink(log: DayLog, onUndo: () -> Unit) {
+    val last = log.water.lastOrNull() ?: return
+    if (log.undosLeft() <= 0) return
+    val haptics = rememberHaptics()
+    Text(
+        stringResource(R.string.calm_undo, formatMl(last.ml)), color = MizuColors.Link, fontSize = 14.sp,
+        modifier = Modifier
+            .padding(top = 4.dp)
+            .clip(MizuShapes.Pill)
+            .clickable(role = Role.Button) {
+                haptics.tick()
+                onUndo()
+            }
+            .padding(horizontal = 6.dp, vertical = 12.dp)
+    )
 }
 
 /** "This week": seven rounded bars, today's in the solid water accent. */

@@ -30,7 +30,7 @@ class AppearanceTest {
 
         val living = AppData().withLook(LookChoice(icon = StartIcon.LIVING))
         assertEquals(AppStyle.FOCUS, living.style)
-        assertEquals("Pro follows the phone unless they pick", AppTheme.SYSTEM, living.appTheme)
+        assertEquals("Pro starts light unless they pick", AppTheme.LIGHT, living.appTheme)
         assertEquals(true, living.livingIcon)
         assertEquals("the default icon stays underneath", AppIcon.CLASSIC, living.appIcon)
     }

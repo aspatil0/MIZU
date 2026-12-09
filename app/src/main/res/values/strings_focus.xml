@@ -155,6 +155,9 @@
     <string name="calm_today">Today</string>
     <string name="calm_log_water">Log water</string>
     <string name="calm_log_label">Log %1$d ml of water</string>
+    <string name="calm_fact_title">Water fact</string>
+    <string name="calm_fact_source">Source: %1$s</string>
+    <string name="calm_undo">Undo %1$s ml</string>
     <string name="calm_bubble_met">Goal met</string>
     <string name="calm_bubble_partial">Partial</string>
     <string name="calm_bubble_missed">Missed</string>
