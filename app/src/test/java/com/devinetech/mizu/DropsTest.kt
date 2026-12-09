@@ -87,7 +87,7 @@ class DropsTest {
     }
 
     @Test
-    fun `a missed day loses nothing: the same legend waits`() {
+    fun `a missed day loses nothing, and the same legend waits`() {
         val d = pro(3) { it != 1 && it != 3 } // goal days 0 and 2; today (3) isn't reached yet
         val s = d.dropState()
         assertEquals(2, s.unlocked)
