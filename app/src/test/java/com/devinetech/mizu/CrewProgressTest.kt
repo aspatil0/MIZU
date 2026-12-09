@@ -15,6 +15,7 @@ import com.devinetech.mizu.data.shownVessel
 import com.devinetech.mizu.data.crew
 import com.devinetech.mizu.data.withCrewDay
 import com.devinetech.mizu.data.withCrewSeen
+import com.devinetech.mizu.data.todayLog
 import com.devinetech.mizu.data.withToday
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
