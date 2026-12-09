@@ -2,6 +2,7 @@ package com.devinetech.mizu.cloud
 
 import com.devinetech.mizu.data.joinCrewDays
 import com.devinetech.mizu.data.Mori
+import com.devinetech.mizu.data.Drops
 import com.devinetech.mizu.data.joinedWith
 import com.devinetech.mizu.data.Island
 import com.devinetech.mizu.data.Account
@@ -147,6 +148,9 @@ internal fun AppData.toCloudState(now: Long): Map<String, Any?> = mapOf(
     // Pro's forest: only the choices (start, trees and plots picked, purchases, names). The trees
     // themselves are worked out from the days, so a copy can never count one twice.
     "mori" to toCloudMap(Mori.serializer(), mori),
+    // Pro's Drop Legends: the start, what carried over, and what's been seen, picked and celebrated.
+    // The unlocks come from the days, like the forest.
+    "drops" to toCloudMap(Drops.serializer(), drops),
     "badges" to badgeDates,
     "currentBuddy" to todayBuddy().id,
     "lastSyncAt" to now
@@ -255,6 +259,7 @@ internal fun AppData.mergedWithCloud(doc: Map<String, Any?>, preferCloud: Boolea
         crewSeen = (crewSeen + ((doc["crew"] as? Map<*, *>)?.get("seen") as? List<*>).orEmpty().filterIsInstance<String>()).distinct(),
         // Joined whichever copy is newer: every choice, purchase and celebration is kept.
         mori = doc["mori"]?.let { fromCloud(Mori.serializer(), it) }?.let { mori.joinedWith(it) } ?: mori,
+        drops = doc["drops"]?.let { fromCloud(Drops.serializer(), it) }?.let { drops.joinedWith(it) } ?: drops,
         badgeDates = mergeDates(badgeDates, datesFromCloud(doc["badges"])),
         datesKept = true
     )

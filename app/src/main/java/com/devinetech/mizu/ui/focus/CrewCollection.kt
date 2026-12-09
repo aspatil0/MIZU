@@ -287,7 +287,7 @@ private fun CrewTile(avatar: CrewAvatar, data: AppData, modifier: Modifier, onOp
 
 /** The phone's tilt, smoothed, from -1 to 1 on each axis, for a gentle parallax. Still with Remove animations. */
 @Composable
-private fun rememberTilt(still: Boolean): State<Offset> {
+internal fun rememberTilt(still: Boolean): State<Offset> {
     val context = LocalContext.current
     val tilt = remember { mutableStateOf(Offset.Zero) }
     if (!still) LifecycleResumeEffect(Unit) {

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Drop Legends: Pro's 60 daily avatars in their glass water drops. The legends' names and titles
+     are in Drops.kt (proper names). -->
+<resources>
+    <string name="drop_rarity_common">Common</string>
+    <string name="drop_rarity_rare">Rare</string>
+    <string name="drop_rarity_advanced">Advanced</string>
+    <string name="drop_rarity_elite">Elite</string>
+    <string name="drop_rarity_legendary">Legendary</string>
+    <string name="drop_rarity_mythic">Mythic</string>
+
+    <!-- TalkBack: "Ronin, The Samurai, Common, unlocked" -->
+    <string name="drop_desc_unlocked">%1$s, %2$s, %3$s, unlocked</string>
+    <string name="drop_desc_locked">Locked: day %1$d, %2$s</string>
+    <string name="drop_today_desc">%1$s, %2$s: %3$d%% full</string>
+
+    <!-- Today -->
+    <string name="drop_next_tomorrow">Next legend tomorrow</string>
+
+    <!-- The unlock -->
+    <string name="drop_unlocked">Unlocked</string>
+    <string name="drop_name_title">%1$s, %2$s</string>
+    <string name="drop_rarity_day">%1$s · Day %2$d of %3$d</string>
+    <string name="drop_set_active">Set as active</string>
+    <string name="drop_view_crew">View in Crew</string>
+    <string name="drop_later">Later</string>
+
+    <!-- Crew > Avatars and the showroom -->
+    <string name="drop_collected">%1$d of %2$d collected</string>
+    <string name="drop_daily_note">One legend for each goal day, in order. A missed day loses nothing: the same one waits for you.</string>
+    <string name="drop_ascend_note">All 60 collected. Pick a legend to fill each day: every goal day with it adds an Ascension star, up to 3.</string>
+    <string name="drop_day">Day %1$d</string>
+    <string name="drop_stars_label">%1$d of %2$d Ascension stars</string>
+    <string name="drop_unlocked_on">Unlocked on %1$s</string>
+    <string name="drop_carried_over">Carried over from your crew</string>
+
+    <!-- Sharing -->
+    <string name="drop_share_text">%1$s · %2$s, unlocked on Mizu</string>
+    <string name="drop_card_brand">Mizu 水</string>
+</resources>

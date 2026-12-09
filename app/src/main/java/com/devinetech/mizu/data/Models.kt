@@ -304,5 +304,11 @@ data class AppData(
      * Pro's forest: when it started, and the trees, plots and names chosen. The forest itself is
      * worked out from the day history (see Mori.kt). Syncs as users/{uid}.mori.
      */
-    val mori: Mori = Mori()
+    val mori: Mori = Mori(),
+    /**
+     * Pro's Drop Legends: when they started, what carried over from the old crew, and what's been
+     * seen, picked and celebrated. Unlocks come from the day history (see Drops.kt). Syncs as
+     * users/{uid}.drops.
+     */
+    val drops: Drops = Drops()
 )

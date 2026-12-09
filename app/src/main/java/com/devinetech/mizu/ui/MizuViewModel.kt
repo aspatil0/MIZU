@@ -3,6 +3,11 @@ package com.devinetech.mizu.ui
 import com.devinetech.mizu.data.CrewAvatar
 import com.devinetech.mizu.data.withCrewDay
 import com.devinetech.mizu.data.withMoriStart
+import com.devinetech.mizu.data.DropLegend
+import com.devinetech.mizu.data.withActiveDrop
+import com.devinetech.mizu.data.withDropCelebrated
+import com.devinetech.mizu.data.withDropSeen
+import com.devinetech.mizu.data.withDropsStart
 import com.devinetech.mizu.data.MoriLand
 import com.devinetech.mizu.data.MoriSpecies
 import com.devinetech.mizu.data.buyMori
@@ -125,7 +130,7 @@ class MizuViewModel(app: Application) : AndroidViewModel(app) {
     init { ensureToday() }
 
     /** Call on resume too, so a new day starts after midnight. */
-    fun ensureToday() = update { it.withoutTestTools().withToday().withUnlocks().withCrewDay().withMoriStart() }
+    fun ensureToday() = update { it.withoutTestTools().withToday().withUnlocks().withCrewDay().withMoriStart().withDropsStart() }
 
     /** A crew avatar was seen (its tile, showroom or unlock): its "New" dot goes. */
     fun crewSeen(avatar: CrewAvatar) = update { it.withCrewSeen(avatar) }
@@ -386,6 +391,15 @@ class MizuViewModel(app: Application) : AndroidViewModel(app) {
     fun setPlotName(land: MoriLand, name: String) = update { it.withPlotName(land, name) }
     fun moriMomentSeen() = update { it.withMoriMomentsSeen() }
     fun moriTreesSeen(trees: Int) = update { it.withMoriTreesSeen(trees) }
+
+    // ---------- Drop Legends ----------
+
+    fun setActiveDrop(legend: DropLegend) = update { it.withActiveDrop(legend) }
+    fun dropSeen(legend: DropLegend) = update { it.withDropSeen(legend) }
+    fun dropCelebrated(legend: DropLegend) = update { it.withDropCelebrated(legend) }
+
+    /** Pro shows Drop Legends instead of the buddies' reveals: those are marked shown, and stay collected. */
+    fun revealsShownQuietly() = update { if (it.pendingReveals.isEmpty()) it else it.copy(pendingReveals = emptyList()) }
 
     /** The plot the naming page names. In memory only, like [introStyle]; it falls back to the first plot. */
     var moriNaming: MoriLand = MoriLand.HOME

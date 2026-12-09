@@ -1,6 +1,8 @@
 package com.devinetech.mizu.ui.focus
 
 import com.devinetech.mizu.ui.mori.MoriPreviewCard
+import com.devinetech.mizu.data.dropState
+import com.devinetech.mizu.ui.drops.LegendDrop
 
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.CompositingStrategy
@@ -278,8 +280,10 @@ private fun Headline(meals: Boolean) {
  */
 @Composable
 private fun WaterHero(data: AppData, log: DayLog, amount: Int, onAmount: (Int) -> Unit, onUndo: () -> Unit) {
-    // A different fill each day until the avatar being collected has its picture (DailyFill.kt).
-    val fill = data.todayFill()
+    // Today's Drop Legend: the next one to unlock (or, after all 60, the active one), filling with the water.
+    val drops = remember(data) { data.dropState() }
+    val legend = drops.today
+    val level = if (drops.filledToday) 1f else log.waterProgress
     val percent = (log.waterProgress * 100).toInt()
     val done = log.isDone
     val shown by animateIntAsState(log.hydrationMl, tween(CALM_MS + 50, easing = CalmEasing), label = "ml")
@@ -321,9 +325,9 @@ private fun WaterHero(data: AppData, log: DayLog, amount: Int, onAmount: (Int) -
         }
         Row(Modifier.weight(0.48f), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                DailyFillArt(
-                    fill, log.waterProgress,
-                    description = stringResource(R.string.calm_avatar_label, fill.label(), percent),
+                LegendDrop(
+                    legend, level,
+                    description = stringResource(R.string.drop_today_desc, legend.name, legend.title, percent),
                     modifier = Modifier
                         .fillMaxWidth()
                         // Offscreen, so the shine lands only on the avatar (SrcAtop), not around it.
@@ -344,9 +348,21 @@ private fun WaterHero(data: AppData, log: DayLog, amount: Int, onAmount: (Int) -
                             }
                         },
                     bumpKey = log.water.size,
-                    splashStrength = (log.water.lastOrNull()?.ml ?: 250) / 250f
+                    grow = true
                 )
                 Text(
+                    legend.name, color = MizuColors.Text, fontSize = 15.sp, maxLines = 1,
+                    modifier = Modifier.clearAndSetSemantics {}
+                )
+                val next = drops.next
+                if (drops.filledToday && next != null) {
+                    // Full: tomorrow's legend waits as a dark teaser.
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.semantics(mergeDescendants = true) {}) {
+                        LegendDrop(next, 0f, description = null, modifier = Modifier.width(18.dp), hidden = true, live = false, small = true)
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.drop_next_tomorrow), color = MizuColors.Muted, fontSize = 12.sp)
+                    }
+                } else Text(
                     "$percent %", style = focusNumber(20), color = MizuColors.Text,
                     modifier = Modifier.clearAndSetSemantics {}
                 )

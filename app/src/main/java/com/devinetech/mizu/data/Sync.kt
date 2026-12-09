@@ -22,7 +22,7 @@ private fun AppData.settingsParts(): List<Any?> =
  */
 internal fun AppData.stateParts(): List<Any?> = settingsParts() + listOf(
     profile, premium, collected, buddyDates, badgeDates, streak().days, bestStreak(), todayLog()?.characterId,
-    crewDays, crewSeen, mori
+    crewDays, crewSeen, mori, drops
 )
 
 /** Notes what's different from [before], so it gets uploaded. */

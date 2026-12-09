@@ -13,6 +13,11 @@ tools/art/crew/crew_<id>.png, where <id> is one of CrewAvatars.kt, becomes
 res/drawable-nodpi/crew_<id>.webp (quality 90, transparency kept). The PNG stays in tools/art/crew
 as the original, so a crew picture is always made from it and never from an older WebP.
 
+Drop Legends (Pro's 60 daily avatars, Drops.kt) become res/drawable-nodpi/drop_<id>.webp and a small
+drop_<id>_256.webp, in the drop's shape (DROP_ASPECT wide for each 1 high). Each comes from
+tools/art/drops/drop_<id>.png if there is one (a square scene portrait), or else is cut from the
+sheets in tools/art/drops_reference (DROP_SHEETS says where). See convert_drops().
+
 Needs Pillow:  python -m pip install pillow
 """
 import os
@@ -46,7 +51,7 @@ def is_brand(name):
     # and scene_* are the painted page backdrops from make_page_backdrops.py.
     # crew_<id> comes from tools/art/crew and is checked by convert_crew().
     stem = os.path.splitext(name)[0]
-    return stem in BRAND or stem.startswith(('living_', 'island_', 'badge_', 'scene_', 'crew_', 'fill_', 'intro_')) or stem == 'ocean_tile'
+    return stem in BRAND or stem.startswith(('living_', 'island_', 'badge_', 'scene_', 'crew_', 'fill_', 'intro_', 'drop_')) or stem == 'ocean_tile'
 
 
 def buddy_ids():
@@ -100,11 +105,14 @@ def convert_square(path, target, quality=CREW_QUALITY, size=1024, margin=0.08):
     os.replace(temp, target)
 
 
-def dhash(path):
+def dhash(path, region=None):
     """A 64-bit difference hash of the picture's content (trimmed, on grey, 64 px), for spotting
-    near-identical pictures."""
+    near-identical pictures. [region] (left, top, right, bottom, as shares) hashes only that part."""
     with Image.open(path) as source:
         image = source.convert('RGBA')
+    if region:
+        w, h = image.size
+        image = image.crop((round(region[0] * w), round(region[1] * h), round(region[2] * w), round(region[3] * h)))
     box = image.getchannel('A').point(lambda a: 255 if a >= VISIBLE else 0).getbbox()
     image = image.crop(box)
     grey = Image.new('RGBA', image.size, (128, 128, 128, 255))
@@ -118,20 +126,20 @@ def dhash(path):
     return bits
 
 
-def check_duplicates(paths):
-    """Warns about crew pictures that look nearly the same (dHash distance 10 or less). Never fails."""
+def check_duplicates(paths, limit=10, region=None, title='Crew pictures'):
+    """Warns about pictures that look nearly the same (dHash distance [limit] or less). Never fails."""
     hashes = []
     for p in paths:
         try:
-            hashes.append((os.path.basename(p), dhash(p)))
+            hashes.append((os.path.basename(p), dhash(p, region)))
         except Exception as e:  # a broken picture is reported elsewhere
             print('Could not hash %s: %s' % (p, e))
     for i in range(len(hashes)):
         for j in range(i + 1, len(hashes)):
             distance = bin(hashes[i][1] ^ hashes[j][1]).count('1')
-            if distance <= 10:
+            if distance <= limit:
                 a, b = (os.path.splitext(n)[0] for n in (hashes[i][0], hashes[j][0]))
-                print('::warning title=Crew pictures::Possible duplicate: %s and %s (distance %d)' % (a, b, distance))
+                print('::warning title=%s::Possible duplicate: %s and %s (distance %d)' % (title, a, b, distance))
 
 
 def convert(path, target, quality=QUALITY):
@@ -274,6 +282,180 @@ def convert_intro(folder):
         print('%s: made from tools/art/intro/%s, %d KB' % (stem + '.webp', name, os.path.getsize(target) // 1024))
 
 
+# ---------- Drop Legends ----------
+
+DROP_SOURCE = os.path.normpath(os.path.join(HERE, 'drops'))
+DROP_REFERENCE = os.path.normpath(os.path.join(HERE, 'drops_reference'))
+DROP_ASPECT = 288 / 393   # the app's drop is this wide for each 1 high (DropArt.kt: DROP_ASPECT)
+DROP_HEIGHT = 1024
+DROP_THUMB = 256
+
+
+def drop_ids():
+    """Every legend id, in day order."""
+    path = os.path.join(MAIN, 'java', 'com', 'devinetech', 'mizu', 'data', 'Drops.kt')
+    with open(path, encoding='utf-8') as f:
+        return re.findall(r'^\s+l\("(\w+)"', f.read(), flags=re.M)
+
+
+def _grid(sheet, top0, top1, height):
+    """A 5 x 2 sheet (1536 x 1024): each cell's drop, by column and row."""
+    def at(col, row):
+        cx = col * 307.2 + 159
+        top = top0 if row == 0 else top1
+        w = DROP_ASPECT * height
+        return sheet, (round(cx - w / 2), top, round(cx + w / 2), top + height)
+    return at
+
+
+def _box(sheet, cx, top, height):
+    w = DROP_ASPECT * height
+    return sheet, (round(cx - w / 2), top, round(cx + w / 2), top + height)
+
+
+_A = _grid('Neon Crystal Mizu Avatar Collection.png', 22, 532, 393)
+_B = _grid('Celestial Bubble Heroes Grid.png', 20, 528, 393)
+_C = _grid('Elemental Ninja Droplets Grid.png', 26, 530, 400)
+_D = _grid('Neon Fantasy Portraits in Water Droplets.png', 22, 526, 400)
+_E = _grid('Mizu Crew Legendary Set.png', 70, 527, 370)
+_W = 'Celestial Waterbound Legends.png'
+_K = 'Cultural Legends in Waterdrop Realms.png'
+
+# Where each legend is in the reference sheets: the box around its drop. The sheets already have
+# the glass, water and a label painted in; the app clips inside the drop, so only the scene shows.
+# A clean tools/art/drops/drop_<id>.png always wins over this.
+DROP_SHEETS = {
+    'kaizen': _A(0, 0), 'mizuki': _A(1, 0), 'ryuu': _A(2, 0), 'lumos': _A(3, 0), 'astra': _A(4, 0),
+    'veyron': _A(1, 1), 'nami': _A(2, 1), 'sora': _A(3, 1),
+    'zenro': _B(0, 0), 'kitsune': _B(1, 0), 'auron': _B(2, 0), 'nyx': _B(3, 0), 'elara': _B(4, 0),
+    'ignis': _B(0, 1), 'nepta': _B(1, 1), 'flora': _B(2, 1), 'orbit': _B(3, 1),
+    'akuma': _C(1, 0), 'kasa': _C(2, 0), 'take': _C(4, 0),
+    'homura': _C(0, 1), 'hyouga': _C(1, 1), 'suiren': _C(2, 1), 'kinjo': _C(3, 1), 'sakuya': _C(4, 1),
+    'seiryu': _D(0, 0), 'hanami': _D(1, 0), 'cipher': _D(2, 0), 'garo': _D(3, 0), 'kaen': _D(4, 0),
+    'sylva': _D(0, 1), 'selene': _D(2, 1),
+    'raiken': _E(0, 0), 'orion': _E(2, 0), 'levia': _E(3, 0), 'vardan': _E(4, 0),
+    'pyrin': _E(0, 1), 'auriel': _E(1, 1), 'umbra': _E(2, 1), 'fenrir': _E(3, 1), 'eden': _E(4, 1),
+    'renge': _box(_W, 942, 18, 572), 'akashi': _box(_W, 330, 640, 575),
+    # Veer's sheet has a flag beside the drop: it's outside the box, so it's never used.
+    'veer': _box(_K, 318, 10, 590), 'yukihime': _box(_K, 940, 10, 590),
+    'bjorn': _box(_K, 318, 635, 590), 'nefera': _box(_K, 940, 635, 590),
+    'tenjin': _box('Celestial Guardian in a Water Orb.png', 625, 65, 1075),
+}
+
+# Drawn in the sheets, but too close to a famous character's look to use (CLAUDE.md rule 5).
+# They show the frosted drop until an original picture is added as tools/art/drops/drop_<id>.png.
+DROP_WITHHELD = {
+    'hayate': 'white spiky hair, a face mask and a forehead plate: too close to a well-known anime ninja',
+    'shiden': 'white spiky hair, a face mask and lightning: too close to a well-known anime ninja',
+}
+
+
+def _drop_shaped(image):
+    """[image] cropped to the drop's shape: DROP_ASPECT wide for each 1 high, keeping the top (the head)."""
+    w, h = image.size
+    if w / h > DROP_ASPECT:
+        nw = round(h * DROP_ASPECT)
+        left = (w - nw) // 2
+        return image.crop((left, 0, left + nw, h))
+    nh = round(w / DROP_ASPECT)
+    return image.crop((0, 0, w, min(h, nh)))
+
+
+def drop_outline(w, h, grow=1.0):
+    """The app's drop (DropArt.kt dropPath) in a w x h box, as points: a pointed tip at the top and a
+    round bottom, with curved sides. [grow] scales it about the middle."""
+    import math
+    r = w / 2
+    cx, cy = w / 2, h - r
+    pts = []
+
+    def cubic(p0, p1, p2, p3, steps=40):
+        for i in range(steps + 1):
+            t = i / steps
+            a, b, c, e = (1 - t) ** 3, 3 * (1 - t) ** 2 * t, 3 * (1 - t) * t * t, t ** 3
+            pts.append((a * p0[0] + b * p1[0] + c * p2[0] + e * p3[0], a * p0[1] + b * p1[1] + c * p2[1] + e * p3[1]))
+    cubic((cx, 0), (cx - w * 0.10, h * 0.16), (0, cy - r * 0.95), (0, cy))
+    for i in range(61):
+        a = math.pi - i * math.pi / 60
+        pts.append((cx + math.cos(a) * r, cy + math.sin(a) * r))
+    cubic((w, cy), (w, cy - r * 0.95), (cx + w * 0.10, h * 0.16), (cx, 0))
+    return [(w / 2 + (x - w / 2) * grow, h / 2 + (y - h / 2) * grow) for x, y in pts]
+
+
+def _save_drop(image, folder, legend):
+    from PIL import ImageDraw
+    image = image.convert('RGB')
+    w = round(DROP_HEIGHT * DROP_ASPECT)
+    image = image.resize((w, DROP_HEIGHT), Image.LANCZOS)
+    # Only what's inside the drop is ever shown, so nothing outside it (a flag beside a drop in a
+    # sheet, say) is shipped at all.
+    mask = Image.new('L', image.size, 0)
+    ImageDraw.Draw(mask).polygon(drop_outline(w, DROP_HEIGHT, grow=1.03), fill=255)
+    image = Image.composite(image, Image.new('RGB', image.size, (8, 14, 24)), mask)
+    image.save(os.path.join(folder, 'drop_%s.webp' % legend), 'WEBP', quality=86, method=6)
+    tw = round(DROP_THUMB * DROP_ASPECT)
+    image.resize((tw, DROP_THUMB), Image.LANCZOS).save(os.path.join(folder, 'drop_%s_256.webp' % legend), 'WEBP', quality=82, method=6)
+
+
+def convert_drops(folder):
+    """Makes drop_<id>.webp and drop_<id>_256.webp for every legend that has a picture. True if all went well."""
+    ids = drop_ids()
+    ok = True
+    if len(ids) != 60:
+        print('::error title=Drop Legends::Drops.kt has %d legends; there must be 60.' % len(ids))
+        ok = False
+    made, sources = [], {}
+    clean = {}
+    if os.path.isdir(DROP_SOURCE):
+        for name in sorted(os.listdir(DROP_SOURCE)):
+            stem, ext = os.path.splitext(name)
+            if ext.lower() != '.png' or not stem.startswith('drop_') or stem[5:] not in ids:
+                print('::error title=Drop picture::tools/art/drops/%s: the name must be drop_<id>.png, where <id> '
+                      'is an id from Drops.kt, in lowercase (for example drop_ronin.png).' % name)
+                ok = False
+                continue
+            clean[stem[5:]] = os.path.join(DROP_SOURCE, name)
+    sheets = {}
+    for legend in ids:
+        try:
+            if legend in clean:
+                with Image.open(clean[legend]) as image:
+                    picture = _drop_shaped(image.convert('RGB'))
+                where = 'tools/art/drops/drop_%s.png' % legend
+            elif legend in DROP_SHEETS and legend not in DROP_WITHHELD:
+                sheet, box = DROP_SHEETS[legend]
+                if sheet not in sheets:
+                    sheets[sheet] = Image.open(os.path.join(DROP_REFERENCE, sheet)).convert('RGB')
+                picture = sheets[sheet].crop(box)
+                where = '%s %s' % (sheet, box)
+            else:
+                continue
+            _save_drop(picture, folder, legend)
+            made.append(legend)
+            sources[legend] = os.path.join(folder, 'drop_%s_256.webp' % legend)
+            print('drop_%s.webp: from %s' % (legend, where))
+        except Exception as e:
+            print('::error title=Drop picture::%s: %s' % (legend, e))
+            ok = False
+    # A drop picture the app doesn't know is a mistake (a renamed legend, say).
+    for name in sorted(os.listdir(folder)):
+        stem = os.path.splitext(name)[0]
+        if stem.startswith('drop_'):
+            legend = stem[5:-4] if stem.endswith('_256') else stem[5:]
+            if legend not in made:
+                print('::error title=Drop picture::res/drawable-nodpi/%s: drop pictures are made from tools/art/drops '
+                      'or the reference sheets; remove it.' % name)
+                ok = False
+    for legend, why in DROP_WITHHELD.items():
+        if legend not in clean:
+            print('::warning title=Drop Legends::%s is held back (%s). Add tools/art/drops/drop_%s.png.' % (legend, why, legend))
+    missing = [i for i in ids if i not in made]
+    print('%d of %d drop pictures. Missing (the frosted drop shows): %s' % (len(made), len(ids), ', '.join(missing) or 'none'))
+    # Every drop shares the glass and water, so only the character (the upper middle) is compared.
+    check_duplicates([sources[i] for i in made], limit=6, region=(0.2, 0.12, 0.8, 0.58), title='Drop pictures')
+    return ok
+
+
 def main():
     folder = sys.argv[1] if len(sys.argv) > 1 else os.path.join(MAIN, 'res', 'drawable-nodpi')
     names = sorted(os.listdir(folder)) if os.path.isdir(folder) else []
@@ -307,6 +489,8 @@ def main():
         failed = True
     if len(sys.argv) <= 1:
         convert_intro(folder)
+    if len(sys.argv) <= 1 and not convert_drops(folder):
+        failed = True
     sys.exit(1 if failed else 0)
 
 

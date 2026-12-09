@@ -2,6 +2,8 @@ package com.devinetech.mizu.ui
 
 import com.devinetech.mizu.data.asksFeeling
 import com.devinetech.mizu.data.forest
+import com.devinetech.mizu.data.dropToCelebrate
+import com.devinetech.mizu.ui.drops.DropUnlock
 import com.devinetech.mizu.data.moriMoment
 import com.devinetech.mizu.data.newMoriTrees
 import com.devinetech.mizu.ui.components.rememberHaptics
@@ -166,6 +168,8 @@ fun MizuApp(vm: MizuViewModel, showSplash: Boolean = false) {
     var nudge by rememberSaveable { mutableStateOf<Nudge?>(null) }
     var nudged by rememberSaveable { mutableStateOf(false) } // at most one each time the app opens
     var pageRequest by rememberSaveable { mutableStateOf<Page?>(null) }
+    // "View in Crew" after a Drop Legend unlocks: the Crew tab, with that legend's showroom.
+    var crewRequest by rememberSaveable { mutableStateOf<String?>(null) }
     val state by vm.data.collectAsStateWithLifecycle()
 
     val openBackUp: (BackUpPage) -> Unit = { page ->
@@ -256,7 +260,9 @@ fun MizuApp(vm: MizuViewModel, showSplash: Boolean = false) {
                                     onCode = { if (d.hasAccount) codeEntry = true else premiumNeedsAccount = true },
                                     onBackUp = backUp,
                                     pageRequest = pageRequest,
-                                    onPageRequestDone = { pageRequest = null }
+                                    onPageRequestDone = { pageRequest = null },
+                                    crewRequest = crewRequest,
+                                    onCrewRequestDone = { crewRequest = null }
                                 )
                             }
                         }
@@ -317,28 +323,33 @@ fun MizuApp(vm: MizuViewModel, showSplash: Boolean = false) {
         if (paywall || codeEntry) return@CompositionLocalProvider
 
         home?.pendingReveals?.firstOrNull()?.let { id ->
-            // Pro shows the vessel this buddy stands for, in its own dark celebration.
-            if (home.isFocus) key(id, home.pendingReveals.size) {
-                ProGoalReached(
-                    home.goalMoment(id), onDone = vm::revealShown,
-                    onEditGoal = {
-                        vm.revealShown()
-                        pageRequest = Page.SETTINGS
-                    },
-                    onSetActive = {
-                        vm.setActiveVessel(Vessels.forBuddy(id))
-                        vm.revealShown()
-                    }
-                )
-            }
+            // Pro celebrates Drop Legends instead: the buddy stays collected, its reveal is passed over.
+            if (home.isFocus) LaunchedEffect(home.pendingReveals) { vm.revealsShownQuietly() }
             // The key restarts the animation when several buddies are waiting.
             else key(id, home.pendingReveals.size) {
                 BuddyReveal(Buddies.byId(id), home, onDismiss = vm::revealShown)
             }
         }
 
+        // Pro: a Drop Legend unlocked, with its rarity's effect, then its card.
+        val dropUnlock = home?.takeIf { it.isFocus && it.pendingReveals.isEmpty() }?.dropToCelebrate()
+        if (dropUnlock != null) key(dropUnlock.id) {
+            DropUnlock(
+                dropUnlock,
+                onSetActive = {
+                    vm.setActiveDrop(dropUnlock)
+                    vm.dropCelebrated(dropUnlock)
+                },
+                onViewCrew = {
+                    vm.dropCelebrated(dropUnlock)
+                    crewRequest = dropUnlock.id
+                },
+                onDone = { vm.dropCelebrated(dropUnlock) }
+            )
+        }
+
         // New badges come after the buddies: up to three unlock screens, then one summary for the rest.
-        if (home != null && home.pendingReveals.isEmpty()) {
+        if (home != null && home.pendingReveals.isEmpty() && dropUnlock == null) {
             val badge = home.pendingBadges.firstOrNull()
             if (badge != null) {
                 val def = badgeDef(badge)
@@ -367,12 +378,12 @@ fun MizuApp(vm: MizuViewModel, showSplash: Boolean = false) {
             NudgeDialog(d.nudgeText(showing).text(), onCreate = backUp, onDismiss = { nudge = null })
         }
         // Pro's mood check-in, last of all, once nothing else is showing.
-        if (home != null && showing == null && home.pendingReveals.isEmpty() && !home.badgesWaiting && home.asksFeeling()) {
+        if (home != null && showing == null && home.pendingReveals.isEmpty() && dropUnlock == null && !home.badgesWaiting && home.asksFeeling()) {
             FeelingSheet(onPick = vm::setFeeling)
         }
 
         // Mori: a milestone's calm moment, then "A tree grew. +1 coin", once the celebrations are done.
-        val calm = home?.takeIf { it.isFocus && showing == null && it.pendingReveals.isEmpty() && !it.badgesWaiting }
+        val calm = home?.takeIf { it.isFocus && showing == null && it.pendingReveals.isEmpty() && dropUnlock == null && !it.badgesWaiting }
         val forest = remember(calm) { calm?.forest() }
         val moment = if (calm != null && forest != null) calm.moriMoment(forest) else null
         if (calm != null && moment != null) MoriMoment(calm, moment, onDone = vm::moriMomentSeen)
@@ -529,7 +540,8 @@ private data class Place(val page: Page?, val depth: Int)
 @Composable
 private fun MainShell(
     d: AppData, vm: MizuViewModel, onPro: () -> Unit, onCode: () -> Unit, onBackUp: () -> Unit,
-    pageRequest: Page? = null, onPageRequestDone: () -> Unit = {}
+    pageRequest: Page? = null, onPageRequestDone: () -> Unit = {},
+    crewRequest: String? = null, onCrewRequestDone: () -> Unit = {}
 ) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     // Switching style keeps the same place: Pro has a tab (Mori) that Playful hasn't.
@@ -550,6 +562,16 @@ private fun MainShell(
     val open: (Page) -> Unit = { page -> if (pages.lastOrNull() != page) pages = ArrayList(pages + page) }
     val back: () -> Unit = { pages = ArrayList(pages.dropLast(1)) }
     // A page asked for from outside the tabs, such as "Edit goal" on Pro's celebration.
+    // The legend whose showroom Crew opens with, after "View in Crew".
+    var crewOpen by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(crewRequest) {
+        if (crewRequest != null) {
+            pages = arrayListOf()
+            tab = goalsTab(true)
+            crewOpen = crewRequest
+            onCrewRequestDone()
+        }
+    }
     LaunchedEffect(pageRequest) {
         if (pageRequest != null) {
             open(pageRequest)
@@ -641,7 +663,12 @@ private fun MainShell(
                             onStyleNoteClosed = vm::closeStyleNote
                         )
                         val islandActions = remember(vm) { IslandActions(vm::setIslandCrew, vm::islandGrowthSeen, vm::islandStorySeen) }
-                        val crewActions = remember(vm) { CrewActions(vm::setActiveVessel, onSeen = vm::crewSeen) { open(Page.DOJO) } }
+                        val crewActions = remember(vm) {
+                            CrewActions(
+                                vm::setActiveVessel, onSeen = vm::crewSeen, onLeague = { open(Page.DOJO) },
+                                onSetDrop = vm::setActiveDrop, onDropSeen = vm::dropSeen
+                            )
+                        }
                         val moriActions = remember(vm) {
                             MoriActions(
                                 onShop = { open(Page.MORI_SHOP) },
@@ -652,7 +679,7 @@ private fun MainShell(
                                 onSeedPlot = vm::setSeedPlot
                             )
                         }
-                        Tabs(tab, d, log, actions, islandActions, crewActions, moriActions, open, onPro, padding)
+                        Tabs(tab, d, log, actions, islandActions, crewActions, moriActions, open, onPro, padding, crewOpen)
                     }
                 }
             }
@@ -685,7 +712,7 @@ private fun MainShell(
 @Composable
 private fun Tabs(
     tab: Int, d: AppData, log: DayLog?, actions: HomeActions, islandActions: IslandActions, crewActions: CrewActions,
-    moriActions: MoriActions, onPage: (Page) -> Unit, onPro: () -> Unit, padding: PaddingValues
+    moriActions: MoriActions, onPage: (Page) -> Unit, onPro: () -> Unit, padding: PaddingValues, crewOpen: String? = null
 ) {
     val saved = rememberSaveableStateHolder()
     AnimatedContent(
@@ -713,7 +740,9 @@ private fun Tabs(
                 MORI_TAB -> Box(Modifier.fillMaxSize().padding(padding)) {
                     if (d.isFocus) MoriScreen(d, moriActions) else RanksScreen(d, onPro)
                 }
-                3 -> Box(Modifier.fillMaxSize().padding(padding)) { if (d.isFocus) FocusGoals(d, crewActions) else ProfileScreen(d, onPage) }
+                3 -> Box(Modifier.fillMaxSize().padding(padding)) {
+                    if (d.isFocus) key(crewOpen) { FocusGoals(d, crewActions, startDrop = crewOpen) } else ProfileScreen(d, onPage)
+                }
                 else -> Box(Modifier.fillMaxSize().padding(padding)) { ProfileScreen(d, onPage) }
             }
         }

@@ -151,7 +151,7 @@ separate CI job, so check that both jobs pass. `RulesMatchAppTest` checks that t
 - **The Mizu logo** is `tools/brand/mizu_logo_source.png`. `tools/brand/make_icons.py` makes the Mizu
   icon (`ic_launcher_mizu`), `mizu_scene` and Mizu store art (in `tools/brand/out`) from it. Change the
   script, never the WebPs by hand.
-  Draw the logo with `MizuLogo`. `drawable-nodpi` holds only `char_<id>`, `crew_<id>`, `fill_<name>`, `intro_<name>`, `mizu_mood_<mood>`, those
+  Draw the logo with `MizuLogo`. `drawable-nodpi` holds only `char_<id>`, `crew_<id>`, `drop_<id>`, `fill_<name>`, `intro_<name>`, `mizu_mood_<mood>`, those
   logo files, the `living_*` files from `tools/brand/make_living_icons.py`, the `island_*` files, the
   `scene_*` page backdrops and any `badge_<id>` art (`tools/art/convert_images.py` checks the names).
 - **The Mizu Crew** (`data/CrewAvatars.kt`, `ui/focus/CrewArt.kt`): Pro's crystal avatars, one per buddy
@@ -238,6 +238,23 @@ separate CI job, so check that both jobs pass. `RulesMatchAppTest` checks that t
   (it builds a missing dry stage from the others), the raft and bottle from `make_island_assets.py`.
   Where things stand in the paintings is in `data/IslandSpots.kt`. Story texts are in
   `assets/story/island_en.json` for the writer; keep the ids.
+
+## Drop Legends, Pro's 60 daily avatars
+
+- `dropState` (`data/Drops.kt`) is the only place unlocks are worked out: one legend per goal day
+  after `drops.startAt`, in day order, plus `drops.carried` (what the old Pro crew had collected).
+  Never save unlocks, dates or stars. A missed day loses nothing; after 60, each goal day gives the
+  active legend an Ascension star (max 3). Rarity comes from the day (ten each).
+- They replace the crystal crew in Pro only (Today's fill, Crew > Avatars, the goal celebration).
+  `CrewAvatars` and `crew*` fields stay (saved data and Playful's buddies are unchanged).
+- Pictures: `tools/art/drops/drop_<id>.png` (clean square portraits) win; otherwise
+  `convert_images.py` cuts the drop from `tools/art/drops_reference` using `DROP_SHEETS`, masks
+  everything outside the drop, and writes `drop_<id>.webp` + `drop_<id>_256.webp`. `DROP_WITHHELD`
+  lists sheet art held back under rule 5. A legend without a picture shows the frosted bust.
+- The drop is drawn in code (`ui/drops/DropArt.kt`); `dropPath` and `DROP_ASPECT` must match
+  `drop_outline` and `DROP_ASPECT` in `convert_images.py`.
+- Unlock effects (`DropUnlock.kt`) are skippable and fade only with Reduce motion. Syncs as
+  `users/{uid}.drops`, joined with `Drops.joinedWith`.
 
 ## Mori (森), Pro's forest
 

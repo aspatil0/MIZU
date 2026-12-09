@@ -1,5 +1,12 @@
 package com.devinetech.mizu.ui.focus
 
+import androidx.compose.runtime.remember
+import com.devinetech.mizu.data.DropLegend
+import com.devinetech.mizu.data.DropLegends
+import com.devinetech.mizu.data.dropState
+import com.devinetech.mizu.ui.drops.DropShowroom
+import com.devinetech.mizu.ui.drops.dropCollection
+
 import com.devinetech.mizu.ui.components.proPicked
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.foundation.BorderStroke
@@ -102,7 +109,10 @@ class CrewActions(
     val onSetVessel: (Vessel?) -> Unit = {},
     /** A crew avatar was seen (showroom or unlock): its "New" dot goes. */
     val onSeen: (CrewAvatar) -> Unit = {},
-    val onLeague: () -> Unit = {}
+    val onLeague: () -> Unit = {},
+    /** Drop Legends: pick the active legend, and one was seen in the showroom (no "New" dot). */
+    val onSetDrop: (DropLegend) -> Unit = {},
+    val onDropSeen: (DropLegend) -> Unit = {}
 )
 
 /** Each rarity's colour: the line along a vessel's card, and its name. */
@@ -118,11 +128,18 @@ fun Rarity.proColor(): Color = when (this) {
  * the 55 badges as medals, and the weekly league.
  */
 @Composable
-fun FocusGoals(data: AppData, actions: CrewActions = CrewActions(), startSegment: Int = 0) {
+fun FocusGoals(data: AppData, actions: CrewActions = CrewActions(), startSegment: Int = 0, startDrop: String? = null) {
     var segment by rememberSaveable { mutableIntStateOf(startSegment) }
     var tier by rememberSaveable { mutableStateOf<BadgeTier?>(null) }
     var openBadge by rememberSaveable { mutableStateOf<String?>(null) }
     var openAvatar by rememberSaveable { mutableStateOf<String?>(null) }
+    var openDrop by rememberSaveable { mutableStateOf(startDrop) }
+    val drops = remember(data) { data.dropState() }
+    openDrop?.let { id ->
+        DropLegends.byId(id)?.takeIf { drops.isUnlocked(it) }?.let { legend ->
+            DropShowroom(data, drops, legend, actions.onSetDrop, actions.onDropSeen, onClose = { openDrop = null })
+        }
+    }
     var filter by rememberSaveable { mutableStateOf(CrewFilter.ALL) }
     openBadge?.let { id -> badgeDef(id)?.let { BadgeUnlockDialog(it, data, celebrate = false, onClose = { openBadge = null }) } }
     openAvatar?.let { id ->
@@ -157,7 +174,8 @@ fun FocusGoals(data: AppData, actions: CrewActions = CrewActions(), startSegment
             )
         }
         when (segment) {
-            0 -> crewCollection(data, filter, { filter = it }) { openAvatar = it.id }
+            // Pro's crew is the 60 Drop Legends (the old crystal crew carried over into them).
+            0 -> dropCollection(data, drops, filter, { filter = it }) { openDrop = it.id }
             1 -> {
                 item { StreakCard(data) }
                 item { RankCard(data) }
