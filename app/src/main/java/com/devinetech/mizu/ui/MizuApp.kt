@@ -54,6 +54,7 @@ import com.devinetech.mizu.cloud.CloudError
 import com.devinetech.mizu.data.AppData
 import com.devinetech.mizu.data.AppStyle
 import com.devinetech.mizu.data.Buddies
+import com.devinetech.mizu.data.Vessels
 import com.devinetech.mizu.data.badgeDef
 import com.devinetech.mizu.data.badgesWaiting
 import com.devinetech.mizu.ui.badges.BadgeSummaryDialog
@@ -306,6 +307,10 @@ fun MizuApp(vm: MizuViewModel, showSplash: Boolean = false) {
                     onEditGoal = {
                         vm.revealShown()
                         pageRequest = Page.SETTINGS
+                    },
+                    onSetActive = {
+                        vm.setActiveVessel(Vessels.forBuddy(id))
+                        vm.revealShown()
                     }
                 )
             }
@@ -565,7 +570,7 @@ private fun MainShell(
                             onStyleNoteClosed = vm::closeStyleNote
                         )
                         val islandActions = remember(vm) { IslandActions(vm::setIslandCrew, vm::islandGrowthSeen, vm::islandStorySeen) }
-                        val crewActions = remember(vm) { CrewActions(vm::setActiveVessel) { open(Page.DOJO) } }
+                        val crewActions = remember(vm) { CrewActions(vm::setActiveVessel, onSeen = vm::crewSeen) { open(Page.DOJO) } }
                         Tabs(tab, d, log, actions, islandActions, crewActions, open, onPro, padding)
                     }
                 }

@@ -36,6 +36,8 @@ import com.devinetech.mizu.ui.focus.CrewImages
 import com.devinetech.mizu.ui.focus.FocusGoals
 import com.devinetech.mizu.ui.focus.FocusHome
 import com.devinetech.mizu.ui.focus.ProGoalReachedContent
+import com.devinetech.mizu.ui.focus.ShowroomContent
+import com.devinetech.mizu.ui.focus.CrewCard
 import com.devinetech.mizu.ui.focus.proName
 import com.devinetech.mizu.ui.focus.rarityLabel
 import com.devinetech.mizu.ui.screens.HomeActions
@@ -68,6 +70,8 @@ class CrewAvatarScreenshotTest {
     fun preload() {
         val app = ApplicationProvider.getApplicationContext<Application>()
         GALLERY.forEach { id -> listOf(256, 512, 1024).forEach { CrewImages.loadNow(app, id, it) } }
+        // Locked tiles show a silhouette of the real picture, made in the background in the app.
+        GALLERY.forEach { id -> listOf(true, false).forEach { dark -> CrewImages.silhouetteNow(app, id, 256, dark) } }
         DailyFills.PICTURES.forEach { id -> listOf(256, 512).forEach { CrewImages.loadNamedNow(app, "fill_$id", it) } }
     }
 
@@ -187,7 +191,7 @@ class CrewAvatarScreenshotTest {
 
     /** Ronin's buddy collected, so its tile shows the avatar; the next ones are locked silhouettes. */
     private fun crew(owned: Boolean): AppData {
-        val ids = Vessels.all.take(26).map { it.buddyId } + if (owned) listOf("ponpoko") else emptyList()
+        val ids = Vessels.all.take(26).map { it.buddyId } + if (owned) listOf("ponpoko", "yuki") else emptyList()
         return focusSample().copy(collected = ids)
     }
 
@@ -209,17 +213,41 @@ class CrewAvatarScreenshotTest {
         val GALLERY = listOf("ronin", "shadow_oni", "storm_jarl")
     }
 
-    /** The stand-in only changes the picture: the words name what was really collected. */
+    /** The unlock reveal names the avatar that was really collected, after its water rises. */
     @Test
-    fun `the celebration names what was really collected`() {
+    fun `the unlock reveal names the new avatar`() {
         rule.mainClock.autoAdvance = false
         rule.setContent {
             MizuTheme(dark = true, focus = true) {
                 ProGoalReachedContent(GoalMoment(Vessels.forBuddy("kenji"), 140, 3, RANKS[1], null), {}, {})
             }
         }
-        rule.mainClock.advanceTimeBy(2000)
+        rule.mainClock.advanceTimeBy(2500)
         val name = Vessels.forBuddy("kenji").crew.name
-        assertTrue(rule.onAllNodesWithText("$name collected", substring = true).fetchSemanticsNodes().isNotEmpty())
+        assertTrue(rule.onAllNodesWithText(name, substring = true).fetchSemanticsNodes().isNotEmpty())
+    }
+
+    // ---------- The showroom and its share card ----------
+
+    @Composable
+    private fun Showroom() {
+        val d = crew(owned = true)
+        val collected = CrewAvatars.all.filter { it.buddyId in d.collected }
+        val ronin = collected.indexOfFirst { it.id == "ronin" }.coerceAtLeast(0)
+        ShowroomContent(d.copy(crewDays = mapOf("ronin" to 9)), collected, ronin, {}, {}) { page -> page(collected[ronin]) }
+    }
+
+    @Test @Config(qualifiers = "w411dp-h1100dp-xhdpi")
+    fun showroomDark() = shot("showroom_dark", dark = true) { Showroom() }
+    @Test @Config(qualifiers = "w411dp-h1100dp-xhdpi")
+    fun showroomLight() = shot("showroom_light", dark = false) { Showroom() }
+
+    @Test
+    fun shareCard() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val bitmap = CrewCard.render(app, CrewAvatars.byId("ronin")!!, "Samurai · Epic", "12-day streak")
+        assertTrue(bitmap.width == CrewCard.WIDTH && bitmap.height == CrewCard.HEIGHT)
+        val file = java.io.File("build/screens/crew_share_card.png").apply { parentFile?.mkdirs() }
+        file.outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
     }
 }

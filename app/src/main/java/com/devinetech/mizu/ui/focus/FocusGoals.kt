@@ -62,6 +62,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.devinetech.mizu.R
+import com.devinetech.mizu.data.CrewAvatars
+import com.devinetech.mizu.data.CrewAvatar
 import com.devinetech.mizu.data.AppData
 import com.devinetech.mizu.data.BadgeTier
 import com.devinetech.mizu.data.Player
@@ -98,6 +100,8 @@ import java.util.Locale
 /** What Crew's actions do: choose the vessel Home fills, and open the full league page. */
 class CrewActions(
     val onSetVessel: (Vessel?) -> Unit = {},
+    /** A crew avatar was seen (showroom or unlock): its "New" dot goes. */
+    val onSeen: (CrewAvatar) -> Unit = {},
     val onLeague: () -> Unit = {}
 )
 
@@ -118,10 +122,18 @@ fun FocusGoals(data: AppData, actions: CrewActions = CrewActions(), startSegment
     var segment by rememberSaveable { mutableIntStateOf(startSegment) }
     var tier by rememberSaveable { mutableStateOf<BadgeTier?>(null) }
     var openBadge by rememberSaveable { mutableStateOf<String?>(null) }
-    var openVessel by rememberSaveable { mutableStateOf<String?>(null) }
+    var openAvatar by rememberSaveable { mutableStateOf<String?>(null) }
+    var filter by rememberSaveable { mutableStateOf(CrewFilter.ALL) }
     openBadge?.let { id -> badgeDef(id)?.let { BadgeUnlockDialog(it, data, celebrate = false, onClose = { openBadge = null }) } }
-    openVessel?.let { id ->
-        Vessels.byId(id)?.let { Showroom(it, data, actions.onSetVessel, onClose = { openVessel = null }) }
+    openAvatar?.let { id ->
+        CrewAvatars.byId(id)?.let { avatar ->
+            CrewShowroom(
+                data, avatar,
+                onSetActive = { actions.onSetVessel(Vessels.forBuddy(it.buddyId)) },
+                onSeen = actions.onSeen,
+                onClose = { openAvatar = null }
+            )
+        }
     }
 
     LazyColumn(
@@ -145,7 +157,7 @@ fun FocusGoals(data: AppData, actions: CrewActions = CrewActions(), startSegment
             )
         }
         when (segment) {
-            0 -> vessels(data) { openVessel = it.id }
+            0 -> crewCollection(data, filter, { filter = it }) { openAvatar = it.id }
             1 -> {
                 item { StreakCard(data) }
                 item { RankCard(data) }

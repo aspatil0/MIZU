@@ -156,6 +156,10 @@ separate CI job, so check that both jobs pass. `RulesMatchAppTest` checks that t
   and centred on 1024 x 1024 with an 8 % margin. The build log lists missing pictures and warns about
   near-duplicates (dHash). `tools/art/crew/rejected` holds pictures taken out of the app. Every
   avatar is its own picture: never recolour or tint one to stand in for another. Never change an id.
+- **Crew progress** (`data/CrewProgress.kt`): "collected on" reads `buddyDates`; `crewDays` (days active,
+  counted once a day for the avatar Home fills) and `crewSeen` (no "New" dot) sync as `users/{uid}.crew`
+  and are joined (higher count, union). `crewUnlock` is the only place a locked slot's unlock text is
+  worked out, from Playful's rules. Tiles load 256 px pictures; the hero and showroom load bigger ones.
 - **Today's fill** (`data/DailyFill.kt`): Pro's Today fills the avatar being collected once it has its
   picture; until then a different fill each day (`DailyFills.cycle`: crystal pictures, the extra
   `fill_<name>` pictures from `tools/art/crew/unused`, vessels, and shapes drawn in `ShapeFills.kt`).

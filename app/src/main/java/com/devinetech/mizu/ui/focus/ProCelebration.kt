@@ -1,5 +1,8 @@
 package com.devinetech.mizu.ui.focus
 
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.draw.drawBehind
+import com.devinetech.mizu.data.crew
 import android.os.Build
 import android.view.HapticFeedbackConstants
 import androidx.compose.animation.core.Animatable
@@ -74,120 +77,93 @@ private val NightBottom = Color(0xFF0E1C25)
 private val NightText = Color(0xFFEAF3F7)
 private val NightMuted = Color(0xFFBACCD6)
 
-/** The goal is reached: the new vessel overflows, droplets fly, and the points and any rank up show. */
+/**
+ * The goal is reached and a crew avatar unlocks: its silhouette fills with water from the bottom
+ * (1.5 s), then its name, tier and lore fade in, with "Set as active" and "Later".
+ */
 @Composable
-fun ProGoalReached(moment: GoalMoment, onDone: () -> Unit, onEditGoal: () -> Unit) {
+fun ProGoalReached(moment: GoalMoment, onDone: () -> Unit, onEditGoal: () -> Unit, onSetActive: () -> Unit = onDone) {
     Dialog(onDismissRequest = onDone, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        ProGoalReachedContent(moment, onDone, onEditGoal)
+        ProGoalReachedContent(moment, onDone, onEditGoal, onSetActive)
     }
 }
 
-/** The celebration itself, without its window (the screenshot tests draw this). */
+/** The reveal itself, without its window (the screenshot tests draw this). */
 @Composable
-fun ProGoalReachedContent(moment: GoalMoment, onDone: () -> Unit, onEditGoal: () -> Unit) {
+fun ProGoalReachedContent(
+    moment: GoalMoment, onDone: () -> Unit, @Suppress("UNUSED_PARAMETER") onEditGoal: () -> Unit, onSetActive: () -> Unit = onDone
+) {
     val still = rememberReduceMotion()
-    val fill = remember { Animatable(if (still) 1f else 0.55f) }
-    val burst = remember { Animatable(if (still) 1f else 0f) }
-    val rankIn = remember { Animatable(if (still) 1f else 0f) }
+    val fill = remember { Animatable(if (still) 1f else 0f) }
+    val words = remember { Animatable(if (still) 1f else 0f) }
     val view = LocalView.current
     LaunchedEffect(Unit) {
-        // A two-step haptic: the goal, then the reward.
-        view.performHapticFeedback(if (Build.VERSION.SDK_INT >= 30) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.LONG_PRESS)
+        // One light tap: calm, not a fanfare.
+        view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
         if (still) return@LaunchedEffect
-        fill.animateTo(1.04f, tween(700, easing = FastOutSlowInEasing))
-        burst.animateTo(1f, tween(900, easing = LinearEasing))
-        delay(80)
-        view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-        if (moment.newRank != null) rankIn.animateTo(1f, tween(600, easing = FastOutSlowInEasing))
+        fill.animateTo(1f, tween(1500, easing = FastOutSlowInEasing))
+        words.animateTo(1f, tween(500, easing = FastOutSlowInEasing))
     }
     val vessel = moment.vessel
-    run {
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(NightTop, Night, NightBottom)))) {
-            Column(
-                Modifier
-                    .fillMaxSize()
-                    .statusBarsPadding()
-                    .navigationBarsPadding()
-                    .verticalScroll(rememberScrollState())
-                    .padding(24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically)
+    val avatar = vessel.crew
+    val glow = Color(avatar.colour)
+    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(NightTop, Night, NightBottom)))) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically)
+        ) {
+            Text(
+                stringResource(R.string.celebrate_goal) + " · " + stringResource(R.string.celebrate_points, moment.points),
+                color = NightMuted, fontSize = 15.sp, textAlign = TextAlign.Center,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+            )
+            Box(
+                Modifier.size(280.dp).drawBehind {
+                    // The avatar's own colour glows behind it as the water rises.
+                    val r = size.minDimension * (0.35f + 0.15f * fill.value)
+                    drawCircle(Brush.radialGradient(listOf(glow.copy(alpha = 0.5f * fill.value), glow.copy(alpha = 0f)), center, r), r, center)
+                },
+                contentAlignment = Alignment.Center
             ) {
-                // "+40 points"
+                CrewFill(vessel, fill.value, description = avatar.name, modifier = Modifier.width(230.dp), live = false)
+            }
+            Column(
+                Modifier.graphicsLayer {
+                    alpha = words.value
+                    translationY = (1f - words.value) * 8.dp.toPx()
+                }.semantics(mergeDescendants = true) {},
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 Text(
-                    stringResource(R.string.celebrate_points, moment.points),
-                    color = NightText, fontSize = 15.sp, fontWeight = FontWeight.Medium,
-                    modifier = Modifier.clip(CircleShape).background(Color(0x1FFFFFFF)).padding(horizontal = 14.dp, vertical = 6.dp)
+                    avatar.name, color = NightText, fontSize = 30.sp, textAlign = TextAlign.Center,
+                    modifier = Modifier.semantics { heading() }
                 )
-                Box(contentAlignment = Alignment.Center) {
-                    // An avatar without a picture yet is shown by the stand-in (pictureFor); the
-                    // words below always name what was really collected.
-                    val shown = pictureFor(vessel)
-                    CrewFill(
-                        shown, fill.value, description = shown.proName(), modifier = Modifier.width(200.dp),
-                        bumpKey = 1, live = !still
-                    )
-                    // Calm Pro: no confetti or flying drops; the avatar's own wave is the celebration.
-                }
-                Text(
-                    stringResource(R.string.celebrate_goal), color = NightText, fontSize = 26.sp, fontWeight = FontWeight.SemiBold,
-                    textAlign = TextAlign.Center, lineHeight = 32.sp,
-                    modifier = Modifier.semantics {
-                        heading()
-                        liveRegion = LiveRegionMode.Polite
-                    }
-                )
-                Text(
-                    stringResource(R.string.celebrate_vessel, vessel.proName(), vessel.rarityLabel()),
-                    color = vessel.rarity.proColor(), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center
+                Text(avatar.tier.label + " · " + stringResource(avatar.rarity.nameRes), color = NightMuted, fontSize = 15.sp)
+                Box(Modifier.width(56.dp).height(2.dp).clip(CircleShape).background(glow))
+                if (avatar.lore != 0) Text(
+                    stringResource(avatar.lore), color = NightText, fontSize = 17.sp, lineHeight = 24.sp, textAlign = TextAlign.Center
                 )
                 moment.newRank?.let { rank ->
-                    Row(
-                        Modifier.semantics(mergeDescendants = true) {},
-                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        // The insignia flips in, then light sweeps across its metal once.
-                        Box(
-                            Modifier
-                                .graphicsLayer {
-                                    rotationY = (1f - rankIn.value) * 90f
-                                    alpha = rankIn.value.coerceAtLeast(0.01f)
-                                    cameraDistance = 12f * density
-                                }
-                                .drawWithContent {
-                                    drawContent()
-                                    val p = rankIn.value
-                                    if (p in 0.4f..0.99f) {
-                                        val x = (p - 0.4f) / 0.6f * size.width * 2 - size.width
-                                        drawCircle(
-                                            Brush.linearGradient(
-                                                listOf(Color.Transparent, Color.White.copy(alpha = 0.55f), Color.Transparent),
-                                                start = Offset(x, 0f), end = Offset(x + size.width * 0.5f, size.height)
-                                            )
-                                        )
-                                    }
-                                }
-                        ) { Insignia(rank.name, reached = true, size = 56.dp) }
-                        Column {
-                            Text(stringResource(R.string.celebrate_rank_up), color = NightMuted, fontSize = 13.sp)
-                            Text(rank.name, color = NightText, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
-                        }
-                    }
+                    Text(stringResource(R.string.celebrate_rank_up) + ": " + rank.name, color = NightMuted, fontSize = 14.sp)
                 }
                 moment.milestone?.let {
-                    Text(
-                        stringResource(R.string.celebrate_streak, it), color = FocusAccents.Aqua,
-                        style = focusNumber(18)
-                    )
+                    Text(stringResource(R.string.celebrate_streak, it), color = FocusAccents.Aqua, fontSize = 15.sp)
                 }
-                Spacer(Modifier.heightIn(min = 4.dp))
-                Button(
-                    onClick = onDone, modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp), shape = CircleShape,
-                    colors = ButtonDefaults.buttonColors(containerColor = NightText, contentColor = Color(0xFF0D2340))
-                ) { Text(stringResource(R.string.celebrate_thanks), fontWeight = FontWeight.SemiBold, fontSize = 17.sp) }
-                TextButton(onClick = onEditGoal, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text(stringResource(R.string.celebrate_edit_goal), color = Color(0xFF8CC2FF), fontSize = 15.sp)
-                }
+            }
+            Spacer(Modifier.heightIn(min = 4.dp))
+            Button(
+                onClick = onSetActive, modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp), shape = CircleShape,
+                colors = ButtonDefaults.buttonColors(containerColor = NightText, contentColor = Color(0xFF0D2340))
+            ) { Text(stringResource(R.string.cc_set_active), fontWeight = FontWeight.Medium, fontSize = 17.sp) }
+            TextButton(onClick = onDone, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.cc_later), color = Color(0xFF8CC2FF), fontSize = 16.sp)
             }
         }
     }

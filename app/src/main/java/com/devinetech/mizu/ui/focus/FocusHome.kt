@@ -1,5 +1,9 @@
 package com.devinetech.mizu.ui.focus
 
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.animation.core.LinearEasing
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
@@ -284,7 +288,7 @@ private fun WaterHero(data: AppData, log: DayLog, amount: Int, onAmount: (Int) -
         if (done && !wasDone && !still) {
             haptics.tick()
             ripple.snapTo(0f)
-            ripple.animateTo(1f, tween(1600, easing = LinearOutSlowInEasing))
+            ripple.animateTo(1f, tween(1800, easing = LinearEasing))
         }
         wasDone = done
     }
@@ -316,15 +320,25 @@ private fun WaterHero(data: AppData, log: DayLog, amount: Int, onAmount: (Int) -
                 DailyFillArt(
                     fill, log.waterProgress,
                     description = stringResource(R.string.calm_avatar_label, fill.label(), percent),
-                    modifier = Modifier.fillMaxWidth().drawWithContent {
-                        drawContent()
-                        // One slow ripple out from the avatar when the goal is reached.
-                        val r = ripple.value
-                        if (r < 1f) drawCircle(
-                            accent.copy(alpha = (1f - r) * 0.55f), size.minDimension * (0.25f + 0.45f * r),
-                            center, style = Stroke(2.dp.toPx())
-                        )
-                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        // Offscreen, so the shine lands only on the avatar (SrcAtop), not around it.
+                        .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                        .drawWithContent {
+                            drawContent()
+                            // At 100 %: one slow shine sweeps across the glass.
+                            val r = ripple.value
+                            if (r < 1f) {
+                                val x = -size.width * 0.6f + r * size.width * 2.2f
+                                drawRect(
+                                    Brush.linearGradient(
+                                        listOf(Color.Transparent, Color.White.copy(alpha = 0.6f), Color.Transparent),
+                                        start = Offset(x, 0f), end = Offset(x + size.width * 0.45f, size.height)
+                                    ),
+                                    blendMode = BlendMode.SrcAtop
+                                )
+                            }
+                        },
                     bumpKey = log.water.size,
                     splashStrength = (log.water.lastOrNull()?.ml ?: 250) / 250f
                 )

@@ -112,6 +112,27 @@ object CrewImages {
     suspend fun load(context: Context, id: String, size: Int): Bitmap? =
         cached(id, size) ?: withContext(Dispatchers.IO) { loadNow(context, id, size) }
 
+    /**
+     * A locked avatar: the real picture's shape only, blurred and tinted, like a figure behind frosted
+     * glass (light frost in the dark theme, navy in the light). Null if there's no picture.
+     */
+    fun silhouetteNow(context: Context, id: String, size: Int, dark: Boolean): Bitmap? {
+        val key = "sil:$id@$size@$dark"
+        cache.get(key)?.let { return it }
+        val source = loadNow(context, id, size) ?: return null
+        val shape = source.extractAlpha()
+        val out = Bitmap.createBitmap(source.width, source.height, Bitmap.Config.ARGB_8888)
+        val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            color = if (dark) 0x4DFFFFFF else 0x590D2340
+            // A software canvas, so the blur works on every Android version.
+            maskFilter = android.graphics.BlurMaskFilter(source.width * 0.02f, android.graphics.BlurMaskFilter.Blur.NORMAL)
+        }
+        android.graphics.Canvas(out).drawBitmap(shape, 0f, 0f, paint)
+        return out.also { cache.put(key, it) }
+    }
+
+    fun cachedSilhouette(id: String, size: Int, dark: Boolean): Bitmap? = cache.get("sil:$id@$size@$dark")
+
     /** Another picture in res/drawable-nodpi by its full [name] (such as fill_red_oni_a), or null. */
     @SuppressLint("DiscouragedApi")
     fun loadNamedNow(context: Context, name: String, size: Int): Bitmap? {
@@ -195,18 +216,25 @@ fun CrewFill(
     val avatar = vessel.crew
     val exists = remember(avatar.id) { CrewImages.has(context, avatar) }
     val dark = MizuColors.isDark
-    // Locked ones are a frosted bust too, so who's next stays a surprise.
-    val bust = !exists || locked
+    // No picture yet: the generic frosted bust. Locked: a frosted silhouette of the real picture.
+    val bust = !exists
     BoxWithConstraints(modifier.aspectRatio(1f)) {
         val size = CrewImages.sizeFor(constraints.maxWidth)
-        var bitmap by remember(avatar.id, size, bust, dark) {
-            mutableStateOf(if (bust) CrewImages.placeholder(size, dark) else CrewImages.cached(avatar.id, size))
+        var bitmap by remember(avatar.id, size, bust, dark, locked) {
+            mutableStateOf(
+                when {
+                    bust -> CrewImages.placeholder(size, dark)
+                    locked -> CrewImages.cachedSilhouette(avatar.id, size, dark)
+                    else -> CrewImages.cached(avatar.id, size)
+                }
+            )
         }
-        var frosted by remember(avatar.id, bust) { mutableStateOf(bust) }
-        LaunchedEffect(avatar.id, size, bust, dark) {
+        var frosted by remember(avatar.id, bust, locked) { mutableStateOf(bust || locked) }
+        LaunchedEffect(avatar.id, size, bust, dark, locked) {
             // A picture that can't be read is shown like a missing one: the frosted bust.
             if (bitmap == null) {
-                val loaded = CrewImages.load(context, avatar.id, size)
+                val loaded = if (locked) withContext(Dispatchers.IO) { CrewImages.silhouetteNow(context, avatar.id, size, dark) }
+                else CrewImages.load(context, avatar.id, size)
                 if (loaded == null) frosted = true
                 bitmap = loaded ?: CrewImages.placeholder(size, dark)
             }
