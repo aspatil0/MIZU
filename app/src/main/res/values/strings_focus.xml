@@ -185,7 +185,7 @@
     <string name="stats_busiest_hour">Busiest hour: %1$s</string>
     <string name="stats_best_day">Best day: %1$s, %2$s L</string>
     <string name="stats_best_month">Best month: %1$s, %2$s L</string>
-    <string name="stats_consistency_sub">The last 30 days, Monday at the top. Brighter squares mean more of the goal reached.</string>
+    <string name="stats_consistency_sub">The last 30 days, a row for each week. A filled bubble is a goal met.</string>
     <string name="stats_averages">Averages, last 30 days</string>
     <string name="stats_vs_last_month">Against the 30 days before</string>
     <string name="stats_meals">Meals, last 7 days</string>

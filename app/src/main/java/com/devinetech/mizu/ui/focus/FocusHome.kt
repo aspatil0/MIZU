@@ -509,7 +509,8 @@ private fun TodayCard(log: DayLog, now: ZonedDateTime, onUndo: () -> Unit, modif
                     SwipeToDismissBox(
                         state = state,
                         backgroundContent = {
-                            Box(
+                            // Only while swiping: the row is see-through glass, so this would show behind it.
+                            if (state.dismissDirection != SwipeToDismissBoxValue.Settled) Box(
                                 Modifier.fillMaxSize().clip(MizuShapes.Pill).background(MizuColors.Red.copy(alpha = 0.14f)),
                                 contentAlignment = Alignment.CenterEnd
                             ) {
