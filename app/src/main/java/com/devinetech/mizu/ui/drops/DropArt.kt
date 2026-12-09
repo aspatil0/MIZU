@@ -272,6 +272,23 @@ internal class DropPainter {
     private val wave = Path()
     private val line = Path()
     private val bubble = Stroke(1.2f)
+    private var glowBrush: Brush? = null
+    private var glowFor: Pair<Rect, Color>? = null
+
+    private fun glowCentre(r: Rect) = Offset(r.center.x, r.top + r.height * 0.6f)
+
+    /** The glow behind the drop, made once for each size and colour. */
+    private fun glow(r: Rect, sig: Color): Brush {
+        val key = r to sig
+        glowBrush?.takeIf { glowFor == key }?.let { return it }
+        return Brush.radialGradient(
+            0f to sig.copy(alpha = 0.45f), 0.55f to sig.copy(alpha = 0.18f), 1f to sig.copy(alpha = 0f),
+            center = glowCentre(r), radius = r.width * 0.5f
+        ).also {
+            glowBrush = it
+            glowFor = key
+        }
+    }
 
     /**
      * One drop in [r] at [level]. [t] is seconds (0 at rest); [slosh] 0 to 1 after a drink.
@@ -290,7 +307,8 @@ internal class DropPainter {
         val floor = r.bottom + r.height * 0.02f
         drawOval(sig.copy(alpha = 0.16f + 0.18f * lit), Offset(r.left + r.width * 0.12f, floor), Size(r.width * 0.76f, r.height * 0.07f))
         drawOval(Color.White.copy(alpha = 0.08f), Offset(r.left + r.width * 0.25f, floor + r.height * 0.015f), Size(r.width * 0.5f, r.height * 0.035f))
-        if (lit > 0f) drawCircle(sig.copy(alpha = 0.10f + 0.16f * lit), r.width * 0.72f, Offset(r.center.x, r.top + r.height * 0.6f))
+        // A soft glow, fading out within the drop's own width so it never shows a hard edge.
+        if (lit > 0f) drawCircle(glow(r, sig), r.width * 0.5f, glowCentre(r), alpha = 0.35f + 0.5f * lit)
 
         clipPath(path) {
             // The drop's own depth, behind everything.
