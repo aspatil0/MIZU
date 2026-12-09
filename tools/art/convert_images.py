@@ -409,6 +409,8 @@ def convert_drops(folder):
     if os.path.isdir(DROP_SOURCE):
         for name in sorted(os.listdir(DROP_SOURCE)):
             stem, ext = os.path.splitext(name)
+            if ext.lower() not in ('.png', '.webp', '.jpg', '.jpeg'):
+                continue  # notes such as README.md
             if ext.lower() != '.png' or not stem.startswith('drop_') or stem[5:] not in ids:
                 print('::error title=Drop picture::tools/art/drops/%s: the name must be drop_<id>.png, where <id> '
                       'is an id from Drops.kt, in lowercase (for example drop_ronin.png).' % name)
