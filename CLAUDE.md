@@ -81,6 +81,11 @@ separate CI job, so check that both jobs pass. `RulesMatchAppTest` checks that t
 - Users add water through `tryLogWater`, inside `repo.update`. All limits live in `WaterLimits`.
 - **Welcome guide:** nothing people try in it is saved. Never add made-up reviews or user numbers, health
   claims, trials, countdowns or prices. It comes before we know the user's age, so no calories or buying.
+- **Intro** (`ui/intro/IntroScreen.kt`, `data/Intro.kt`, `strings_intro.xml`): the four pages before sign-up,
+  shown by `GuideScreen`. Its colours are its own (Pro's sky, or Playful's after page 2's pick), and its
+  art is `intro_<name>` from `tools/art/intro` (`convert_images.py`). Page 3's facts each name a public
+  source and make no claim; `IntroTest` checks the words. Page 2's pick lives only in memory
+  (`MizuViewModel.introStyle`) and starts the sign-up's look step on it.
 - **Guest mode** (`data/Guest.kt`): always show `guestWarning` before it starts. Suggest an account only
   if `canCreateAccount` is true, never to anyone under 18, and show each `Nudge` at most once. Check
   `hasAccount` before the leaderboard, buying a package or entering a code.
@@ -146,7 +151,7 @@ separate CI job, so check that both jobs pass. `RulesMatchAppTest` checks that t
 - **The Mizu logo** is `tools/brand/mizu_logo_source.png`. `tools/brand/make_icons.py` makes the Mizu
   icon (`ic_launcher_mizu`), `mizu_scene` and Mizu store art (in `tools/brand/out`) from it. Change the
   script, never the WebPs by hand.
-  Draw the logo with `MizuLogo`. `drawable-nodpi` holds only `char_<id>`, `crew_<id>`, `fill_<name>`, `mizu_mood_<mood>`, those
+  Draw the logo with `MizuLogo`. `drawable-nodpi` holds only `char_<id>`, `crew_<id>`, `fill_<name>`, `intro_<name>`, `mizu_mood_<mood>`, those
   logo files, the `living_*` files from `tools/brand/make_living_icons.py`, the `island_*` files, the
   `scene_*` page backdrops and any `badge_<id>` art (`tools/art/convert_images.py` checks the names).
 - **The Mizu Crew** (`data/CrewAvatars.kt`, `ui/focus/CrewArt.kt`): Pro's crystal avatars, one per buddy

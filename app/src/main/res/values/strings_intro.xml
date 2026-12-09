@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The intro (the first four pages). No health claims: page 3 states sourced facts only. -->
+<resources>
+    <string name="intro_skip">Skip</string>
+    <string name="intro_continue">Continue</string>
+    <string name="intro_get_started">Get started</string>
+    <string name="intro_have_account">I already have an account</string>
+    <string name="intro_page">Page %1$d of %2$d</string>
+    <string name="intro_sip_a">Track every sip,</string>
+    <string name="intro_sip_b">watch your hero fill up.</string>
+    <string name="intro_sip_body">Log water in one tap. Your avatar fills as you drink, and every goal earns score, streaks and badges.</string>
+    <string name="intro_sip_add">+250 ml</string>
+    <string name="intro_sip_add_label">Add 250 ml to the demo</string>
+    <string name="intro_sip_toast">+%1$d points · Goal reached</string>
+    <string name="intro_sip_demo">A demo: nothing here is saved.</string>
+    <string name="intro_styles_a">Pick your vibe.</string>
+    <string name="intro_styles_b">Switch any time.</string>
+    <string name="intro_styles_body">Pro keeps it calm and minimal. Playful brings cute buddies and colour. Same features in both.</string>
+    <string name="intro_label_pro">Pro · calm and focused</string>
+    <string name="intro_label_playful">Playful · fun and colourful</string>
+    <string name="intro_pick_pro">Pro</string>
+    <string name="intro_pick_playful">Playful</string>
+    <string name="intro_divider">Drag to compare the two styles</string>
+    <string name="intro_matters_a">Small habits,</string>
+    <string name="intro_matters_b">big difference.</string>
+    <string name="intro_matters_body">A few facts about the water in you, from public science sources.</string>
+    <string name="intro_fact_kidneys">Your kidneys filter about 140 litres of blood every day.</string>
+    <string name="intro_src_kidneys">NIDDK, U.S. National Institutes of Health</string>
+    <string name="intro_fact_brain" formatted="false">Your brain is about 73 % water.</string>
+    <string name="intro_src_brain">USGS Water Science School</string>
+    <string name="intro_fact_temp">Water helps your body keep a normal temperature.</string>
+    <string name="intro_src_temp">CDC, About Water and Healthier Drinks</string>
+    <string name="intro_fact_food" formatted="false">Food gives you about 20 % of the water you take in each day.</string>
+    <string name="intro_src_food">Mayo Clinic</string>
+    <string name="intro_footnote">General information, not medical advice. Ask a doctor about your own needs.</string>
+    <string name="intro_way_a">Discipline,</string>
+    <string name="intro_way_b">one glass at a time.</string>
+    <string name="intro_way_body">Mizu turns drinking water and eating right into a daily streak you\'re proud of. Build the habit, collect your crew, rise from Recruit to Legend.</string>
+    <string name="intro_kanji">水 means water in Japanese</string>
+    <string name="intro_hydrate">Hydrate</string>
+    <string name="intro_nourish">Nourish</string>
+    <string name="intro_rise">Rise</string>
+</resources>

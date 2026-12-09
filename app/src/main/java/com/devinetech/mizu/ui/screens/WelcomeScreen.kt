@@ -59,7 +59,9 @@ import androidx.compose.ui.unit.sp
 import com.devinetech.mizu.R
 import com.devinetech.mizu.data.Buddies
 import com.devinetech.mizu.data.DRINKS
-import com.devinetech.mizu.data.GuidePage
+import com.devinetech.mizu.data.AppStyle
+import com.devinetech.mizu.data.IntroPage
+import com.devinetech.mizu.ui.intro.IntroScreen
 import com.devinetech.mizu.data.MealType
 import com.devinetech.mizu.data.DayLog
 import com.devinetech.mizu.data.MealEntry
@@ -99,7 +101,7 @@ import kotlinx.coroutines.launch
 
 @Composable
 internal fun rememberGuidePager(initialPage: Int = 0): PagerState =
-    rememberPagerState(initialPage) { GuidePage.entries.size }
+    rememberPagerState(initialPage) { IntroPage.entries.size }
 
 /**
  * What a new user sees first: the guide, which can be skipped, then the Welcome screen.
@@ -109,7 +111,8 @@ internal fun rememberGuidePager(initialPage: Int = 0): PagerState =
 @Composable
 fun WelcomeFlow(
     introSeen: Boolean, onIntroDone: () -> Unit,
-    onCreate: () -> Unit, onLogin: () -> Unit, onGuest: () -> Unit
+    onCreate: () -> Unit, onLogin: () -> Unit, onGuest: () -> Unit,
+    onStyle: (AppStyle) -> Unit = {}
 ) {
     var showGuide by rememberSaveable { mutableStateOf(!introSeen) }
     var tour by rememberSaveable { mutableIntStateOf(0) }
@@ -124,12 +127,18 @@ fun WelcomeFlow(
             // On the guide's first page. On the others, GuideScreen goes back a page first.
             BackHandler(enabled = introSeen) { showGuide = false }
             GuideScreen(
-                stringResource(R.string.guide_skip), stringResource(R.string.guide_get_started),
+                stringResource(R.string.intro_skip), stringResource(R.string.intro_get_started),
                 onClose = {
                     onIntroDone()
                     showGuide = false
                 },
-                pager = pager
+                pager = pager,
+                onLogin = {
+                    onIntroDone()
+                    showGuide = false
+                    onLogin()
+                },
+                onStyle = onStyle
             )
         } else {
             WelcomeScreen(
@@ -144,72 +153,26 @@ fun WelcomeFlow(
 }
 
 /**
- * The guide. People can try things on most pages, and nothing they try is saved.
+ * The intro (see [IntroScreen]). Nothing tried in it is saved.
  *
- * @param closeLabel the button at the top, which leaves the guide from any page.
+ * @param closeLabel the button at the top, which leaves the intro from any page.
  * @param lastLabel the main button on the last page.
+ * @param onLogin shows "I already have an account" on the last page.
+ * @param onStyle hears page 2's pick, so sign-up can start on it.
  */
 @Composable
 fun GuideScreen(
-    closeLabel: String, lastLabel: String, onClose: () -> Unit, pager: PagerState = rememberGuidePager()
+    closeLabel: String, lastLabel: String, onClose: () -> Unit, pager: PagerState = rememberGuidePager(),
+    onLogin: (() -> Unit)? = null, onStyle: (AppStyle) -> Unit = {}
 ) {
-    val scope = rememberCoroutineScope()
-    val current = pager.currentPage
-    val last = GuidePage.entries.lastIndex
-    fun goTo(page: Int) = scope.launch { pager.animateScrollToPage(page.coerceIn(0, last)) }
-
-    BackHandler(enabled = current > 0) { goTo(current - 1) }
-
-    Column(Modifier.fillMaxSize().systemBarsPadding()) {
-        Row(
-            Modifier.fillMaxWidth().padding(start = Space.screen, end = Space.s, top = Space.s),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            // One drop per page, filled up to this one.
-            val pageLabel = stringResource(R.string.guide_page, current + 1, last + 1)
-            Row(
-                Modifier.clearAndSetSemantics { contentDescription = pageLabel },
-                horizontalArrangement = Arrangement.spacedBy(Space.s)
-            ) {
-                repeat(last + 1) { i -> Drop(filled = i <= current, Modifier.size(width = 18.dp, height = 22.dp)) }
-            }
-            Spacer(Modifier.weight(1f))
-            TextButton(onClick = onClose, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(closeLabel, color = MizuColors.Link, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-            }
+    var style by rememberSaveable { mutableStateOf(AppStyle.FOCUS) }
+    IntroScreen(
+        closeLabel, lastLabel, onClose, pager, onLogin, style,
+        onStyle = {
+            style = it
+            onStyle(it)
         }
-
-        HorizontalPager(state = pager, modifier = Modifier.weight(1f)) { i ->
-            val page = GuidePage.entries[i]
-            Column(
-                Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = Space.screen, vertical = Space.l),
-                verticalArrangement = Arrangement.spacedBy(Space.l, Alignment.CenterVertically)
-            ) {
-                val focus = MizuColors.isFocus
-                when (page) {
-                    GuidePage.FILL -> FillDemo()
-                    GuidePage.DRINKS -> DrinksDemo()
-                    GuidePage.STREAKS -> if (focus) FocusStreaksDemo() else StreaksDemo()
-                    GuidePage.MEALS -> if (focus) FocusMealsDemo() else MealsDemo()
-                }
-                Text(
-                    page.titleTxt(focus).text(), modifier = Modifier.padding(top = Space.s).semantics { heading() },
-                    color = MizuColors.Text, fontSize = 28.sp, lineHeight = 34.sp,
-                    fontFamily = HeadingFont, fontWeight = FontWeight.SemiBold
-                )
-                Text(page.textTxt(focus).text(), color = MizuColors.Muted, fontSize = 16.sp, lineHeight = 23.sp)
-            }
-        }
-
-        MainButton(
-            if (current == last) lastLabel else stringResource(R.string.guide_next),
-            onClick = { if (current == last) onClose() else goTo(current + 1) },
-            modifier = Modifier.padding(horizontal = Space.screen, vertical = Space.l)
-        )
-    }
+    )
 }
 
 @Composable
@@ -223,191 +186,6 @@ internal fun MainButton(
         shape = MizuShapes.Control,
         colors = ButtonDefaults.buttonColors(containerColor = MizuColors.Button, contentColor = MizuColors.OnButton)
     ) { Text(text, fontWeight = FontWeight.Bold, fontSize = 17.sp) }
-}
-
-// ---------------------------------------------------------------------------
-// Things to try
-// ---------------------------------------------------------------------------
-
-@Composable
-private fun DemoCard(content: @Composable ColumnScope.() -> Unit) {
-    GlassSurface {
-        Column(
-            Modifier.fillMaxWidth().padding(Space.l),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(Space.m),
-            content = content
-        )
-    }
-}
-
-private const val DEMO_GLASSES = 4
-
-@Composable
-private fun FillDemo() {
-    val haptics = rememberHaptics()
-    var glasses by rememberSaveable { mutableIntStateOf(0) }
-    val full = glasses == DEMO_GLASSES
-    val water = DRINKS.first()
-
-    DemoCard {
-        val progress = glasses / DEMO_GLASSES.toFloat()
-        // Focus fills a drop inside the ring, as on its Home.
-        if (MizuColors.isFocus) Box(contentAlignment = Alignment.Center) {
-            ProgressRing(progress, Modifier.size(200.dp))
-            FillingDrop(progress, glasses, stringResource(R.string.guide_glasses, glasses, DEMO_GLASSES), Modifier.width(84.dp))
-        } else FillingCharacter(
-            Buddies.byId("mizu"), progress, bumpKey = glasses,
-            Modifier.size(width = 170.dp, height = 204.dp)
-        )
-        Text(
-            if (full) stringResource(R.string.guide_goal_reached) else stringResource(R.string.guide_glasses, glasses, DEMO_GLASSES),
-            color = if (full) MizuColors.AmberText else MizuColors.Text,
-            fontSize = 17.sp, fontWeight = FontWeight.Bold
-        )
-        Surface(
-            onClick = {
-                haptics.tick()
-                glasses = if (full) 0 else glasses + 1
-            },
-            modifier = Modifier.heightIn(min = 56.dp).semantics { role = Role.Button },
-            shape = MizuShapes.Pill,
-            color = MizuColors.CardHi,
-            border = BorderStroke(2.dp, MizuColors.Accent)
-        ) {
-            Row(
-                Modifier.padding(horizontal = Space.xl, vertical = Space.s),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Space.s)
-            ) {
-                if (!full) ServingIcon(water.servings.first(), water, Modifier.size(width = 30.dp, height = 36.dp))
-                Text(
-                    if (full) stringResource(R.string.guide_try_again) else stringResource(R.string.guide_add_glass),
-                    color = MizuColors.Link, fontSize = 16.sp, fontWeight = FontWeight.Bold
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun DrinksDemo() {
-    var index by rememberSaveable { mutableIntStateOf(DRINKS.indexOf(drinkById("tea"))) }
-    val drink = DRINKS[index]
-    val serving = drink.servings[1]
-
-    DemoCard {
-        DrinkPicker(index, { index = it })
-        ServingIcon(serving, drink, Modifier.size(width = 110.dp, height = 132.dp))
-        Text(
-            drink.waterText(serving.ml).text(), color = MizuColors.Text, fontSize = 17.sp, lineHeight = 23.sp,
-            fontWeight = FontWeight.Bold, textAlign = TextAlign.Center
-        )
-        ProgressBar(drink.waterPercent / 100f, MizuColors.Accent, height = 12)
-    }
-}
-
-/** A made-up week that starts on a Monday: four days done, up to "today". */
-private val SampleWeek = List(7) { i ->
-    WeekDay(LocalDate.of(2024, 1, 1).plusDays(i.toLong()), done = i <= 3, isToday = i == 3, isFuture = i > 3)
-}
-
-@Composable
-private fun StreaksDemo() {
-    DemoCard {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.s)) {
-            listOf("mizu", "hootini", "kenji").forEach { id ->
-                CharacterCanvas(Buddies.byId(id), 1f, Modifier.weight(1f), mood = Mood.HAPPY)
-            }
-            // Still to collect.
-            CharacterCanvas(Buddies.byId("snowpuff"), 0f, Modifier.weight(1f))
-        }
-        Text(stringResource(R.string.guide_four_days), color = MizuColors.AmberText, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-        // TalkBack would otherwise read this example as the user's own week.
-        val example = stringResource(R.string.guide_example_week)
-        Box(Modifier.clearAndSetSemantics { contentDescription = example }) {
-            WeekDrops(SampleWeek)
-        }
-    }
-}
-
-/** Focus: the ranks a streak climbs through, then the same example week. */
-@Composable
-private fun FocusStreaksDemo() {
-    DemoCard {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-            RANKS.take(4).forEachIndexed { i, rank -> Insignia(rank.name, reached = i < 2, size = 52.dp) }
-        }
-        Text(stringResource(R.string.guide_four_days), color = MizuColors.Text, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-        val example = stringResource(R.string.guide_example_week)
-        Box(Modifier.clearAndSetSemantics { contentDescription = example }) {
-            WeekDrops(SampleWeek)
-        }
-    }
-}
-
-/** Focus: the four-part meal ring and list, to try. Nothing is saved. */
-@Composable
-private fun FocusMealsDemo() {
-    val haptics = rememberHaptics()
-    var eaten by rememberSaveable { mutableStateOf(listOf(MealType.BREAKFAST.name)) }
-    val log = DayLog(
-        date = "2024-01-01", characterId = "mizu", waterGoalMl = 2000, kcalGoal = 2000,
-        meals = eaten.mapIndexed { i, name ->
-            MealEntry(i.toLong(), 0, MealType.valueOf(name), "", 0, 0)
-        }
-    )
-    DemoCard {
-        // Calories aren't shown here: the guide comes before we know someone's age.
-        FocusMealList(log, kid = true) { type ->
-            haptics.tick()
-            eaten = if (type.name in eaten) eaten - type.name else eaten + type.name
-        }
-    }
-}
-
-@Composable
-private fun MealsDemo() {
-    val haptics = rememberHaptics()
-    var eaten by rememberSaveable { mutableStateOf(listOf(MealType.BREAKFAST.name)) }
-
-    DemoCard {
-        Surface(
-            shape = MizuShapes.Card, color = MizuColors.Wood, border = BorderStroke(4.dp, MizuColors.WoodEdge)
-        ) {
-            Column(Modifier.padding(Space.m), verticalArrangement = Arrangement.spacedBy(Space.s)) {
-                MealType.entries.chunked(2).forEach { pair ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
-                        pair.forEach { meal ->
-                            val on = meal.name in eaten
-                            Surface(
-                                checked = on,
-                                onCheckedChange = {
-                                    haptics.tick()
-                                    eaten = if (on) eaten - meal.name else eaten + meal.name
-                                },
-                                modifier = Modifier.weight(1f).semantics { role = Role.Checkbox },
-                                shape = MizuShapes.Control,
-                                color = if (on) MizuColors.Amber else MizuColors.WoodEmpty,
-                                border = BorderStroke(1.dp, MizuColors.WoodEdge)
-                            ) {
-                                Box(
-                                    Modifier.heightIn(min = 60.dp).padding(Space.s),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        meal.label, color = if (on) MizuColors.Ink else MizuColors.WoodText,
-                                        fontSize = 15.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-    ReminderSample(Buddies.byId("mizu"))
 }
 
 // ---------------------------------------------------------------------------

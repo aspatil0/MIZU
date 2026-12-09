@@ -64,6 +64,7 @@ import com.devinetech.mizu.R
 import com.devinetech.mizu.cloud.CloudError
 import com.devinetech.mizu.data.Activity
 import com.devinetech.mizu.data.LookChoice
+import com.devinetech.mizu.data.AppStyle
 import com.devinetech.mizu.data.Buddies
 import com.devinetech.mizu.data.CLOUD_NOTICE
 import com.devinetech.mizu.data.Climate
@@ -140,10 +141,11 @@ fun SignUpFlow(
     startStep: Int = ACCOUNT,
     startDraft: ProfileDraft = ProfileDraft(),
     showErrors: Boolean = false,
-    onLook: (LookChoice) -> Unit = {}
+    onLook: (LookChoice) -> Unit = {},
+    startStyle: AppStyle = AppStyle.FOCUS
 ) {
     var step by rememberSaveable { mutableIntStateOf(startStep) }
-    var look by rememberSaveable { mutableStateOf(LookChoice()) }
+    var look by rememberSaveable { mutableStateOf(LookChoice(style = startStyle)) }
     // Errors appear once someone tries to leave a step, not while they're still typing.
     var triedStep by rememberSaveable { mutableIntStateOf(if (showErrors) startStep else -1) }
     var draft by rememberSaveable(stateSaver = DraftSaver) { mutableStateOf(startDraft) }
@@ -286,10 +288,11 @@ internal fun StepsFrame(
 fun ProfileFlow(
     work: AccountWork, forAccount: Boolean,
     onSubmit: (Profile) -> Unit, onTooYoung: () -> Unit, onClose: () -> Unit,
-    onLook: (LookChoice) -> Unit = {}
+    onLook: (LookChoice) -> Unit = {},
+    startStyle: AppStyle = AppStyle.FOCUS
 ) {
     var step by rememberSaveable { mutableIntStateOf(0) }
-    var look by rememberSaveable { mutableStateOf(LookChoice()) }
+    var look by rememberSaveable { mutableStateOf(LookChoice(style = startStyle)) }
     var triedStep by rememberSaveable { mutableIntStateOf(-1) }
     var draft by rememberSaveable(stateSaver = DraftSaver) { mutableStateOf(ProfileDraft()) }
     var tooYoung by rememberSaveable { mutableStateOf(false) }

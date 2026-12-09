@@ -123,6 +123,12 @@ class MizuViewModel(app: Application) : AndroidViewModel(app) {
 
     fun introDone() = update { it.copy(introSeen = true) }
 
+    /**
+     * The style picked on the intro's second page, so the sign-up's look step starts on it. Kept in
+     * memory only: nothing tried in the intro is saved.
+     */
+    var introStyle: AppStyle = AppStyle.FOCUS
+
     fun startGuest() = update { it.asGuest() }
 
     fun backToWelcome() = update { it.backToWelcome() }

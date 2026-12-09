@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Character pictures, crew avatars and Mizu's mood art are found by name, so resource shrinking would think they're unused. -->
 <resources xmlns:tools="http://schemas.android.com/tools"
-    tools:keep="@drawable/char_*,@drawable/crew_*,@drawable/fill_*,@drawable/mizu_mood_*" />
+    tools:keep="@drawable/char_*,@drawable/crew_*,@drawable/fill_*,@drawable/intro_*,@drawable/mizu_mood_*" />

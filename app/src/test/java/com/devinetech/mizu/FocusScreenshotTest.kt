@@ -48,6 +48,11 @@ import com.devinetech.mizu.ui.screens.SettingsScreen
 import com.devinetech.mizu.ui.screens.AppearanceScreen
 import com.devinetech.mizu.ui.focus.FeelingContent
 import com.devinetech.mizu.ui.screens.GuideScreen
+import androidx.compose.ui.test.swipeRight
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.onNodeWithContentDescription
+import com.devinetech.mizu.ui.intro.IntroScreen
 import com.devinetech.mizu.ui.screens.ReminderIntroContent
 import com.devinetech.mizu.ui.screens.rememberGuidePager
 import com.devinetech.mizu.ui.focus.StylePicker
@@ -537,12 +542,46 @@ class FocusScreenshotTest {
 
     // ---------- Before Home: the guide and the reminder intro ----------
 
-    @Test @Config(qualifiers = "w411dp-h1000dp-xhdpi")
-    fun guideFill() = shot("guide_fill", dark = true) { GuideScreen("Skip", "Get started", onClose = {}, pager = rememberGuidePager(0)) }
-    @Test @Config(qualifiers = "w411dp-h1000dp-xhdpi")
-    fun guideStreaks() = shot("guide_streaks", dark = true) { GuideScreen("Skip", "Get started", onClose = {}, pager = rememberGuidePager(2)) }
-    @Test @Config(qualifiers = "w411dp-h1200dp-xhdpi")
-    fun guideMeals() = shot("guide_meals", dark = true) { GuideScreen("Skip", "Get started", onClose = {}, pager = rememberGuidePager(3)) }
+    // The intro: each page as a phone shows it, page 1 mid-demo and at the goal, page 2's divider
+    // dragged both ways, and pages 3 and 4 after Playful is picked.
+    @Test fun intro1Sip() = intro("intro_1_sip", 0)
+    @Test fun intro1Goal() = intro("intro_1_goal", 0, millis = 10500)
+    @Test fun intro2Styles() = intro("intro_2_styles", 1)
+    @Test fun intro2DividerLeft() = introDivider("intro_2_divider_left", toLeft = true)
+    @Test fun intro2DividerRight() = introDivider("intro_2_divider_right", toLeft = false)
+    @Test fun intro3Matters() = intro("intro_3_matters", 2)
+    @Test @Config(qualifiers = "w411dp-h1100dp-xhdpi") fun intro3MattersTall() = intro("intro_3_matters_tall", 2)
+    @Test fun intro4Way() = intro("intro_4_way", 3)
+    @Test fun intro3Playful() = intro("intro_3_playful", 2, AppStyle.PLAYFUL)
+    @Test fun intro4Playful() = intro("intro_4_playful", 3, AppStyle.PLAYFUL)
+    @Test fun intro1LargeText() {
+        RuntimeEnvironment.setFontScale(2f)
+        intro("intro_1_large_text", 0)
+    }
+    @Test fun intro3LargeText() {
+        RuntimeEnvironment.setFontScale(2f)
+        intro("intro_3_large_text", 2)
+    }
+    @Test @Config(qualifiers = "w360dp-h640dp-xhdpi") fun introSmallPhone() = intro("intro_small_phone", 1)
+
+    private fun intro(name: String, page: Int, style: AppStyle = AppStyle.FOCUS, millis: Long = 2500) = shot(name, dark = false, millis = millis) {
+        IntroScreen("Skip", "Get started", onClose = {}, pager = rememberGuidePager(page), onLogin = {}, style = style)
+    }
+
+    private fun introDivider(name: String, toLeft: Boolean) {
+        rule.mainClock.autoAdvance = false
+        rule.setContent {
+            MizuTheme(dark = false, focus = true) {
+                IntroScreen("Skip", "Get started", onClose = {}, pager = rememberGuidePager(1), onLogin = {})
+            }
+        }
+        rule.mainClock.advanceTimeBy(2500) // after the nudge
+        rule.onNodeWithContentDescription("Drag to compare the two styles").performTouchInput {
+            if (toLeft) swipeLeft(startX = centerX, endX = width * 0.2f) else swipeRight(startX = centerX, endX = width * 0.8f)
+        }
+        rule.mainClock.advanceTimeBy(500)
+        rule.onRoot().captureRoboImage("build/screens/focus_$name.png")
+    }
     @Test fun reminderIntro() = shot("reminder_intro", dark = true) {
         ReminderIntroContent(com.devinetech.mizu.data.Buddies.byId("mizu"), {}, {})
     }

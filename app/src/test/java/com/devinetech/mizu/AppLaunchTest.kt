@@ -37,7 +37,6 @@ import com.devinetech.mizu.data.AppStyle
 import com.devinetech.mizu.data.AppTheme
 import com.devinetech.mizu.data.DRINKS
 import com.devinetech.mizu.data.Goal
-import com.devinetech.mizu.data.GuidePage
 import com.devinetech.mizu.data.MealType
 import com.devinetech.mizu.data.MizuRepository
 import com.devinetech.mizu.data.Nudge
@@ -160,21 +159,21 @@ class AppLaunchTest {
     fun `a new user tries the guide, then continues as a guest`() {
         save(AppData())
         launch().use {
-            waitForText(GuidePage.FILL.focusTitle)
+            waitForText(INTRO_SIP)
             waitForSplashToEnd()
-            tapText("Add a glass")
-            waitForText("1 of 4 glasses")
+            tapText("+250 ml")
             assertTrue("practice drinks aren't saved", saved().days.isEmpty())
 
-            tapText("Next")
-            waitForText("150 ml of tea has about 135 ml of water.")
-            tapText("Coconut")
-            waitForText("200 ml of coconut water has about 192 ml of water.")
-            tapText("Next")
-            waitForText(GuidePage.STREAKS.focusTitle)
-            tapText("Next")
-            waitForText(GuidePage.MEALS.title)
-            tapText("Lunch")
+            tapText("Continue")
+            waitForText(INTRO_STYLES)
+            tapText("Playful")
+            tapText("Continue")
+            waitForText(INTRO_MATTERS)
+            tapText("Continue")
+            waitForText(INTRO_WAY)
+            waitForText("I already have an account")
+            assertEquals("the pick isn't saved", null, saved().style)
+            assertTrue("practice drinks aren't saved", saved().days.isEmpty())
             tapText("Get started")
             waitForText(TAGLINE)
             waitFor("the guide to be finished") { saved().introSeen }
@@ -237,21 +236,21 @@ class AppLaunchTest {
     fun `the guide can be skipped and reopened, and Back works`() {
         save(AppData())
         launch().use { activity ->
-            waitForText(GuidePage.FILL.focusTitle)
+            waitForText(INTRO_SIP)
             waitForSplashToEnd()
-            tapText("Next")
-            waitForText(GuidePage.DRINKS.title)
+            tapText("Continue")
+            waitForText(INTRO_STYLES)
             pressBack(activity)
-            waitForText(GuidePage.FILL.focusTitle)
+            waitForText(INTRO_SIP)
             tapText("Skip")
             waitForText(TAGLINE)
 
             tapText("How Mizu works")
-            waitForText(GuidePage.FILL.focusTitle)
-            tapText("Next")
-            waitForText(GuidePage.DRINKS.title)
+            waitForText(INTRO_SIP)
+            tapText("Continue")
+            waitForText(INTRO_STYLES)
             pressBack(activity)
-            waitForText(GuidePage.FILL.focusTitle)
+            waitForText(INTRO_SIP)
             pressBack(activity)
             waitForText(TAGLINE)
 
@@ -821,7 +820,7 @@ class AppLaunchTest {
             waitForText("Read the Privacy Policy")
             assertTrue("no Testing section", rule.onAllNodesWithText("TESTING").fetchSemanticsNodes().isEmpty())
             tapText("See the welcome guide again")
-            waitForText(GuidePage.FILL.title)
+            waitForText(INTRO_SIP)
             tapText("Close")
             waitForText("Read the Privacy Policy")
 
@@ -938,5 +937,9 @@ class AppLaunchTest {
 
     private companion object {
         const val TAGLINE = "Drink. Fill your buddy. Build your streak."
+        const val INTRO_SIP = "Log water in one tap. Your avatar fills as you drink, and every goal earns score, streaks and badges."
+        const val INTRO_STYLES = "Pro keeps it calm and minimal. Playful brings cute buddies and colour. Same features in both."
+        const val INTRO_MATTERS = "A few facts about the water in you, from public science sources."
+        const val INTRO_WAY = "Mizu turns drinking water and eating right into a daily streak you're proud of. Build the habit, collect your crew, rise from Recruit to Legend."
     }
 }

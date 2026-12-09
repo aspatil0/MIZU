@@ -46,7 +46,7 @@ def is_brand(name):
     # and scene_* are the painted page backdrops from make_page_backdrops.py.
     # crew_<id> comes from tools/art/crew and is checked by convert_crew().
     stem = os.path.splitext(name)[0]
-    return stem in BRAND or stem.startswith(('living_', 'island_', 'badge_', 'scene_', 'crew_', 'fill_')) or stem == 'ocean_tile'
+    return stem in BRAND or stem.startswith(('living_', 'island_', 'badge_', 'scene_', 'crew_', 'fill_', 'intro_')) or stem == 'ocean_tile'
 
 
 def buddy_ids():
@@ -246,6 +246,34 @@ def convert_fills(folder):
     return ok
 
 
+INTRO_SOURCE = os.path.normpath(os.path.join(HERE, 'intro'))
+
+
+def convert_intro(folder):
+    """The intro's pictures: tools/art/intro/intro_<name>.png becomes intro_<name>.webp, at most 1024 px
+    on its longer side. Transparency is kept where there is any; a missing one just isn't made."""
+    names = sorted(os.listdir(INTRO_SOURCE)) if os.path.isdir(INTRO_SOURCE) else []
+    for name in names:
+        stem, ext = os.path.splitext(name)
+        if ext.lower() != '.png' or not re.fullmatch(r'intro_[a-z0-9_]+', stem):
+            print('::warning title=Intro picture::tools/art/intro/%s: use intro_<name>.png in lowercase.' % name)
+            continue
+        path = os.path.join(INTRO_SOURCE, name)
+        target = os.path.join(folder, stem + '.webp')
+        if os.path.exists(target) and os.path.getmtime(target) >= os.path.getmtime(path):
+            continue
+        with Image.open(path) as source:
+            image = source.convert('RGBA' if ('A' in source.getbands() or 'transparency' in source.info) else 'RGB')
+        # Backgrounds fill a whole screen, so they keep up to 1600 px; the rest 1024.
+        scale = min(1.0, (1600 if image.size[1] > image.size[0] * 1.5 else 1024) / max(image.size))
+        if scale < 1:
+            image = image.resize([max(1, round(v * scale)) for v in image.size], Image.LANCZOS)
+        temp = target + '.tmp'
+        image.save(temp, 'WEBP', quality=88, alpha_quality=100, method=6)
+        os.replace(temp, target)
+        print('%s: made from tools/art/intro/%s, %d KB' % (stem + '.webp', name, os.path.getsize(target) // 1024))
+
+
 def main():
     folder = sys.argv[1] if len(sys.argv) > 1 else os.path.join(MAIN, 'res', 'drawable-nodpi')
     names = sorted(os.listdir(folder)) if os.path.isdir(folder) else []
@@ -277,6 +305,8 @@ def main():
     print('%d character picture%s' % (len(pictures), '' if len(pictures) == 1 else 's'))
     if len(sys.argv) <= 1 and not convert_crew(folder):
         failed = True
+    if len(sys.argv) <= 1:
+        convert_intro(folder)
     sys.exit(1 if failed else 0)
 
 

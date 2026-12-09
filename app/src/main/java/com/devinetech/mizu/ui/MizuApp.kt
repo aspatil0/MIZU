@@ -190,13 +190,15 @@ fun MizuApp(vm: MizuViewModel, showSplash: Boolean = false) {
                     val work by vm.accountWork.collectAsStateWithLifecycle()
                     ProfileFlow(
                         work, forAccount = true, onSubmit = vm::completeProfile,
-                        onTooYoung = vm::deleteUnfinished, onClose = vm::leaveUnfinished, onLook = vm::chooseLook
+                        onTooYoung = vm::deleteUnfinished, onClose = vm::leaveUnfinished, onLook = vm::chooseLook,
+                        startStyle = vm.introStyle
                     )
                 }
                 StartStep.BACKED_UP -> BackedUpScreen(onContinue = vm::backedUpSeen)
                 StartStep.PROFILE -> ProfileFlow(
                     AccountWork.Idle, forAccount = false, onSubmit = vm::saveProfile,
-                    onTooYoung = {}, onClose = vm::backToWelcome, onLook = vm::chooseLook
+                    onTooYoung = {}, onClose = vm::backToWelcome, onLook = vm::chooseLook,
+                    startStyle = vm.introStyle
                 )
                 StartStep.CHOOSE_MODE, StartStep.HOME -> {
                     val work by vm.accountWork.collectAsStateWithLifecycle()
@@ -391,7 +393,8 @@ private fun NewUser(introSeen: Boolean, vm: MizuViewModel, onUnavailable: () -> 
                 },
                 onGuest = vm::startGuest,
                 onClose = { open(NewUserPage.WELCOME) },
-                onLook = vm::chooseLook
+                onLook = vm::chooseLook,
+                startStyle = vm.introStyle
             )
             NewUserPage.LOGIN -> LoginScreen(
                 work = work,
@@ -410,7 +413,8 @@ private fun NewUser(introSeen: Boolean, vm: MizuViewModel, onUnavailable: () -> 
                     email = ""
                     open(NewUserPage.LOGIN)
                 },
-                onGuest = { guestWarning = true }
+                onGuest = { guestWarning = true },
+                onStyle = { vm.introStyle = it }
             )
         }
     }
