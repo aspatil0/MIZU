@@ -293,5 +293,11 @@ data class AppData(
      */
     val feelings: Map<String, String> = emptyMap(),
     /** Settings > Mood check-in. Off until someone turns it on. Phone only, like [feelings]. */
-    val feelingCheckIn: Boolean = false
+    val feelingCheckIn: Boolean = false,
+    /** Pro's crew: how many days each avatar (by id) has been the one Home fills. See CrewProgress.kt. */
+    val crewDays: Map<String, Int> = emptyMap(),
+    /** Crew avatars (by id) that have been seen since they were collected: no "New" dot. */
+    val crewSeen: List<String> = emptyList(),
+    /** The last day counted in [crewDays], so a day counts once. Null until the first count. */
+    val crewCountedDay: String? = null
 )

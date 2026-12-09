@@ -1,5 +1,6 @@
 package com.devinetech.mizu.cloud
 
+import com.devinetech.mizu.data.joinCrewDays
 import com.devinetech.mizu.data.Island
 import com.devinetech.mizu.data.Account
 import com.devinetech.mizu.data.Activity
@@ -139,6 +140,8 @@ internal fun AppData.toCloudState(now: Long): Map<String, Any?> = mapOf(
     ),
     "collected" to collected,
     "buddyDates" to buddyDates,
+    // Pro's crew: days each avatar was active, and the ones already seen (no "New" dot).
+    "crew" to mapOf("days" to crewDays, "seen" to crewSeen),
     "badges" to badgeDates,
     "currentBuddy" to todayBuddy().id,
     "lastSyncAt" to now
@@ -180,6 +183,12 @@ internal fun dayFromCloud(date: String, doc: Map<String, Any?>): DayLog? =
     fromCloud(DayLog.serializer(), doc)?.takeIf { it.date == date }
 
 private fun Map<String, Any?>.number(key: String): Long = (this[key] as? Number)?.toLong() ?: 0L
+
+/** The crew's day counts from users/{uid}.crew.days; anything unreadable is left out. */
+private fun crewDaysFromCloud(value: Any?): Map<String, Int> {
+    val days = (value as? Map<*, *>)?.get("days") as? Map<*, *> ?: return emptyMap()
+    return days.entries.mapNotNull { (k, v) -> if (k is String && v is Number) k to v.toInt() else null }.toMap()
+}
 
 private fun datesFromCloud(value: Any?): Map<String, Long> {
     if (value !is Map<*, *>) return emptyMap()
@@ -236,6 +245,9 @@ internal fun AppData.mergedWithCloud(doc: Map<String, Any?>, preferCloud: Boolea
         premium = maxOf(premium, choice(doc["premium"], Premium.NONE)),
         collected = ((doc["collected"] as? List<*>).orEmpty().filterIsInstance<String>() + collected).distinct(),
         buddyDates = mergeDates(buddyDates, datesFromCloud(doc["buddyDates"])),
+        // Joined whichever copy is newer: the higher day count wins, and seen stays seen.
+        crewDays = joinCrewDays(crewDays, crewDaysFromCloud(doc["crew"])),
+        crewSeen = (crewSeen + ((doc["crew"] as? Map<*, *>)?.get("seen") as? List<*>).orEmpty().filterIsInstance<String>()).distinct(),
         badgeDates = mergeDates(badgeDates, datesFromCloud(doc["badges"])),
         datesKept = true
     )

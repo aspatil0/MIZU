@@ -1,5 +1,8 @@
 package com.devinetech.mizu.ui
 
+import com.devinetech.mizu.data.CrewAvatar
+import com.devinetech.mizu.data.withCrewDay
+import com.devinetech.mizu.data.withCrewSeen
 import com.devinetech.mizu.data.Feeling
 import com.devinetech.mizu.data.withFeeling
 import com.devinetech.mizu.data.LookChoice
@@ -113,7 +116,10 @@ class MizuViewModel(app: Application) : AndroidViewModel(app) {
     init { ensureToday() }
 
     /** Call on resume too, so a new day starts after midnight. */
-    fun ensureToday() = update { it.withoutTestTools().withToday().withUnlocks() }
+    fun ensureToday() = update { it.withoutTestTools().withToday().withUnlocks().withCrewDay() }
+
+    /** A crew avatar was seen (its tile, showroom or unlock): its "New" dot goes. */
+    fun crewSeen(avatar: CrewAvatar) = update { it.withCrewSeen(avatar) }
 
     fun introDone() = update { it.copy(introSeen = true) }
 

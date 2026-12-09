@@ -21,7 +21,8 @@ private fun AppData.settingsParts(): List<Any?> =
  * it changes with every drink, so it's saved along with the next of these.
  */
 internal fun AppData.stateParts(): List<Any?> = settingsParts() + listOf(
-    profile, premium, collected, buddyDates, badgeDates, streak().days, bestStreak(), todayLog()?.characterId
+    profile, premium, collected, buddyDates, badgeDates, streak().days, bestStreak(), todayLog()?.characterId,
+    crewDays, crewSeen
 )
 
 /** Notes what's different from [before], so it gets uploaded. */
