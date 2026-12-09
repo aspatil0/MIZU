@@ -38,15 +38,15 @@ fun AppData.todayFill(): DailyFill {
 /** What a fill is called, for TalkBack. */
 @Composable
 fun DailyFill.label(): String = when (kind) {
-    FillKind.AVATAR -> CrewAvatars.byId(id)?.name ?: stringResource(R.string.fill_water)
-    FillKind.VESSEL -> Vessels.byId(id)?.name ?: stringResource(R.string.fill_water)
-    FillKind.PICTURE -> stringResource(R.string.fill_oni)
-    FillKind.SWORD -> stringResource(R.string.fill_sword)
-    FillKind.AQUARIUM -> stringResource(R.string.fill_aquarium)
-    FillKind.TREE -> stringResource(R.string.fill_tree)
-    FillKind.CAT -> stringResource(R.string.fill_cat)
-    FillKind.DOG -> stringResource(R.string.fill_dog)
-    FillKind.BODY -> stringResource(R.string.fill_body)
+    FillKind.AVATAR -> CrewAvatars.byId(id)?.name ?: stringResource(R.string.daily_fill_water)
+    FillKind.VESSEL -> Vessels.byId(id)?.name ?: stringResource(R.string.daily_fill_water)
+    FillKind.PICTURE -> stringResource(R.string.daily_fill_oni)
+    FillKind.SWORD -> stringResource(R.string.daily_fill_sword)
+    FillKind.AQUARIUM -> stringResource(R.string.daily_fill_aquarium)
+    FillKind.TREE -> stringResource(R.string.daily_fill_tree)
+    FillKind.CAT -> stringResource(R.string.daily_fill_cat)
+    FillKind.DOG -> stringResource(R.string.daily_fill_dog)
+    FillKind.BODY -> stringResource(R.string.daily_fill_body)
 }
 
 /** Each drawn fill's glow, behind it. */

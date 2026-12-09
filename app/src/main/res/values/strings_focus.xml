@@ -156,14 +156,14 @@
     <string name="calm_log_water">Log water</string>
     <string name="calm_log_label">Log %1$d ml of water</string>
     <!-- Today's fill, for TalkBack. -->
-    <string name="fill_water">Water</string>
-    <string name="fill_oni">Red oni</string>
-    <string name="fill_sword">Sword</string>
-    <string name="fill_aquarium">Aquarium</string>
-    <string name="fill_tree">Tree</string>
-    <string name="fill_cat">Cat</string>
-    <string name="fill_dog">Dog</string>
-    <string name="fill_body">Body</string>
+    <string name="daily_fill_water">Water</string>
+    <string name="daily_fill_oni">Red oni</string>
+    <string name="daily_fill_sword">Sword</string>
+    <string name="daily_fill_aquarium">Aquarium</string>
+    <string name="daily_fill_tree">Tree</string>
+    <string name="daily_fill_cat">Cat</string>
+    <string name="daily_fill_dog">Dog</string>
+    <string name="daily_fill_body">Body</string>
     <!-- Calm Pro's Stats -->
     <string name="stats_hydration">Hydration</string>
     <string name="stats_of_goal">of goal</string>
