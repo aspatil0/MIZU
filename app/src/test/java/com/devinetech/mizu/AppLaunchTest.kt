@@ -776,7 +776,8 @@ class AppLaunchTest {
             waitForText("Try our Pro style, in light or dark mode.")
             tapLabel("Close the suggestion")
             waitFor("the note to be answered") { "FOCUS" in saved().triedStyles }
-            assertTrue(rule.onAllNodesWithText("Try our Pro style, in light or dark mode.").fetchSemanticsNodes().isEmpty())
+            // Saved first, then the screen redraws: wait for the note to go rather than checking at once.
+            waitFor("the note to go") { rule.onAllNodesWithText("Try our Pro style, in light or dark mode.").fetchSemanticsNodes().isEmpty() }
 
             // Quick add, then the + button with another amount
             tapLabel("Add 250 millilitres of water")
