@@ -1,5 +1,7 @@
 package com.devinetech.mizu.ui.components
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -81,8 +83,13 @@ private val FocusButtonSize = 56.dp
 fun BottomBar(
     tabs: List<BottomTab>, selected: Int, onSelect: (Int) -> Unit, onAdd: () -> Unit, onAddLong: (() -> Unit)? = null
 ) {
-    val addLabel = stringResource(R.string.add_water_label)
     require(tabs.size == 4) { "The bar is laid out for four tabs and the button" }
+    // Pro: a floating glass pill with four text tabs, and no centre button (Today has "Log water").
+    if (MizuColors.isFocus) {
+        ProTabBar(tabs, selected, onSelect)
+        return
+    }
+    val addLabel = stringResource(R.string.add_water_label)
     val haptics = rememberHaptics()
     val focus = MizuColors.isFocus
     val barShape = if (focus) RectangleShape else RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
@@ -118,14 +125,7 @@ fun BottomBar(
             Modifier.align(Alignment.TopCenter),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            if (focus) ProDiamond(
-                addLabel, stringResource(R.string.pro_quick_other),
-                onAdd = {
-                    haptics.tick()
-                    onAdd()
-                },
-                onLong = onAddLong?.let { long -> { haptics.confirm(); long() } }
-            ) else Surface(
+            Surface(
                 onClick = {
                     haptics.tick()
                     onAdd()
@@ -166,29 +166,52 @@ fun BottomBar(
 }
 
 /**
- * Pro's centre button: a diamond (a rounded square turned 45°) with an upright drop. Water blue
- * in the light theme, orange in the dark one. Tap adds water; holding it asks for another amount.
+ * Pro's tab bar: a glass pill floating 16 dp above the bottom, with four text tabs. The open one
+ * sits in a white pill (16 % white in the dark); the others are text only.
  */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun ProDiamond(label: String, longLabel: String, onAdd: () -> Unit, onLong: (() -> Unit)?) {
-    val fill = if (MizuColors.isDark) MizuColors.Button else MizuColors.Accent
-    val ink = if (MizuColors.isDark) MizuColors.OnButton else Color.White
+private fun ProTabBar(tabs: List<BottomTab>, selected: Int, onSelect: (Int) -> Unit) {
+    val haptics = rememberHaptics()
+    val bar = if (MizuColors.isDark) Color(0x14FFFFFF) else Color(0xB8FFFFFF)
     Box(
         Modifier
-            .size(FocusButtonSize)
-            .semantics(mergeDescendants = true) { contentDescription = label }
-            .combinedClickable(onClick = onAdd, onLongClick = onLong, onLongClickLabel = longLabel, role = Role.Button),
-        contentAlignment = Alignment.Center
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 16.dp)
     ) {
-        Box(
+        Row(
             Modifier
-                .size(44.dp)
-                .graphicsLayer { rotationZ = 45f }
-                .clip(RoundedCornerShape(12.dp))
-                .background(fill)
-        )
-        Icon(painterResource(R.drawable.sym_drop), contentDescription = null, tint = ink, modifier = Modifier.size(26.dp))
+                .fillMaxWidth()
+                .softShadow(MizuShapes.Pill)
+                .background(bar)
+                .padding(5.dp)
+                .selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            tabs.forEachIndexed { i, tab ->
+                val on = i == selected
+                val pill by animateColorAsState(
+                    if (on) proPicked else Color.Transparent, tween(300, easing = FastOutSlowInEasing), label = "proTab"
+                )
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .heightIn(min = 44.dp)
+                        .clip(MizuShapes.Pill)
+                        .background(pill)
+                        .selectable(selected = on, role = Role.Tab) {
+                            if (!on) haptics.tick()
+                            onSelect(i)
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        tab.label, color = if (on) MizuColors.Text else MizuColors.Muted, fontSize = 15.sp,
+                        fontWeight = if (on) FontWeight.Medium else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
     }
 }
 

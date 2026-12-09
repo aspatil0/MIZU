@@ -433,7 +433,7 @@ private fun CloudNotConfigured(onClose: () -> Unit) = AlertDialog(
 /** The four tabs, in the app's language. Pro has Stats, Crew and Me where Playful has Island, Goals and Profile. */
 @Composable
 private fun tabs(focus: Boolean): List<BottomTab> = if (focus) listOf(
-    BottomTab(stringResource(R.string.tab_home), painterResource(R.drawable.sym_home)),
+    BottomTab(stringResource(R.string.tab_today), painterResource(R.drawable.sym_home)),
     BottomTab(stringResource(R.string.tab_stats), painterResource(R.drawable.sym_insights)),
     BottomTab(stringResource(R.string.tab_crew), painterResource(R.drawable.sym_badge_dojo)),
     BottomTab(stringResource(R.string.tab_me), painterResource(R.drawable.sym_profile))
@@ -548,7 +548,10 @@ private fun MainShell(
                             onComebackSeen = vm::comebackSeen,
                             onWidgetPromptSeen = vm::widgetPromptSeen,
                             onSecret = vm::foundSecret,
-                            onCustomAdd = { adding = true },
+                            onCustomAdd = {
+                                addingCustom = true
+                                adding = true
+                            },
                             onTryFocus = { vm.setStyle(AppStyle.FOCUS) },
                             onKeepPlayful = vm::keepPlayful,
                             onStreak = { open(Page.CALENDAR) },

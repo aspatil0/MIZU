@@ -137,7 +137,24 @@
     <string name="pro_undo_action">Undo this drink</string>
     <string name="tab_stats">Stats</string>
     <string name="tab_crew">Crew</string>
-    <string name="tab_me">Me</string>
+    <string name="tab_me">You</string>
+    <string name="tab_today">Today</string>
+    <!-- Calm Pro's Today -->
+    <string name="calm_drank">You drank</string>
+    <string name="calm_water_today">water today</string>
+    <string name="calm_logged">You logged</string>
+    <string name="calm_meals_today">meals today</string>
+    <string name="calm_of_ml">of %1$s ml</string>
+    <string name="calm_streak_chip">%1$d day streak</string>
+    <string name="calm_avatar_label">%1$s, %2$d %% full</string>
+    <string name="calm_less">Less water</string>
+    <string name="calm_more">More water</string>
+    <string name="calm_amount">%1$d ml</string>
+    <string name="calm_this_week">This week</string>
+    <string name="calm_week_label">This week: the goal reached on %1$d of 7 days</string>
+    <string name="calm_today">Today</string>
+    <string name="calm_log_water">Log water</string>
+    <string name="calm_log_label">Log %1$d ml of water</string>
     <string name="pro_add_hint">Tap to add water, or hold for another amount</string>
     <string name="pro_quick_other">Other amount</string>
 

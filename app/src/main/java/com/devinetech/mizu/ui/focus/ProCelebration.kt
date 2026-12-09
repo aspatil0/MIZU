@@ -127,7 +127,7 @@ fun ProGoalReachedContent(moment: GoalMoment, onDone: () -> Unit, onEditGoal: ()
                         shown, fill.value, description = shown.proName(), modifier = Modifier.width(200.dp),
                         bumpKey = 1, live = !still
                     )
-                    Droplets(burst.value, Modifier.size(280.dp))
+                    // Calm Pro: no confetti or flying drops; the avatar's own wave is the celebration.
                 }
                 Text(
                     stringResource(R.string.celebrate_goal), color = NightText, fontSize = 26.sp, fontWeight = FontWeight.SemiBold,

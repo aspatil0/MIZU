@@ -198,7 +198,7 @@ class AppLaunchTest {
             tapText("Dark")
             tapText("Living icon")
             tapText("Start my journey")
-            waitForText("Today's timeline")
+            waitForText("Log water")
             waitForText("Guest")
             assertEquals(AppStyle.FOCUS, saved().style)
             assertEquals(AppTheme.DARK, saved().appTheme)
@@ -878,12 +878,12 @@ class AppLaunchTest {
             waitForText("Try the new Pro style")
             waitForSplashToEnd()
             tapText("Try Pro")
-            waitForText("Today's timeline")
+            waitForText("Log water")
             assertEquals(AppStyle.FOCUS, saved().style)
             assertEquals(before.collected, saved().collected)
             assertEquals(500, saved().todayLog()?.hydrationMl)
 
-            tapLabel("Add 250 ml of water")
+            tapText("Log water") // adds the stepper's 250 ml
             waitFor("the drink to be saved") { saved().todayLog()?.hydrationMl == 750 }
             tapText("Stats")
             waitForText("Consistency")
@@ -891,7 +891,7 @@ class AppLaunchTest {
             waitForText("Avatars")
             tapText("Ranks")
             waitForText("Current streak")
-            tapText("Me")
+            tapText("You")
             waitForText("best streak")
             assertTrue("Focus hides the buddies", rule.onAllNodesWithText("0 of 60 buddies").fetchSemanticsNodes().isEmpty())
             rule.onNodeWithText("Current streak ", substring = true).tap()
