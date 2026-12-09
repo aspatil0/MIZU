@@ -1,5 +1,11 @@
 package com.devinetech.mizu.ui.focus
 
+import com.devinetech.mizu.data.feelingOn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.draw.clip
@@ -27,6 +33,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -101,8 +108,8 @@ fun FocusInsights(data: AppData, startRange: Int = 1, onCalendar: () -> Unit = {
     ) {
         item {
             Text(
-                stringResource(R.string.tab_stats), modifier = Modifier.semantics { heading() },
-                color = MizuColors.Text, fontSize = 26.sp, fontWeight = FontWeight.SemiBold
+                stringResource(R.string.tab_stats), modifier = Modifier.padding(top = 8.dp).semantics { heading() },
+                color = MizuColors.Text, fontSize = 30.sp, fontWeight = FontWeight.Normal
             )
         }
         item {
@@ -166,10 +173,10 @@ fun FocusInsights(data: AppData, startRange: Int = 1, onCalendar: () -> Unit = {
                     )
                 }
             }
-            MizuCard {
+            MizuCard(Modifier.calmEnter(0)) {
                 Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.semantics(mergeDescendants = true) {}) {
-                    Text(litres(chart.total), style = focusNumber(44), color = MizuColors.Text)
-                    Text(" L " + chart.totalLabel, color = MizuColors.Muted, fontSize = 15.sp, modifier = Modifier.padding(bottom = 8.dp))
+                    Text(litres(chart.total), style = focusNumber(48).copy(fontSize = calmNumberSize(48)), color = MizuColors.Text)
+                    Text(" L " + chart.totalLabel, color = MizuColors.Muted, fontSize = 15.sp, modifier = Modifier.padding(bottom = 9.dp))
                 }
                 BarChart(
                     values = chart.values,
@@ -179,19 +186,21 @@ fun FocusInsights(data: AppData, startRange: Int = 1, onCalendar: () -> Unit = {
                     labels = chart.labels,
                     height = 150.dp
                 )
-                chart.best?.let { Text(it, color = MizuColors.AmberText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold) }
+                chart.best?.let { Text(it, color = MizuColors.Muted, fontSize = 15.sp) }
             }
         }
 
         item {
             val reached = heat.sumOf { week -> week.count { it.second == 4 } }
-            MizuCard {
+            MizuCard(Modifier.calmEnter(1)) {
                 FocusSectionTitle(stringResource(R.string.insights_consistency))
-                Text(stringResource(R.string.stats_consistency_sub), color = MizuColors.Muted, fontSize = 13.sp)
-                Heatmap(heat, stringResource(R.string.insights_heat_label, HEAT_WEEKS, reached))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    HeatLegend(stringResource(R.string.insights_less), stringResource(R.string.insights_more))
-                }
+                Text(stringResource(R.string.stats_consistency_sub), color = MizuColors.Muted, fontSize = 14.sp)
+                // Bubbles, not squares: filled when the goal was met, outlined for part of it.
+                BubbleGrid(heat, stringResource(R.string.insights_heat_label, HEAT_WEEKS, reached))
+                BubbleLegend(
+                    stringResource(R.string.calm_bubble_met), stringResource(R.string.calm_bubble_partial),
+                    stringResource(R.string.calm_bubble_missed)
+                )
             }
         }
 
@@ -203,7 +212,7 @@ fun FocusInsights(data: AppData, startRange: Int = 1, onCalendar: () -> Unit = {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     LineIcon(R.drawable.sym_calendar, Modifier.size(26.dp), tint = MizuColors.Link)
                     Column(Modifier.weight(1f)) {
-                        Text(stringResource(R.string.page_calendar), color = MizuColors.Text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.page_calendar), color = MizuColors.Text, fontSize = 17.sp)
                         Text(stringResource(R.string.stats_calendar_sub), color = MizuColors.Muted, fontSize = 13.sp, lineHeight = 18.sp)
                     }
                     LineIcon(R.drawable.sym_chevron, Modifier.size(18.dp), tint = MizuColors.Muted)
@@ -212,7 +221,7 @@ fun FocusInsights(data: AppData, startRange: Int = 1, onCalendar: () -> Unit = {
         }
 
         item {
-            MizuCard {
+            MizuCard(Modifier.calmEnter(2)) {
                 FocusSectionTitle(stringResource(R.string.stats_averages))
                 StatRow(stringResource(R.string.insights_average), formatMl(summary.averageMl) + " ml")
                 HorizontalDivider(color = MizuColors.Line)
@@ -250,12 +259,15 @@ fun FocusInsights(data: AppData, startRange: Int = 1, onCalendar: () -> Unit = {
             }
         }
 
+        // The mood check-in's last seven days, if it's on or has been used.
+        if (data.feelingCheckIn || data.feelings.isNotEmpty()) item { FeelingsCard(data) }
+
         item { if (data.premium.disciplineScore) DisciplineCard(trend, lastWeek) else DisciplineLocked(onPro) }
 
         // Every day so far, newest first.
         item {
             Text(
-                stringResource(R.string.tab_history), color = MizuColors.Text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold,
+                stringResource(R.string.tab_history), color = MizuColors.Text, fontSize = 22.sp, fontWeight = FontWeight.Normal,
                 modifier = Modifier.padding(top = 8.dp).semantics { heading() }
             )
         }
@@ -271,8 +283,44 @@ private class Chart(
 
 @Composable
 private fun StatRow(label: String, value: String, color: Color = MizuColors.Text) {
-    Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
-        Text(label, color = MizuColors.Muted, fontSize = 14.sp, modifier = Modifier.weight(1f))
-        Text(value, color = color, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+    // A clean row: the label quiet on the left, the value on the right, thin dividers between.
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 40.dp).semantics(mergeDescendants = true) {},
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(label, color = MizuColors.Muted, fontSize = 15.sp, modifier = Modifier.weight(1f))
+        Text(value, color = color, fontSize = 16.sp)
+    }
+}
+
+/** "How you felt": the last seven days of the mood check-in, a face for each answered day. */
+@Composable
+private fun FeelingsCard(data: AppData) {
+    val today = data.today()
+    val days = (6L downTo 0L).map { today.minusDays(it) }
+    val locale = Locale.getDefault()
+    val answered = days.mapNotNull { d -> data.feelingOn(d)?.let { d to it } }
+    MizuCard(Modifier.calmEnter(3)) {
+        FocusSectionTitle(stringResource(R.string.feel_stats))
+        if (answered.isEmpty()) {
+            Text(stringResource(R.string.feel_none), color = MizuColors.Muted, fontSize = 15.sp)
+            return@MizuCard
+        }
+        Row(Modifier.fillMaxWidth()) {
+            days.forEach { date ->
+                val feeling = data.feelingOn(date)
+                val day = date.dayOfWeek.getDisplayName(TextStyle.SHORT, locale)
+                val spoken = feeling?.let { "$day: ${it.label()}" } ?: day
+                Column(
+                    Modifier.weight(1f).clearAndSetSemantics { contentDescription = spoken },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    if (feeling != null) FeelingFace(feeling, 30.dp)
+                    else Box(Modifier.size(30.dp).padding(12.dp).clip(CircleShape).background(MizuColors.Track))
+                    Text(date.dayOfWeek.getDisplayName(TextStyle.NARROW, locale), color = MizuColors.Muted, fontSize = 12.sp)
+                }
+            }
+        }
     }
 }

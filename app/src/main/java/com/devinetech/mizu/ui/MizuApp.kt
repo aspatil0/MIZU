@@ -1,5 +1,7 @@
 package com.devinetech.mizu.ui
 
+import com.devinetech.mizu.data.asksFeeling
+import com.devinetech.mizu.ui.focus.FeelingSheet
 import com.devinetech.mizu.ui.screens.AppearanceScreen
 import com.devinetech.mizu.ui.calendar.CalendarActions
 import com.devinetech.mizu.ui.calendar.StreakCalendarScreen
@@ -341,6 +343,10 @@ fun MizuApp(vm: MizuViewModel, showSplash: Boolean = false) {
         val showing = nudge
         if (showing != null && d != null && d.canCreateAccount) {
             NudgeDialog(d.nudgeText(showing).text(), onCreate = backUp, onDismiss = { nudge = null })
+        }
+        // Pro's mood check-in, last of all, once nothing else is showing.
+        if (home != null && showing == null && home.pendingReveals.isEmpty() && !home.badgesWaiting && home.asksFeeling()) {
+            FeelingSheet(onPick = vm::setFeeling)
         }
     }
 }

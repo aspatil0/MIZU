@@ -1,5 +1,18 @@
 package com.devinetech.mizu.ui.screens
 
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.Icon
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.text.style.TextOverflow
+import com.devinetech.mizu.ui.focus.CrewFill
+import com.devinetech.mizu.ui.focus.heroVessel
+import com.devinetech.mizu.ui.theme.focusNumber
+import com.devinetech.mizu.ui.focus.calmEnter
+import com.devinetech.mizu.ui.focus.calmNumberSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -62,6 +75,10 @@ fun ProfileScreen(data: AppData, onPage: (Page) -> Unit) {
     val litres = data.days.values.sumOf { it.hydrationMl } / 1000f
     val accent = Color(buddy.accent)
     val focus = MizuColors.isFocus
+    if (focus) {
+        ProYou(data, litres, onPage)
+        return
+    }
 
     Column(
         Modifier
@@ -164,4 +181,104 @@ private fun Stat(value: String, label: String, color: Color, modifier: Modifier)
             Text(label, color = MizuColors.Muted, fontSize = 13.sp, textAlign = TextAlign.Center)
         }
     }
+}
+
+/**
+ * Pro's "You" (Calm Pro): a small round picture of the active avatar, the name in regular weight,
+ * the rank and package as plain text, three thin stats with no boxes, then the settings as rows
+ * with a line icon, a title, a value and a chevron, between thin dividers.
+ */
+@Composable
+private fun ProYou(data: AppData, litres: Float, onPage: (Page) -> Unit) {
+    val rank = rankFor(data.bestStreak()).name
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(Space.screen),
+        verticalArrangement = Arrangement.spacedBy(Space.l)
+    ) {
+        Column(
+            Modifier.fillMaxWidth().padding(top = Space.m).semantics(mergeDescendants = true) {},
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Box(Modifier.size(88.dp).clip(CircleShape).background(MizuColors.Card), contentAlignment = Alignment.Center) {
+                CrewFill(data.heroVessel(), 1f, null, Modifier.size(74.dp), live = false)
+            }
+            Text(
+                data.profile?.name.orEmpty(), color = MizuColors.Text, fontSize = 24.sp,
+                fontWeight = FontWeight.Normal, textAlign = TextAlign.Center, modifier = Modifier.semantics { heading() }
+            )
+            Text(
+                if (data.premium == Premium.NONE) rank else stringResource(R.string.calm_rank_member, rank, data.premium.label),
+                color = MizuColors.Muted, fontSize = 15.sp, textAlign = TextAlign.Center
+            )
+        }
+        Row(Modifier.fillMaxWidth()) {
+            ThinStat("${data.streak().days}", stringResource(R.string.profile_day_streak), Modifier.weight(1f))
+            ThinStat("${data.bestStreak()}", stringResource(R.string.focus_best_streak), Modifier.weight(1f))
+            ThinStat(String.format(Locale.US, "%.1f L", litres), stringResource(R.string.profile_total), Modifier.weight(1f))
+        }
+        GlassSurface(Modifier.calmEnter(0)) {
+            Column(Modifier.padding(vertical = 6.dp)) {
+                Page.entries.filter { !it.playfulOnly }.forEachIndexed { i, page ->
+                    if (i > 0) HorizontalDivider(Modifier.padding(start = 56.dp, end = Space.l), color = MizuColors.Line)
+                    ProRow(page.lineIcon(), page.title, subtitle(page, data)) { onPage(page) }
+                }
+            }
+        }
+        Spacer(Modifier.height(Space.xl))
+    }
+}
+
+/** A thin number over a quiet label, with no box around it. */
+@Composable
+private fun ThinStat(value: String, label: String, modifier: Modifier) {
+    Column(
+        modifier.semantics(mergeDescendants = true) {},
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        Text(value, style = focusNumber(28).copy(fontSize = calmNumberSize(28)), color = MizuColors.Text, maxLines = 1)
+        Text(label, color = MizuColors.Muted, fontSize = 13.sp, textAlign = TextAlign.Center, maxLines = 2)
+    }
+}
+
+/** A settings row: a line icon (no circle), the title, its value on the right, and a chevron. */
+@Composable
+private fun ProRow(@DrawableRes icon: Int, title: String, value: String, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button, onClick = onClick)
+            .heightIn(min = 56.dp)
+            .padding(horizontal = Space.l, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Icon(painterResource(icon), contentDescription = null, tint = MizuColors.Text, modifier = Modifier.size(22.dp))
+        Text(title, color = MizuColors.Text, fontSize = 16.sp, modifier = Modifier.weight(0.55f))
+        Text(
+            value, color = MizuColors.Muted, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.End, modifier = Modifier.weight(0.45f)
+        )
+        Icon(painterResource(R.drawable.sym_chevron), contentDescription = null, tint = MizuColors.Muted, modifier = Modifier.size(18.dp))
+    }
+}
+
+/** Each page's line icon, for Pro's rows. */
+@DrawableRes
+private fun Page.lineIcon(): Int = when (this) {
+    Page.MEALS -> R.drawable.sym_meals
+    Page.CALENDAR -> R.drawable.sym_calendar
+    Page.CREW -> R.drawable.sym_badge_buddies
+    Page.DOJO -> R.drawable.sym_badge_dojo
+    Page.REMINDERS -> R.drawable.sym_bell
+    Page.PREMIUM -> R.drawable.sym_bolt
+    Page.APPEARANCE -> R.drawable.sym_palette
+    Page.SETTINGS -> R.drawable.sym_settings
+    Page.GUIDE -> R.drawable.sym_history
+    Page.ACCOUNT -> R.drawable.sym_profile
+    Page.ISLAND -> R.drawable.sym_badge_island
 }

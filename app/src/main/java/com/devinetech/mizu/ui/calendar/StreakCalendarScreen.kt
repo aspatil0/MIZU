@@ -119,6 +119,7 @@ import com.devinetech.mizu.ui.characters.CharacterCanvas
 import com.devinetech.mizu.ui.characters.Mood
 import com.devinetech.mizu.ui.components.SegmentedTabs
 import com.devinetech.mizu.ui.focus.ProgressRing
+import com.devinetech.mizu.ui.components.mizuBackdrop
 import com.devinetech.mizu.ui.focus.CrewFill
 import com.devinetech.mizu.ui.focus.heroVessel
 import com.devinetech.mizu.ui.focus.rememberReduceMotion
@@ -154,15 +155,16 @@ private class Look(
 
 @Composable
 private fun look(pro: Boolean): Look = if (pro) {
+    // Calm Pro: the app's own gradient behind, glass cards, white bubbles and water-blue chains.
     val dark = MizuColors.isDark
     if (dark) Look(
-        Color(0xFF050608), Color(0xFF050608), Color(0xFF101318), Color(0xFFF2F5F9), Color(0xFF8A94A3),
-        Color(0xFF1F6BFF), Color(0xFF3D8BFF), Color(0xFF171B22), Color(0xFF8A94A3), Color(0xFF7A8492),
-        Color(0xFFFF7A1A), Color(0xFF050608)
+        MizuColors.BgTop, MizuColors.BgBottom, MizuColors.Card, MizuColors.Text, MizuColors.Muted,
+        Color(0xFF4FB6E0), Color(0xFF7FD3F0), Color(0x1AFFFFFF), MizuColors.Muted, MizuColors.Muted,
+        MizuColors.Text, Color(0xFF0D2340)
     ) else Look(
-        Color(0xFFF2F7FC), Color(0xFFF2F7FC), Color(0xFFFFFFFF), Color(0xFF0B1F3A), Color(0xFF5B6B80),
-        Color(0xFF0A74DA), Color(0xFF7DB8F2), Color(0xFFE3EAF3), Color(0xFF45556A), Color(0xFF5B6B80),
-        Color(0xFFFF7A1A), Color(0xFF0B1F3A)
+        MizuColors.BgTop, MizuColors.BgBottom, MizuColors.Card, MizuColors.Text, MizuColors.Muted,
+        Color(0xFF2F7BFF), Color(0xFF5AB8FF), Color(0x8CFFFFFF), MizuColors.Muted, MizuColors.Muted,
+        MizuColors.Text, Color(0xFF0D2340)
     )
 } else Look(
     Color(0xFF1A1240), Color(0xFF241A5C), Color(0x33FFFFFF), Color(0xFFFFFFFF), Color(0xFFCFC6F5),
@@ -205,7 +207,9 @@ fun StreakCalendarScreen(
     var openDay by rememberSaveable { mutableStateOf<String?>(null) }
     var selected by rememberSaveable { mutableStateOf(today.toString()) }
 
-    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(look.bgTop, look.bgBottom)))) {
+    // Pro sits on the app's own gradient (with its clouds or fog); Playful on its night violet.
+    val backdrop = if (pro) Modifier.mizuBackdrop() else Modifier.background(Brush.verticalGradient(listOf(look.bgTop, look.bgBottom)))
+    Box(Modifier.fillMaxSize().then(backdrop)) {
         Column(
             Modifier
                 .fillMaxSize()

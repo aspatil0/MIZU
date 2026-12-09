@@ -257,6 +257,22 @@ private fun SettingsMain(
         }
 
         LanguageCard()
+        // Pro's mood check-in: off until turned on, and kept on the phone.
+        if (focus) MizuCard {
+            Row(
+                Modifier.fillMaxWidth().toggleable(
+                    value = data.feelingCheckIn, role = Role.Switch, onValueChange = { vm.setFeelingCheckIn(it) }
+                ),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    stringResource(R.string.feel_setting), modifier = Modifier.weight(1f),
+                    color = MizuColors.Text, fontSize = 16.sp
+                )
+                Switch(checked = data.feelingCheckIn, onCheckedChange = null)
+            }
+            Text(stringResource(R.string.feel_setting_note), color = MizuColors.Muted, fontSize = 13.sp, lineHeight = 18.sp)
+        }
 
         GlassSurface {
             Column {

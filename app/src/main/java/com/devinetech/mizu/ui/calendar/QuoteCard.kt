@@ -14,7 +14,7 @@ import androidx.core.content.res.ResourcesCompat
 import com.devinetech.mizu.R
 
 /**
- * The picture shared from a discipline quote: 1080 × 1350, dark, with the quote, an orange line
+ * The picture shared from a discipline quote: 1080 × 1350, Calm Pro's deep ocean, with the quote, an aqua line
  * beside it, the streak, and "Mizu". Drawn straight onto a bitmap, like the badge cards. Only the
  * quote and the streak length, nothing personal.
  */
@@ -22,18 +22,18 @@ object QuoteCard {
     const val WIDTH = 1080
     const val HEIGHT = 1350
 
-    private val BG = 0xFF050608.toInt()
-    private val PANEL = 0xFF101318.toInt()
-    private val LINE = 0xFF1D232C.toInt()
-    private val TEXT = 0xFFF2F5F9.toInt()
-    private val MUTED = 0xFF8A94A3.toInt()
-    private val ORANGE = 0xFFFF7A1A.toInt()
-    private val WATER = 0xFF3D8BFF.toInt()
+    private val BG = 0xFF0E1C25.toInt()
+    private val PANEL = 0xFF1B3644.toInt()
+    private val LINE = 0x1FFFFFFF
+    private val TEXT = 0xFFEAF3F7.toInt()
+    private val MUTED = 0xFFC8D8E0.toInt()
+    private val ORANGE = 0xFF7FD3F0.toInt() // the aqua accent (the name is older than Calm Pro)
+    private val WATER = 0xFF7FD3F0.toInt()
 
     fun render(context: Context, quote: String, streakText: String): Bitmap {
         val bitmap = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
-        val font = runCatching { ResourcesCompat.getFont(context, R.font.sora) }.getOrNull() ?: Typeface.DEFAULT
+        val font = runCatching { ResourcesCompat.getFont(context, R.font.inter) }.getOrNull() ?: Typeface.DEFAULT
         fun paint(size: Float, weight: Int, colour: Int) = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             typeface = font
             textSize = size
@@ -53,7 +53,7 @@ object QuoteCard {
         // The quote, with the orange line beside it.
         val left = 180f
         val width = (WIDTH - left - 150f).toInt()
-        val layout = StaticLayout.Builder.obtain(quote, 0, quote.length, paint(66f, 500, TEXT), width)
+        val layout = StaticLayout.Builder.obtain(quote, 0, quote.length, paint(66f, 400, TEXT), width)
             .setAlignment(Layout.Alignment.ALIGN_NORMAL).setLineSpacing(10f, 1f).setMaxLines(8).build()
         val top = (HEIGHT - layout.height) / 2f - 80f
         fill.style = Paint.Style.FILL
@@ -64,11 +64,11 @@ object QuoteCard {
         layout.draw(canvas)
         canvas.restore()
 
-        canvas.drawText(streakText, left, top + layout.height + 110f, paint(48f, 600, ORANGE))
+        canvas.drawText(streakText, left, top + layout.height + 110f, paint(48f, 400, ORANGE))
 
         // A small drop and "Mizu" at the bottom.
         val word = "Mizu"
-        val mark = paint(48f, 600, TEXT)
+        val mark = paint(48f, 500, TEXT)
         val drop = 60f
         val textWidth = mark.measureText(word)
         val x = (WIDTH - drop - 18f - textWidth) / 2

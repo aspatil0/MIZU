@@ -113,52 +113,38 @@ object CrewImages {
         cached(id, size) ?: withContext(Dispatchers.IO) { loadNow(context, id, size) }
 
     /**
-     * The "coming soon" crystal bust for an avatar without a picture yet, [size] pixels square:
-     * a helmeted head and shoulders in pale crystal with a few facet lines. Drawn in code, once per
-     * size, and filled with water like a real picture.
+     * The frosted bust for a slot without a picture, or a locked one: a soft, blurred head and
+     * shoulders, like a figure behind frosted glass. [dark] picks white frost for the dark theme and
+     * a navy one for the light. Drawn in code, once per size, and filled with water like a picture.
      */
-    fun placeholder(size: Int): Bitmap = cache.get("placeholder@$size") ?: drawBust(size).also { cache.put("placeholder@$size", it) }
+    fun placeholder(size: Int, dark: Boolean): Bitmap =
+        cache.get("placeholder@$size@$dark") ?: drawBust(size, dark).also { cache.put("placeholder@$size@$dark", it) }
 
-    private fun drawBust(size: Int): Bitmap {
+    private fun drawBust(size: Int, dark: Boolean): Bitmap {
         val s = size.toFloat()
         val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val canvas = android.graphics.Canvas(bitmap)
         val bust = android.graphics.Path().apply {
-            // Shoulders and chest.
-            moveTo(0.08f * s, 0.98f * s)
-            cubicTo(0.08f * s, 0.80f * s, 0.18f * s, 0.68f * s, 0.36f * s, 0.64f * s)
-            lineTo(0.64f * s, 0.64f * s)
-            cubicTo(0.82f * s, 0.68f * s, 0.92f * s, 0.80f * s, 0.92f * s, 0.98f * s)
+            // Shoulders, a neck and a head: plain shapes, so it reads as "someone", not a cartoon.
+            moveTo(0.12f * s, 0.96f * s)
+            cubicTo(0.12f * s, 0.76f * s, 0.24f * s, 0.66f * s, 0.40f * s, 0.63f * s)
+            lineTo(0.60f * s, 0.63f * s)
+            cubicTo(0.76f * s, 0.66f * s, 0.88f * s, 0.76f * s, 0.88f * s, 0.96f * s)
             close()
-            // Neck, head, and the helmet's brim.
-            addRect(0.43f * s, 0.52f * s, 0.57f * s, 0.67f * s, android.graphics.Path.Direction.CW)
-            addCircle(0.5f * s, 0.40f * s, 0.15f * s, android.graphics.Path.Direction.CW)
-            addRoundRect(0.27f * s, 0.34f * s, 0.73f * s, 0.40f * s, 0.03f * s, 0.03f * s, android.graphics.Path.Direction.CW)
-            // The crest: a crescent above the helmet.
-            moveTo(0.33f * s, 0.12f * s)
-            quadTo(0.5f * s, 0.34f * s, 0.67f * s, 0.12f * s)
-            quadTo(0.5f * s, 0.27f * s, 0.33f * s, 0.12f * s)
-            close()
+            addRoundRect(0.42f * s, 0.50f * s, 0.58f * s, 0.66f * s, 0.04f * s, 0.04f * s, android.graphics.Path.Direction.CW)
+            addOval(0.33f * s, 0.18f * s, 0.67f * s, 0.56f * s, android.graphics.Path.Direction.CW)
         }
-        val crystal = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        val frost = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            // A software canvas, so the blur works on every Android version.
+            maskFilter = android.graphics.BlurMaskFilter(0.035f * s, android.graphics.BlurMaskFilter.Blur.NORMAL)
             shader = android.graphics.LinearGradient(
-                0f, 0.1f * s, 0f, s, 0xFFE4F0FF.toInt(), 0xFF7FA6D6.toInt(), android.graphics.Shader.TileMode.CLAMP
+                0f, 0.18f * s, 0f, s,
+                if (dark) 0xA6FFFFFF.toInt() else 0x730D2340,
+                if (dark) 0x59FFFFFF else 0x400D2340,
+                android.graphics.Shader.TileMode.CLAMP
             )
         }
-        canvas.drawPath(bust, crystal)
-        // Facets: a few faint lines, kept inside the bust.
-        canvas.save()
-        canvas.clipPath(bust)
-        val facet = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-            color = 0x66FFFFFF
-            strokeWidth = 0.008f * s
-            style = android.graphics.Paint.Style.STROKE
-        }
-        canvas.drawLine(0.2f * s, 0.98f * s, 0.5f * s, 0.66f * s, facet)
-        canvas.drawLine(0.5f * s, 0.66f * s, 0.8f * s, 0.98f * s, facet)
-        canvas.drawLine(0.36f * s, 0.30f * s, 0.62f * s, 0.52f * s, facet)
-        canvas.drawLine(0.1f * s, 0.86f * s, 0.9f * s, 0.86f * s, facet)
-        canvas.restore()
+        canvas.drawPath(bust, frost)
         return bitmap
     }
 }
@@ -204,20 +190,28 @@ fun CrewFill(
     val context = LocalContext.current.applicationContext
     val avatar = vessel.crew
     val exists = remember(avatar.id) { CrewImages.has(context, avatar) }
+    val dark = MizuColors.isDark
+    // Locked ones are a frosted bust too, so who's next stays a surprise.
+    val bust = !exists || locked
     BoxWithConstraints(modifier.aspectRatio(1f)) {
         val size = CrewImages.sizeFor(constraints.maxWidth)
-        var bitmap by remember(avatar.id, size) {
-            mutableStateOf(if (exists) CrewImages.cached(avatar.id, size) else CrewImages.placeholder(size))
+        var bitmap by remember(avatar.id, size, bust, dark) {
+            mutableStateOf(if (bust) CrewImages.placeholder(size, dark) else CrewImages.cached(avatar.id, size))
         }
-        LaunchedEffect(avatar.id, size) {
-            // A picture that can't be read is shown like a missing one: the crystal bust.
-            if (bitmap == null) bitmap = CrewImages.load(context, avatar.id, size) ?: CrewImages.placeholder(size)
+        var frosted by remember(avatar.id, bust) { mutableStateOf(bust) }
+        LaunchedEffect(avatar.id, size, bust, dark) {
+            // A picture that can't be read is shown like a missing one: the frosted bust.
+            if (bitmap == null) {
+                val loaded = CrewImages.load(context, avatar.id, size)
+                if (loaded == null) frosted = true
+                bitmap = loaded ?: CrewImages.placeholder(size, dark)
+            }
         }
         val image = bitmap
         when {
             image != null -> {
                 val art = remember(image) { image.asImageBitmap() }
-                CrystalFill(avatar, art, progress, description, bumpKey, splashStrength, live, locked, golden)
+                CrystalFill(avatar, art, progress, description, bumpKey, splashStrength, live, locked, golden, frosted)
             }
             // Still loading (a few milliseconds): keep the space, so nothing jumps.
             else -> Spacer(Modifier.fillMaxSize().clearAndSetSemantics { if (description != null) contentDescription = description })
@@ -259,13 +253,20 @@ private fun CrystalFill(
     splashStrength: Float,
     live: Boolean,
     locked: Boolean,
-    golden: Boolean
+    golden: Boolean,
+    frosted: Boolean = false
 ) {
     val animate = live && !locked && !rememberReduceMotion()
     val state = if (animate) rememberFillState("crew_" + avatar.id, progress, bumpKey, splashStrength) else null
     if (state != null) TiltFeed(state.sim)
     val signature = if (golden) Gold else Color(avatar.colour)
-    val water = if (golden) GoldCrystal else null
+    // The frosted bust fills with the water's colour (or gold); a picture shows its own colours.
+    val water = when {
+        frosted -> ColorFilter.tint(if (golden) Gold else MizuColors.Accent, BlendMode.SrcIn)
+        golden -> GoldCrystal
+        else -> null
+    }
+    val empty = if (frosted) null else EmptyGlass
     val silhouette = MizuColors.Line
 
     Box(Modifier.fillMaxSize().clearAndSetSemantics { if (description != null) contentDescription = description }) {
@@ -336,11 +337,12 @@ private fun CrystalFill(
                     onDrawBehind {
                         state?.frame?.longValue // redraw every frame while it's live
                         if (locked) {
-                            drawImage(art, dstOffset = at, dstSize = dst, colorFilter = lockedFilter, filterQuality = FilterQuality.Medium)
+                            // The frosted bust is already a silhouette; a picture is tinted into one.
+                            drawImage(art, dstOffset = at, dstSize = dst, colorFilter = if (frosted) null else lockedFilter, filterQuality = FilterQuality.Medium)
                             return@onDrawBehind
                         }
-                        // 1. The empty crystal: the whole picture, dark and grey.
-                        drawImage(art, dstOffset = at, dstSize = dst, colorFilter = EmptyGlass, filterQuality = FilterQuality.Medium)
+                        // 1. The empty crystal: the whole picture, dark and grey (the frost stays as it is).
+                        drawImage(art, dstOffset = at, dstSize = dst, colorFilter = empty, filterQuality = FilterQuality.Medium)
 
                         val sim = state?.sim
                         val level = (sim?.level ?: progress).coerceIn(0f, 1.02f)

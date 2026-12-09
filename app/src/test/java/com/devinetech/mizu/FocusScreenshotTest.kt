@@ -46,6 +46,7 @@ import com.devinetech.mizu.ui.screens.MealsScreen
 import com.devinetech.mizu.ui.screens.ProfileScreen
 import com.devinetech.mizu.ui.screens.SettingsScreen
 import com.devinetech.mizu.ui.screens.AppearanceScreen
+import com.devinetech.mizu.ui.focus.FeelingContent
 import com.devinetech.mizu.ui.screens.GuideScreen
 import com.devinetech.mizu.ui.screens.ReminderIntroContent
 import com.devinetech.mizu.ui.screens.rememberGuidePager
@@ -388,6 +389,10 @@ class FocusScreenshotTest {
     fun settingsDark() = shot("settings_dark", dark = true) { SettingsScreen(focusSample(), vm, {}, {}, {}) }
     @Test @Config(qualifiers = "w411dp-h2600dp-xhdpi")
     fun settingsLight() = shot("settings_light", dark = false) { SettingsScreen(focusSample(), vm, {}, {}, {}) }
+
+    // The optional mood check-in's sheet (its content: a sheet can't be captured).
+    @Test fun feelingDark() = shot("feeling_sheet_dark", dark = true) { Box(Modifier.background(MizuColors.Sheet)) { FeelingContent {} } }
+    @Test fun feelingLight() = shot("feeling_sheet_light", dark = false) { Box(Modifier.background(MizuColors.Sheet)) { FeelingContent {} } }
 
     // Profile > Appearance: style, light or dark, quotes and the app icon (tall, so it all shows).
     @Test @Config(qualifiers = "w411dp-h1800dp-xhdpi")

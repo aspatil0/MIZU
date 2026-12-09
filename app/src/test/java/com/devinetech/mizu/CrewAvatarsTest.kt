@@ -100,10 +100,13 @@ class CrewAvatarsTest {
     }
 
     @Test
-    fun `a slot without a picture gets the crystal bust, never nothing`() {
-        val bust = CrewImages.placeholder(256)
-        assertEquals(256, bust.width)
-        assertTrue("the bust is drawn", bust.getPixel(128, 230) ushr 24 > 200)
-        assertEquals("the corners stay clear", 0, bust.getPixel(2, 2) ushr 24)
+    fun `a slot without a picture, or a locked one, gets the frosted bust`() {
+        // A soft, frosted silhouette: see-through, but clearly there, in both themes.
+        listOf(false, true).forEach { dark ->
+            val bust = CrewImages.placeholder(256, dark)
+            assertEquals(256, bust.width)
+            assertTrue("the bust is drawn (dark: $dark)", bust.getPixel(128, 220) ushr 24 > 30)
+            assertEquals("the corners stay clear", 0, bust.getPixel(2, 2) ushr 24)
+        }
     }
 }

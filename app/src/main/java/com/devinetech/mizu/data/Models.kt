@@ -286,5 +286,12 @@ data class AppData(
      * stops suggesting the other style once it's here. Names, so a style from a newer version
      * can't make the save unreadable. See Style.kt.
      */
-    val triedStyles: List<String> = emptyList()
+    val triedStyles: List<String> = emptyList(),
+    /**
+     * Pro's mood check-in, by day: a Feeling name, or FEELING_SKIPPED. Kept on the phone only:
+     * never add it to the cloud copy. See Feelings.kt.
+     */
+    val feelings: Map<String, String> = emptyMap(),
+    /** Settings > Mood check-in. Off until someone turns it on. Phone only, like [feelings]. */
+    val feelingCheckIn: Boolean = false
 )

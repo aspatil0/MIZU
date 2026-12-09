@@ -1,5 +1,7 @@
 package com.devinetech.mizu.ui.focus
 
+import com.devinetech.mizu.ui.components.proPicked
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -203,39 +205,30 @@ private fun VesselCard(vessel: Vessel, data: AppData, modifier: Modifier, onOpen
     val active = owned && data.shownVessel() == vessel
     val status = vesselStatus(vessel, data)
     val name = if (owned || filling) vessel.proName() else vessel.lockedName()
-    val glow = vessel.rarity.proColor()
     Surface(
         onClick = onOpen,
         modifier = modifier.semantics(mergeDescendants = true) {
             contentDescription = "$name. $status"
             role = Role.Button
         },
-        shape = MizuShapes.Control,
-        color = if (active) MizuColors.CardHi else MizuColors.Card,
-        border = BorderStroke(1.dp, if (active) MizuColors.Accent else MizuColors.Line)
+        // Glass, no border: the one Home fills is brighter glass.
+        shape = MizuShapes.Card,
+        color = if (active) MizuColors.CardHi else MizuColors.Card
     ) {
         Column(
-            Modifier
-                .drawBehind {
-                    // The rarity line along the bottom edge.
-                    drawLine(
-                        glow.copy(alpha = if (owned) 1f else 0.4f), Offset(12.dp.toPx(), size.height - 1.5.dp.toPx()),
-                        Offset(size.width - 12.dp.toPx(), size.height - 1.5.dp.toPx()), 3.dp.toPx()
-                    )
-                }
-                .padding(10.dp),
+            Modifier.padding(10.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             CrewFill(
                 vessel, if (owned) 0.72f else if (filling) today?.waterProgress ?: 0f else 0f, description = null,
-                modifier = Modifier.fillMaxWidth(0.8f), live = false, locked = !owned && !filling
+                modifier = Modifier.fillMaxWidth(0.9f), live = false, locked = !owned && !filling
             )
             Text(
-                name, color = if (owned) MizuColors.Text else MizuColors.Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
-                textAlign = TextAlign.Center, maxLines = 2, lineHeight = 15.sp
+                name, color = if (owned) MizuColors.Text else MizuColors.Muted, fontSize = 13.sp,
+                textAlign = TextAlign.Center, maxLines = 2, lineHeight = 16.sp
             )
-            Text(status, color = if (owned) glow.takeIf { MizuColors.isDark } ?: MizuColors.Muted else MizuColors.Muted, fontSize = 11.sp, textAlign = TextAlign.Center, maxLines = 2, lineHeight = 14.sp)
+            Text(status, color = MizuColors.Muted, fontSize = 12.sp, textAlign = TextAlign.Center, maxLines = 2, lineHeight = 15.sp)
         }
     }
 }
@@ -381,11 +374,11 @@ private fun RankCard(data: AppData) {
             Insignia(rank.name, reached = true, size = 64.dp)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(stringResource(R.string.goals_current_rank), color = MizuColors.Muted, fontSize = 13.sp)
-                Text(rank.name, color = MizuColors.Text, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
+                Text(rank.name, color = MizuColors.Text, fontSize = 26.sp, fontWeight = FontWeight.Light)
             }
         }
         if (next != null) {
-            ThinProgress((best - rank.minStreak) / (next.minStreak - rank.minStreak).toFloat(), color = MizuColors.Button)
+            ThinProgress((best - rank.minStreak) / (next.minStreak - rank.minStreak).toFloat(), color = MizuColors.Accent)
             Text(stringResource(R.string.goals_more, next.minStreak - best, next.name), color = MizuColors.Muted, fontSize = 13.sp)
         } else {
             Text(stringResource(R.string.focus_rank_top), color = MizuColors.Muted, fontSize = 13.sp)
@@ -411,13 +404,13 @@ private fun RankCard(data: AppData) {
                         // The line joining each rank to the next.
                         if (i < RANKS.lastIndex) Box(
                             Modifier.width(2.dp).height(14.dp)
-                                .background(if (best >= RANKS[i + 1].minStreak) MizuColors.Button else MizuColors.Line)
+                                .background(if (best >= RANKS[i + 1].minStreak) MizuColors.Accent else MizuColors.Line)
                         )
                     }
                     Column(Modifier.weight(1f).padding(bottom = if (i < RANKS.lastIndex) 16.dp else 0.dp)) {
                         Text(
                             r.name, color = if (reached) MizuColors.Text else MizuColors.Muted,
-                            fontSize = 16.sp, fontWeight = if (current) FontWeight.SemiBold else FontWeight.Normal
+                            fontSize = 16.sp, fontWeight = if (current) FontWeight.Medium else FontWeight.Normal
                         )
                         Text(
                             if (r.minStreak == 0) stringResource(R.string.rank_perk_first)
@@ -426,8 +419,8 @@ private fun RankCard(data: AppData) {
                         )
                     }
                     Text(
-                        status, color = if (current) MizuColors.AmberText else MizuColors.Muted, fontSize = 13.sp,
-                        fontWeight = if (current) FontWeight.SemiBold else FontWeight.Normal,
+                        status, color = if (current) MizuColors.Text else MizuColors.Muted, fontSize = 13.sp,
+                        fontWeight = if (current) FontWeight.Medium else FontWeight.Normal,
                         modifier = Modifier.padding(bottom = if (i < RANKS.lastIndex) 16.dp else 0.dp)
                     )
                 }
@@ -451,14 +444,27 @@ private fun androidx.compose.foundation.lazy.LazyListScope.league(data: AppData,
                 Button(
                     onClick = onLeague, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = MizuShapes.Control,
                     colors = ButtonDefaults.buttonColors(containerColor = MizuColors.Button, contentColor = MizuColors.OnButton)
-                ) { Text(stringResource(R.string.crew_league_open), fontWeight = FontWeight.SemiBold) }
+                ) { Text(stringResource(R.string.crew_league_open), fontWeight = FontWeight.Medium) }
             }
         }
         return
     }
-    item { Podium(view.top.take(3)) }
-    items(view.top.drop(3), key = { "league_" + it.id }) { LeagueRow(it, position = view.top.indexOf(it) + 1) }
-    view.you?.let { you -> item(key = "league_you") { LeagueRow(you, position = null) } }
+    // A clean list in one glass card: place, name and rank, points. Your own row sits in a glass pill.
+    item(key = "league_list") {
+        MizuCard {
+            FocusSectionTitle(stringResource(R.string.crew_league_title))
+            Column {
+                view.top.forEachIndexed { i, player ->
+                    if (i > 0 && !player.isYou && !view.top[i - 1].isYou) HorizontalDivider(color = MizuColors.Line)
+                    LeagueRow(player, position = i + 1)
+                }
+                view.you?.let { you ->
+                    Spacer(Modifier.height(6.dp))
+                    LeagueRow(you, position = null)
+                }
+            }
+        }
+    }
     item {
         TextButton(onClick = onLeague, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
             Text(stringResource(R.string.crew_league_open), color = MizuColors.Link, fontSize = 15.sp)
@@ -500,20 +506,23 @@ private fun Podium(top: List<Player>) {
 /** One row: place, name, rank and points. [position] null is this user's own row, pinned below. */
 @Composable
 private fun LeagueRow(player: Player, position: Int?) {
-    Surface(
-        modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
-        shape = MizuShapes.Control,
-        color = if (player.isYou) MizuColors.CardHi else MizuColors.Card,
-        border = BorderStroke(1.dp, if (player.isYou) MizuColors.Button else MizuColors.Line)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(MizuShapes.Pill)
+            .then(if (player.isYou) Modifier.background(proPicked) else Modifier)
+            .heightIn(min = 52.dp)
+            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .semantics(mergeDescendants = true) {},
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(position?.toString() ?: "·", style = focusNumber(16), color = MizuColors.Muted, modifier = Modifier.width(28.dp))
-            Insignia(player.rank, reached = true, size = 30.dp)
-            Column(Modifier.weight(1f)) {
-                Text(player.name, color = MizuColors.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(player.rank, color = MizuColors.Muted, fontSize = 12.sp)
-            }
-            Text(player.points.toString(), style = focusNumber(18), color = MizuColors.Text)
+        Text(position?.toString() ?: "·", style = focusNumber(17), color = MizuColors.Muted, modifier = Modifier.width(26.dp))
+        Insignia(player.rank, reached = true, size = 28.dp)
+        Column(Modifier.weight(1f)) {
+            Text(player.name, color = MizuColors.Text, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(player.rank, color = MizuColors.Muted, fontSize = 13.sp)
         }
+        Text(player.points.toString(), style = focusNumber(20), color = MizuColors.Text)
     }
 }

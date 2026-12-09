@@ -1,5 +1,6 @@
 package com.devinetech.mizu.ui.focus
 
+import androidx.compose.ui.text.style.TextAlign
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -87,7 +88,7 @@ fun FocusSectionTitle(text: String, modifier: Modifier = Modifier, action: (@Com
     Row(modifier.fillMaxWidth().heightIn(min = 32.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(
             text, modifier = Modifier.weight(1f).semantics { heading() },
-            color = MizuColors.Text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold,
+            color = MizuColors.Text, fontSize = 17.sp, fontWeight = FontWeight.Normal,
             maxLines = 2, overflow = TextOverflow.Ellipsis
         )
         action?.invoke(this)
@@ -306,22 +307,20 @@ fun ThinProgress(progress: Float, modifier: Modifier = Modifier, color: Color = 
     )
 }
 
-/** Initials in a circle with an aqua ring: Focus's profile picture. */
+/** Initials in a glass circle. Calm Pro has no ring around it ([ring] is kept for older callers). */
 @Composable
-fun Monogram(name: String, modifier: Modifier = Modifier, size: Dp = 72.dp, ring: Brush? = null) {
+fun Monogram(name: String, modifier: Modifier = Modifier, size: Dp = 72.dp, @Suppress("UNUSED_PARAMETER") ring: Brush? = null) {
     val initials = name.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }.take(2)
         .joinToString("") { it.first().uppercase() }.ifEmpty { "M" }
     Box(
         modifier
             .size(size)
-            .border(3.dp, ring ?: SolidColor(MizuColors.Accent), CircleShape)
-            .padding(4.dp)
             .clip(CircleShape)
             .background(MizuColors.CardHi)
             .clearAndSetSemantics {},
         contentAlignment = Alignment.Center
     ) {
-        Text(initials, color = MizuColors.Text, fontSize = (size.value * 0.34f).sp, fontWeight = FontWeight.SemiBold)
+        Text(initials, color = MizuColors.Text, fontSize = (size.value * 0.34f).sp, fontWeight = FontWeight.Light)
     }
 }
 
@@ -358,25 +357,23 @@ fun BadgeCategory.symbol(): Int = when (this) {
  */
 @Composable
 fun Medal(tier: BadgeTier, category: BadgeCategory, earned: Boolean, modifier: Modifier = Modifier, size: Dp = 56.dp) {
-    val (ring, inner) = metal(tier)
-    val off = MizuColors.Line
-    val face = MizuColors.Card
+    // Calm Pro: a thin line icon in a thin ring. The tier shows as the ring's metal once earned.
+    val ring = metal(tier).first
+    val off = MizuColors.Muted.copy(alpha = 0.45f)
+    val ink = MizuColors.Text
     Box(
         modifier
             .size(size)
             .clearAndSetSemantics {}
             .drawBehind {
                 val outer = this.size.minDimension / 2
-                val width = outer * 0.16f
-                drawCircle(face, outer)
-                drawCircle(if (earned) ring else off, outer - width / 2, style = Stroke(width))
-                drawCircle(if (earned) inner else off, outer - width * 1.6f, style = Stroke(1.dp.toPx()))
+                drawCircle(if (earned) ring else off, outer - 1.dp.toPx(), style = Stroke(1.5.dp.toPx()))
             },
         contentAlignment = Alignment.Center
     ) {
         Icon(
             painterResource(category.symbol()), contentDescription = null,
-            tint = if (earned) ring else MizuColors.Muted, modifier = Modifier.size(size * 0.42f)
+            tint = if (earned) ink else off, modifier = Modifier.size(size * 0.44f)
         )
     }
 }
@@ -395,20 +392,16 @@ fun rankSymbol(rank: String): Int = when (rank) {
 /** A rank's insignia in a ring: aqua once reached, an outline before. */
 @Composable
 fun Insignia(rank: String, reached: Boolean, modifier: Modifier = Modifier, size: Dp = 40.dp) {
-    val metal = rankMetal(rank)
+    // Calm Pro: a thin line icon in a thin ring, no metal fill.
+    val tint = if (reached) MizuColors.Text else MizuColors.Muted.copy(alpha = 0.55f)
     Box(
         modifier
             .size(size)
-            .clip(CircleShape)
-            .background(if (reached) metal.brush else Brush.linearGradient(listOf(Color.Transparent, Color.Transparent)))
-            .border(1.dp, if (reached) metal.edge else MizuColors.Line, CircleShape)
+            .border(1.dp, if (reached) MizuColors.Text.copy(alpha = 0.35f) else MizuColors.Line, CircleShape)
             .clearAndSetSemantics {},
         contentAlignment = Alignment.Center
     ) {
-        Icon(
-            painterResource(rankSymbol(rank)), contentDescription = null,
-            tint = if (reached) metal.ink else MizuColors.Muted, modifier = Modifier.size(size * 0.55f)
-        )
+        Icon(painterResource(rankSymbol(rank)), contentDescription = null, tint = tint, modifier = Modifier.size(size * 0.55f))
     }
 }
 
@@ -440,13 +433,82 @@ fun FocusChip(@DrawableRes icon: Int, text: String, label: String, modifier: Mod
     Row(
         modifier
             .clip(MizuShapes.Pill)
-            .border(1.dp, MizuColors.Line, MizuShapes.Pill)
+            .background(MizuColors.Card)
             .padding(horizontal = 12.dp, vertical = 6.dp)
             .clearAndSetSemantics { contentDescription = label },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Icon(painterResource(icon), null, tint = tint, modifier = Modifier.size(18.dp))
-        Text(text, color = MizuColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        Text(text, color = MizuColors.Text, fontSize = 15.sp, maxLines = 1)
+    }
+}
+
+/**
+ * Calm Pro's consistency grid: one row per week (Monday on the left), one bubble per day. Filled:
+ * goal met. Outlined: part of it. Faint: missed. Nothing before the first log or in the future.
+ */
+@Composable
+fun BubbleGrid(weeks: List<List<Pair<LocalDate, Int?>>>, description: String, modifier: Modifier = Modifier) {
+    val accent = MizuColors.Accent
+    val faint = MizuColors.Track
+    val locale = java.util.Locale.getDefault()
+    val letters = (1..7).map { java.time.DayOfWeek.of(it).getDisplayName(java.time.format.TextStyle.NARROW, locale) }
+    Column(modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = description }) {
+        Row(Modifier.fillMaxWidth()) {
+            letters.forEach {
+                Text(it, color = MizuColors.Muted, fontSize = 12.sp, modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
+            }
+        }
+        Spacer(Modifier.height(6.dp))
+        Spacer(
+            Modifier
+                .fillMaxWidth()
+                .aspectRatio(7f / weeks.size.coerceAtLeast(1))
+                .drawWithCache {
+                    val cell = size.width / 7f
+                    val r = cell * 0.32f
+                    val ring = Stroke(1.5.dp.toPx())
+                    onDrawBehind {
+                        weeks.forEachIndexed { w, week ->
+                            week.forEachIndexed { d, (_, level) ->
+                                val c = Offset(cell * (d + 0.5f), cell * (w + 0.5f))
+                                when {
+                                    level == null -> Unit
+                                    level >= 4 -> drawCircle(accent, r, c)
+                                    level >= 1 -> drawCircle(accent, r - 0.75.dp.toPx(), c, style = ring)
+                                    else -> drawCircle(faint, r * 0.55f, c)
+                                }
+                            }
+                        }
+                    }
+                }
+        )
+    }
+}
+
+/** The bubble grid's key: goal met, partial, missed. */
+@Composable
+fun BubbleLegend(met: String, partial: String, missed: String) {
+    val accent = MizuColors.Accent
+    Row(
+        Modifier.clearAndSetSemantics {},
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        listOf(met, partial, missed).forEachIndexed { i, label ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                Box(
+                    Modifier.size(10.dp).clip(CircleShape).then(
+                        when (i) {
+                            0 -> Modifier.background(accent)
+                            1 -> Modifier.border(1.5.dp, accent, CircleShape)
+                            else -> Modifier.padding(2.dp).clip(CircleShape).background(MizuColors.Track)
+                        }
+                    )
+                )
+                Text(label, color = MizuColors.Muted, fontSize = 12.sp)
+            }
+        }
     }
 }

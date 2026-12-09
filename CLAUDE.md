@@ -154,6 +154,12 @@ separate CI job, so check that both jobs pass. `RulesMatchAppTest` checks that t
   `convert_images.py` makes `drawable-nodpi/crew_<id>.webp` from them (never edit the WebP). Draw them
   with `CrewFill`: without a picture it draws a "coming soon" crystal bust (never a vessel), and Home
   stands in Ronin (`homeVessel`). The build log lists missing pictures. Never change an id.
+- **Calm Pro** (`ui/theme/FocusTheme.kt`): Pro sits on a full-screen gradient (light "Sky", dark "Deep
+  Ocean", drawn by `mizuBackdrop`), cards are frosted glass with no borders, Inter is never heavier than
+  Medium, and there's one water accent (no orange). Sheets and dialogs use `MizuColors.Sheet`, never the
+  see-through `Card`. `CalmContrastTest` checks every text colour on the gradients and glass.
+- **Mood check-in** (`data/Feelings.kt`): Pro only, off by default, once a day after the third drink.
+  `AppData.feelings` and `feelingCheckIn` stay on the phone: never add them to the cloud copy or to `DayLog`.
 - **The page backdrop** (`mizuBackdrop`) is a painted sky over water, or a moonlit sea in the dark theme,
   from `tools/brand/make_page_backdrops.py`. Change the script, never the WebPs. Text sits on it, so
   keep the day one washed light and the night one dark.

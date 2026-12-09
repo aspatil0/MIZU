@@ -155,6 +155,23 @@
     <string name="calm_today">Today</string>
     <string name="calm_log_water">Log water</string>
     <string name="calm_log_label">Log %1$d ml of water</string>
+    <string name="calm_bubble_met">Goal met</string>
+    <string name="calm_bubble_partial">Partial</string>
+    <string name="calm_bubble_missed">Missed</string>
+    <!-- You: the rank and the package, e.g. "Soldier · Legend member". -->
+    <string name="calm_rank_member">%1$s · %2$s member</string>
+    <!-- The optional mood check-in (Pro). -->
+    <string name="feel_title">How are you feeling?</string>
+    <string name="feel_note">Just for you: it stays on this phone.</string>
+    <string name="feel_great">Great</string>
+    <string name="feel_good">Good</string>
+    <string name="feel_okay">Okay</string>
+    <string name="feel_low">Low</string>
+    <string name="feel_skip">Not now</string>
+    <string name="feel_setting">Mood check-in</string>
+    <string name="feel_setting_note">After your third drink, a small question once a day. Saved on this phone only, never in the cloud.</string>
+    <string name="feel_stats">How you felt</string>
+    <string name="feel_none">No check-ins yet.</string>
     <string name="pro_add_hint">Tap to add water, or hold for another amount</string>
     <string name="pro_quick_other">Other amount</string>
 

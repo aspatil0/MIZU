@@ -1,5 +1,7 @@
 package com.devinetech.mizu.ui
 
+import com.devinetech.mizu.data.Feeling
+import com.devinetech.mizu.data.withFeeling
 import com.devinetech.mizu.data.LookChoice
 import com.devinetech.mizu.data.withLook
 import com.devinetech.mizu.data.withStylesTried
@@ -335,6 +337,12 @@ class MizuViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Focus or Playful. Only the look changes: everything saved stays as it is. */
     fun setStyle(style: AppStyle) = update { it.withStyle(style) }
+
+    /** Pro's mood check-in: today's answer, or null for a closed sheet. Kept on the phone only. */
+    fun setFeeling(feeling: Feeling?) = update { it.withFeeling(feeling) }
+
+    /** Settings > Mood check-in. */
+    fun setFeelingCheckIn(on: Boolean) = update { it.copy(feelingCheckIn = on) }
 
     /** The one-time Pro offer, answered "Keep Playful". */
     fun keepPlayful() = update { it.keepingPlayful() }
