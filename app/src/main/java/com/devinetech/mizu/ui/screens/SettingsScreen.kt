@@ -556,7 +556,7 @@ private fun IconChoice(icon: AppIcon, chosen: Boolean, unlocked: Boolean, modifi
                     when (icon) {
                         AppIcon.SPARKLE -> R.drawable.ic_launcher_fg_sparkle
                         AppIcon.GOLDEN -> R.drawable.ic_launcher_fg_golden
-                        AppIcon.CLASSIC -> R.drawable.ic_focus_fg
+                        AppIcon.CLASSIC -> R.drawable.ic_pro_icon
                         else -> R.drawable.ic_launcher_fg
                     }
                 ),

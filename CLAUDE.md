@@ -144,16 +144,19 @@ separate CI job, so check that both jobs pass. `RulesMatchAppTest` checks that t
 - `tools/art/build.py export` overwrites the XML files you name. Never use it on hand-made art.
 - The splash icon (`splash_icon`: the app icon's empty drop, `ic_focus_fg_p0`, inside a 192 dp circle on
   288 dp) and `SplashOverlay` must show it at the same size and place.
-- **The default app icon** is Focus's option A (`tools/brand/icons_mature/icon_A.svg`).
-  `tools/brand/make_focus_icons.py` writes it as vectors (`ic_focus_*`, `ic_launcher`, the progress
-  icons); `FocusScreenshotTest` draws the store icon, previews and feature graphic from them into
-  `build/screens`, from where they're copied to `docs/store`. Change the script, never the XML.
+- **The default app icon** is Pro's glass drop, the owner's design in `tools/brand/pro_icon_source.png`.
+  `tools/brand/make_pro_icon.py` turns it into `drawable-nodpi/ic_pro_icon.webp` (the whole 108 dp
+  layer, ring inside the safe zone), and `tools/brand/make_focus_icons.py` writes `ic_launcher` to use
+  it, with `ic_focus_mono` as its themed icon. The progress icons, the splash and `ic_focus_*` are still
+  Focus's option A vectors (`tools/brand/icons_mature/icon_A.svg`). `FocusScreenshotTest` draws the
+  store icon and previews into `build/screens`, from where they're copied to `docs/store`. Change the
+  scripts, never the XML or WebP.
 - **The Mizu logo** is `tools/brand/mizu_logo_source.png`. `tools/brand/make_icons.py` makes the Mizu
   icon (`ic_launcher_mizu`), `mizu_scene` and Mizu store art (in `tools/brand/out`) from it. Change the
   script, never the WebPs by hand.
   Draw the logo with `MizuLogo`. `drawable-nodpi` holds only `char_<id>`, `crew_<id>`, `drop_<id>`, `fill_<name>`, `intro_<name>`, `mizu_mood_<mood>`, those
   logo files, the `living_*` files from `tools/brand/make_living_icons.py`, the `island_*` files, the
-  `scene_*` page backdrops and any `badge_<id>` art (`tools/art/convert_images.py` checks the names).
+  `scene_*` page backdrops and any `badge_<id>` art (`tools/art/convert_images.py` checks the names), and `ic_pro_icon` (the app icon).
 - **The Mizu Crew** (`data/CrewAvatars.kt`, `ui/focus/CrewArt.kt`): Pro's crystal avatars, one per buddy
   in the buddies' order, so they share its unlock. The originals are `tools/art/crew/crew_<id>.png`;
   `convert_images.py` makes `drawable-nodpi/crew_<id>.webp` from them (never edit the WebP). Draw them

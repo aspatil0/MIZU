@@ -38,7 +38,7 @@ VISIBLE = 24      # the same as VISIBLE_ALPHA in BuddyImages.kt
 
 # Logo pictures made by tools/brand/make_icons.py. They're full squares with no transparency,
 # already WebP, and are left alone here.
-BRAND = ('ic_launcher_fg', 'ic_launcher_bg', 'mizu_scene', 'splash_logo',
+BRAND = ('ic_launcher_fg', 'ic_launcher_bg', 'ic_pro_icon', 'mizu_scene', 'splash_logo',
          'ic_launcher_fg_sparkle', 'ic_launcher_fg_golden', 'ic_launcher_fg_worried')
 
 # Mizu's mood art, res/drawable-nodpi/mizu_mood_<mood>.webp, is checked like a character.

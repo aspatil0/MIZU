@@ -7,7 +7,9 @@ Writes, in app/src/main/res/drawable:
   ic_focus_fg.xml           the drop filling inside a progress ring (as in icon_A.svg)
   ic_focus_mono.xml         the same shapes in one colour, for Android 13's themed icons
   ic_focus_fg_p<N>.xml      the optional progress icon: ring and water at N = 0, 25, 50, 75, 100 %
-and in app/src/main/res/mipmap-anydpi-v26 the adaptive icons that use them.
+and in app/src/main/res/mipmap-anydpi-v26 the adaptive icons that use them. The default launcher
+icon (ic_launcher.xml) shows Pro's icon instead, drawable-nodpi/ic_pro_icon.webp, made from the
+owner's design by tools/brand/make_pro_icon.py; its themed icon still uses ic_focus_mono.
 
 The foreground is scaled so the ring stays inside the adaptive icon's 66 dp safe zone. Change
 this script and run it again rather than editing the files it writes. The PNGs (store icon,
@@ -122,7 +124,7 @@ def main() -> None:
         DRAWABLE / "ic_focus_bg.xml": BACKGROUND,
         DRAWABLE / "ic_focus_fg.xml": foreground(0.75, 55, "The Focus icon: a drop filling inside a progress ring."),
         DRAWABLE / "ic_focus_mono.xml": MONO,
-        MIPMAP / "ic_launcher.xml": adaptive("ic_focus_fg", "The default launcher icon (Focus, option A)."),
+        MIPMAP / "ic_launcher.xml": adaptive("ic_pro_icon", "The default launcher icon: Pro's glass drop (make_pro_icon.py)."),
     }
     for p in (0, 25, 50, 75, 100):
         files[DRAWABLE / f"ic_focus_fg_p{p}.xml"] = foreground(

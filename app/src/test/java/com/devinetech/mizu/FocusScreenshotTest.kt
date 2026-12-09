@@ -456,7 +456,7 @@ class FocusScreenshotTest {
      * The adaptive icon as a launcher shows it at [px]: the middle 72 of its 108 dp, in a circle,
      * a rounded square, or (for the Play Store, which rounds it itself) a plain square.
      */
-    private fun icon(px: Int, mask: String, fg: Int = R.drawable.ic_focus_fg): android.graphics.Bitmap {
+    private fun icon(px: Int, mask: String, fg: Int = R.drawable.ic_pro_icon): android.graphics.Bitmap {
         val full = (px * 108f / 72f).toInt()
         val layers = android.graphics.Bitmap.createBitmap(full, full, android.graphics.Bitmap.Config.ARGB_8888)
         val lc = android.graphics.Canvas(layers)

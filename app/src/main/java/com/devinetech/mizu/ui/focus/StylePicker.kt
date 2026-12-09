@@ -225,7 +225,7 @@ private fun StartIconChoice(icon: StartIcon, chosen: Boolean, modifier: Modifier
                         if (icon == StartIcon.PRO) Image(painterResource(R.drawable.ic_focus_bg), null, Modifier.size(52.dp))
                         // The pictures leave a margin for the launcher's mask: zoom past it, as a launcher does.
                         Image(
-                            painterResource(if (icon == StartIcon.PRO) R.drawable.ic_focus_fg else R.drawable.ic_launcher_fg), null,
+                            painterResource(if (icon == StartIcon.PRO) R.drawable.ic_pro_icon else R.drawable.ic_launcher_fg), null,
                             Modifier.size(52.dp).graphicsLayer {
                                 scaleX = 1.5f
                                 scaleY = 1.5f
