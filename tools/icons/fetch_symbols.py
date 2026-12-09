@@ -48,6 +48,8 @@ ICONS = {
     "forest": "forest",
     "shop": "storefront",
     "share": "share",
+    # The intro's style cards: Playful's game controller (Pro's card uses the crown, rank_legend)
+    "gamepad": "sports_esports",
     # Rank insignia, Recruit to Legend
     "rank_recruit": "keyboard_arrow_up",
     "rank_warrior": "keyboard_double_arrow_up",

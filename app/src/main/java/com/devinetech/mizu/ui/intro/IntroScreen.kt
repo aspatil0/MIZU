@@ -1,5 +1,23 @@
 package com.devinetech.mizu.ui.intro
 
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.offset
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.border
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.animation.core.animateFloat
+
 import android.os.Build
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -123,7 +141,8 @@ import kotlinx.coroutines.launch
 
 /*
  * The intro: four pages before the goal setup, on Calm Pro's sky. 1: a live demo of the crystal
- * avatar filling. 2: Pro and Playful side by side, with a divider to drag and a pick. 3: a few
+ * avatar filling. 2: a painted cover, Playful's island beside Pro's legend, and two glowing cards to
+ * pick the style. 3: a few
  * sourced facts about the water in the body. 4: the brand, with 水 forming from droplets.
  *
  * Its colours are its own (the brief's), not the theme's, so pages 3 and 4 can switch to Playful's
@@ -151,8 +170,22 @@ private val PlayfulLook = Look(
     Brush.horizontalGradient(listOf(Color(0xFF1F63D6), Color(0xFF2468DE))), Color.White
 )
 
-/** Pages 1 and 2 are always Pro's; 3 and 4 follow the pick. */
-private fun lookFor(page: Int, style: AppStyle) = if (page >= 2 && style == AppStyle.PLAYFUL) PlayfulLook else ProLook
+/**
+ * Page 2's cover: white text on the painting, and a button from water blue to violet (white text
+ * reads on both ends: 5.3 and 7 to 1).
+ */
+private val CoverLook = Look(
+    Color(0xFF6CC7FB), Color(0xFF5B86E6), Color(0xFF0B1440),
+    Color.White, Color(0xEBFFFFFF), Color(0x33FFFFFF), Color(0xFF9BE7FF),
+    Brush.horizontalGradient(listOf(Color(0xFF1F64E0), Color(0xFF5B3FD6))), Color.White
+)
+
+/** Page 1 is Pro's, page 2 the cover's; 3 and 4 follow the pick. */
+private fun lookFor(page: Int, style: AppStyle) = when {
+    page == 1 -> CoverLook
+    page >= 2 && style == AppStyle.PLAYFUL -> PlayfulLook
+    else -> ProLook
+}
 
 /**
  * The intro. [closeLabel] is "Skip" (or "Close" from Settings), [lastLabel] the last page's button.
@@ -351,6 +384,11 @@ private fun Backdrop(pager: PagerState, style: AppStyle, still: Boolean) {
             }
         }
     ) {
+        // Page 2's painted cover fades in as it comes near.
+        run {
+            val near by remember { androidx.compose.runtime.derivedStateOf { (1f - abs(1f - (pager.currentPage + pager.currentPageOffsetFraction))).coerceIn(0f, 1f) } }
+            CoverArt({ near }, { time }, still)
+        }
         // Page 4's water fades in as it comes near.
         run {
             val near by remember { androidx.compose.runtime.derivedStateOf { (1f - abs(3f - (pager.currentPage + pager.currentPageOffsetFraction))).coerceIn(0f, 1f) } }
@@ -487,175 +525,203 @@ private fun SipPage(look: Look, visible: Boolean, still: Boolean) {
     }
 }
 
-// ---------- Page 2: Two styles, one Mizu ----------
+// ---------- Page 2: Choose your experience ----------
+
+/**
+ * The cover behind page 2: a sky from Playful's day into Pro's night, the painting (Playful's
+ * island and crew on the left, Pro's legend and dragon on the right) faded into it, a deep sea at
+ * the bottom for the cards, and sparkles and petals drifting. The painting has no words in it:
+ * every word on the page is real text.
+ */
+@Composable
+private fun CoverArt(near: () -> Float, time: () -> Float, still: Boolean) {
+    val art = ImageBitmap.imageResource(R.drawable.intro_choose)
+    Spacer(
+        Modifier
+            .fillMaxSize()
+            .graphicsLayer {
+                alpha = near()
+                compositingStrategy = CompositingStrategy.Offscreen
+            }
+            .drawWithCache {
+                val w = size.width
+                val h = size.height
+                val sky = Brush.horizontalGradient(listOf(Color(0xFF6CC7FB), Color(0xFF5B86E6), Color(0xFF3A2F96)))
+                val bandW = w * 1.12f
+                val bandH = bandW * art.height / art.width
+                val bandTop = h * 0.15f
+                val bandLeft = (w - bandW) / 2f
+                val band = Rect(bandLeft, bandTop, bandLeft + bandW, bandTop + bandH)
+                // The painting's top and bottom melt into the sky.
+                val melt = Brush.verticalGradient(
+                    0f to Color.Transparent, 0.16f to Color.Black, 0.8f to Color.Black, 1f to Color.Transparent,
+                    startY = band.top, endY = band.bottom
+                )
+                val sea = Brush.verticalGradient(
+                    0f to Color.Transparent, 0.5f to Color.Transparent, 0.78f to Color(0xB0102A66), 1f to Color(0xF00B1440)
+                )
+                val layer = Paint()
+                val sparkle = Color(0xFFEAF8FF)
+                val petal = Color(0xFFFFB8D6)
+                onDrawBehind {
+                    drawRect(sky)
+                    drawIntoCanvas { it.saveLayer(band, layer) }
+                    drawImage(
+                        art, IntOffset.Zero, IntSize(art.width, art.height),
+                        IntOffset(band.left.toInt(), band.top.toInt()), IntSize(band.width.toInt(), band.height.toInt()),
+                        filterQuality = FilterQuality.High
+                    )
+                    drawRect(melt, band.topLeft, band.size, blendMode = BlendMode.DstIn)
+                    drawIntoCanvas { it.restore() }
+                    drawRect(sea)
+                    // Sparkles rising slowly everywhere, and petals drifting down on Pro's side.
+                    val t = if (still) 0f else time()
+                    for (i in 0 until 22) {
+                        val seed = (i * 0.618034f) % 1f
+                        val y = (1f - ((t * (0.012f + 0.01f * ((i * 7) % 5) / 5f) + seed * 1.7f) % 1f)) * h
+                        val x = ((i * 0.381966f) % 1f) * w + sin(t * 0.6f + i) * w * 0.02f
+                        val twinkle = 0.4f + 0.6f * (0.5f + 0.5f * sin(t * 2.2f + i * 1.7f))
+                        val r = (1.2f + (i % 3)) * density
+                        drawCircle(sparkle.copy(alpha = 0.18f * twinkle), r * 3.2f, Offset(x, y))
+                        drawCircle(sparkle.copy(alpha = 0.9f * twinkle), r, Offset(x, y))
+                    }
+                    for (i in 0 until 9) {
+                        val seed = (i * 0.754877f) % 1f
+                        val p = (t * (0.02f + 0.008f * (i % 3)) + seed) % 1f
+                        val x = w * (0.55f + 0.45f * ((i * 0.5698f) % 1f)) - p * w * 0.25f + sin(t + i) * w * 0.02f
+                        val y = p * h
+                        val a = t * 1.3f + i
+                        val rx = 4.5f * density
+                        rotate(a * 57.3f, Offset(x, y)) {
+                            drawOval(petal.copy(alpha = 0.75f * (1f - p * 0.5f)), Offset(x - rx, y - rx * 0.55f), Size(rx * 2, rx * 1.1f))
+                        }
+                    }
+                }
+            }
+    )
+}
 
 @Composable
 private fun StylesPage(look: Look, visible: Boolean, still: Boolean, style: AppStyle, onStyle: (AppStyle) -> Unit) {
-    val divider = remember { Animatable(0.5f) }
-    val scope = rememberCoroutineScope()
-    // Once, a gentle nudge left and right, so it's clear the divider can be dragged.
-    LaunchedEffect(visible) {
-        if (!visible || still) return@LaunchedEffect
-        delay(500)
-        divider.animateTo(0.42f, tween(450, easing = FastOutSlowInEasing))
-        divider.animateTo(0.58f, tween(650, easing = FastOutSlowInEasing))
-        divider.animateTo(0.5f, tween(450, easing = FastOutSlowInEasing))
-    }
-    val dividerLabel = stringResource(R.string.intro_divider)
-    // Tall enough to read the previews, short enough that the words fit on small phones.
-    val tall = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.4f).coerceIn(220f, 360f).dp
-    PageColumn {
-        BoxWithConstraints(
-            Modifier
-                .fillMaxWidth()
-                .height(tall)
-                .stagger(0, visible, still)
-                .clip(androidx.compose.foundation.shape.RoundedCornerShape(24.dp))
-                .pointerInput(Unit) {
-                    detectHorizontalDragGestures { change, amount ->
-                        change.consume()
-                        scope.launch { divider.snapTo((divider.value + amount / size.width).coerceIn(0.1f, 0.9f)) }
-                    }
-                }
-                .pointerInput(Unit) {
-                    detectTapGestures { p -> onStyle(if (p.x < divider.value * size.width) AppStyle.FOCUS else AppStyle.PLAYFUL) }
-                }
-        ) {
-            val pro = style == AppStyle.FOCUS
-            // Right: Playful, drawn from the divider to the edge. Left: Pro, up to the divider.
-            val dim = Color(0x4D0D2340) // the side not picked, 30 % darker
-            Box(
-                Modifier.fillMaxSize()
-                    .drawWithContent {
-                        clipRect(left = divider.value * size.width) {
-                            this@drawWithContent.drawContent()
-                            if (pro) drawRect(dim)
-                        }
-                    }
-            ) { PlayfulPreview(visible && !still) }
-            Box(
-                Modifier.fillMaxSize()
-                    .drawWithContent {
-                        clipRect(right = divider.value * size.width) {
-                            this@drawWithContent.drawContent()
-                            if (!pro) drawRect(dim)
-                        }
-                    }
-            ) { ProPreview(visible && !still) }
-            // The divider and its handle.
-            Box(
-                Modifier.fillMaxSize().semantics { contentDescription = dividerLabel }.drawBehind {
-                    val x = divider.value * size.width
-                    drawLine(Color.White, Offset(x, 0f), Offset(x, size.height), 2.dp.toPx())
-                    drawCircle(Color.White, 18.dp.toPx(), Offset(x, size.height / 2))
-                    val a = 5.dp.toPx()
-                    val c = Offset(x, size.height / 2)
-                    val ink = Color(0xFF0D2340)
-                    drawLine(ink, Offset(c.x - a * 1.6f, c.y), Offset(c.x - a * 0.6f, c.y - a), 1.6.dp.toPx(), cap = StrokeCap.Round)
-                    drawLine(ink, Offset(c.x - a * 1.6f, c.y), Offset(c.x - a * 0.6f, c.y + a), 1.6.dp.toPx(), cap = StrokeCap.Round)
-                    drawLine(ink, Offset(c.x + a * 1.6f, c.y), Offset(c.x + a * 0.6f, c.y - a), 1.6.dp.toPx(), cap = StrokeCap.Round)
-                    drawLine(ink, Offset(c.x + a * 1.6f, c.y), Offset(c.x + a * 0.6f, c.y + a), 1.6.dp.toPx(), cap = StrokeCap.Round)
-                }
-            )
-        }
-        Row(Modifier.stagger(1, visible, still), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            listOf(AppStyle.FOCUS to R.string.intro_pick_pro, AppStyle.PLAYFUL to R.string.intro_pick_playful).forEach { (s, label) ->
-                val on = s == style
-                Box(
-                    Modifier
-                        .clip(CircleShape)
-                        .background(if (on) Color.White else look.glass)
-                        .clickable(role = Role.RadioButton) { onStyle(s) }
-                        .semantics { selected = on }
-                        .heightIn(min = 48.dp)
-                        .padding(horizontal = 28.dp, vertical = 12.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        stringResource(label), color = look.text, fontSize = 16.sp, fontFamily = ProFont,
-                        fontWeight = if (on) FontWeight.Medium else FontWeight.Normal
-                    )
-                }
-            }
-        }
-        Words(IntroPage.STYLES, look, visible, still, order = 2)
-    }
-}
-
-/** A small, live Pro screen: the sky, the crystal Ronin filling, a thin number and a glass card. */
-@Composable
-private fun ProPreview(live: Boolean) {
-    val ronin = remember { Vessels.forBuddy(CrewAvatars.byId("ronin")?.buddyId ?: "mizu") }
-    val level = slowLevel(live)
-    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(ProLook.top, ProLook.middle, ProLook.bottom)))) {
-        Column(
-            Modifier.fillMaxSize().padding(top = 48.dp, bottom = 12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically)
-        ) {
-            CrewFill(ronin, level, null, Modifier.weight(1f, fill = false).size(150.dp), live = live)
-            Text(formatMl((level * INTRO_GOAL_ML).toInt() / 10 * 10) + " ml", color = ProLook.text, fontSize = 24.sp, fontWeight = FontWeight.Light, fontFamily = ProFont)
-            Box(Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp)).background(ProLook.glass).padding(horizontal = 14.dp, vertical = 8.dp)) {
-                Text(stringResource(R.string.intro_preview_of, formatMl(INTRO_GOAL_ML)), color = ProLook.muted, fontSize = 12.sp, fontFamily = ProFont)
-            }
-        }
-        SideLabel(R.string.intro_label_pro, ProLook.text, Color(0xB8FFFFFF), Modifier.align(Alignment.TopStart))
-    }
-}
-
-/** A side's name ("Pro · calm and focused"), kept to its half so the two never meet. */
-@Composable
-private fun SideLabel(text: Int, ink: Color, fill: Color, modifier: Modifier) {
+    val glow = Shadow(Color(0xA6BFE9FF), Offset.Zero, 28f)
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        Text(
-            stringResource(text), color = ink, fontSize = 12.sp, lineHeight = 15.sp, fontFamily = ProFont,
-            modifier = modifier.padding(10.dp).widthIn(max = maxWidth * 0.42f)
-                .clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp)).background(fill).padding(horizontal = 10.dp, vertical = 5.dp)
-        )
-    }
-}
-
-/** A small, live Playful screen: brighter colours, the Mizu buddy filling, a rounded cute card. */
-@Composable
-private fun PlayfulPreview(live: Boolean) {
-    val mizu = remember { Buddies.byId("mizu") }
-    val painter = rememberBuddyPainter(mizu)
-    val level = slowLevel(live)
-    // Playful's sunny day: warm and bright, unlike Pro's cool sky.
-    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFFFE08A), Color(0xFFFFC2A8), Color(0xFFFF9EC2))))) {
+        // Room for the painting between the name and the cards (it sits at the same place on the cover).
+        val gap = (maxWidth * 0.6f).coerceIn(160.dp, 300.dp)
         Column(
-            Modifier.fillMaxSize().padding(top = 48.dp, bottom = 12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically)
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Box(Modifier.weight(1f, fill = false).size(150.dp), contentAlignment = Alignment.Center) {
-                if (live) LiquidFill(FillArt("mizu", painter), level, 0, "", Modifier.height(140.dp))
-                else com.devinetech.mizu.ui.characters.CharacterCanvas(mizu, level, Modifier.height(140.dp))
-            }
-            Box(Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(26.dp)).background(Color.White).padding(horizontal = 16.dp, vertical = 10.dp)) {
-                Text(
-                    stringResource(R.string.intro_preview_full, (level * 100).toInt()), color = Color(0xFF8A2350), fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold
+            // The app icon, glowing, with the name and the three words.
+            Box(
+                Modifier.size(76.dp).stagger(0, visible, still).drawBehind {
+                    drawCircle(
+                        Brush.radialGradient(listOf(Color.White.copy(alpha = 0.55f), Color.White.copy(alpha = 0f)), center, size.minDimension * 0.62f),
+                        size.minDimension * 0.62f
+                    )
+                },
+                contentAlignment = Alignment.Center
+            ) {
+                Image(
+                    painterResource(R.drawable.ic_pro_icon), null,
+                    Modifier.size(58.dp).clip(CircleShape).graphicsLayer {
+                        scaleX = 1.5f
+                        scaleY = 1.5f
+                    }
                 )
             }
+            Text(
+                stringResource(R.string.app_name), color = Color.White, fontFamily = ProFont,
+                style = TextStyle(fontSize = 44.sp, fontWeight = FontWeight.Medium, shadow = glow, letterSpacing = 0.5.sp),
+                modifier = Modifier.stagger(1, visible, still)
+            )
+            Text(
+                stringResource(R.string.intro_tagline), color = Color.White.copy(alpha = 0.92f), fontFamily = ProFont,
+                style = TextStyle(fontSize = 17.sp, shadow = Shadow(Color(0x800B1440), Offset.Zero, 12f)),
+                modifier = Modifier.stagger(2, visible, still)
+            )
+            Spacer(Modifier.height(gap))
+            Text(
+                stringResource(R.string.intro_styles_a) + " " + stringResource(R.string.intro_styles_b),
+                color = Color.White, fontFamily = ProFont, textAlign = TextAlign.Center,
+                style = TextStyle(fontSize = 25.sp, fontWeight = FontWeight.Medium, shadow = glow),
+                modifier = Modifier.stagger(3, visible, still).semantics { heading() }
+            )
+            Spacer(Modifier.height(16.dp))
+            Row(
+                Modifier.fillMaxWidth().height(IntrinsicSize.Max).stagger(4, visible, still),
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                StyleCard(AppStyle.PLAYFUL, style == AppStyle.PLAYFUL, still, Modifier.weight(1f).fillMaxHeight()) { onStyle(AppStyle.PLAYFUL) }
+                StyleCard(AppStyle.FOCUS, style == AppStyle.FOCUS, still, Modifier.weight(1f).fillMaxHeight()) { onStyle(AppStyle.FOCUS) }
+            }
+            Spacer(Modifier.height(14.dp))
+            Text(
+                stringResource(R.string.intro_styles_body), color = look.muted, fontFamily = ProFont, fontSize = 14.sp,
+                textAlign = TextAlign.Center, modifier = Modifier.stagger(5, visible, still)
+            )
         }
-        SideLabel(R.string.intro_label_playful, Color(0xFF5A1A38), Color(0xE6FFFFFF), Modifier.align(Alignment.TopEnd))
     }
 }
 
-/** A level that rises and falls slowly while [live], for the previews. */
+/** One style's card: frosted glass in its own colours, with a soft glow round it. The picked one glows brighter and breathes. */
 @Composable
-private fun slowLevel(live: Boolean): Float {
-    var level by remember { mutableFloatStateOf(0.55f) }
-    LaunchedEffect(live) {
-        if (!live) return@LaunchedEffect
-        var start = 0L
-        while (true) withFrameNanos { now ->
-            if (start == 0L) start = now
-            level = 0.55f + 0.2f * sin((now - start) / 1_000_000_000f * 0.7f)
+private fun StyleCard(style: AppStyle, picked: Boolean, still: Boolean, modifier: Modifier, onPick: () -> Unit) {
+    val playful = style == AppStyle.PLAYFUL
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp)
+    val glowColour = if (playful) Color(0xFF9BE7FF) else Color(0xFFC08BFF)
+    val rim = if (playful) listOf(Color.White, Color(0xFF9BE7FF), Color.White) else listOf(Color(0xFFC49BFF), Color(0xFFFF8AD8), Color(0xFF7FD3F0))
+    val fill = if (playful) listOf(Color(0xF2FFFBEA), Color(0xEBDDF4FF)) else listOf(Color(0xEB3A2C8C), Color(0xF21B1650))
+    val ink = if (playful) Color(0xFF0B2A5B) else Color.White
+    val body = if (playful) Color(0xFF2C4870) else Color(0xFFDCD6FF)
+    val strength by animateFloatAsState(if (picked) 1f else 0.35f, if (still) tween(0) else tween(450), label = "cardGlow")
+    val breath = if (still || !picked) null else androidx.compose.animation.core.rememberInfiniteTransition(label = "breath").animateFloat(
+        0.78f, 1f, androidx.compose.animation.core.infiniteRepeatable(tween(2200, easing = FastOutSlowInEasing), androidx.compose.animation.core.RepeatMode.Reverse),
+        label = "breathing"
+    )
+    Box(
+        modifier
+            .drawBehind {
+                // The glow: the card's shape blurred outwards (Android 9 and up draw the blur).
+                val g = strength * (breath?.value ?: 1f)
+                val radius = 28.dp.toPx()
+                drawIntoCanvas { canvas ->
+                    val paint = Paint().also {
+                        val p = it.asFrameworkPaint()
+                        p.isAntiAlias = true
+                        p.color = glowColour.copy(alpha = 0.85f * g).toArgb()
+                        p.maskFilter = android.graphics.BlurMaskFilter(22.dp.toPx(), android.graphics.BlurMaskFilter.Blur.OUTER)
+                    }
+                    canvas.drawRoundRect(0f, 0f, size.width, size.height, radius, radius, paint)
+                }
+            }
+            .clip(shape)
+            .background(Brush.verticalGradient(fill))
+            .border(if (picked) 2.dp else 1.dp, Brush.linearGradient(rim), shape)
+            .selectable(selected = picked, role = Role.RadioButton, onClick = onPick)
+            .padding(horizontal = 12.dp, vertical = 18.dp)
+            .graphicsLayer { alpha = if (picked) 1f else 0.9f },
+        contentAlignment = Alignment.Center
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Icon(
+                painterResource(if (playful) R.drawable.sym_gamepad else R.drawable.sym_rank_legend), null,
+                tint = if (playful) Color(0xFF1D3B6E) else Color(0xFFF5DDFF), modifier = Modifier.size(34.dp)
+            )
+            Text(
+                stringResource(if (playful) R.string.intro_pick_playful else R.string.intro_pick_pro), color = ink, fontFamily = ProFont,
+                fontSize = 25.sp, fontWeight = FontWeight.Medium
+            )
+            Text(
+                stringResource(if (playful) R.string.intro_card_playful else R.string.intro_card_pro), color = body, fontFamily = ProFont,
+                fontSize = 14.sp, lineHeight = 19.sp, textAlign = TextAlign.Center
+            )
         }
+        if (picked) Box(
+            Modifier.align(Alignment.TopEnd).offset(x = 4.dp, y = (-8).dp).size(22.dp).clip(CircleShape)
+                .background(if (playful) Color(0xFF1F64E0) else Color(0xFFFF8AD8)),
+            contentAlignment = Alignment.Center
+        ) { Icon(painterResource(R.drawable.sym_check), null, tint = Color.White, modifier = Modifier.size(16.dp)) }
     }
-    return level
 }
 
 // ---------- Page 3: Why it matters ----------

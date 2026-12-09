@@ -82,8 +82,10 @@ separate CI job, so check that both jobs pass. `RulesMatchAppTest` checks that t
 - **Welcome guide:** nothing people try in it is saved. Never add made-up reviews or user numbers, health
   claims, trials, countdowns or prices. It comes before we know the user's age, so no calories or buying.
 - **Intro** (`ui/intro/IntroScreen.kt`, `data/Intro.kt`, `strings_intro.xml`): the four pages before sign-up,
-  shown by `GuideScreen`. Its colours are its own (Pro's sky, or Playful's after page 2's pick), and its
-  art is `intro_<name>` from `tools/art/intro` (`convert_images.py`). Page 3's facts each name a public
+  shown by `GuideScreen`. Its colours are its own (Pro's sky, page 2's painted cover, then Playful's or
+  Pro's after page 2's pick), and its art is `intro_<name>` from `tools/art/intro` (`convert_images.py`).
+  Page 2's cover (`intro_choose`) is the middle of the owner's design with no words in it: every word
+  on the page is real text. Page 3's facts each name a public
   source and make no claim; `IntroTest` checks the words. Page 2's pick lives only in memory
   (`MizuViewModel.introStyle`) and starts the sign-up's look step on it.
 - **Guest mode** (`data/Guest.kt`): always show `guestWarning` before it starts. Suggest an account only

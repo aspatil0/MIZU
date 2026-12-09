@@ -945,7 +945,7 @@ class AppLaunchTest {
     private companion object {
         const val TAGLINE = "Drink. Fill your buddy. Build your streak."
         const val INTRO_SIP = "Log water in one tap. Your avatar fills as you drink, and every goal earns score, streaks and badges."
-        const val INTRO_STYLES = "Pro keeps it calm and minimal. Playful brings cute buddies and colour. Same features in both."
+        const val INTRO_STYLES = "Same features in both. Switch any time in Settings."
         const val INTRO_MATTERS = "A few facts about the water in you, from public science sources."
         const val INTRO_WAY = "Mizu turns drinking water and eating right into a daily streak you're proud of. Build the habit, collect your crew, rise from Recruit to Legend."
     }

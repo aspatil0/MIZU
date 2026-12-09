@@ -547,8 +547,12 @@ class FocusScreenshotTest {
     @Test fun intro1Sip() = intro("intro_1_sip", 0)
     @Test fun intro1Goal() = intro("intro_1_goal", 0, millis = 10500)
     @Test fun intro2Styles() = intro("intro_2_styles", 1)
-    @Test fun intro2DividerLeft() = introDivider("intro_2_divider_left", toLeft = true)
-    @Test fun intro2DividerRight() = introDivider("intro_2_divider_right", toLeft = false)
+    @Test fun intro2Playful() = intro("intro_2_playful", 1, AppStyle.PLAYFUL)
+    @Test @Config(qualifiers = "w360dp-h640dp-xhdpi") fun intro2SmallPhone() = intro("intro_2_small_phone", 1)
+    @Test @Config(qualifiers = "w411dp-h891dp-xhdpi") fun intro2LargeText() {
+        RuntimeEnvironment.setFontScale(1.3f)
+        intro("intro_2_large_text", 1)
+    }
     @Test fun intro3Matters() = intro("intro_3_matters", 2)
     @Test @Config(qualifiers = "w411dp-h1100dp-xhdpi") fun intro3MattersTall() = intro("intro_3_matters_tall", 2)
     @Test fun intro4Way() = intro("intro_4_way", 3)
@@ -568,20 +572,6 @@ class FocusScreenshotTest {
         IntroScreen("Skip", "Get started", onClose = {}, pager = rememberGuidePager(page), onLogin = {}, style = style)
     }
 
-    private fun introDivider(name: String, toLeft: Boolean) {
-        rule.mainClock.autoAdvance = false
-        rule.setContent {
-            MizuTheme(dark = false, focus = true) {
-                IntroScreen("Skip", "Get started", onClose = {}, pager = rememberGuidePager(1), onLogin = {})
-            }
-        }
-        rule.mainClock.advanceTimeBy(2500) // after the nudge
-        rule.onNodeWithContentDescription("Drag to compare the two styles").performTouchInput {
-            if (toLeft) swipeLeft(startX = centerX, endX = width * 0.2f) else swipeRight(startX = centerX, endX = width * 0.8f)
-        }
-        rule.mainClock.advanceTimeBy(500)
-        rule.onRoot().captureRoboImage("build/screens/focus_$name.png")
-    }
     @Test fun reminderIntro() = shot("reminder_intro", dark = true) {
         ReminderIntroContent(com.devinetech.mizu.data.Buddies.byId("mizu"), {}, {})
     }
