@@ -146,7 +146,7 @@ separate CI job, so check that both jobs pass. `RulesMatchAppTest` checks that t
 - **The Mizu logo** is `tools/brand/mizu_logo_source.png`. `tools/brand/make_icons.py` makes the Mizu
   icon (`ic_launcher_mizu`), `mizu_scene` and Mizu store art (in `tools/brand/out`) from it. Change the
   script, never the WebPs by hand.
-  Draw the logo with `MizuLogo`. `drawable-nodpi` holds only `char_<id>`, `crew_<id>`, `mizu_mood_<mood>`, those
+  Draw the logo with `MizuLogo`. `drawable-nodpi` holds only `char_<id>`, `crew_<id>`, `fill_<name>`, `mizu_mood_<mood>`, those
   logo files, the `living_*` files from `tools/brand/make_living_icons.py`, the `island_*` files, the
   `scene_*` page backdrops and any `badge_<id>` art (`tools/art/convert_images.py` checks the names).
 - **The Mizu Crew** (`data/CrewAvatars.kt`, `ui/focus/CrewArt.kt`): Pro's crystal avatars, one per buddy
@@ -154,6 +154,12 @@ separate CI job, so check that both jobs pass. `RulesMatchAppTest` checks that t
   `convert_images.py` makes `drawable-nodpi/crew_<id>.webp` from them (never edit the WebP). Draw them
   with `CrewFill`: without a picture it draws a "coming soon" crystal bust (never a vessel), and Home
   stands in Ronin (`homeVessel`). The build log lists missing pictures. Never change an id.
+- **Today's fill** (`data/DailyFill.kt`): Pro's Today fills the avatar being collected once it has its
+  picture; until then a different fill each day (`DailyFills.cycle`: crystal pictures, the extra
+  `fill_<name>` pictures from `tools/art/crew/unused`, vessels, and shapes drawn in `ShapeFills.kt`).
+  Display only: nothing is saved or collected.
+- **Water facts** (`data/HydrationFacts.kt`): one a day on Pro's Today. Each says what its named source
+  says, and none makes a health claim.
 - **Calm Pro** (`ui/theme/FocusTheme.kt`): Pro sits on a full-screen gradient (light "Sky", dark "Deep
   Ocean", drawn by `mizuBackdrop`), cards are frosted glass with no borders, Inter is never heavier than
   Medium, and there's one water accent (no orange). Sheets and dialogs use `MizuColors.Sheet`, never the

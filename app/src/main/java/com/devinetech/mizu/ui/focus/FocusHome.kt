@@ -270,7 +270,8 @@ private fun Headline(meals: Boolean) {
  */
 @Composable
 private fun WaterHero(data: AppData, log: DayLog, amount: Int, onAmount: (Int) -> Unit, onUndo: () -> Unit) {
-    val vessel = data.heroVessel()
+    // A different fill each day until the avatar being collected has its picture (DailyFill.kt).
+    val fill = data.todayFill()
     val percent = (log.waterProgress * 100).toInt()
     val done = log.isDone
     val shown by animateIntAsState(log.hydrationMl, tween(CALM_MS + 50, easing = CalmEasing), label = "ml")
@@ -312,9 +313,9 @@ private fun WaterHero(data: AppData, log: DayLog, amount: Int, onAmount: (Int) -
         }
         Row(Modifier.weight(0.48f), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                CrewFill(
-                    vessel, log.waterProgress,
-                    description = stringResource(R.string.calm_avatar_label, vessel.crew.name, percent),
+                DailyFillArt(
+                    fill, log.waterProgress,
+                    description = stringResource(R.string.calm_avatar_label, fill.label(), percent),
                     modifier = Modifier.fillMaxWidth().drawWithContent {
                         drawContent()
                         // One slow ripple out from the avatar when the goal is reached.

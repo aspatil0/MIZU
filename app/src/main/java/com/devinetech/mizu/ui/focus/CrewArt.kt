@@ -112,6 +112,15 @@ object CrewImages {
     suspend fun load(context: Context, id: String, size: Int): Bitmap? =
         cached(id, size) ?: withContext(Dispatchers.IO) { loadNow(context, id, size) }
 
+    /** Another picture in res/drawable-nodpi by its full [name] (such as fill_red_oni_a), or null. */
+    @SuppressLint("DiscouragedApi")
+    fun loadNamedNow(context: Context, name: String, size: Int): Bitmap? {
+        cache.get("$name@$size")?.let { return it }
+        val resource = resources.getOrPut("name:$name") { context.resources.getIdentifier(name, "drawable", context.packageName) }
+        if (resource == 0) return null
+        return decodeTrimmed(size) { context.resources.openRawResource(resource) }?.also { cache.put("$name@$size", it) }
+    }
+
     /**
      * The frosted bust for a slot without a picture, or a locked one: a soft, blurred head and
      * shoulders, like a figure behind frosted glass. [dark] picks white frost for the dark theme and
@@ -244,7 +253,7 @@ private val GoldCrystal: ColorFilter = ColorFilter.colorMatrix(
 )
 
 @Composable
-private fun CrystalFill(
+internal fun CrystalFill(
     avatar: CrewAvatar,
     art: ImageBitmap,
     progress: Float,
@@ -254,7 +263,8 @@ private fun CrystalFill(
     live: Boolean,
     locked: Boolean,
     golden: Boolean,
-    frosted: Boolean = false
+    frosted: Boolean = false,
+    shape: Boolean = false
 ) {
     val animate = live && !locked && !rememberReduceMotion()
     val state = if (animate) rememberFillState("crew_" + avatar.id, progress, bumpKey, splashStrength) else null
@@ -262,11 +272,17 @@ private fun CrystalFill(
     val signature = if (golden) Gold else Color(avatar.colour)
     // The frosted bust fills with the water's colour (or gold); a picture shows its own colours.
     val water = when {
-        frosted -> ColorFilter.tint(if (golden) Gold else MizuColors.Accent, BlendMode.SrcIn)
+        // A drawn shape or the frosted bust fills with the water's colour (or gold).
+        frosted || shape -> ColorFilter.tint(if (golden) Gold else MizuColors.Accent, BlendMode.SrcIn)
         golden -> GoldCrystal
         else -> null
     }
-    val empty = if (frosted) null else EmptyGlass
+    // Empty: a picture is greyed; a drawn shape is a faint silhouette; the frost stays as it is.
+    val empty = when {
+        shape -> ColorFilter.tint(MizuColors.Text.copy(alpha = if (MizuColors.isDark) 0.22f else 0.16f), BlendMode.SrcIn)
+        frosted -> null
+        else -> EmptyGlass
+    }
     val silhouette = MizuColors.Line
 
     Box(Modifier.fillMaxSize().clearAndSetSemantics { if (description != null) contentDescription = description }) {

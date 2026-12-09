@@ -46,7 +46,7 @@ def is_brand(name):
     # and scene_* are the painted page backdrops from make_page_backdrops.py.
     # crew_<id> comes from tools/art/crew and is checked by convert_crew().
     stem = os.path.splitext(name)[0]
-    return stem in BRAND or stem.startswith(('living_', 'island_', 'badge_', 'scene_', 'crew_')) or stem == 'ocean_tile'
+    return stem in BRAND or stem.startswith(('living_', 'island_', 'badge_', 'scene_', 'crew_', 'fill_')) or stem == 'ocean_tile'
 
 
 def buddy_ids():
@@ -139,9 +139,44 @@ def convert_crew(folder):
     print('%d crew picture%s' % (len(made), '' if len(made) == 1 else 's'))
     # Not an error: Pro shows a "coming soon" crystal bust until a picture arrives. "::notice"
     # puts the list on the build's page, so it's easy to see what's still to draw.
+    ok = convert_fills(folder) and ok
     missing = [i for i in ids if 'crew_%s.webp' % i not in made]
     if missing:
         print('::notice title=Crew pictures still missing::%d of %d: %s' % (len(missing), len(ids), ', '.join(missing)))
+    return ok
+
+
+def convert_fills(folder):
+    """Pro's extra daily-fill pictures: tools/art/crew/unused/<name>.png becomes fill_<name>.webp."""
+    source = os.path.join(CREW_SOURCE, 'unused')
+    names = sorted(os.listdir(source)) if os.path.isdir(source) else []
+    ok = True
+    made = set()
+    for name in names:
+        stem, ext = os.path.splitext(name)
+        if ext.lower() != '.png' or not re.fullmatch(r'[a-z0-9_]+', stem):
+            print('::error title=Fill picture::tools/art/crew/unused/%s: use a lowercase .png name '
+                  '(letters, digits and _).' % name)
+            ok = False
+            continue
+        path = os.path.join(source, name)
+        with Image.open(path) as image:
+            problem = transparency_problem(image)
+        if problem:
+            print('::error title=Fill picture::tools/art/crew/unused/%s: %s.' % (name, problem))
+            ok = False
+            continue
+        target = os.path.join(folder, 'fill_' + stem + '.webp')
+        made.add(os.path.basename(target))
+        if os.path.exists(target) and os.path.getmtime(target) >= os.path.getmtime(path):
+            continue
+        convert(path, target, CREW_QUALITY)
+        print('%s: made from tools/art/crew/unused/%s, %d KB' % (os.path.basename(target), name, os.path.getsize(target) // 1024))
+    for name in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
+        if name.startswith('fill_') and name not in made:
+            print('::error title=Fill picture::res/drawable-nodpi/%s has no original in tools/art/crew/unused.' % name)
+            ok = False
+    print('%d fill picture%s' % (len(made), '' if len(made) == 1 else 's'))
     return ok
 
 

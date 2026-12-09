@@ -21,6 +21,10 @@ import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import com.devinetech.mizu.data.AppData
 import com.devinetech.mizu.data.CrewAvatars
+import com.devinetech.mizu.data.DailyFill
+import com.devinetech.mizu.data.DailyFills
+import com.devinetech.mizu.data.FillKind
+import com.devinetech.mizu.ui.focus.DailyFillArt
 import com.devinetech.mizu.data.crew
 import com.devinetech.mizu.data.GoalMoment
 import com.devinetech.mizu.data.RANKS
@@ -64,6 +68,7 @@ class CrewAvatarScreenshotTest {
     fun preload() {
         val app = ApplicationProvider.getApplicationContext<Application>()
         GALLERY.forEach { id -> listOf(256, 512, 1024).forEach { CrewImages.loadNow(app, id, it) } }
+        DailyFills.PICTURES.forEach { id -> listOf(256, 512).forEach { CrewImages.loadNamedNow(app, "fill_$id", it) } }
     }
 
     private fun shot(name: String, dark: Boolean, millis: Long = 3000, content: @Composable () -> Unit) {
@@ -148,6 +153,30 @@ class CrewAvatarScreenshotTest {
             }
         }
     }
+
+    // ---------- Today's daily fills: every kind, as on Today ----------
+
+    @Composable
+    private fun Fills() {
+        val fills = listOf(
+            DailyFill(FillKind.SWORD), DailyFill(FillKind.AQUARIUM), DailyFill(FillKind.TREE),
+            DailyFill(FillKind.CAT), DailyFill(FillKind.DOG), DailyFill(FillKind.BODY),
+            DailyFill(FillKind.PICTURE, "red_oni_a"), DailyFill(FillKind.VESSEL, Vessels.all.first().id),
+            DailyFill(FillKind.AVATAR, "ronin")
+        )
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            fills.chunked(3).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    row.forEachIndexed { i, f ->
+                        DailyFillArt(f, listOf(0.35f, 0.6f, 0.85f)[i], null, Modifier.width(115.dp))
+                    }
+                }
+            }
+        }
+    }
+
+    @Test fun fillsLight() = shot("fills_light", dark = false) { Fills() }
+    @Test fun fillsDark() = shot("fills_dark", dark = true) { Fills() }
 
     @Test fun galleryDark() = shot("gallery_dark", dark = true) { Gallery() }
     @Test fun galleryLight() = shot("gallery_light", dark = false) { Gallery() }

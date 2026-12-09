@@ -1,5 +1,24 @@
 package com.devinetech.mizu.ui.focus
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.material3.Icon
+import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
+import com.devinetech.mizu.ui.theme.FocusAccents
+import com.devinetech.mizu.data.goalShare
+import com.devinetech.mizu.data.isDone
+import com.devinetech.mizu.data.streak
 import com.devinetech.mizu.data.feelingOn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -134,7 +153,8 @@ fun FocusInsights(data: AppData, startRange: Int = 1, onCalendar: () -> Unit = {
                         shown, (java.time.LocalTime.now().hour - 6).takeIf { it in shown.indices }, null,
                         mapOf(0 to hourLabel(6), 6 to hourLabel(12), 12 to hourLabel(18)),
                         hours.sum(), stringResource(R.string.stats_total_day),
-                        busiest?.let { stringResource(R.string.stats_busiest_hour, hourLabel(it)) }
+                        busiest?.let { stringResource(R.string.stats_busiest_hour, hourLabel(it)) },
+                        share = data.goalShare(listOf(today))
                     )
                 }
                 Range.WEEK, Range.MONTH -> {
@@ -152,7 +172,10 @@ fun FocusInsights(data: AppData, startRange: Int = 1, onCalendar: () -> Unit = {
                                 R.string.stats_best_day,
                                 it.first.format(DateTimeFormatter.ofPattern("EEE d MMM", locale)), litres(it.second)
                             )
-                        }
+                        },
+                        share = data.goalShare(data.recentDates(count)),
+                        done = totals.map { (d, _) -> data.days[d.toString()]?.isDone == true },
+                        goals = totals.map { (d, _) -> data.days[d.toString()]?.waterGoalMl ?: goal ?: 0 }
                     )
                 }
                 Range.ALL -> {
@@ -169,27 +192,47 @@ fun FocusInsights(data: AppData, startRange: Int = 1, onCalendar: () -> Unit = {
                         stringResource(R.string.stats_total_all, days),
                         best?.let {
                             stringResource(R.string.stats_best_month, it.first.month.getDisplayName(TextStyle.FULL, locale), litres(it.second))
-                        }
+                        },
+                        share = data.goalShare(data.recentDates(days.coerceAtLeast(1)))
                     )
                 }
             }
-            MizuCard(Modifier.calmEnter(0)) {
-                Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.semantics(mergeDescendants = true) {}) {
-                    Text(litres(chart.total), style = focusNumber(48).copy(fontSize = calmNumberSize(48)), color = MizuColors.Text)
-                    Text(" L " + chart.totalLabel, color = MizuColors.Muted, fontSize = 15.sp, modifier = Modifier.padding(bottom = 9.dp))
+            // Calm Pro's Stats, after the iOS health apps: a ring for the share of the goal beside a
+            // big thin total, bars on soft tracks with their values and a check on goal days, four
+            // small tiles, and on Day, today's record.
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                MizuCard(Modifier.calmEnter(0)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                        GoalRing(chart.share, Modifier.size(112.dp))
+                        Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
+                            Row(verticalAlignment = Alignment.Bottom) {
+                                Text(litres(chart.total), style = focusNumber(44).copy(fontSize = calmNumberSize(44)), color = MizuColors.Text, maxLines = 1)
+                                Text(" L", color = MizuColors.Muted, fontSize = 15.sp, modifier = Modifier.padding(bottom = 8.dp))
+                            }
+                            Text(chart.totalLabel, color = MizuColors.Muted, fontSize = 15.sp)
+                            chart.best?.let { Text(it, color = MizuColors.Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp)) }
+                        }
+                    }
                 }
-                BarChart(
-                    values = chart.values,
-                    description = chart.totalLabel + ": " + litres(chart.total) + " L",
-                    highlight = chart.highlight,
-                    goal = chart.goal,
-                    labels = chart.labels,
-                    height = 150.dp
-                )
-                chart.best?.let { Text(it, color = MizuColors.Muted, fontSize = 15.sp) }
+                MizuCard(Modifier.calmEnter(1)) {
+                    FocusSectionTitle(stringResource(R.string.stats_hydration))
+                    val done = chart.done
+                    val goals = chart.goals
+                    if (done != null && goals != null && chart.values.size <= 7) {
+                        GoalBars(chart.values, goals, done, chart.labels, chart.highlight, chart.totalLabel + ": " + litres(chart.total) + " L")
+                    } else BarChart(
+                        values = chart.values,
+                        description = chart.totalLabel + ": " + litres(chart.total) + " L",
+                        highlight = chart.highlight,
+                        goal = chart.goal,
+                        labels = chart.labels,
+                        height = 150.dp
+                    )
+                }
+                StatTiles(data, summary)
+                if (range == Range.DAY) data.todayLog()?.let { TodayRecord(it, zone) }
             }
         }
-
         item {
             val reached = heat.sumOf { week -> week.count { it.second == 4 } }
             MizuCard(Modifier.calmEnter(1)) {
@@ -278,7 +321,12 @@ fun FocusInsights(data: AppData, startRange: Int = 1, onCalendar: () -> Unit = {
 /** One period's chart: its bars, the one to highlight, labels under some bars, and its total and best. */
 private class Chart(
     val values: List<Int>, val highlight: Int?, val goal: Int?, val labels: Map<Int, String>,
-    val total: Int, val totalLabel: String, val best: String?
+    val total: Int, val totalLabel: String, val best: String?,
+    /** How much of the goal was reached, on average, over the period (0 to 1): the ring. */
+    val share: Float = 0f,
+    /** For days: which met their goal (a check on the bar), and each day's goal (the bar's full height). */
+    val done: List<Boolean>? = null,
+    val goals: List<Int>? = null
 )
 
 @Composable
@@ -319,6 +367,136 @@ private fun FeelingsCard(data: AppData) {
                     if (feeling != null) FeelingFace(feeling, 30.dp)
                     else Box(Modifier.size(30.dp).padding(12.dp).clip(CircleShape).background(MizuColors.Track))
                     Text(date.dayOfWeek.getDisplayName(TextStyle.NARROW, locale), color = MizuColors.Muted, fontSize = 12.sp)
+                }
+            }
+        }
+    }
+}
+
+/** A ring for the share of the goal reached, with the percentage inside. */
+@Composable
+private fun GoalRing(share: Float, modifier: Modifier) {
+    val track = MizuColors.Track
+    val dark = MizuColors.isDark
+    val shown by animateFloatAsState(share.coerceIn(0f, 1f), tween(CALM_MS + 100, easing = CalmEasing), label = "ring")
+    val percent = (share.coerceIn(0f, 1f) * 100).toInt()
+    val spoken = stringResource(R.string.stats_ring_label, percent)
+    Box(
+        modifier.clearAndSetSemantics { contentDescription = spoken }.drawBehind {
+            val w = 10.dp.toPx()
+            val r = size.minDimension / 2 - w / 2
+            val tl = Offset(center.x - r, center.y - r)
+            drawCircle(track, r, center, style = Stroke(w))
+            val brush = if (dark) SolidColor(FocusAccents.Aqua)
+            else Brush.sweepGradient(listOf(FocusAccents.WaterBright, FocusAccents.Water, FocusAccents.WaterBright), center)
+            if (shown > 0f) drawArc(brush, -90f, 360f * shown, false, tl, Size(r * 2, r * 2), style = Stroke(w, cap = StrokeCap.Round))
+        },
+        contentAlignment = Alignment.Center
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("$percent %", style = focusNumber(26), color = MizuColors.Text)
+            Text(stringResource(R.string.stats_of_goal), color = MizuColors.Muted, fontSize = 12.sp)
+        }
+    }
+}
+
+/**
+ * A week's bars, as in the iOS health apps: each day a soft full-height track (its goal) with the
+ * water filling it, the litres above, and a small check inside on days the goal was met.
+ */
+@Composable
+private fun GoalBars(
+    values: List<Int>, goals: List<Int>, done: List<Boolean>, labels: Map<Int, String>, highlight: Int?, description: String
+) {
+    val solid = if (MizuColors.isDark) Brush.verticalGradient(listOf(FocusAccents.Aqua, FocusAccents.Aqua))
+    else Brush.verticalGradient(listOf(FocusAccents.WaterBright, FocusAccents.Water))
+    val soft = MizuColors.Accent.copy(alpha = 0.4f)
+    val ink = if (MizuColors.isDark) Color(0xFF0D2340) else Color.White
+    Row(
+        Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = description },
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        values.forEachIndexed { i, ml ->
+            val goal = goals.getOrElse(i) { 0 }.coerceAtLeast(1)
+            val share = (ml / goal.toFloat()).coerceIn(0f, 1f)
+            val met = done.getOrElse(i) { false }
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    if (ml > 0) litres(ml) else "", color = if (i == highlight) MizuColors.Text else MizuColors.Muted,
+                    fontSize = 11.sp, maxLines = 1
+                )
+                Box(
+                    Modifier.width(26.dp).height(140.dp).clip(MizuShapes.Pill).background(MizuColors.Track),
+                    contentAlignment = Alignment.BottomCenter
+                ) {
+                    if (share > 0f) Box(
+                        Modifier.fillMaxWidth().fillMaxHeight(share.coerceAtLeast(0.08f)).clip(MizuShapes.Pill)
+                            .background(if (met || i == highlight) solid else Brush.verticalGradient(listOf(soft, soft))),
+                        contentAlignment = Alignment.BottomCenter
+                    ) {
+                        if (met) Icon(
+                            painterResource(R.drawable.sym_check), null, tint = ink,
+                            modifier = Modifier.padding(bottom = 6.dp).size(14.dp)
+                        )
+                    }
+                }
+                Text(labels[i] ?: "", color = if (i == highlight) MizuColors.Text else MizuColors.Muted, fontSize = 12.sp, maxLines = 1)
+            }
+        }
+    }
+}
+
+/** Four small glass tiles: the average, the best day, the goal days and the streak (last 30 days). */
+@Composable
+private fun StatTiles(data: AppData, summary: com.devinetech.mizu.data.Summary) {
+    val best = data.bestDay(30)
+    val tiles = listOf(
+        Triple(R.drawable.sym_drop, litres(summary.averageMl) + " L", stringResource(R.string.stats_tile_average)),
+        Triple(R.drawable.sym_trend_up, best?.let { litres(it.second) + " L" } ?: "–", stringResource(R.string.stats_tile_best)),
+        Triple(R.drawable.sym_check, "${summary.goalDays}", stringResource(R.string.stats_tile_goal_days)),
+        Triple(R.drawable.sym_flame, "${data.streak().days}", stringResource(R.string.stats_tile_streak))
+    )
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        tiles.chunked(2).forEachIndexed { r, row ->
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                row.forEachIndexed { c, (icon, value, label) ->
+                    MizuCard(Modifier.weight(1f).fillMaxHeight().calmEnter(2 + r * 2 + c)) {
+                        Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Icon(painterResource(icon), null, tint = MizuColors.Accent, modifier = Modifier.size(20.dp))
+                            Text(value, style = focusNumber(26).copy(fontSize = calmNumberSize(26)), color = MizuColors.Text, maxLines = 1)
+                            Text(label, color = MizuColors.Muted, fontSize = 13.sp, lineHeight = 17.sp)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** "Today's record": each drink with its time, newest first. */
+@Composable
+private fun TodayRecord(log: com.devinetech.mizu.data.DayLog, zone: ZoneId) {
+    val entries = log.water.reversed()
+    MizuCard(Modifier.calmEnter(6)) {
+        FocusSectionTitle(stringResource(R.string.stats_record))
+        if (entries.isEmpty()) {
+            Text(stringResource(R.string.pro_timeline_empty), color = MizuColors.Muted, fontSize = 15.sp)
+            return@MizuCard
+        }
+        Column {
+            entries.forEachIndexed { i, e ->
+                if (i > 0) HorizontalDivider(color = MizuColors.Line)
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 44.dp).semantics(mergeDescendants = true) {},
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Icon(painterResource(R.drawable.sym_drop), null, tint = MizuColors.Accent, modifier = Modifier.size(18.dp))
+                    Text("${formatMl(e.ml)} ml", color = MizuColors.Text, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                    Text(
+                        timeLabel(java.time.Instant.ofEpochMilli(e.time).atZone(zone).toLocalTime()),
+                        color = MizuColors.Muted, fontSize = 14.sp
+                    )
                 }
             }
         }

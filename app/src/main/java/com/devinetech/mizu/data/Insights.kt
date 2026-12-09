@@ -298,3 +298,8 @@ fun AppData.insight(now: ZonedDateTime): Txt {
     val share = (hours[best] * 100f / hours.sum().coerceAtLeast(1)).roundToInt()
     return Txt(R.string.insight_best_hour, hourLabel(best), share)
 }
+
+/** How much of the goal was reached on average over [dates], each day counted up to 100 %: 0 to 1. */
+fun AppData.goalShare(dates: List<LocalDate>): Float =
+    if (dates.isEmpty()) 0f
+    else dates.map { d -> days[d.toString()]?.let { minOf(1f, it.waterProgress) } ?: 0f }.average().toFloat()
