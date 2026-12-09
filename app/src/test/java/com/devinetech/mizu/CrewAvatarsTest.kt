@@ -6,6 +6,7 @@ import com.devinetech.mizu.data.AppData
 import com.devinetech.mizu.data.Buddies
 import com.devinetech.mizu.data.CrewAvatar
 import com.devinetech.mizu.data.CrewAvatars
+import com.devinetech.mizu.data.CrewTier
 import com.devinetech.mizu.data.STAND_IN_AVATAR
 import com.devinetech.mizu.data.homeVessel
 import com.devinetech.mizu.data.Rarity
@@ -45,14 +46,17 @@ class CrewAvatarsTest {
     }
 
     @Test
-    fun `twelve are golden, every Legendary and then the last Epics`() {
-        val golden = CrewAvatars.all.filter { it.golden }
-        assertEquals(CrewAvatars.GOLDEN, golden.size)
-        val rarity = Buddies.all.associate { it.id to it.rarity }
-        Buddies.all.filter { it.rarity == Rarity.LEGENDARY }.forEach { assertTrue(it.id, CrewAvatars.forBuddy(it.id).golden) }
-        assertTrue("only rare ones", golden.all { rarity[it.buddyId] == Rarity.LEGENDARY || rarity[it.buddyId] == Rarity.EPIC })
-        assertTrue(CrewAvatars.byId("shogun")!!.golden)
-        assertTrue(!CrewAvatars.byId("ronin")!!.golden)
+    fun `six tiers of ten, each with its rarity, and every avatar has its own lore`() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        CrewTier.entries.forEachIndexed { i, tier ->
+            assertEquals(tier.name, CrewAvatars.all.subList(i * 10, i * 10 + 10).map { it.tier }.toSet(), setOf(tier))
+        }
+        assertEquals(Rarity.EPIC, CrewAvatars.byId("ronin")!!.rarity)
+        assertEquals(Rarity.LEGENDARY, CrewAvatars.byId("mizu_god")!!.rarity)
+        assertEquals("The Ronin", CrewAvatars.byId("ronin")!!.name)
+        val lore = CrewAvatars.all.map { app.getString(it.lore) }
+        lore.forEach { assertTrue(it, it.isNotBlank() && it.length <= 90) }
+        assertEquals("each line is its own", 60, lore.toSet().size)
     }
 
     @Test
@@ -71,7 +75,8 @@ class CrewAvatarsTest {
             .filter { it.startsWith("crew_") }.map { it.removePrefix("crew_").removeSuffix(".webp") }.toSet()
         val originals = File(root, "tools/art/crew").list().orEmpty()
             .filter { it.startsWith("crew_") }.map { it.removePrefix("crew_").removeSuffix(".png") }.toSet()
-        assertTrue("the first avatars are here", pictures.containsAll(listOf("ronin", "shadow_oni", "shinobi", "sea_warden", "shogun", "storm_jarl")))
+        assertTrue("the first avatars are here", pictures.containsAll(listOf("ronin", "shadow_oni", "storm_jarl")))
+        assertTrue("the Ronin variants are set aside until replaced", listOf("shinobi", "sea_warden", "shogun").none { it in pictures })
         assertTrue("unknown ids: ${pictures - ids}", (pictures - ids).isEmpty())
         assertEquals("each picture is made from tools/art/crew", originals, pictures)
     }

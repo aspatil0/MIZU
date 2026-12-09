@@ -62,5 +62,11 @@ object DailyFills {
  */
 fun AppData.todayFill(hasPicture: (CrewAvatar) -> Boolean): DailyFill {
     val shown = shownVessel().crew
-    return if (hasPicture(shown)) DailyFill(FillKind.AVATAR, shown.id) else DailyFills.forDate(today())
+    if (hasPicture(shown)) return DailyFill(FillKind.AVATAR, shown.id)
+    // The day's fill; an avatar in the rotation whose picture isn't in the app is skipped.
+    val cycle = DailyFills.cycle
+    val start = Math.floorMod(today().toEpochDay(), cycle.size.toLong()).toInt()
+    return (cycle.indices).asSequence().map { cycle[(start + it) % cycle.size] }.first { f ->
+        f.kind != FillKind.AVATAR || CrewAvatars.byId(f.id)?.let(hasPicture) == true
+    }
 }

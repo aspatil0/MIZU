@@ -59,7 +59,7 @@ def crew_ids():
     """Every avatar id, in the crew's order."""
     path = os.path.join(MAIN, 'java', 'com', 'devinetech', 'mizu', 'data', 'CrewAvatars.kt')
     with open(path, encoding='utf-8') as f:
-        return re.findall(r'Triple\("(\w+)"', f.read())
+        return re.findall(r'^\s+a\("(\w+)"', f.read(), flags=re.M)
 
 
 def problem_with(name, image, ids):
@@ -81,6 +81,57 @@ def transparency_problem(image):
     if alpha.getextrema()[1] < VISIBLE:
         return 'it\'s completely transparent'
     return None
+
+
+def convert_square(path, target, quality=CREW_QUALITY, size=1024, margin=0.08):
+    """A crew or fill picture: trimmed, scaled (up or down) to fit inside an [margin] border, centred
+    on a [size] square. Every avatar is then the same size in its tile, whatever the source was."""
+    with Image.open(path) as source:
+        image = source.convert('RGBA')
+    box = image.getchannel('A').point(lambda a: 255 if a >= VISIBLE else 0).getbbox()
+    image = image.crop(box)
+    room = size * (1 - 2 * margin)
+    scale = room / max(image.size)
+    image = image.resize([max(1, round(v * scale)) for v in image.size], Image.LANCZOS)
+    square = Image.new('RGBA', (size, size), (0, 0, 0, 0))
+    square.paste(image, ((size - image.width) // 2, (size - image.height) // 2))
+    temp = target + '.tmp'
+    square.save(temp, 'WEBP', quality=quality, alpha_quality=100, method=6)
+    os.replace(temp, target)
+
+
+def dhash(path):
+    """A 64-bit difference hash of the picture's content (trimmed, on grey, 64 px), for spotting
+    near-identical pictures."""
+    with Image.open(path) as source:
+        image = source.convert('RGBA')
+    box = image.getchannel('A').point(lambda a: 255 if a >= VISIBLE else 0).getbbox()
+    image = image.crop(box)
+    grey = Image.new('RGBA', image.size, (128, 128, 128, 255))
+    grey.alpha_composite(image)
+    small = grey.convert('L').resize((64, 64), Image.LANCZOS).resize((9, 8), Image.LANCZOS)
+    px = list(small.getdata())
+    bits = 0
+    for row in range(8):
+        for col in range(8):
+            bits = (bits << 1) | (1 if px[row * 9 + col] > px[row * 9 + col + 1] else 0)
+    return bits
+
+
+def check_duplicates(paths):
+    """Warns about crew pictures that look nearly the same (dHash distance 10 or less). Never fails."""
+    hashes = []
+    for p in paths:
+        try:
+            hashes.append((os.path.basename(p), dhash(p)))
+        except Exception as e:  # a broken picture is reported elsewhere
+            print('Could not hash %s: %s' % (p, e))
+    for i in range(len(hashes)):
+        for j in range(i + 1, len(hashes)):
+            distance = bin(hashes[i][1] ^ hashes[j][1]).count('1')
+            if distance <= 10:
+                a, b = (os.path.splitext(n)[0] for n in (hashes[i][0], hashes[j][0]))
+                print('::warning title=Crew pictures::Possible duplicate: %s and %s (distance %d)' % (a, b, distance))
 
 
 def convert(path, target, quality=QUALITY):
@@ -107,7 +158,7 @@ def convert_crew(folder):
     sources = sorted(os.listdir(CREW_SOURCE)) if os.path.isdir(CREW_SOURCE) else []
     made = set()
     for name in sources:
-        # tools/art/crew/unused holds pictures waiting to be given an avatar.
+        # Folders: unused/ holds extra pictures (Today's fills), rejected/ ones taken out of the app.
         if os.path.isdir(os.path.join(CREW_SOURCE, name)):
             continue
         stem, ext = os.path.splitext(name)
@@ -128,7 +179,7 @@ def convert_crew(folder):
         if os.path.exists(target) and os.path.getmtime(target) >= os.path.getmtime(path):
             print('%s: up to date (%d KB)' % (stem + '.webp', os.path.getsize(target) // 1024))
             continue
-        convert(path, target, CREW_QUALITY)
+        convert_square(path, target)
         print('%s: made from tools/art/crew/%s, %d KB' % (stem + '.webp', name, os.path.getsize(target) // 1024))
     # A crew picture without its original, or with a name the app doesn't know, is a mistake.
     for name in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
@@ -139,6 +190,21 @@ def convert_crew(folder):
     print('%d crew picture%s' % (len(made), '' if len(made) == 1 else 's'))
     # Not an error: Pro shows a "coming soon" crystal bust until a picture arrives. "::notice"
     # puts the list on the build's page, so it's easy to see what's still to draw.
+    # Near-identical crew pictures (a variant of another avatar) are reported, never fatal.
+    crew_paths = [os.path.join(CREW_SOURCE, n.replace('.webp', '.png')) for n in sorted(made)]
+    check_duplicates(crew_paths)
+    # A picture set aside (rejected/) shouldn't come back under another name.
+    rejected_dir = os.path.join(CREW_SOURCE, 'rejected')
+    rejected = sorted(os.path.join(rejected_dir, n) for n in os.listdir(rejected_dir) if n.endswith('.png')) if os.path.isdir(rejected_dir) else []
+    for r in rejected:
+        try:
+            rh = dhash(r)
+        except Exception:
+            continue
+        for p in crew_paths:
+            if bin(rh ^ dhash(p)).count('1') <= 10:
+                print('::warning title=Crew pictures::%s looks like the rejected %s' % (
+                    os.path.splitext(os.path.basename(p))[0], os.path.splitext(os.path.basename(r))[0]))
     ok = convert_fills(folder) and ok
     missing = [i for i in ids if 'crew_%s.webp' % i not in made]
     if missing:
@@ -170,7 +236,7 @@ def convert_fills(folder):
         made.add(os.path.basename(target))
         if os.path.exists(target) and os.path.getmtime(target) >= os.path.getmtime(path):
             continue
-        convert(path, target, CREW_QUALITY)
+        convert_square(path, target)
         print('%s: made from tools/art/crew/unused/%s, %d KB' % (os.path.basename(target), name, os.path.getsize(target) // 1024))
     for name in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
         if name.startswith('fill_') and name not in made:

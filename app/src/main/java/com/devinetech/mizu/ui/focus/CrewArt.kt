@@ -169,14 +169,10 @@ fun Vessel.hasCrewArt(): Boolean {
 /** The name Pro shows for [this]: always its avatar's (Pro no longer shows vessels). */
 fun Vessel.proName(): String = crew.name
 
-/** Its rarity, with "Golden" in front for a golden avatar. */
+/** Its avatar's rarity (from its tier), as Pro shows it. */
 @Composable
-fun Vessel.rarityLabel(): String {
-    val label = stringResource(rarity.nameRes)
-    return if (crew.golden) stringResource(R.string.crew_golden_rarity, label) else label
-}
+fun Vessel.rarityLabel(): String = stringResource(crew.rarity.nameRes)
 
-private val Gold = Color(0xFFFFC94A)
 
 /**
  * [vessel]'s crystal avatar filled to [progress], or the "coming soon" crystal bust while the
@@ -193,8 +189,7 @@ fun CrewFill(
     bumpKey: Int = 0,
     splashStrength: Float = 1f,
     live: Boolean = true,
-    locked: Boolean = false,
-    golden: Boolean = vessel.crew.golden
+    locked: Boolean = false
 ) {
     val context = LocalContext.current.applicationContext
     val avatar = vessel.crew
@@ -220,7 +215,7 @@ fun CrewFill(
         when {
             image != null -> {
                 val art = remember(image) { image.asImageBitmap() }
-                CrystalFill(avatar, art, progress, description, bumpKey, splashStrength, live, locked, golden, frosted)
+                CrystalFill(avatar, art, progress, description, bumpKey, splashStrength, live, locked, frosted = frosted)
             }
             // Still loading (a few milliseconds): keep the space, so nothing jumps.
             else -> Spacer(Modifier.fillMaxSize().clearAndSetSemantics { if (description != null) contentDescription = description })
@@ -237,20 +232,6 @@ private val EmptyGlass: ColorFilter = ColorFilter.colorMatrix(
     }
 )
 
-/**
- * The golden skin: each pixel's brightness mapped onto gold, from deep amber in the shadows to pale
- * gold in the highlights, so the crystal's facets and sparkle stay but every colour becomes gold.
- */
-private val GoldCrystal: ColorFilter = ColorFilter.colorMatrix(
-    ColorMatrix(
-        floatArrayOf(
-            0.95f * 0.299f, 0.95f * 0.587f, 0.95f * 0.114f, 0f, 60f,
-            0.80f * 0.299f, 0.80f * 0.587f, 0.80f * 0.114f, 0f, 30f,
-            0.35f * 0.299f, 0.35f * 0.587f, 0.35f * 0.114f, 0f, 0f,
-            0f, 0f, 0f, 1f, 0f
-        )
-    )
-)
 
 @Composable
 internal fun CrystalFill(
@@ -262,19 +243,17 @@ internal fun CrystalFill(
     splashStrength: Float,
     live: Boolean,
     locked: Boolean,
-    golden: Boolean,
     frosted: Boolean = false,
     shape: Boolean = false
 ) {
     val animate = live && !locked && !rememberReduceMotion()
     val state = if (animate) rememberFillState("crew_" + avatar.id, progress, bumpKey, splashStrength) else null
     if (state != null) TiltFeed(state.sim)
-    val signature = if (golden) Gold else Color(avatar.colour)
+    val signature = Color(avatar.colour)
     // The frosted bust fills with the water's colour (or gold); a picture shows its own colours.
     val water = when {
         // A drawn shape or the frosted bust fills with the water's colour (or gold).
-        frosted || shape -> ColorFilter.tint(if (golden) Gold else MizuColors.Accent, BlendMode.SrcIn)
-        golden -> GoldCrystal
+        frosted || shape -> ColorFilter.tint(MizuColors.Accent, BlendMode.SrcIn)
         else -> null
     }
     // Empty: a picture is greyed; a drawn shape is a faint silhouette; the frost stays as it is.

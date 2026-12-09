@@ -128,7 +128,7 @@ class CrewAvatarScreenshotTest {
         }
     }
 
-    // ---------- Every avatar with a picture, and the golden skin ----------
+    // ---------- Every avatar with a picture ----------
 
     @Composable
     private fun Gallery() {
@@ -145,11 +145,10 @@ class CrewAvatarScreenshotTest {
                     }
                 }
             }
-            // The golden skin: Shogun (golden) full and half, and Ronin as it would look in gold.
+            // An avatar without a picture yet: the frosted bust, empty and half full.
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                CrewFill(vessels[4], 1f, null, Modifier.width(115.dp), live = false)
-                CrewFill(vessels[4], 0.5f, null, Modifier.width(115.dp), live = false)
-                CrewFill(vessels[0], 0.6f, null, Modifier.width(115.dp), live = false, golden = true)
+                CrewFill(Vessels.forBuddy("mizu"), 0f, null, Modifier.width(115.dp), live = false)
+                CrewFill(Vessels.forBuddy("mizu"), 0.5f, null, Modifier.width(115.dp), live = false)
             }
         }
     }
@@ -207,7 +206,7 @@ class CrewAvatarScreenshotTest {
     }
 
     private companion object {
-        val GALLERY = listOf("ronin", "shadow_oni", "shinobi", "sea_warden", "shogun", "storm_jarl")
+        val GALLERY = listOf("ronin", "shadow_oni", "storm_jarl")
     }
 
     /** The stand-in only changes the picture: the words name what was really collected. */

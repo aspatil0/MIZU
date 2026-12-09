@@ -152,8 +152,10 @@ separate CI job, so check that both jobs pass. `RulesMatchAppTest` checks that t
 - **The Mizu Crew** (`data/CrewAvatars.kt`, `ui/focus/CrewArt.kt`): Pro's crystal avatars, one per buddy
   in the buddies' order, so they share its unlock. The originals are `tools/art/crew/crew_<id>.png`;
   `convert_images.py` makes `drawable-nodpi/crew_<id>.webp` from them (never edit the WebP). Draw them
-  with `CrewFill`: without a picture it draws a "coming soon" crystal bust (never a vessel), and Home
-  stands in Ronin (`homeVessel`). The build log lists missing pictures. Never change an id.
+  with `CrewFill`: without a picture it draws a frosted bust (never a vessel). Each picture is trimmed
+  and centred on 1024 x 1024 with an 8 % margin. The build log lists missing pictures and warns about
+  near-duplicates (dHash). `tools/art/crew/rejected` holds pictures taken out of the app. Every
+  avatar is its own picture: never recolour or tint one to stand in for another. Never change an id.
 - **Today's fill** (`data/DailyFill.kt`): Pro's Today fills the avatar being collected once it has its
   picture; until then a different fill each day (`DailyFills.cycle`: crystal pictures, the extra
   `fill_<name>` pictures from `tools/art/crew/unused`, vessels, and shapes drawn in `ShapeFills.kt`).

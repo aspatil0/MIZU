@@ -101,7 +101,7 @@ fun DailyFillArt(
                     val art = remember(image) { image.asImageBitmap() }
                     CrystalFill(
                         avatar, art, progress, description, bumpKey, splashStrength, live = true, locked = false,
-                        golden = false, frosted = false, shape = drawn
+                        frosted = false, shape = drawn
                     )
                 } else Spacer(Modifier.fillMaxSize().clearAndSetSemantics { if (description != null) contentDescription = description })
             }

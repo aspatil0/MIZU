@@ -56,8 +56,11 @@ class DailyFillTest {
     fun `the avatar being collected wins once it has its picture, otherwise the day's fill`() {
         val d = AppData(profile = sampleProfile).withToday()
         val today = d.shownVessel().crew
-        val none: (CrewAvatar) -> Boolean = { false }
-        assertEquals(DailyFills.forDate(java.time.LocalDate.now()), d.todayFill(none))
+        val all: (CrewAvatar) -> Boolean = { it.id != today.id }
+        assertEquals("the day's fill", DailyFills.forDate(java.time.LocalDate.now()), d.todayFill(all))
         assertEquals(DailyFill(FillKind.AVATAR, today.id), d.todayFill { it.id == today.id })
+        // An avatar in the rotation without its picture is skipped: never an empty bust on Today.
+        val none: (CrewAvatar) -> Boolean = { false }
+        assertNotEquals(FillKind.AVATAR, d.todayFill(none).kind)
     }
 }
