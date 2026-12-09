@@ -20,17 +20,19 @@
     <string name="intro_label_playful">Playful · fun and colourful</string>
     <string name="intro_pick_pro">Pro</string>
     <string name="intro_pick_playful">Playful</string>
+    <string name="intro_preview_of">of %1$s ml</string>
+    <string name="intro_preview_full">Mizu is %1$d&#160;%% full!</string>
     <string name="intro_divider">Drag to compare the two styles</string>
     <string name="intro_matters_a">Small habits,</string>
     <string name="intro_matters_b">big difference.</string>
     <string name="intro_matters_body">A few facts about the water in you, from public science sources.</string>
     <string name="intro_fact_kidneys">Your kidneys filter about 140 litres of blood every day.</string>
     <string name="intro_src_kidneys">NIDDK, U.S. National Institutes of Health</string>
-    <string name="intro_fact_brain" formatted="false">Your brain is about 73 % water.</string>
+    <string name="intro_fact_brain" formatted="false">Your brain is about 73&#160;% water.</string>
     <string name="intro_src_brain">USGS Water Science School</string>
     <string name="intro_fact_temp">Water helps your body keep a normal temperature.</string>
     <string name="intro_src_temp">CDC, About Water and Healthier Drinks</string>
-    <string name="intro_fact_food" formatted="false">Food gives you about 20 % of the water you take in each day.</string>
+    <string name="intro_fact_food" formatted="false">Food gives you about 20&#160;% of the water you take in each day.</string>
     <string name="intro_src_food">Mayo Clinic</string>
     <string name="intro_footnote">General information, not medical advice. Ask a doctor about your own needs.</string>
     <string name="intro_way_a">Discipline,</string>

@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.rememberScrollState
@@ -501,11 +502,13 @@ private fun StylesPage(look: Look, visible: Boolean, still: Boolean, style: AppS
         divider.animateTo(0.5f, tween(450, easing = FastOutSlowInEasing))
     }
     val dividerLabel = stringResource(R.string.intro_divider)
+    // Tall enough to read the previews, short enough that the words fit on small phones.
+    val tall = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.4f).coerceIn(220f, 360f).dp
     PageColumn {
         BoxWithConstraints(
             Modifier
                 .fillMaxWidth()
-                .height(360.dp)
+                .height(tall)
                 .stagger(0, visible, still)
                 .clip(androidx.compose.foundation.shape.RoundedCornerShape(24.dp))
                 .pointerInput(Unit) {
@@ -520,15 +523,24 @@ private fun StylesPage(look: Look, visible: Boolean, still: Boolean, style: AppS
         ) {
             val pro = style == AppStyle.FOCUS
             // Right: Playful, drawn from the divider to the edge. Left: Pro, up to the divider.
+            val dim = Color(0x4D0D2340) // the side not picked, 30 % darker
             Box(
                 Modifier.fillMaxSize()
-                    .graphicsLayer { alpha = if (pro) 0.7f else 1f }
-                    .drawWithContent { clipRect(left = divider.value * size.width) { this@drawWithContent.drawContent() } }
+                    .drawWithContent {
+                        clipRect(left = divider.value * size.width) {
+                            this@drawWithContent.drawContent()
+                            if (pro) drawRect(dim)
+                        }
+                    }
             ) { PlayfulPreview(visible && !still) }
             Box(
                 Modifier.fillMaxSize()
-                    .graphicsLayer { alpha = if (pro) 1f else 0.7f }
-                    .drawWithContent { clipRect(right = divider.value * size.width) { this@drawWithContent.drawContent() } }
+                    .drawWithContent {
+                        clipRect(right = divider.value * size.width) {
+                            this@drawWithContent.drawContent()
+                            if (!pro) drawRect(dim)
+                        }
+                    }
             ) { ProPreview(visible && !still) }
             // The divider and its handle.
             Box(
@@ -544,15 +556,6 @@ private fun StylesPage(look: Look, visible: Boolean, still: Boolean, style: AppS
                     drawLine(ink, Offset(c.x + a * 1.6f, c.y), Offset(c.x + a * 0.6f, c.y - a), 1.6.dp.toPx(), cap = StrokeCap.Round)
                     drawLine(ink, Offset(c.x + a * 1.6f, c.y), Offset(c.x + a * 0.6f, c.y + a), 1.6.dp.toPx(), cap = StrokeCap.Round)
                 }
-            )
-            // Labels at the top of each side.
-            Text(
-                stringResource(R.string.intro_label_pro), color = Color(0xFF0D2340), fontSize = 12.sp, fontFamily = ProFont,
-                modifier = Modifier.align(Alignment.TopStart).padding(10.dp).clip(CircleShape).background(Color(0xB8FFFFFF)).padding(horizontal = 10.dp, vertical = 5.dp)
-            )
-            Text(
-                stringResource(R.string.intro_label_playful), color = Color(0xFF0B2A5B), fontSize = 12.sp, fontFamily = ProFont,
-                modifier = Modifier.align(Alignment.TopEnd).padding(10.dp).clip(CircleShape).background(Color(0xE6FFFFFF)).padding(horizontal = 10.dp, vertical = 5.dp)
             )
         }
         Row(Modifier.stagger(1, visible, still), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -584,16 +587,31 @@ private fun StylesPage(look: Look, visible: Boolean, still: Boolean, style: AppS
 private fun ProPreview(live: Boolean) {
     val ronin = remember { Vessels.forBuddy(CrewAvatars.byId("ronin")?.buddyId ?: "mizu") }
     val level = slowLevel(live)
-    Column(
-        Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(ProLook.top, ProLook.middle, ProLook.bottom))).padding(top = 44.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        CrewFill(ronin, level, null, Modifier.size(150.dp), live = live)
-        Text("1,250 ml", color = ProLook.text, fontSize = 26.sp, fontWeight = FontWeight.Light, fontFamily = ProFont)
-        Box(Modifier.width(140.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp)).background(ProLook.glass).padding(10.dp)) {
-            Text("of 2,000 ml", color = ProLook.muted, fontSize = 12.sp, fontFamily = ProFont)
+    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(ProLook.top, ProLook.middle, ProLook.bottom)))) {
+        Column(
+            Modifier.fillMaxSize().padding(top = 48.dp, bottom = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically)
+        ) {
+            CrewFill(ronin, level, null, Modifier.weight(1f, fill = false).size(150.dp), live = live)
+            Text(formatMl((level * INTRO_GOAL_ML).toInt() / 10 * 10) + " ml", color = ProLook.text, fontSize = 24.sp, fontWeight = FontWeight.Light, fontFamily = ProFont)
+            Box(Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp)).background(ProLook.glass).padding(horizontal = 14.dp, vertical = 8.dp)) {
+                Text(stringResource(R.string.intro_preview_of, formatMl(INTRO_GOAL_ML)), color = ProLook.muted, fontSize = 12.sp, fontFamily = ProFont)
+            }
         }
+        SideLabel(R.string.intro_label_pro, ProLook.text, Color(0xB8FFFFFF), Modifier.align(Alignment.TopStart))
+    }
+}
+
+/** A side's name ("Pro · calm and focused"), kept to its half so the two never meet. */
+@Composable
+private fun SideLabel(text: Int, ink: Color, fill: Color, modifier: Modifier) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        Text(
+            stringResource(text), color = ink, fontSize = 12.sp, lineHeight = 15.sp, fontFamily = ProFont,
+            modifier = modifier.padding(10.dp).widthIn(max = maxWidth * 0.42f)
+                .clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp)).background(fill).padding(horizontal = 10.dp, vertical = 5.dp)
+        )
     }
 }
 
@@ -603,18 +621,25 @@ private fun PlayfulPreview(live: Boolean) {
     val mizu = remember { Buddies.byId("mizu") }
     val painter = rememberBuddyPainter(mizu)
     val level = slowLevel(live)
-    Column(
-        Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFEAF6FF), Color(0xFFD6ECFF)))).padding(top = 44.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Box(Modifier.size(150.dp), contentAlignment = Alignment.Center) {
-            if (live) LiquidFill(FillArt("mizu", painter), level, 0, "", Modifier.height(140.dp))
-            else com.devinetech.mizu.ui.characters.CharacterCanvas(mizu, level, Modifier.height(140.dp))
+    // Playful's sunny day: warm and bright, unlike Pro's cool sky.
+    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFFFE08A), Color(0xFFFFC2A8), Color(0xFFFF9EC2))))) {
+        Column(
+            Modifier.fillMaxSize().padding(top = 48.dp, bottom = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically)
+        ) {
+            Box(Modifier.weight(1f, fill = false).size(150.dp), contentAlignment = Alignment.Center) {
+                if (live) LiquidFill(FillArt("mizu", painter), level, 0, "", Modifier.height(140.dp))
+                else com.devinetech.mizu.ui.characters.CharacterCanvas(mizu, level, Modifier.height(140.dp))
+            }
+            Box(Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(26.dp)).background(Color.White).padding(horizontal = 16.dp, vertical = 10.dp)) {
+                Text(
+                    stringResource(R.string.intro_preview_full, (level * 100).toInt()), color = Color(0xFF8A2350), fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
         }
-        Box(Modifier.width(150.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(26.dp)).background(Color.White).padding(10.dp)) {
-            Text("Mizu is ${(level * 100).toInt()} % full!", color = Color(0xFF0B2A5B), fontSize = 13.sp, fontWeight = FontWeight.Medium)
-        }
+        SideLabel(R.string.intro_label_playful, Color(0xFF5A1A38), Color(0xE6FFFFFF), Modifier.align(Alignment.TopEnd))
     }
 }
 
@@ -654,7 +679,9 @@ private fun MattersPage(look: Look, visible: Boolean, still: Boolean) {
     Box(Modifier.fillMaxSize().onGloballyPositioned { origin = it.boundsInRoot().topLeft }) {
         PageColumn {
             BoxWithConstraints(
-                Modifier.fillMaxWidth().height(260.dp).stagger(0, visible, still)
+                Modifier.fillMaxWidth()
+                    .height((androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.27f).coerceIn(160f, 260f).dp)
+                    .stagger(0, visible, still)
                     .onGloballyPositioned { box ->
                         val r = box.boundsInRoot()
                         // The picture is square and centred.
@@ -697,11 +724,30 @@ private fun MattersPage(look: Look, visible: Boolean, still: Boolean) {
                     val appear = (dots.value * 3f - i).coerceIn(0f, 1f)
                     if (appear <= 0f) return@forEachIndexed
                     val p = spot - origin
-                    val target = Offset(card.center.x, card.top) - origin
                     val reach = lines.value
-                    if (reach > 0f) drawLine(
-                        accent.copy(alpha = 0.55f), p, Offset(p.x + (target.x - p.x) * reach, p.y + (target.y - p.y) * reach), 1.dp.toPx()
-                    )
+                    val ink = accent.copy(alpha = 0.55f)
+                    val width = 1.dp.toPx()
+                    val first = cards[0]
+                    val second = cards[1]
+                    if (reach > 0f) {
+                        if (i < 2 || first == null || second == null) {
+                            val target = Offset(card.center.x, card.top) - origin
+                            drawLine(ink, p, Offset(p.x + (target.x - p.x) * reach, p.y + (target.y - p.y) * reach), width)
+                        } else {
+                            // Down the gap to the card's side, then a short step into it.
+                            val y = card.top + 22.dp.toPx() - origin.y
+                            val gap = Offset((first.right + second.left) / 2 - origin.x, y)
+                            val edge = Offset((if (i % 2 == 0) card.right else card.left) - origin.x, y)
+                            val a = (p - gap).getDistance()
+                            val b = (gap - edge).getDistance()
+                            val go = reach * (a + b)
+                            if (go <= a) drawLine(ink, p, p + (gap - p) * (go / a), width)
+                            else {
+                                drawLine(ink, p, gap, width)
+                                drawLine(ink, gap, gap + (edge - gap) * ((go - a) / b).coerceAtMost(1f), width)
+                            }
+                        }
+                    }
                     drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.9f * appear), accent.copy(alpha = 0f)), p, 14.dp.toPx()), 14.dp.toPx(), p)
                     drawCircle(Color.White.copy(alpha = appear), 3.5.dp.toPx(), p)
                 }
