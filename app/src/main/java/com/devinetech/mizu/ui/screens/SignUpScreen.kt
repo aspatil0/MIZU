@@ -362,7 +362,7 @@ fun ProfileFlow(
 @Composable
 internal fun TooYoungDialog(onGuest: () -> Unit, onDismiss: () -> Unit) = AlertDialog(
     onDismissRequest = onDismiss,
-    containerColor = MizuColors.Card,
+    containerColor = MizuColors.Sheet,
     title = { Text(stringResource(R.string.young_title)) },
     text = {
         Text(

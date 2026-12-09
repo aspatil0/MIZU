@@ -30,7 +30,9 @@ class MizuPalette(
     /** Text and icons for good news, such as a goal reached. */
     val success: Color,
     val silhouette: Color, val shadow: Color,
-    val wood: Color, val woodEdge: Color, val woodEmpty: Color, val woodText: Color
+    val wood: Color, val woodEdge: Color, val woodEmpty: Color, val woodText: Color,
+    /** An opaque surface for sheets, dialogs and menus, which can't be see-through glass. */
+    val sheet: Color = card
 )
 
 private val Light = MizuPalette(
@@ -82,6 +84,9 @@ object MizuColors {
     val Bg get() = palette.bg
     val BgBottom get() = palette.bgBottom
     val Card get() = palette.card
+
+    /** Bottom sheets, dialogs and menus: like [Card], but never see-through (Pro's cards are glass). */
+    val Sheet get() = palette.sheet
 
     /** A selected or highlighted card. */
     val CardHi get() = palette.cardHi
@@ -173,13 +178,13 @@ fun MizuTheme(dark: Boolean = false, focus: Boolean = false, content: @Composabl
         onTertiaryContainer = palette.text,
         background = palette.bg,
         onBackground = palette.text,
-        surface = palette.card,
+        surface = palette.sheet,
         onSurface = palette.text,
         surfaceVariant = palette.cardHi,
         onSurfaceVariant = palette.muted,
-        surfaceContainerLowest = palette.card,
-        surfaceContainerLow = palette.card,
-        surfaceContainer = palette.card,
+        surfaceContainerLowest = palette.sheet,
+        surfaceContainerLow = palette.sheet,
+        surfaceContainer = palette.sheet,
         surfaceContainerHigh = palette.cardHi,
         surfaceContainerHighest = palette.cardHi,
         outline = palette.line,

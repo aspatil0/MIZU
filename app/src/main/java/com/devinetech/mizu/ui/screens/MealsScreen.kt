@@ -280,7 +280,7 @@ private fun AddMealSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = MizuColors.Card
+        containerColor = MizuColors.Sheet
     ) {
         Column(
             Modifier
@@ -308,7 +308,7 @@ internal fun FoodMenuSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = MizuColors.Card
+        containerColor = MizuColors.Sheet
     ) {
         Column(
             Modifier

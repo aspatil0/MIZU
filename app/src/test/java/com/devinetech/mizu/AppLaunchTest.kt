@@ -901,7 +901,7 @@ class AppLaunchTest {
 
             // Back to Playful in Settings: nothing is lost, and the offer doesn't come back.
             tapText("Style, light or dark, app icon and fill")
-            waitForText("STYLE AND THEME")
+            waitForText("Style and theme") // Pro writes labels in sentence case
             tapText("Playful")
             waitFor("Playful") { saved().style == AppStyle.PLAYFUL && !MizuColors.isFocus }
             assertEquals(750, saved().todayLog()?.hydrationMl)

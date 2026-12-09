@@ -351,7 +351,7 @@ private fun SettingsMain(
             dismissButton = {
                 TextButton(onClick = { confirmReset = false }) { Text(stringResource(R.string.cancel)) }
             },
-            containerColor = MizuColors.Card
+            containerColor = MizuColors.Sheet
         )
     }
 }

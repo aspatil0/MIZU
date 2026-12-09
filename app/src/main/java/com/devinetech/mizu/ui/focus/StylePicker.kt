@@ -41,6 +41,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.painterResource
@@ -113,16 +114,22 @@ private fun FocusPreview(dark: Boolean) {
         Modifier
             .size(width = 96.dp, height = 116.dp)
             .clip(PreviewShape)
-            .background(if (dark) Color(0xFF050608) else Color(0xFFF2F7FC))
-            .border(1.dp, if (dark) Color(0xFF1D232C) else Color(0xFFD6E0EB), PreviewShape)
+            // Calm Pro's backdrops: the dark "Deep Ocean" or the light "Sky".
+            .background(
+                Brush.verticalGradient(
+                    if (dark) listOf(Color(0xFF2E5566), Color(0xFF1B3644), Color(0xFF0E1C25))
+                    else listOf(Color(0xFF8EC5FF), Color(0xFFC9DEFF), Color(0xFFF6D8EC))
+                )
+            )
             .clearAndSetSemantics {}
             .drawBehind {
                 val stroke = 6.dp.toPx()
                 val r = size.width * 0.28f
                 val c = Offset(size.width / 2, size.height * 0.38f)
-                drawCircle(if (dark) Color(0xFF1D232C) else Color(0xFFDCE6F1), r, c, style = Stroke(stroke))
+                drawCircle(Color.White.copy(alpha = if (dark) 0.12f else 0.5f), r, c, style = Stroke(stroke))
                 drawArc(
-                    Brush.sweepGradient(listOf(FocusAccents.Aqua, FocusAccents.Blue), c), -90f, 250f, false,
+                    if (dark) SolidColor(FocusAccents.Aqua) else Brush.sweepGradient(listOf(FocusAccents.Water, FocusAccents.WaterBright), c),
+                    -90f, 250f, false,
                     Offset(c.x - r, c.y - r), Size(r * 2, r * 2), style = Stroke(stroke, cap = StrokeCap.Round)
                 )
                 val bars = listOf(0.4f, 0.7f, 0.55f, 0.9f, 0.3f)
@@ -131,7 +138,7 @@ private fun FocusPreview(dark: Boolean) {
                 bars.forEachIndexed { i, h ->
                     val bh = size.height * 0.16f * h
                     drawRoundRect(
-                        if (i == 3) FocusAccents.Orange else FocusAccents.Aqua.copy(alpha = 0.55f),
+                        (if (dark) FocusAccents.Aqua else FocusAccents.Water).copy(alpha = if (i == 3) 1f else 0.4f),
                         Offset(left + i * w * 1.5f, size.height * 0.88f - bh), Size(w, bh), CornerRadius(w / 2)
                     )
                 }

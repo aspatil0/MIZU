@@ -393,7 +393,7 @@ private fun TimeRow(label: String, minute: Int, onPick: (Int) -> Unit) {
         )
         AlertDialog(
             onDismissRequest = { picking = false },
-            containerColor = MizuColors.Card,
+            containerColor = MizuColors.Sheet,
             title = { Text(label) },
             text = {
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { TimePicker(state) }

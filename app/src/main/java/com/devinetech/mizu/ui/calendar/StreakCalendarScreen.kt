@@ -233,7 +233,7 @@ fun StreakCalendarScreen(
         }
     }
     openDay?.let { day ->
-        ModalBottomSheet(onDismissRequest = { openDay = null }, containerColor = MizuColors.Card) {
+        ModalBottomSheet(onDismissRequest = { openDay = null }, containerColor = MizuColors.Sheet) {
             DaySheet(data, LocalDate.parse(day))
         }
     }

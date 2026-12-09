@@ -56,7 +56,7 @@ fun CrewPickerSheet(data: AppData, onSave: (List<String>) -> Unit, onDismiss: ()
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = MizuColors.Card
+        containerColor = MizuColors.Sheet
     ) {
         Column(
             Modifier

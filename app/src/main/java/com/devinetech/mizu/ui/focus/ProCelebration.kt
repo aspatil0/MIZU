@@ -67,9 +67,12 @@ import kotlin.math.sin
  */
 
 // The celebration is always dark, so its colours are fixed rather than the theme's.
-private val Night = Color(0xFF050608)
-private val NightText = Color(0xFFF2F5F9)
-private val NightMuted = Color(0xFF8A94A3)
+// Calm Pro: the celebration is the dark "Deep Ocean" in both themes, with light text.
+private val Night = Color(0xFF1B3644)
+private val NightTop = Color(0xFF2E5566)
+private val NightBottom = Color(0xFF0E1C25)
+private val NightText = Color(0xFFEAF3F7)
+private val NightMuted = Color(0xFFBACCD6)
 
 /** The goal is reached: the new vessel overflows, droplets fly, and the points and any rank up show. */
 @Composable
@@ -99,7 +102,7 @@ fun ProGoalReachedContent(moment: GoalMoment, onDone: () -> Unit, onEditGoal: ()
     }
     val vessel = moment.vessel
     run {
-        Box(Modifier.fillMaxSize().background(Night)) {
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(NightTop, Night, NightBottom)))) {
             Column(
                 Modifier
                     .fillMaxSize()
@@ -113,8 +116,8 @@ fun ProGoalReachedContent(moment: GoalMoment, onDone: () -> Unit, onEditGoal: ()
                 // "+40 points"
                 Text(
                     stringResource(R.string.celebrate_points, moment.points),
-                    color = FocusAccents.OnOrange, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.clip(CircleShape).background(FocusAccents.Orange).padding(horizontal = 14.dp, vertical = 6.dp)
+                    color = NightText, fontSize = 15.sp, fontWeight = FontWeight.Medium,
+                    modifier = Modifier.clip(CircleShape).background(Color(0x1FFFFFFF)).padding(horizontal = 14.dp, vertical = 6.dp)
                 )
                 Box(contentAlignment = Alignment.Center) {
                     // An avatar without a picture yet is shown by the stand-in (pictureFor); the
@@ -173,14 +176,14 @@ fun ProGoalReachedContent(moment: GoalMoment, onDone: () -> Unit, onEditGoal: ()
                 }
                 moment.milestone?.let {
                     Text(
-                        stringResource(R.string.celebrate_streak, it), color = FocusAccents.Orange,
+                        stringResource(R.string.celebrate_streak, it), color = FocusAccents.Aqua,
                         style = focusNumber(18)
                     )
                 }
                 Spacer(Modifier.heightIn(min = 4.dp))
                 Button(
                     onClick = onDone, modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp), shape = CircleShape,
-                    colors = ButtonDefaults.buttonColors(containerColor = FocusAccents.Orange, contentColor = FocusAccents.OnOrange)
+                    colors = ButtonDefaults.buttonColors(containerColor = NightText, contentColor = Color(0xFF0D2340))
                 ) { Text(stringResource(R.string.celebrate_thanks), fontWeight = FontWeight.SemiBold, fontSize = 17.sp) }
                 TextButton(onClick = onEditGoal, modifier = Modifier.heightIn(min = 48.dp)) {
                     Text(stringResource(R.string.celebrate_edit_goal), color = Color(0xFF8CC2FF), fontSize = 15.sp)

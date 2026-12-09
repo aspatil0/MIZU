@@ -83,7 +83,7 @@ fun DrinkInfo(drink: Drink, modifier: Modifier = Modifier) {
     if (showGuide) {
         AlertDialog(
             onDismissRequest = { showGuide = false },
-            containerColor = MizuColors.Card,
+            containerColor = MizuColors.Sheet,
             title = { Text(stringResource(R.string.drink_how), color = MizuColors.Text) },
             text = { DrinkGuide(Modifier.verticalScroll(rememberScrollState())) },
             confirmButton = {

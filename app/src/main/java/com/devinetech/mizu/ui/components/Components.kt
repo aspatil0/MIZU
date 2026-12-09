@@ -59,30 +59,39 @@ fun MizuCard(
     }
 }
 
+/** A card's small label. Playful: CAPITALS. Pro: sentence case, as Calm Pro has no capitals. */
 @Composable
 fun SectionLabel(text: String, modifier: Modifier = Modifier) {
+    val pro = MizuColors.isFocus
     Text(
-        text.uppercase(),
+        if (pro) text else text.uppercase(),
         modifier = modifier,
         color = MizuColors.Muted,
-        fontSize = 12.sp,
-        fontWeight = FontWeight.ExtraBold,
-        letterSpacing = 1.sp
+        fontSize = if (pro) 14.sp else 12.sp,
+        fontWeight = if (pro) FontWeight.Medium else FontWeight.ExtraBold,
+        letterSpacing = if (pro) 0.sp else 1.sp
     )
 }
 
-/** Pill-style segmented control. */
+/** Pro's selected pill: white in the light theme, white at 16 % in the dark. */
+val proPicked: Color get() = if (MizuColors.isDark) Color(0x29FFFFFF) else Color.White
+
+/** Pill-style segmented control. In Pro, a glass pill with the selected option in a white pill. */
 @Composable
 fun SegmentedTabs(
     options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier,
-    track: Color = MizuColors.Card, picked: Color = MizuColors.Button,
-    onPicked: Color = MizuColors.OnButton, other: Color = MizuColors.Muted
+    track: Color = if (MizuColors.isFocus) MizuColors.Inset else MizuColors.Card,
+    picked: Color = if (MizuColors.isFocus) proPicked else MizuColors.Button,
+    onPicked: Color = if (MizuColors.isFocus) MizuColors.Text else MizuColors.OnButton,
+    other: Color = MizuColors.Muted
 ) {
     val haptics = rememberHaptics()
+    val pro = MizuColors.isFocus
+    val shape = if (pro) MizuShapes.Pill else MizuShapes.Control
     Row(
         modifier
             .fillMaxWidth()
-            .clip(MizuShapes.Control)
+            .clip(shape)
             .background(track)
             .padding(Space.xs)
             .selectableGroup(),
@@ -98,11 +107,14 @@ fun SegmentedTabs(
                     onSelect(i)
                 },
                 modifier = Modifier.weight(1f).heightIn(min = 44.dp).semantics { role = Role.Tab },
-                shape = RoundedCornerShape(12.dp),
+                shape = if (pro) MizuShapes.Pill else RoundedCornerShape(12.dp),
                 color = bg
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Text(label, color = fg, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
+                    Text(
+                        label, color = fg, fontWeight = if (pro) FontWeight.Medium else FontWeight.ExtraBold, fontSize = 15.sp,
+                        maxLines = 1
+                    )
                 }
             }
         }
@@ -113,6 +125,7 @@ fun SegmentedTabs(
 @Composable
 fun <T> ChoiceRow(options: List<T>, selected: T, label: (T) -> String, onSelect: (T) -> Unit) {
     val haptics = rememberHaptics()
+    val pro = MizuColors.isFocus
     Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(Space.s)) {
         options.forEach { opt ->
             val on = opt == selected
@@ -123,16 +136,22 @@ fun <T> ChoiceRow(options: List<T>, selected: T, label: (T) -> String, onSelect:
                     onSelect(opt)
                 },
                 modifier = Modifier.weight(1f).heightIn(min = 48.dp).semantics { role = Role.RadioButton },
-                shape = MizuShapes.Control,
-                color = if (on) MizuColors.Button else MizuColors.Card,
-                border = BorderStroke(1.dp, if (on) MizuColors.Button else MizuColors.Line)
+                shape = if (pro) MizuShapes.Pill else MizuShapes.Control,
+                color = when {
+                    pro && on -> proPicked
+                    pro -> MizuColors.Inset
+                    on -> MizuColors.Button
+                    else -> MizuColors.Card
+                },
+                // Pro's pills are glass, with no border.
+                border = if (pro) null else BorderStroke(1.dp, if (on) MizuColors.Button else MizuColors.Line)
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Text(
                         label(opt),
                         modifier = Modifier.padding(Space.xs),
-                        color = if (on) MizuColors.OnButton else MizuColors.Text,
-                        fontWeight = FontWeight.ExtraBold,
+                        color = if (on && !pro) MizuColors.OnButton else MizuColors.Text,
+                        fontWeight = if (pro) FontWeight.Medium else FontWeight.ExtraBold,
                         fontSize = 14.sp,
                         textAlign = TextAlign.Center
                     )

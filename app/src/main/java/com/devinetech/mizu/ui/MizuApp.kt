@@ -424,7 +424,7 @@ private fun NewUser(introSeen: Boolean, vm: MizuViewModel, onUnavailable: () -> 
 @Composable
 private fun CloudNotConfigured(onClose: () -> Unit) = AlertDialog(
     onDismissRequest = onClose,
-    containerColor = MizuColors.Card,
+    containerColor = MizuColors.Sheet,
     title = { Text(translated(CloudError.NOT_CONFIGURED.message)) },
     text = { Text(stringResource(R.string.cloud_nc_text)) },
     confirmButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.got_it), fontWeight = FontWeight.Bold) } }

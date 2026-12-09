@@ -191,7 +191,7 @@ internal fun FocusBadgeSummary(badges: List<BadgeDef>, already: Boolean, onShare
         message?.let { Text(it, color = Color(0xFF2EE6A6), fontSize = 15.sp, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
         Button(
             onClick = onShare, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = MizuShapes.Control,
-            colors = ButtonDefaults.buttonColors(containerColor = FocusAccents.Orange, contentColor = FocusAccents.OnOrange)
+            colors = ButtonDefaults.buttonColors(containerColor = MizuColors.Button, contentColor = MizuColors.OnButton)
         ) { Text(stringResource(R.string.badge_share), fontWeight = FontWeight.SemiBold) }
         TextButton(onClick = onClose, modifier = Modifier.heightIn(min = 48.dp)) {
             Text(stringResource(R.string.badge_skip), color = NightLink, fontSize = 16.sp)
@@ -232,7 +232,7 @@ private fun Buttons(onShare: () -> Unit, onDownload: () -> Unit) {
     ) {
         Button(
             onClick = onShare, modifier = Modifier.heightIn(min = 52.dp).width(150.dp), shape = MizuShapes.Control,
-            colors = ButtonDefaults.buttonColors(containerColor = FocusAccents.Orange, contentColor = FocusAccents.OnOrange)
+            colors = ButtonDefaults.buttonColors(containerColor = MizuColors.Button, contentColor = MizuColors.OnButton)
         ) { Text(stringResource(R.string.badge_share), fontWeight = FontWeight.SemiBold) }
         OutlinedButton(
             onClick = onDownload, modifier = Modifier.heightIn(min = 52.dp).width(150.dp), shape = MizuShapes.Control,

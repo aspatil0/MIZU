@@ -387,7 +387,7 @@ private fun LogOutDialog(work: AccountWork, onLogOut: (force: Boolean) -> Unit, 
     val unsaved = failure == CloudError.UNSAVED
     AlertDialog(
         onDismissRequest = onClose,
-        containerColor = MizuColors.Card,
+        containerColor = MizuColors.Sheet,
         title = { Text(if (unsaved) stringResource(R.string.not_all_saved) else stringResource(R.string.log_out_q)) },
         text = {
             Text(

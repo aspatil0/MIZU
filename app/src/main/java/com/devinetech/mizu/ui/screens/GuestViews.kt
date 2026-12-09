@@ -87,7 +87,7 @@ fun GuestWarningDialog(
     canCreate: Boolean, onCreate: () -> Unit, onGuest: () -> Unit, onDismiss: () -> Unit
 ) = AlertDialog(
     onDismissRequest = onDismiss,
-    containerColor = MizuColors.Card,
+    containerColor = MizuColors.Sheet,
     icon = { Icon(Icons.Filled.Warning, contentDescription = stringResource(R.string.settings_warning), tint = MizuColors.AmberText) },
     title = { Text(stringResource(R.string.guest_before)) },
     text = { Text(guestWarningTxt(canCreate).text(), Modifier.verticalScroll(rememberScrollState())) },
@@ -123,7 +123,7 @@ internal fun TooYoungPrompts(onGuest: () -> Unit, onDismiss: () -> Unit) {
 @Composable
 fun NudgeDialog(text: String, onCreate: () -> Unit, onDismiss: () -> Unit) = AlertDialog(
     onDismissRequest = onDismiss,
-    containerColor = MizuColors.Card,
+    containerColor = MizuColors.Sheet,
     title = { Text(stringResource(R.string.keep_safe)) },
     text = { Text(text) },
     confirmButton = { PrimaryButton(stringResource(R.string.create_account), onCreate) },
@@ -134,7 +134,7 @@ fun NudgeDialog(text: String, onCreate: () -> Unit, onDismiss: () -> Unit) = Ale
 @Composable
 fun PremiumNeedsAccountDialog(canCreate: Boolean, onCreate: () -> Unit, onDismiss: () -> Unit) = AlertDialog(
     onDismissRequest = onDismiss,
-    containerColor = MizuColors.Card,
+    containerColor = MizuColors.Sheet,
     title = { Text(stringResource(R.string.premium_needs)) },
     text = {
         Text(

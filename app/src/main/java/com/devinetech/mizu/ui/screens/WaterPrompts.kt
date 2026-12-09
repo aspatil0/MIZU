@@ -25,7 +25,7 @@ fun WaterPromptDialog(prompt: WaterPrompt, onYes: (WaterPrompt.ConfirmBurst) -> 
     when (prompt) {
         is WaterPrompt.ConfirmBurst -> AlertDialog(
             onDismissRequest = onDismiss,
-            containerColor = MizuColors.Card,
+            containerColor = MizuColors.Sheet,
             title = { Text(stringResource(R.string.burst_q_title)) },
             text = { Text(stringResource(R.string.burst_q_text, formatMl(prompt.ml), prompt.drink.noun)) },
             confirmButton = {
@@ -49,7 +49,7 @@ fun WaterPromptDialog(prompt: WaterPrompt, onYes: (WaterPrompt.ConfirmBurst) -> 
 @Composable
 private fun Message(title: String, text: String, onDismiss: () -> Unit) = AlertDialog(
     onDismissRequest = onDismiss,
-    containerColor = MizuColors.Card,
+    containerColor = MizuColors.Sheet,
     title = { Text(title) },
     text = { Text(text) },
     confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.got_it), fontWeight = FontWeight.Bold) } }

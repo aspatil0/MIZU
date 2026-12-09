@@ -107,7 +107,7 @@ val Page.title: String
 /** The menu behind the button at the top left of Home. */
 @Composable
 fun MenuDrawer(data: AppData, onPage: (Page) -> Unit) {
-    ModalDrawerSheet(drawerContainerColor = MizuColors.Card, drawerContentColor = MizuColors.Text) {
+    ModalDrawerSheet(drawerContainerColor = MizuColors.Sheet, drawerContentColor = MizuColors.Text) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             Row(
                 Modifier.padding(Space.l),
@@ -138,7 +138,7 @@ private fun MizuSheet(title: String, onDismiss: () -> Unit, content: @Composable
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = MizuColors.Card,
+        containerColor = MizuColors.Sheet,
         contentColor = MizuColors.Text
     ) {
         Column(
