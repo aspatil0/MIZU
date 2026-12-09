@@ -90,8 +90,15 @@ enum class Page(@StringRes val titleRes: Int, val icon: ImageVector) {
     ACCOUNT(R.string.page_account, Icons.Filled.AccountCircle),
 
     /** Settings > Island. Opened from Settings, not the menu. */
-    ISLAND(R.string.page_island, Icons.Filled.Place)
+    ISLAND(R.string.page_island, Icons.Filled.Place),
+
+    /** Pro's Grove shop and naming a plot, opened from Mori, never from a menu. */
+    MORI_SHOP(R.string.mori_shop, Icons.Filled.ShoppingCart),
+    MORI_NAME(R.string.mori_name_title, Icons.Filled.Create)
 }
+
+/** Pages that only open from their own screen (Mori's), so the menus leave them out. */
+val Page.inMenus: Boolean get() = this != Page.MORI_SHOP && this != Page.MORI_NAME
 
 /** The buddies' and the island's pages. Focus hides them (nothing is removed). */
 val Page.playfulOnly: Boolean get() = this == Page.CREW || this == Page.ISLAND
@@ -126,7 +133,7 @@ fun MenuDrawer(data: AppData, onPage: (Page) -> Unit) {
                 }
             }
             HorizontalDivider(color = MizuColors.Line)
-            Page.entries.filter { it != Page.ISLAND && !(MizuColors.isFocus && it.playfulOnly) }
+            Page.entries.filter { it != Page.ISLAND && it.inMenus && !(MizuColors.isFocus && it.playfulOnly) }
                 .forEach { page -> MenuRow(page.vector, page.title) { onPage(page) } }
         }
     }

@@ -890,6 +890,13 @@ class AppLaunchTest {
             waitFor("the drink to be saved") { saved().todayLog()?.hydrationMl == 750 }
             tapText("Stats")
             waitForText("Consistency")
+            // Mori, the forest: its tab and the Grove shop.
+            tapText("Mori")
+            waitForText("How Mori grows")
+            tapText("Shop")
+            waitForText("Grove shop")
+            goBack()
+            waitForText("How Mori grows")
             tapText("Crew")
             waitForText("Avatars")
             tapText("Ranks")

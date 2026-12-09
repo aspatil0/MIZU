@@ -61,6 +61,7 @@ fun categoryName(c: BadgeCategory): String = stringResource(
         BadgeCategory.ISLAND -> R.string.badge_cat_island
         BadgeCategory.DOJO -> R.string.badge_cat_dojo
         BadgeCategory.SECRET -> R.string.badge_cat_secret
+        BadgeCategory.MORI -> R.string.badge_cat_mori
     }
 )
 
@@ -98,6 +99,8 @@ fun LazyListScope.badgeGallery(data: AppData, tier: BadgeTier?, onTier: (BadgeTi
         }
     }
     BadgeCategory.entries.forEach { category ->
+        // Mori is Pro's: Playful lists its badges only once one is earned (from time in Pro).
+        if (category == BadgeCategory.MORI && !MizuColors.isFocus && BADGES.none { it.category == category && it.id in earned }) return@forEach
         val shown = BADGES.filter { it.category == category && (tier == null || it.tier == tier) }
         if (shown.isEmpty()) return@forEach
         item(key = "cat_${category.name}") {

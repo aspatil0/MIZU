@@ -349,6 +349,7 @@ fun BadgeCategory.symbol(): Int = when (this) {
     BadgeCategory.ISLAND -> R.drawable.sym_badge_island
     BadgeCategory.DOJO -> R.drawable.sym_badge_dojo
     BadgeCategory.SECRET -> R.drawable.sym_badge_secret
+    BadgeCategory.MORI -> R.drawable.sym_badge_mori
 }
 
 /**

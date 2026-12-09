@@ -1,6 +1,21 @@
 package com.devinetech.mizu.ui
 
 import com.devinetech.mizu.data.asksFeeling
+import com.devinetech.mizu.data.forest
+import com.devinetech.mizu.data.moriMoment
+import com.devinetech.mizu.data.newMoriTrees
+import com.devinetech.mizu.ui.components.rememberHaptics
+import com.devinetech.mizu.ui.mori.MoriActions
+import com.devinetech.mizu.ui.mori.MoriMoment
+import com.devinetech.mizu.ui.mori.MoriNameScreen
+import com.devinetech.mizu.ui.mori.MoriScreen
+import com.devinetech.mizu.ui.mori.MoriShopActions
+import com.devinetech.mizu.ui.mori.MoriShopScreen
+import com.devinetech.mizu.ui.mori.MoriToast
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.animation.fadeIn
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.dp
 import com.devinetech.mizu.ui.focus.FeelingSheet
 import com.devinetech.mizu.ui.screens.AppearanceScreen
 import com.devinetech.mizu.ui.calendar.CalendarActions
@@ -355,6 +370,37 @@ fun MizuApp(vm: MizuViewModel, showSplash: Boolean = false) {
         if (home != null && showing == null && home.pendingReveals.isEmpty() && !home.badgesWaiting && home.asksFeeling()) {
             FeelingSheet(onPick = vm::setFeeling)
         }
+
+        // Mori: a milestone's calm moment, then "A tree grew. +1 coin", once the celebrations are done.
+        val calm = home?.takeIf { it.isFocus && showing == null && it.pendingReveals.isEmpty() && !it.badgesWaiting }
+        val forest = remember(calm) { calm?.forest() }
+        val moment = if (calm != null && forest != null) calm.moriMoment(forest) else null
+        if (calm != null && moment != null) MoriMoment(calm, moment, onDone = vm::moriMomentSeen)
+        var grew by remember { mutableStateOf(0) }
+        val fresh = if (calm != null && forest != null && moment == null) calm.newMoriTrees(forest) else 0
+        val haptics = rememberHaptics()
+        LaunchedEffect(fresh) {
+            if (fresh > 0 && forest != null) {
+                haptics.tick()
+                grew = fresh
+                vm.moriTreesSeen(forest.trees)
+            }
+        }
+        // Its own timer: marking the trees seen changes [fresh], which mustn't cut this short.
+        LaunchedEffect(grew) {
+            if (grew > 0) {
+                delay(2800)
+                grew = 0
+            }
+        }
+        AnimatedVisibility(
+            visible = grew > 0, enter = fadeIn(tween(300)), exit = fadeOut(tween(300)),
+            modifier = Modifier.fillMaxSize().navigationBarsPadding()
+        ) {
+            Box(Modifier.fillMaxSize().padding(bottom = 92.dp), contentAlignment = Alignment.BottomCenter) {
+                if (grew > 0) MoriToast(grew)
+            }
+        }
     }
 }
 
@@ -445,11 +491,15 @@ private fun CloudNotConfigured(onClose: () -> Unit) = AlertDialog(
     confirmButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.got_it), fontWeight = FontWeight.Bold) } }
 )
 
-/** The four tabs, in the app's language. Pro has Stats, Crew and Me where Playful has Island, Goals and Profile. */
+/**
+ * The tabs, in the app's language. Pro has five (Today, Stats, Mori, Crew and You); Playful has
+ * four (Home, Island, Goals and Profile).
+ */
 @Composable
 private fun tabs(focus: Boolean): List<BottomTab> = if (focus) listOf(
     BottomTab(stringResource(R.string.tab_today), painterResource(R.drawable.sym_home)),
     BottomTab(stringResource(R.string.tab_stats), painterResource(R.drawable.sym_insights)),
+    BottomTab(stringResource(R.string.tab_mori), painterResource(R.drawable.sym_forest)),
     BottomTab(stringResource(R.string.tab_crew), painterResource(R.drawable.sym_badge_dojo)),
     BottomTab(stringResource(R.string.tab_me), painterResource(R.drawable.sym_profile))
 ) else listOf(
@@ -461,7 +511,17 @@ private fun tabs(focus: Boolean): List<BottomTab> = if (focus) listOf(
 
 /** The island in Playful, and Insights in Focus. */
 private const val ISLAND_TAB = 1
-private const val GOALS_TAB = 2
+
+/** Mori, Pro's forest. Playful has no Mori tab. */
+private const val MORI_TAB = 2
+
+/** Goals in Playful, Crew in Pro. */
+private fun goalsTab(focus: Boolean) = if (focus) 3 else 2
+
+/** The same tab in the other style, after switching: Mori, which Playful hasn't got, goes Home. */
+private fun tabAfterSwitch(tab: Int, focus: Boolean): Int =
+    if (focus) when (tab) { 2 -> 3; 3 -> 4; else -> tab }
+    else when (tab) { MORI_TAB -> 0; 3 -> 2; 4 -> 3; else -> tab }
 
 /** Where the app is: the tabs, or the page on top of them. [depth] decides which way it slides. */
 private data class Place(val page: Page?, val depth: Int)
@@ -472,6 +532,12 @@ private fun MainShell(
     pageRequest: Page? = null, onPageRequestDone: () -> Unit = {}
 ) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
+    // Switching style keeps the same place: Pro has a tab (Mori) that Playful hasn't.
+    var tabsFocus by rememberSaveable { mutableStateOf(d.isFocus) }
+    if (tabsFocus != d.isFocus) {
+        tab = tabAfterSwitch(tab, d.isFocus)
+        tabsFocus = d.isFocus
+    }
     // Pages opened on top of the tabs, newest last. Back closes them one at a time.
     var pages by rememberSaveable { mutableStateOf(arrayListOf<Page>()) }
     var adding by rememberSaveable { mutableStateOf(false) }
@@ -554,7 +620,8 @@ private fun MainShell(
                             onMenu = { scope.launch { drawer.open() } },
                             onBell = { showUpdates = true },
                             onMeals = { open(Page.MEALS) },
-                            onGoals = { tab = GOALS_TAB },
+                            onGoals = { tab = goalsTab(d.isFocus) },
+                            onMori = { tab = MORI_TAB },
                             onIsland = { tab = ISLAND_TAB },
                             onAdd = { drink, ml -> vm.addWater(drink, ml) },
                             onUndo = vm::undoWater,
@@ -575,7 +642,17 @@ private fun MainShell(
                         )
                         val islandActions = remember(vm) { IslandActions(vm::setIslandCrew, vm::islandGrowthSeen, vm::islandStorySeen) }
                         val crewActions = remember(vm) { CrewActions(vm::setActiveVessel, onSeen = vm::crewSeen) { open(Page.DOJO) } }
-                        Tabs(tab, d, log, actions, islandActions, crewActions, open, onPro, padding)
+                        val moriActions = remember(vm) {
+                            MoriActions(
+                                onShop = { open(Page.MORI_SHOP) },
+                                onName = {
+                                    vm.moriNaming = it
+                                    open(Page.MORI_NAME)
+                                },
+                                onSeedPlot = vm::setSeedPlot
+                            )
+                        }
+                        Tabs(tab, d, log, actions, islandActions, crewActions, moriActions, open, onPro, padding)
                     }
                 }
             }
@@ -596,7 +673,7 @@ private fun MainShell(
             showUpdates = false
             when (kind) {
                 UpdateKind.GOAL -> adding = true
-                UpdateKind.STREAK -> tab = GOALS_TAB
+                UpdateKind.STREAK -> tab = goalsTab(d.isFocus)
                 UpdateKind.MEALS -> open(Page.MEALS)
                 UpdateKind.REMINDERS -> open(Page.REMINDERS)
             }
@@ -608,7 +685,7 @@ private fun MainShell(
 @Composable
 private fun Tabs(
     tab: Int, d: AppData, log: DayLog?, actions: HomeActions, islandActions: IslandActions, crewActions: CrewActions,
-    onPage: (Page) -> Unit, onPro: () -> Unit, padding: PaddingValues
+    moriActions: MoriActions, onPage: (Page) -> Unit, onPro: () -> Unit, padding: PaddingValues
 ) {
     val saved = rememberSaveableStateHolder()
     AnimatedContent(
@@ -633,7 +710,10 @@ private fun Tabs(
                     // Edge to edge: the island is drawn behind the status bar, its chips above the nav bar.
                     IslandScreen(d, islandActions, bottom = PaddingValues(bottom = padding.calculateBottomPadding()))
                 }
-                GOALS_TAB -> Box(Modifier.fillMaxSize().padding(padding)) { if (d.isFocus) FocusGoals(d, crewActions) else RanksScreen(d, onPro) }
+                MORI_TAB -> Box(Modifier.fillMaxSize().padding(padding)) {
+                    if (d.isFocus) MoriScreen(d, moriActions) else RanksScreen(d, onPro)
+                }
+                3 -> Box(Modifier.fillMaxSize().padding(padding)) { if (d.isFocus) FocusGoals(d, crewActions) else ProfileScreen(d, onPage) }
                 else -> Box(Modifier.fillMaxSize().padding(padding)) { ProfileScreen(d, onPage) }
             }
         }
@@ -677,6 +757,8 @@ private fun PageContent(
             d, IslandSettingsActions(vm::setIslandName, vm::setIslandGentle, vm::setIslandNotify), onBack
         )
         Page.CALENDAR -> StreakCalendarScreen(d, CalendarActions(onBack, vm::setShowQuotes))
+        Page.MORI_SHOP -> MoriShopScreen(d, MoriShopActions(vm::buyMoriLand, vm::buyMoriTree, vm::setMoriTree, onBack))
+        Page.MORI_NAME -> MoriNameScreen(d, vm.moriNaming, onSave = { vm.setPlotName(vm.moriNaming, it) }, onBack = onBack)
         Page.GUIDE -> GuideScreen(stringResource(R.string.guide_close), stringResource(R.string.guide_done), onClose = onBack)
         Page.ACCOUNT -> {
             val work by vm.accountWork.collectAsStateWithLifecycle()

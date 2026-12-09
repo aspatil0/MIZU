@@ -131,7 +131,7 @@ fun ProfileScreen(data: AppData, onPage: (Page) -> Unit) {
 
         GlassSurface {
             Column {
-                Page.entries.filter { !(focus && it.playfulOnly) }.forEachIndexed { i, page ->
+                Page.entries.filter { it.inMenus && !(focus && it.playfulOnly) }.forEachIndexed { i, page ->
                     if (i > 0) HorizontalDivider(Modifier.padding(horizontal = Space.l), color = MizuColors.Line)
                     MenuRow(page.vector, page.title, subtitle(page, data)) { onPage(page) }
                 }
@@ -161,6 +161,7 @@ private fun subtitle(page: Page, data: AppData): String = when (page) {
     Page.ACCOUNT -> data.account?.email ?: stringResource(R.string.profile_no_account)
     Page.ISLAND -> stringResource(R.string.settings_island_sub)
     Page.CALENDAR -> stringResource(R.string.cal_current, data.streak().days)
+    Page.MORI_SHOP, Page.MORI_NAME -> "" // never in a menu
 }
 
 @Composable
@@ -222,7 +223,7 @@ private fun ProYou(data: AppData, litres: Float, onPage: (Page) -> Unit) {
         }
         GlassSurface(Modifier.calmEnter(0)) {
             Column(Modifier.padding(vertical = 6.dp)) {
-                Page.entries.filter { !it.playfulOnly }.forEachIndexed { i, page ->
+                Page.entries.filter { it.inMenus && !it.playfulOnly }.forEachIndexed { i, page ->
                     if (i > 0) HorizontalDivider(Modifier.padding(start = 56.dp, end = Space.l), color = MizuColors.Line)
                     ProRow(page.lineIcon(), page.title, subtitle(page, data)) { onPage(page) }
                 }
@@ -281,4 +282,6 @@ private fun Page.lineIcon(): Int = when (this) {
     Page.GUIDE -> R.drawable.sym_history
     Page.ACCOUNT -> R.drawable.sym_profile
     Page.ISLAND -> R.drawable.sym_badge_island
+    Page.MORI_SHOP -> R.drawable.sym_shop
+    Page.MORI_NAME -> R.drawable.sym_edit
 }

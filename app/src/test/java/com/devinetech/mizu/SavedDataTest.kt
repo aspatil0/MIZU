@@ -7,6 +7,8 @@ import com.devinetech.mizu.data.activeStyle
 import com.devinetech.mizu.data.offersFocus
 import com.devinetech.mizu.data.FillTheme
 import com.devinetech.mizu.data.MizuJson
+import com.devinetech.mizu.data.Mori
+import com.devinetech.mizu.data.forest
 import com.devinetech.mizu.data.Premium
 import com.devinetech.mizu.data.ReminderVoice
 import com.devinetech.mizu.data.StartStep
@@ -63,6 +65,16 @@ class SavedDataTest {
         assertNull(d.board)
         assertFalse(d.removeEntry)
         assertEquals("the welcome guide is only for new users", StartStep.CHOOSE_MODE, d.startStep)
+    }
+
+    @Test
+    fun `a version 1 save starts Mori with no choices, and its history becomes a forest`() {
+        val d = MizuJson.decodeOrNull(v1Save)!!
+        assertEquals(Mori(), d.mori)
+        // Its one goal day is old history: it's planted as a seed on the first plot.
+        val f = d.forest()
+        assertEquals(1, f.plants.size)
+        assertEquals("2025-03-01", f.plants.single().id)
     }
 
     @Test

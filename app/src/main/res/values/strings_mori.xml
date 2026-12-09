@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mori (森), Pro's forest: its tab, the Grove shop, naming plots and the milestones.
+     Kind and calm: plants get thirsty and wait, and nothing ever dies or disappears. -->
+<resources>
+    <string name="tab_mori">Mori</string>
+    <string name="badge_cat_mori">Mori</string>
+
+    <!-- The screen -->
+    <plurals name="mori_header">
+        <item quantity="one">My forest · %d tree</item>
+        <item quantity="other">My forest · %d trees</item>
+    </plurals>
+    <string name="mori_growing">%1$d growing</string>
+    <plurals name="mori_waiting">
+        <item quantity="one">%d seed waiting</item>
+        <item quantity="other">%d seeds waiting</item>
+    </plurals>
+    <plurals name="mori_trees">
+        <item quantity="one">%d tree</item>
+        <item quantity="other">%d trees</item>
+    </plurals>
+    <plurals name="mori_coins">
+        <item quantity="one">%d coin</item>
+        <item quantity="other">%d coins</item>
+    </plurals>
+    <string name="mori_scene_desc">%1$s: %2$d full trees and %3$d growing. Drag sideways to turn it, pinch to zoom, and tap a plant to see it.</string>
+    <string name="mori_turn_left">Turn the plot left</string>
+    <string name="mori_turn_right">Turn the plot right</string>
+    <string name="mori_plot_planted">%1$d of %2$d planted</string>
+    <string name="mori_plot_of">Plot %1$d of %2$d</string>
+    <string name="mori_rename">Rename %1$s</string>
+    <string name="mori_seeds_here">New seeds grow here</string>
+    <string name="mori_plant_here">Plant new seeds here</string>
+    <string name="mori_shop_button">Shop</string>
+    <string name="mori_share">Share</string>
+    <string name="mori_full_title">This plot is full</string>
+    <plurals name="mori_full_text">
+        <item quantity="one">%d seed is waiting. Pick another plot above, or buy new land in the shop, and it\'s planted there.</item>
+        <item quantity="other">%d seeds are waiting. Pick another plot above, or buy new land in the shop, and they\'re planted there.</item>
+    </plurals>
+    <string name="mori_thirsty_title">Your plants are thirsty</string>
+    <string name="mori_thirsty_text">Reach today\'s goal and they grow again. Nothing is lost.</string>
+    <string name="mori_how_title">How Mori grows</string>
+    <string name="mori_how_1">Each goal day plants a seed and grows every plant. After %1$d goal days, a plant is a full tree.</string>
+    <string name="mori_how_2">Each full tree gives you 1 coin for the Grove shop.</string>
+    <string name="mori_how_3">On a missed day nothing grows, and nothing is lost. Once 10 trees have grown on a plot, a stream runs through it.</string>
+    <string name="mori_preview_title">My forest</string>
+
+    <!-- A plant -->
+    <string name="mori_plant_title">%1$s · %2$s</string>
+    <string name="mori_planted_latest">Planted on your latest goal day</string>
+    <plurals name="mori_planted_ago">
+        <item quantity="one">Planted %d goal day ago</item>
+        <item quantity="other">Planted %d goal days ago</item>
+    </plurals>
+    <plurals name="mori_full_in">
+        <item quantity="one">Full in %d more goal day</item>
+        <item quantity="other">Full in %d more goal days</item>
+    </plurals>
+    <string name="mori_full_since">A full tree since %1$s</string>
+    <string name="mori_plant_thirsty">Thirsty: it grows again on your next goal day.</string>
+    <string name="mori_close">Close</string>
+    <!-- TalkBack: "Neem sapling, full in 9 goal days" -->
+    <string name="mori_plant_desc">%1$s %2$s, full in %3$d goal days</string>
+    <string name="mori_plant_desc_one">%1$s %2$s, full in 1 goal day</string>
+    <string name="mori_plant_full_desc">%1$s, a full tree</string>
+
+    <!-- Stages: on the plant card, then inside a sentence -->
+    <string name="mori_stage_seed">Seed</string>
+    <string name="mori_stage_sprout">Sprout</string>
+    <string name="mori_stage_sapling">Sapling</string>
+    <string name="mori_stage_young">Young tree</string>
+    <string name="mori_stage_tree">Tree</string>
+    <string name="mori_stage_full">Full tree</string>
+    <string name="mori_stage_seed_s">seed</string>
+    <string name="mori_stage_sprout_s">sprout</string>
+    <string name="mori_stage_sapling_s">sapling</string>
+    <string name="mori_stage_young_s">young tree</string>
+    <string name="mori_stage_tree_s">tree</string>
+    <string name="mori_stage_full_s">full tree</string>
+
+    <!-- Trees -->
+    <string name="mori_tree_neem">Neem</string>
+    <string name="mori_tree_banyan">Banyan</string>
+    <string name="mori_tree_pine">Pine</string>
+    <string name="mori_tree_maple">Maple</string>
+    <string name="mori_tree_bamboo">Bamboo</string>
+    <string name="mori_tree_sakura">Sakura</string>
+
+    <!-- Land -->
+    <string name="mori_land_home">First plot</string>
+    <string name="mori_land_river">River Bank</string>
+    <string name="mori_land_valley">Mountain Valley</string>
+    <string name="mori_land_garden">Sakura Garden</string>
+    <string name="mori_land_oasis">Desert Oasis</string>
+    <string name="mori_land_snow">Snow Peak</string>
+    <string name="mori_land_home_sub">Where your forest began</string>
+    <string name="mori_land_river_sub">Soft clay by a wide river</string>
+    <string name="mori_land_valley_sub">Green slopes between the mountains</string>
+    <string name="mori_land_garden_sub">Pale earth, with petals on the breeze</string>
+    <string name="mori_land_oasis_sub">Warm sand around a spring</string>
+    <string name="mori_land_snow_sub">Cold, clear air up high</string>
+
+    <!-- The Grove shop -->
+    <string name="mori_shop">Grove shop</string>
+    <string name="mori_shop_note">Coins come only from full trees (a plant is full after %1$d goal days). They can\'t be bought with money or a package.</string>
+    <string name="mori_shop_land">Land</string>
+    <string name="mori_shop_trees">Trees</string>
+    <string name="mori_tree_hint">The tree you pick is what your next seeds grow into. Trees already planted stay as they are.</string>
+    <string name="mori_free">Free</string>
+    <string name="mori_owned">Owned</string>
+    <string name="mori_in_use">In use</string>
+    <string name="mori_use">Use</string>
+    <plurals name="mori_need_more">
+        <item quantity="one">%d more coin needed</item>
+        <item quantity="other">%d more coins needed</item>
+    </plurals>
+    <string name="mori_buy_title">Buy %1$s?</string>
+    <plurals name="mori_buy_text">
+        <item quantity="one">It costs %1$d coin. You\'ll have %2$d left.</item>
+        <item quantity="other">It costs %1$d coins. You\'ll have %2$d left.</item>
+    </plurals>
+    <string name="mori_buy">Buy</string>
+    <string name="mori_not_now">Not now</string>
+
+    <!-- Naming a plot -->
+    <string name="mori_name_title">Name this plot</string>
+    <string name="mori_name_label">Plot name</string>
+    <string name="mori_name_hint">Up to %1$d characters. Leave it empty to call it %2$s.</string>
+    <string name="mori_save">Save</string>
+
+    <!-- Milestones and the toast -->
+    <string name="mori_moment_first">Your first tree</string>
+    <string name="mori_moment_first_text">It grew from one seed, one goal day at a time. Here\'s a coin for the Grove shop.</string>
+    <string name="mori_moment_trees">%1$d trees</string>
+    <string name="mori_moment_trees_text">Every one of them grew on a day you looked after yourself.</string>
+    <string name="mori_moment_plot">%1$s is complete</string>
+    <string name="mori_moment_plot_text">Thirty full trees. This land is a forest now.</string>
+    <string name="mori_moment_done">Continue</string>
+    <plurals name="mori_trees_grew">
+        <item quantity="one">A tree grew. +%1$d coin</item>
+        <item quantity="other">%1$d trees grew. +%1$d coins</item>
+    </plurals>
+
+    <!-- Sharing a plot -->
+    <string name="mori_share_line">%1$d trees grown with Mizu</string>
+    <string name="mori_share_line_one">1 tree grown with Mizu</string>
+    <string name="mori_share_line_streak">%1$d trees grown with Mizu · %2$d-day streak</string>
+    <string name="mori_share_line_streak_one">1 tree grown with Mizu · %1$d-day streak</string>
+</resources>

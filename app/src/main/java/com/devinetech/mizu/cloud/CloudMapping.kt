@@ -1,6 +1,8 @@
 package com.devinetech.mizu.cloud
 
 import com.devinetech.mizu.data.joinCrewDays
+import com.devinetech.mizu.data.Mori
+import com.devinetech.mizu.data.joinedWith
 import com.devinetech.mizu.data.Island
 import com.devinetech.mizu.data.Account
 import com.devinetech.mizu.data.Activity
@@ -142,6 +144,9 @@ internal fun AppData.toCloudState(now: Long): Map<String, Any?> = mapOf(
     "buddyDates" to buddyDates,
     // Pro's crew: days each avatar was active, and the ones already seen (no "New" dot).
     "crew" to mapOf("days" to crewDays, "seen" to crewSeen),
+    // Pro's forest: only the choices (start, trees and plots picked, purchases, names). The trees
+    // themselves are worked out from the days, so a copy can never count one twice.
+    "mori" to toCloudMap(Mori.serializer(), mori),
     "badges" to badgeDates,
     "currentBuddy" to todayBuddy().id,
     "lastSyncAt" to now
@@ -248,6 +253,8 @@ internal fun AppData.mergedWithCloud(doc: Map<String, Any?>, preferCloud: Boolea
         // Joined whichever copy is newer: the higher day count wins, and seen stays seen.
         crewDays = joinCrewDays(crewDays, crewDaysFromCloud(doc["crew"])),
         crewSeen = (crewSeen + ((doc["crew"] as? Map<*, *>)?.get("seen") as? List<*>).orEmpty().filterIsInstance<String>()).distinct(),
+        // Joined whichever copy is newer: every choice, purchase and celebration is kept.
+        mori = doc["mori"]?.let { fromCloud(Mori.serializer(), it) }?.let { mori.joinedWith(it) } ?: mori,
         badgeDates = mergeDates(badgeDates, datesFromCloud(doc["badges"])),
         datesKept = true
     )

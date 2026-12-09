@@ -83,12 +83,12 @@ private val FocusButtonSize = 56.dp
 fun BottomBar(
     tabs: List<BottomTab>, selected: Int, onSelect: (Int) -> Unit, onAdd: () -> Unit, onAddLong: (() -> Unit)? = null
 ) {
-    require(tabs.size == 4) { "The bar is laid out for four tabs and the button" }
-    // Pro: a floating glass pill with four text tabs, and no centre button (Today has "Log water").
+    // Pro: a floating glass pill with five text tabs, and no centre button (Today has "Log water").
     if (MizuColors.isFocus) {
         ProTabBar(tabs, selected, onSelect)
         return
     }
+    require(tabs.size == 4) { "The bar is laid out for four tabs and the button" }
     val addLabel = stringResource(R.string.add_water_label)
     val haptics = rememberHaptics()
     val focus = MizuColors.isFocus
@@ -166,8 +166,9 @@ fun BottomBar(
 }
 
 /**
- * Pro's tab bar: a glass pill floating 16 dp above the bottom, with four text tabs. The open one
- * sits in a white pill (16 % white in the dark); the others are text only.
+ * Pro's tab bar: a glass pill floating 16 dp above the bottom, with five text tabs. The open one
+ * sits in a white pill (16 % white in the dark); the others are text only. Five fit at 1.3 times
+ * the text size because the bar's sides and the labels are a little smaller than with four.
  */
 @Composable
 private fun ProTabBar(tabs: List<BottomTab>, selected: Int, onSelect: (Int) -> Unit) {
@@ -177,7 +178,8 @@ private fun ProTabBar(tabs: List<BottomTab>, selected: Int, onSelect: (Int) -> U
         Modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 16.dp)
+            .padding(horizontal = if (tabs.size > 4) 12.dp else 24.dp)
+            .padding(top = 8.dp, bottom = 16.dp)
     ) {
         Row(
             Modifier
@@ -186,7 +188,7 @@ private fun ProTabBar(tabs: List<BottomTab>, selected: Int, onSelect: (Int) -> U
                 .background(bar)
                 .padding(5.dp)
                 .selectableGroup(),
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+            horizontalArrangement = Arrangement.spacedBy(if (tabs.size > 4) 2.dp else 4.dp)
         ) {
             tabs.forEachIndexed { i, tab ->
                 val on = i == selected
@@ -206,7 +208,7 @@ private fun ProTabBar(tabs: List<BottomTab>, selected: Int, onSelect: (Int) -> U
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        tab.label, color = if (on) MizuColors.Text else MizuColors.Muted, fontSize = 15.sp,
+                        tab.label, color = if (on) MizuColors.Text else MizuColors.Muted, fontSize = if (tabs.size > 4) 14.sp else 15.sp,
                         fontWeight = if (on) FontWeight.Medium else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis
                     )
                 }

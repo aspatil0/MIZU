@@ -44,6 +44,10 @@ ICONS = {
     "sun": "light_mode",
     "moon": "dark_mode",
     "widgets": "widgets",
+    # Mori, Pro's forest: its tab, the grove shop and sharing a plot
+    "forest": "forest",
+    "shop": "storefront",
+    "share": "share",
     # Rank insignia, Recruit to Legend
     "rank_recruit": "keyboard_arrow_up",
     "rank_warrior": "keyboard_double_arrow_up",
@@ -64,6 +68,7 @@ ICONS = {
     "badge_island": "landscape",
     "badge_dojo": "emoji_events",
     "badge_secret": "star",
+    "badge_mori": "forest",
 }
 
 URL = ("https://raw.githubusercontent.com/google/material-design-icons/master/symbols/web/"

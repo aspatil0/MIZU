@@ -2,6 +2,15 @@ package com.devinetech.mizu.ui
 
 import com.devinetech.mizu.data.CrewAvatar
 import com.devinetech.mizu.data.withCrewDay
+import com.devinetech.mizu.data.withMoriStart
+import com.devinetech.mizu.data.MoriLand
+import com.devinetech.mizu.data.MoriSpecies
+import com.devinetech.mizu.data.buyMori
+import com.devinetech.mizu.data.withMoriMomentsSeen
+import com.devinetech.mizu.data.withMoriSpecies
+import com.devinetech.mizu.data.withMoriTreesSeen
+import com.devinetech.mizu.data.withPlotName
+import com.devinetech.mizu.data.withSeedPlot
 import com.devinetech.mizu.data.withCrewSeen
 import com.devinetech.mizu.data.Feeling
 import com.devinetech.mizu.data.withFeeling
@@ -116,7 +125,7 @@ class MizuViewModel(app: Application) : AndroidViewModel(app) {
     init { ensureToday() }
 
     /** Call on resume too, so a new day starts after midnight. */
-    fun ensureToday() = update { it.withoutTestTools().withToday().withUnlocks().withCrewDay() }
+    fun ensureToday() = update { it.withoutTestTools().withToday().withUnlocks().withCrewDay().withMoriStart() }
 
     /** A crew avatar was seen (its tile, showroom or unlock): its "New" dot goes. */
     fun crewSeen(avatar: CrewAvatar) = update { it.withCrewSeen(avatar) }
@@ -367,6 +376,19 @@ class MizuViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Pro: the vessel Home fills, chosen in Crew. Null goes back to today's vessel. */
     fun setActiveVessel(vessel: Vessel?) = update { it.withActiveVessel(vessel) }
+
+    // ---------- Mori, Pro's forest ----------
+
+    fun buyMoriLand(land: MoriLand) = update { it.buyMori(land) }
+    fun buyMoriTree(species: MoriSpecies) = update { it.buyMori(species) }
+    fun setMoriTree(species: MoriSpecies) = update { it.withMoriSpecies(species) }
+    fun setSeedPlot(land: MoriLand) = update { it.withSeedPlot(land) }
+    fun setPlotName(land: MoriLand, name: String) = update { it.withPlotName(land, name) }
+    fun moriMomentSeen() = update { it.withMoriMomentsSeen() }
+    fun moriTreesSeen(trees: Int) = update { it.withMoriTreesSeen(trees) }
+
+    /** The plot the naming page names. In memory only, like [introStyle]; it falls back to the first plot. */
+    var moriNaming: MoriLand = MoriLand.HOME
 
     /** The style chosen while setting up a profile, saved just before the profile itself. */
     /** The sign-up's last step: style, light or dark, and the app icon (switched once the app is left). */

@@ -239,9 +239,28 @@ separate CI job, so check that both jobs pass. `RulesMatchAppTest` checks that t
   Where things stand in the paintings is in `data/IslandSpots.kt`. Story texts are in
   `assets/story/island_en.json` for the writer; keep the ids.
 
+## Mori (森), Pro's forest
+
+- `forest` (`data/Mori.kt`) is the only place the forest is worked out: it replays the goal days
+  (`DayLog.isDone`) with what's saved in `AppData.mori` (start day, species and plot choices,
+  purchases, plot names). Never save plants, growth or coins: a restore, two phones or the date
+  must always grow the same forest, and a coin can never be counted twice.
+- A goal day plants one seed and grows every plant by one; 15 goal days make a full tree, worth one
+  coin. Missed days grow nothing (plants look thirsty) and nothing is ever removed. A plot holds 30;
+  after that seeds wait for land. Existing users get their last 30 goal days as a forest
+  (`BACKFILL_MAX`), announced and celebrated quietly (`withMoriStart`).
+- Coins come only from full trees: never from money or a package. Prices are in coins only.
+- `users/{uid}.mori` is joined, never replaced (`Mori.joinedWith`): every choice and purchase
+  (each item once), the newest name per plot, celebrations seen. Guests keep it on the phone.
+- Pro only: the fifth tab, Today's card, the moments and the toast. Playful keeps the island, and
+  lists Mori badges only once one is earned. Mori badges are earned in Pro only.
+- Art is drawn in code (`ui/mori/MoriArt.kt`): no pictures, faces or outlines. The land is a cached
+  layer; only water, leaves and small life redraw. Never allocate while drawing.
+- Tone: thirsty and waiting, never dying or withering. `MoriTextTest` checks the words.
+
 ## Badges
 
-- `data/Badges.kt` holds all 55 (`BADGES`). Every rule reads saved data through `BadgeFacts`; never
+- `data/Badges.kt` holds all 65 (`BADGES`). Every rule reads saved data through `BadgeFacts`; never
   store a badge's progress. Never rename or remove a badge id (the six originals are kept), and never
   take a badge away: `badgeDates` only grows. A date of 0 means "earned before dates were kept".
 - No badge may reward drinking past `WaterLimits`, or be about weight, body or looks. Protein badges

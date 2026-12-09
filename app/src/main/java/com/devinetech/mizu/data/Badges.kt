@@ -7,7 +7,7 @@ import java.time.ZoneId
 import java.time.temporal.IsoFields
 
 /*
- * The 55 badges. Every one is worked out from what the app already saves; [AppData.badgeDates]
+ * The 65 badges. Every one is worked out from what the app already saves; [AppData.badgeDates]
  * remembers each one earned, so a badge is never taken away. No badge rewards drinking past the
  * app's limits, and none is about weight or looks. The six original ids are kept.
  */
@@ -16,7 +16,10 @@ enum class BadgeTier { BRONZE, SILVER, GOLD, LEGENDARY }
 
 enum class BadgeCategory(val icon: String) {
     FIRST_STEPS("🌱"), STREAKS("🔥"), COMEBACKS("💪"), WATER("💧"), GOAL_DAYS("🎯"), TIMING("🌅"),
-    MEALS("🍱"), DRINKS("☕"), BUDDIES("🐾"), ISLAND("🏝️"), DOJO("🏆"), SECRET("⭐")
+    MEALS("🍱"), DRINKS("☕"), BUDDIES("🐾"), ISLAND("🏝️"), DOJO("🏆"), SECRET("⭐"),
+
+    /** Pro's forest. Only earned in Pro, where Mori is. */
+    MORI("🌳")
 }
 
 /** One badge. [hidden] ones show "???" until earned. [icon] is drawn in the medallion's middle. */
@@ -108,6 +111,11 @@ class BadgeFacts(val data: AppData, val zone: ZoneId = ZoneId.systemDefault()) {
     val pureDay: Boolean = logs.any { l -> l.isDone && l.water.isNotEmpty() && l.water.all { it.drinkId == "water" } }
 
     val stage: Int = islandStageFor(best)
+
+    /** Pro's forest, worked out once, and only for Pro: Playful has no Mori. */
+    val forest: MoriForest? by lazy { if (data.isFocus) data.forest(today, zone) else null }
+    val trees: Int get() = forest?.trees ?: 0
+    fun plotDone(land: MoriLand): Boolean = forest?.plot(land)?.isComplete == true
     val podium: Boolean = data.boardRanks.any { (week, rank) -> rank in 1..3 && week < weekId(today) }
 }
 
@@ -194,6 +202,17 @@ val BADGES: List<BadgeDef> = run {
             f.data.hasAccount && isNickname(f.data.nickname)
         },
         def("podium_splash", "Podium Splash", "Top 3 this week!", "Finish a week in the top 3 of the leaderboard (account only)", BadgeCategory.DOJO, G, icon = "🏆") { it.podium },
+        // Mori (Pro's forest)
+        def("mori_first_tree", "First Tree", "One seed, one goal day at a time.", "Grow your first full tree in Mori (Pro)", BadgeCategory.MORI, B, icon = "🌱") { it.trees >= 1 },
+        def("mori_trees_10", "Little Grove", "Ten trees, and the land is waking up.", "Grow 10 full trees in Mori (Pro)", BadgeCategory.MORI, S, icon = "🌿") { it.trees >= 10 },
+        def("mori_trees_50", "Deep Woods", "Fifty trees, all grown by you.", "Grow 50 full trees in Mori (Pro)", BadgeCategory.MORI, G, icon = "🌲") { it.trees >= 50 },
+        def("mori_trees_100", "Old Forest", "A hundred trees. A real forest.", "Grow 100 full trees in Mori (Pro)", BadgeCategory.MORI, L, icon = "🌳") { it.trees >= 100 },
+        def("mori_plot_home", "First Plot", "From dry land to a full grove.", "Grow 30 full trees on your first plot (Pro)", BadgeCategory.MORI, G, icon = "🏡") { it.plotDone(MoriLand.HOME) },
+        def("mori_plot_river", "River Keeper", "A whole river bank, green.", "Grow 30 full trees on River Bank (Pro)", BadgeCategory.MORI, G, icon = "🏞️") { it.plotDone(MoriLand.RIVER) },
+        def("mori_plot_valley", "Valley Warden", "The valley is full of trees.", "Grow 30 full trees on Mountain Valley (Pro)", BadgeCategory.MORI, G, icon = "⛰️") { it.plotDone(MoriLand.VALLEY) },
+        def("mori_plot_garden", "Blossom Keeper", "A garden in full bloom.", "Grow 30 full trees on Sakura Garden (Pro)", BadgeCategory.MORI, L, icon = "🌸") { it.plotDone(MoriLand.GARDEN) },
+        def("mori_plot_oasis", "Oasis Maker", "Green in the middle of the sand.", "Grow 30 full trees on Desert Oasis (Pro)", BadgeCategory.MORI, L, icon = "🌴") { it.plotDone(MoriLand.OASIS) },
+        def("mori_plot_snow", "Snow Peak Sage", "Trees all the way up the peak.", "Grow 30 full trees on Snow Peak (Pro)", BadgeCategory.MORI, L, icon = "🏔️") { it.plotDone(MoriLand.SNOW) },
         // Secret
         def("secret_splash", "Mizu's Secret", "You found the hidden splash! 🤫", "???", BadgeCategory.SECRET, B, hidden = true, icon = "🤫") { it.data.secretFound }
     )

@@ -178,7 +178,9 @@ class HomeActions(
     val onStreak: () -> Unit = {},
     /** The small "Try our … style" note: switch to that style, or close the note. */
     val onTryStyle: (AppStyle) -> Unit = {},
-    val onStyleNoteClosed: (AppStyle) -> Unit = {}
+    val onStyleNoteClosed: (AppStyle) -> Unit = {},
+    /** Pro's Mori card on Today: opens the Mori tab. */
+    val onMori: () -> Unit = {}
 )
 
 /**

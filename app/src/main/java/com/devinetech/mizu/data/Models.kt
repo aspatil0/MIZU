@@ -299,5 +299,10 @@ data class AppData(
     /** Crew avatars (by id) that have been seen since they were collected: no "New" dot. */
     val crewSeen: List<String> = emptyList(),
     /** The last day counted in [crewDays], so a day counts once. Null until the first count. */
-    val crewCountedDay: String? = null
+    val crewCountedDay: String? = null,
+    /**
+     * Pro's forest: when it started, and the trees, plots and names chosen. The forest itself is
+     * worked out from the day history (see Mori.kt). Syncs as users/{uid}.mori.
+     */
+    val mori: Mori = Mori()
 )

@@ -61,9 +61,9 @@ class BadgesTest {
     private fun AppData.has(id: String) = id in qualifyingBadges(zone)
 
     @Test
-    fun `there are 55 badges, the six original ids are kept, and every id is unique`() {
-        assertEquals(55, BADGES.size)
-        assertEquals(55, BADGES.map { it.id }.toSet().size)
+    fun `there are 65 badges, the six original ids are kept, and every id is unique`() {
+        assertEquals(65, BADGES.size)
+        assertEquals(65, BADGES.map { it.id }.toSet().size)
         listOf("first_sip", "early_bird", "full_bento", "hydro_hero", "collector", "iron_will").forEach {
             assertTrue(it, badgeDef(it) != null)
         }

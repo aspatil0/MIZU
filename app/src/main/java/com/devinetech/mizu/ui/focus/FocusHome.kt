@@ -1,5 +1,7 @@
 package com.devinetech.mizu.ui.focus
 
+import com.devinetech.mizu.ui.mori.MoriPreviewCard
+
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.BlendMode
@@ -168,8 +170,10 @@ fun FocusHome(data: AppData, log: DayLog, actions: HomeActions) {
                 stringResource(R.string.home_plenty_title),
                 stringResource(R.string.home_plenty_text, WaterLimits.WARN_PERCENT / 100)
             )
+            // The forest, small: tap it to open Mori.
+            MoriPreviewCard(data, actions.onMori, Modifier.calmEnter(0))
             // One quiet card: a short, sourced fact about water, the same for everyone today.
-            FactCard(HydrationFacts.forDate(data.today()), Modifier.calmEnter(0))
+            FactCard(HydrationFacts.forDate(data.today()), Modifier.calmEnter(1))
             CoachLine(data.insight(now).text())
         }
         LogWaterButton(
