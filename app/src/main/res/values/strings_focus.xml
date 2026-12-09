@@ -184,7 +184,7 @@
     <string name="cc_tier_shogun">Shogun</string>
     <string name="cc_tier_legend">Legend</string>
     <string name="cc_tier_count">%1$d / %2$d</string>
-    <string name="cc_hidden_name">???</string>
+    <string name="cc_hidden_name">\???</string>
     <string name="cc_arriving">Arriving soon</string>
     <string name="cc_unlock_today">Unlocks with today\'s goal</string>
     <string name="cc_unlock_goal_day">Unlocks on goal day %1$d</string>
