@@ -547,14 +547,20 @@ private fun CoverArt(near: () -> Float, time: () -> Float, still: Boolean) {
                 val w = size.width
                 val h = size.height
                 val sky = Brush.horizontalGradient(listOf(Color(0xFF6CC7FB), Color(0xFF5B86E6), Color(0xFF3A2F96)))
+                // A little paler towards the top, as the painting's own sky is, so the two meet softly.
+                val haze = Brush.verticalGradient(0f to Color.White.copy(alpha = 0.16f), 0.3f to Color.White.copy(alpha = 0f))
                 val bandW = w * 1.12f
                 val bandH = bandW * art.height / art.width
-                val bandTop = h * 0.15f
+                // It starts behind the name, so its fade-in happens under the words, not in the open.
+                val bandTop = h * 0.09f
                 val bandLeft = (w - bandW) / 2f
                 val band = Rect(bandLeft, bandTop, bandLeft + bandW, bandTop + bandH)
                 // The painting's top and bottom melt into the sky.
+                // An eased fade at both ends (no straight ramp, which the eye sees as a line).
                 val melt = Brush.verticalGradient(
-                    0f to Color.Transparent, 0.16f to Color.Black, 0.8f to Color.Black, 1f to Color.Transparent,
+                    0f to Color.Transparent, 0.07f to Color.Black.copy(alpha = 0.1f), 0.16f to Color.Black.copy(alpha = 0.45f),
+                    0.26f to Color.Black.copy(alpha = 0.85f), 0.34f to Color.Black,
+                    0.76f to Color.Black, 0.86f to Color.Black.copy(alpha = 0.6f), 0.94f to Color.Black.copy(alpha = 0.15f), 1f to Color.Transparent,
                     startY = band.top, endY = band.bottom
                 )
                 val sea = Brush.verticalGradient(
@@ -565,6 +571,7 @@ private fun CoverArt(near: () -> Float, time: () -> Float, still: Boolean) {
                 val petal = Color(0xFFFFB8D6)
                 onDrawBehind {
                     drawRect(sky)
+                    drawRect(haze)
                     drawIntoCanvas { it.saveLayer(band, layer) }
                     drawImage(
                         art, IntOffset.Zero, IntSize(art.width, art.height),
@@ -605,15 +612,17 @@ private fun CoverArt(near: () -> Float, time: () -> Float, still: Boolean) {
 private fun StylesPage(look: Look, visible: Boolean, still: Boolean, style: AppStyle, onStyle: (AppStyle) -> Unit) {
     val glow = Shadow(Color(0xA6BFE9FF), Offset.Zero, 28f)
     BoxWithConstraints(Modifier.fillMaxSize()) {
+        // Short screens get a smaller name and less room for the painting, so the cards are in view.
+        val compact = maxHeight < 600.dp
         // Room for the painting between the name and the cards (it sits at the same place on the cover).
-        val gap = (maxWidth * 0.6f).coerceIn(160.dp, 300.dp)
+        val gap = (maxHeight - if (compact) 400.dp else 470.dp).coerceIn(16.dp, (maxWidth * 0.6f).coerceIn(160.dp, 300.dp))
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             // The app icon, glowing, with the name and the three words.
             Box(
-                Modifier.size(76.dp).stagger(0, visible, still).drawBehind {
+                Modifier.size(if (compact) 56.dp else 76.dp).stagger(0, visible, still).drawBehind {
                     drawCircle(
                         Brush.radialGradient(listOf(Color.White.copy(alpha = 0.55f), Color.White.copy(alpha = 0f)), center, size.minDimension * 0.62f),
                         size.minDimension * 0.62f
@@ -623,7 +632,7 @@ private fun StylesPage(look: Look, visible: Boolean, still: Boolean, style: AppS
             ) {
                 Image(
                     painterResource(R.drawable.ic_pro_icon), null,
-                    Modifier.size(58.dp).clip(CircleShape).graphicsLayer {
+                    Modifier.size(if (compact) 42.dp else 58.dp).clip(CircleShape).graphicsLayer {
                         scaleX = 1.5f
                         scaleY = 1.5f
                     }
@@ -631,7 +640,7 @@ private fun StylesPage(look: Look, visible: Boolean, still: Boolean, style: AppS
             }
             Text(
                 stringResource(R.string.app_name), color = Color.White, fontFamily = ProFont,
-                style = TextStyle(fontSize = 44.sp, fontWeight = FontWeight.Medium, shadow = glow, letterSpacing = 0.5.sp),
+                style = TextStyle(fontSize = if (compact) 32.sp else 44.sp, fontWeight = FontWeight.Medium, shadow = glow, letterSpacing = 0.5.sp),
                 modifier = Modifier.stagger(1, visible, still)
             )
             Text(
@@ -643,16 +652,16 @@ private fun StylesPage(look: Look, visible: Boolean, still: Boolean, style: AppS
             Text(
                 stringResource(R.string.intro_styles_a) + " " + stringResource(R.string.intro_styles_b),
                 color = Color.White, fontFamily = ProFont, textAlign = TextAlign.Center,
-                style = TextStyle(fontSize = 25.sp, fontWeight = FontWeight.Medium, shadow = glow),
+                style = TextStyle(fontSize = if (compact) 21.sp else 25.sp, fontWeight = FontWeight.Medium, shadow = glow),
                 modifier = Modifier.stagger(3, visible, still).semantics { heading() }
             )
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(if (compact) 10.dp else 16.dp))
             Row(
                 Modifier.fillMaxWidth().height(IntrinsicSize.Max).stagger(4, visible, still),
                 horizontalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                StyleCard(AppStyle.PLAYFUL, style == AppStyle.PLAYFUL, still, Modifier.weight(1f).fillMaxHeight()) { onStyle(AppStyle.PLAYFUL) }
-                StyleCard(AppStyle.FOCUS, style == AppStyle.FOCUS, still, Modifier.weight(1f).fillMaxHeight()) { onStyle(AppStyle.FOCUS) }
+                StyleCard(AppStyle.PLAYFUL, style == AppStyle.PLAYFUL, still, compact, Modifier.weight(1f).fillMaxHeight()) { onStyle(AppStyle.PLAYFUL) }
+                StyleCard(AppStyle.FOCUS, style == AppStyle.FOCUS, still, compact, Modifier.weight(1f).fillMaxHeight()) { onStyle(AppStyle.FOCUS) }
             }
             Spacer(Modifier.height(14.dp))
             Text(
@@ -665,7 +674,7 @@ private fun StylesPage(look: Look, visible: Boolean, still: Boolean, style: AppS
 
 /** One style's card: frosted glass in its own colours, with a soft glow round it. The picked one glows brighter and breathes. */
 @Composable
-private fun StyleCard(style: AppStyle, picked: Boolean, still: Boolean, modifier: Modifier, onPick: () -> Unit) {
+private fun StyleCard(style: AppStyle, picked: Boolean, still: Boolean, compact: Boolean, modifier: Modifier, onPick: () -> Unit) {
     val playful = style == AppStyle.PLAYFUL
     val shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp)
     val glowColour = if (playful) Color(0xFF9BE7FF) else Color(0xFFC08BFF)
@@ -698,22 +707,22 @@ private fun StyleCard(style: AppStyle, picked: Boolean, still: Boolean, modifier
             .background(Brush.verticalGradient(fill))
             .border(if (picked) 2.dp else 1.dp, Brush.linearGradient(rim), shape)
             .selectable(selected = picked, role = Role.RadioButton, onClick = onPick)
-            .padding(horizontal = 12.dp, vertical = 18.dp)
+            .padding(horizontal = 12.dp, vertical = if (compact) 12.dp else 18.dp)
             .graphicsLayer { alpha = if (picked) 1f else 0.9f },
         contentAlignment = Alignment.Center
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(if (compact) 3.dp else 6.dp)) {
             Icon(
                 painterResource(if (playful) R.drawable.sym_gamepad else R.drawable.sym_rank_legend), null,
-                tint = if (playful) Color(0xFF1D3B6E) else Color(0xFFF5DDFF), modifier = Modifier.size(34.dp)
+                tint = if (playful) Color(0xFF1D3B6E) else Color(0xFFF5DDFF), modifier = Modifier.size(if (compact) 26.dp else 34.dp)
             )
             Text(
                 stringResource(if (playful) R.string.intro_pick_playful else R.string.intro_pick_pro), color = ink, fontFamily = ProFont,
-                fontSize = 25.sp, fontWeight = FontWeight.Medium
+                fontSize = if (compact) 20.sp else 25.sp, fontWeight = FontWeight.Medium
             )
             Text(
                 stringResource(if (playful) R.string.intro_card_playful else R.string.intro_card_pro), color = body, fontFamily = ProFont,
-                fontSize = 14.sp, lineHeight = 19.sp, textAlign = TextAlign.Center
+                fontSize = if (compact) 12.sp else 14.sp, lineHeight = if (compact) 16.sp else 19.sp, textAlign = TextAlign.Center
             )
         }
         if (picked) Box(
