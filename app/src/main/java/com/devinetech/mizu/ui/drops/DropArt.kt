@@ -136,7 +136,8 @@ internal fun veil(brightness: Float): ColorFilter = ColorFilter.colorMatrix(
 )
 
 private val AboveWater = veil(0.35f)
-private val Hidden = veil(0.12f)
+// Locked: dark and frosted, but bright enough (45 %) that the character's shape shows, not a black blob.
+private val Hidden = veil(0.45f)
 
 /**
  * The pictures: drop_<id>.webp for big drops, drop_<id>_256.webp for tiles. Found by name, so a new

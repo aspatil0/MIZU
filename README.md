@@ -317,7 +317,7 @@ Choose these types. For **all of them**, choose **Collected**, not **Shared**, *
 | Health and fitness: **Health info** | Height, weight, goals, drinks, meals, calories and protein | App functionality |
 | Health and fitness: **Fitness info** | Activity level | App functionality |
 | App activity: **App interactions** | When the app was opened (from Crashlytics) | Analytics |
-| App activity: **Other actions** | Streaks, points, rank, badges, buddies, Pro crew progress, Pro forest choices and settings | App functionality |
+| App activity: **Other actions** | Streaks, points, rank, badges, buddies, Pro crew progress, Pro forest choices, coins and settings | App functionality |
 | App activity: **Other user-generated content** | The island's name and Pro forest plot names, if someone types them | App functionality |
 | App info and performance: **Crash logs** | Crash reports | Analytics |
 | App info and performance: **Diagnostics** | App state, device information and network type (from Firebase) | Analytics |

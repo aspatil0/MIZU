@@ -94,11 +94,14 @@ enum class Page(@StringRes val titleRes: Int, val icon: ImageVector) {
 
     /** Pro's Grove shop and naming a plot, opened from Mori, never from a menu. */
     MORI_SHOP(R.string.mori_shop, Icons.Filled.ShoppingCart),
-    MORI_NAME(R.string.mori_name_title, Icons.Filled.Create)
+    MORI_NAME(R.string.mori_name_title, Icons.Filled.Create),
+
+    /** The coin history, opened from a coin chip (Today, Mori and the shop). */
+    COINS(R.string.coins_title, Icons.Filled.Star)
 }
 
-/** Pages that only open from their own screen (Mori's), so the menus leave them out. */
-val Page.inMenus: Boolean get() = this != Page.MORI_SHOP && this != Page.MORI_NAME
+/** Pages that only open from their own screen (Mori's, or a coin chip), so the menus leave them out. */
+val Page.inMenus: Boolean get() = this != Page.MORI_SHOP && this != Page.MORI_NAME && this != Page.COINS
 
 /** The buddies' and the island's pages. Focus hides them (nothing is removed). */
 val Page.playfulOnly: Boolean get() = this == Page.CREW || this == Page.ISLAND

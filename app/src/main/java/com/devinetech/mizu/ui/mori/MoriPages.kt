@@ -67,6 +67,7 @@ import com.devinetech.mizu.data.MoriPlot
 import com.devinetech.mizu.data.MoriSpecies
 import com.devinetech.mizu.data.SPOT_ORDER
 import com.devinetech.mizu.data.forest
+import com.devinetech.mizu.data.coinState
 import com.devinetech.mizu.data.plotMoment
 import com.devinetech.mizu.data.todayLog
 import com.devinetech.mizu.data.treesMoment
@@ -84,6 +85,7 @@ import java.time.LocalDate
 /** What the shop can do. Coins only come from trees, so nothing here costs money. */
 class MoriShopActions(
     val onBuyLand: (MoriLand) -> Unit = {},
+    val onCoins: () -> Unit = {},
     val onBuyTree: (MoriSpecies) -> Unit = {},
     val onUseTree: (MoriSpecies) -> Unit = {},
     val onBack: () -> Unit = {}
@@ -101,6 +103,7 @@ private sealed interface Pending {
 @Composable
 fun MoriShopScreen(data: AppData, actions: MoriShopActions) {
     val forest = remember(data) { data.forest() }
+    val balance = remember(data, forest) { data.coinState(forest = forest).balance }
     var pendingLand by rememberSaveable { mutableStateOf<String?>(null) }
     var pendingTree by rememberSaveable { mutableStateOf<String?>(null) }
     val pending: Pending? = MoriLand.byId(pendingLand)?.let { Pending.Land(it) } ?: MoriSpecies.byId(pendingTree)?.let { Pending.Tree(it) }
@@ -114,8 +117,8 @@ fun MoriShopScreen(data: AppData, actions: MoriShopActions) {
             .padding(horizontal = 20.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        ScreenHeader(stringResource(R.string.mori_shop), actions.onBack) { CoinChip(forest.coins) }
-        Text(stringResource(R.string.mori_shop_note, FULL_GOAL_DAYS), color = MizuColors.Muted, fontSize = 14.sp)
+        ScreenHeader(stringResource(R.string.mori_shop), actions.onBack) { CoinChip(balance, onClick = actions.onCoins) }
+        Text(stringResource(R.string.mori_shop_note, com.devinetech.mizu.data.GOAL_COINS, com.devinetech.mizu.data.TREE_COINS), color = MizuColors.Muted, fontSize = 14.sp)
 
         SectionLabel(stringResource(R.string.mori_shop_land), Modifier.padding(top = 8.dp).semantics { heading() })
         MoriLand.entries.filter { it != MoriLand.HOME }.forEach { land ->
@@ -126,7 +129,7 @@ fun MoriShopScreen(data: AppData, actions: MoriShopActions) {
                 action = {
                     when {
                         forest.owns(land) -> Owned(stringResource(R.string.mori_owned))
-                        else -> PriceButton(land.price, forest.canBuy(land), forest) { pendingLand = land.id }
+                        else -> PriceButton(land.price, balance >= land.price, balance) { pendingLand = land.id }
                     }
                 }
             )
@@ -146,7 +149,7 @@ fun MoriShopScreen(data: AppData, actions: MoriShopActions) {
                             onClick = { actions.onUseTree(species) }, shape = MizuShapes.Pill,
                             border = BorderStroke(1.dp, MizuColors.Line), modifier = Modifier.heightIn(min = 44.dp)
                         ) { Text(stringResource(R.string.mori_use), color = MizuColors.Text, fontSize = 15.sp) }
-                        else -> PriceButton(species.price, forest.canBuy(species), forest) { pendingTree = species.id }
+                        else -> PriceButton(species.price, balance >= species.price, balance) { pendingTree = species.id }
                     }
                 }
             )
@@ -165,7 +168,7 @@ fun MoriShopScreen(data: AppData, actions: MoriShopActions) {
             onDismissRequest = close,
             containerColor = MizuColors.Sheet,
             title = { Text(stringResource(R.string.mori_buy_title, name)) },
-            text = { Text(pluralStringResource(R.plurals.mori_buy_text, price, price, forest.coins - price)) },
+            text = { Text(pluralStringResource(R.plurals.mori_buy_text, price, price, balance - price)) },
             confirmButton = {
                 TextButton(onClick = {
                     when (p) {
@@ -212,7 +215,7 @@ private fun Owned(text: String) {
 
 /** "10 coins" to buy, or how many more are needed. */
 @Composable
-private fun PriceButton(price: Int, enabled: Boolean, forest: MoriForest, onClick: () -> Unit) {
+private fun PriceButton(price: Int, enabled: Boolean, balance: Int, onClick: () -> Unit) {
     if (enabled) {
         Button(
             onClick = onClick, shape = MizuShapes.Pill, modifier = Modifier.heightIn(min = 44.dp),
@@ -223,7 +226,7 @@ private fun PriceButton(price: Int, enabled: Boolean, forest: MoriForest, onClic
             Text(price.toString(), fontSize = 15.sp)
         }
     } else {
-        val more = (price - (forest.earned - forest.spent).coerceAtLeast(0)).coerceAtLeast(1)
+        val more = (price - balance).coerceAtLeast(1)
         val label = pluralStringResource(R.plurals.mori_need_more, more, more)
         Row(
             Modifier.padding(horizontal = 8.dp).clearAndSetSemantics { contentDescription = label },
@@ -396,10 +399,9 @@ fun MoriMomentContent(data: AppData, moment: String, onDone: () -> Unit) {
 
 // ---------- "A tree grew" ----------
 
-/** The small note when trees become full: "A tree grew. +1 coin". */
+/** The small note when coins come in: "+1 coin · Goal reached". */
 @Composable
-fun MoriToast(trees: Int, modifier: Modifier = Modifier) {
-    val text = pluralStringResource(R.plurals.mori_trees_grew, trees, trees)
+fun CoinToast(text: String, modifier: Modifier = Modifier) {
     Surface(
         modifier = modifier.semantics { liveRegion = LiveRegionMode.Polite },
         shape = MizuShapes.Pill, color = MizuColors.Sheet, contentColor = MizuColors.Text

@@ -81,6 +81,8 @@ import com.devinetech.mizu.data.MoriPlot
 import com.devinetech.mizu.data.PLOT_SPOTS
 import com.devinetech.mizu.data.STORE_LINK
 import com.devinetech.mizu.data.forest
+import com.devinetech.mizu.data.coinState
+import androidx.compose.ui.semantics.onClick
 import com.devinetech.mizu.data.isDayDone
 import com.devinetech.mizu.data.moriShareLine
 import com.devinetech.mizu.data.streak
@@ -114,6 +116,8 @@ import kotlinx.coroutines.withContext
 /** What Mori's buttons do. */
 class MoriActions(
     val onShop: () -> Unit = {},
+    /** The coin chip: the coin history. */
+    val onCoins: () -> Unit = {},
     val onName: (MoriLand) -> Unit = {},
     val onSeedPlot: (MoriLand) -> Unit = {}
 )
@@ -121,6 +125,7 @@ class MoriActions(
 @Composable
 fun MoriScreen(data: AppData, actions: MoriActions = MoriActions(), startPlot: MoriLand? = null, startPlant: String? = null) {
     val forest = remember(data) { data.forest() }
+    val coins = remember(data, forest) { data.coinState(forest = forest) }
     val plots = forest.plots
     val first = plots.indexOfFirst { it.land == (startPlot ?: forest.seedPlot) }.coerceAtLeast(0)
     val pager = rememberPagerState(first) { plots.size }
@@ -153,7 +158,7 @@ fun MoriScreen(data: AppData, actions: MoriActions = MoriActions(), startPlot: M
                 modifier = Modifier.weight(1f).semantics { heading() },
                 color = MizuColors.Text, fontSize = 26.sp, fontWeight = FontWeight.SemiBold
             )
-            CoinChip(forest.coins)
+            CoinChip(coins.balance, onClick = actions.onCoins)
         }
         // "7 growing · 2 seeds waiting", leaving out whatever is 0 (a fully grown plot says nothing here).
         val sub = listOfNotNull(
@@ -232,21 +237,28 @@ fun MoriScreen(data: AppData, actions: MoriActions = MoriActions(), startPlot: M
     }
 }
 
-/** The coins: a small gold coin and the number. */
+/** The coins: a small gold coin and the number, which rolls up as coins come in. Tap for the history. */
 @Composable
-fun CoinChip(coins: Int, modifier: Modifier = Modifier) {
+fun CoinChip(coins: Int, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
     val label = pluralStringResource(R.plurals.mori_coins, coins, coins)
+    val history = stringResource(R.string.coins_open_history)
     Row(
         modifier
             .clip(MizuShapes.Pill)
             .background(MizuColors.Card)
+            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClickLabel = history, onClick = onClick) else Modifier)
+            .heightIn(min = 40.dp)
             .padding(horizontal = 12.dp, vertical = 6.dp)
-            .clearAndSetSemantics { contentDescription = label },
+            .clearAndSetSemantics {
+                contentDescription = label
+                if (onClick != null) role = Role.Button
+                if (onClick != null) this.onClick(history) { onClick(); true }
+            },
         verticalAlignment = Alignment.CenterVertically
     ) {
         Coin(Modifier.size(18.dp))
         Spacer(Modifier.width(6.dp))
-        Text(coins.toString(), color = MizuColors.Text, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+        com.devinetech.mizu.ui.components.RollingNumber(coins, MizuColors.Text, 16.sp, fontWeight = FontWeight.Medium)
     }
 }
 
@@ -358,11 +370,12 @@ private fun Notice(title: String, text: String) {
 @Composable
 fun MoriPreviewCard(data: AppData, onOpen: () -> Unit, modifier: Modifier = Modifier) {
     val forest = remember(data) { data.forest() }
+    val balance = remember(data, forest) { data.coinState(forest = forest).balance }
     val plot = forest.plot(forest.seedPlot) ?: forest.plots.first()
     val line = listOf(
         pluralStringResource(R.plurals.mori_trees, forest.trees, forest.trees),
         stringResource(R.string.mori_growing, forest.growing),
-        pluralStringResource(R.plurals.mori_coins, forest.coins, forest.coins)
+        pluralStringResource(R.plurals.mori_coins, balance, balance)
     ).joinToString(" · ")
     val title = stringResource(R.string.mori_preview_title)
     GlassSurface(modifier, onClick = onOpen) {

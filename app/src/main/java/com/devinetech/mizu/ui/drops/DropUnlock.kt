@@ -89,6 +89,9 @@ private val NightMuted = Color(0xFFBACCD6)
 internal val Gold = Color(0xFFFFD35C)
 private val GoldDeep = Color(0xFFE2A93B)
 
+/** The first legend everyone meets, with his own slower moment. */
+private const val RONIN = "ronin"
+
 /** How long each rarity's effect runs, in milliseconds. */
 private fun DropRarity.millis(): Int = when (this) {
     DropRarity.COMMON -> 1600
@@ -122,7 +125,8 @@ fun DropUnlockContent(
         if (freezeAt != null) return@LaunchedEffect
         view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
         if (still) return@LaunchedEffect
-        val total = rarity.millis()
+        // Ronin, everyone's first legend, takes his time: a slow push-in under the moon.
+        val total = if (legend.id == RONIN) 2800 else rarity.millis()
         if (rarity >= DropRarity.LEGENDARY) {
             // The shatter lands with a deeper tap.
             progress.animateTo(0.32f, tween((total * 0.32f).toInt(), easing = LinearEasing))
@@ -191,7 +195,14 @@ private fun EffectDrop(legend: DropLegend, p: Float) {
     Box(
         Modifier
             .width(250.dp)
-            .graphicsLayer { translationX = shake * density }
+            .graphicsLayer {
+                translationX = shake * density
+                if (legend.id == RONIN) {
+                    val s = 0.8f + 0.2f * ease(p)
+                    scaleX = s
+                    scaleY = s
+                }
+            }
             .drawWithContent {
                 val r = dropRect(size)
                 drawBehindFx(legend, p, r)
@@ -215,6 +226,13 @@ private fun EffectDrop(legend: DropLegend, p: Float) {
 /** Behind the drop: the glow and the rings of the ripple. */
 private fun DrawScope.drawBehindFx(legend: DropLegend, p: Float, r: Rect) {
     val sig = legend.signature
+    if (legend.id == RONIN) {
+        // A soft full moon rising behind him.
+        val moon = ease(phase(p, 0f, 0.5f))
+        val c = Offset(r.right - r.width * 0.05f, r.top + r.height * 0.2f)
+        drawCircle(Brush.radialGradient(listOf(Color(0xFFEAF2FF).copy(alpha = 0.5f * moon), Color(0x00EAF2FF)), c, r.width * 0.9f), r.width * 0.9f, c)
+        drawCircle(Color(0xFFF2F6FF).copy(alpha = 0.22f * moon), r.width * 0.3f, c)
+    }
     val glow = ease(phase(p, 0.1f, 0.6f)) * (1f - 0.4f * phase(p, 0.7f, 1f))
     drawCircle(
         Brush.radialGradient(listOf(sig.copy(alpha = 0.45f * glow), Color.Transparent), r.center, r.width * 1.3f),

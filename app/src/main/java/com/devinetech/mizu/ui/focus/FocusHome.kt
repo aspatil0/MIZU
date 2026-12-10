@@ -1,7 +1,16 @@
 package com.devinetech.mizu.ui.focus
 
 import com.devinetech.mizu.ui.mori.MoriPreviewCard
+import androidx.compose.animation.core.FastOutSlowInEasing
 import com.devinetech.mizu.data.dropState
+import com.devinetech.mizu.data.coinState
+import kotlin.math.sin
+import kotlin.math.PI
+import com.devinetech.mizu.data.dropToCelebrate
+import com.devinetech.mizu.data.badgesWaiting
+import com.devinetech.mizu.ui.mori.CoinChip
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import com.devinetech.mizu.ui.drops.LegendDrop
 
 import androidx.compose.ui.graphics.graphicsLayer
@@ -150,7 +159,25 @@ fun FocusHome(data: AppData, log: DayLog, actions: HomeActions) {
     val haptics = rememberHaptics()
     val water = remember { drinkById("water") }
 
-    Box(Modifier.fillMaxSize()) {
+    // Coins: the chip shows them once the celebrations are over, and a coin flies to it from the drop.
+    val balance = remember(data) { data.coinState().balance }
+    val calm = data.pendingReveals.isEmpty() && data.dropToCelebrate() == null && !data.badgesWaiting
+    var shownCoins by remember { mutableIntStateOf(balance) }
+    val flight = remember { Animatable(1f) }
+    val still = rememberReduceMotion()
+    var rootAt by remember { mutableStateOf(Offset.Zero) }
+    var dropAt by remember { mutableStateOf(Offset.Zero) }
+    var chipAt by remember { mutableStateOf(Offset.Zero) }
+    LaunchedEffect(balance, calm) {
+        if (!calm) return@LaunchedEffect
+        if (balance > shownCoins && !still && dropAt != Offset.Zero) {
+            flight.snapTo(0f)
+            flight.animateTo(1f, tween(850, easing = FastOutSlowInEasing))
+        }
+        shownCoins = balance
+    }
+
+    Box(Modifier.fillMaxSize().onGloballyPositioned { rootAt = it.positionInRoot() }) {
         Column(
             Modifier
                 .fillMaxSize()
@@ -159,11 +186,16 @@ fun FocusHome(data: AppData, log: DayLog, actions: HomeActions) {
                 .padding(bottom = 96.dp), // room for the pinned button
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
-            Header(data, profile.name, now, actions)
+            Header(data, profile.name, now, actions, shownCoins, Modifier.onGloballyPositioned {
+                chipAt = it.positionInRoot() + Offset(it.size.width / 2f, it.size.height / 2f)
+            })
             data.styleToTry()?.let { s -> StyleNote(s, { actions.onTryStyle(s) }, { actions.onStyleNoteClosed(s) }) }
             Headline(meals = pager.currentPage == 1)
             HorizontalPager(state = pager, modifier = Modifier.fillMaxWidth()) { page ->
-                if (page == 0) WaterHero(data, log, amount, { amount = it }, actions.onUndo)
+                if (page == 0) WaterHero(
+                    data, log, amount, { amount = it }, actions.onUndo, actions.onDropHeroShown,
+                    Modifier.onGloballyPositioned { dropAt = it.positionInRoot() + Offset(it.size.width / 2f, it.size.height * 0.55f) }
+                )
                 else MealsHero(log, profile.isKid, Targets.proteinG(profile), actions.onMeals)
             }
             PageDots(pager.currentPage)
@@ -189,6 +221,20 @@ fun FocusHome(data: AppData, log: DayLog, actions: HomeActions) {
                 actions.onCustomAdd()
             },
             modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = 20.dp, vertical = 12.dp)
+        )
+        // The coin's flight, from the drop up to the chip, in a gentle arc. Read while drawing.
+        androidx.compose.foundation.layout.Spacer(
+            Modifier.fillMaxSize().drawBehind {
+                val p = flight.value
+                if (p >= 1f || dropAt == Offset.Zero || chipAt == Offset.Zero) return@drawBehind
+                val from = dropAt - rootAt
+                val to = chipAt - rootAt
+                val at = from + (to - from) * p - Offset(0f, 80.dp.toPx() * sin(p * PI.toFloat()))
+                val r = 9.dp.toPx() * (1f - 0.3f * p)
+                drawCircle(Color(0x66FFD35C), r * 2f, at)
+                drawCircle(Color(0xFFE2A93B), r, at)
+                drawCircle(Color(0xFFFFE08A), r * 0.62f, at)
+            }
         )
     }
 }
@@ -232,7 +278,7 @@ fun StreakChip(days: Int, label: String, onClick: (() -> Unit)? = null) {
 }
 
 @Composable
-private fun Header(data: AppData, name: String, now: ZonedDateTime, actions: HomeActions) {
+private fun Header(data: AppData, name: String, now: ZonedDateTime, actions: HomeActions, coins: Int, coinModifier: Modifier = Modifier) {
     val streak = data.streak()
     Row(
         Modifier.fillMaxWidth().padding(top = 12.dp),
@@ -246,6 +292,7 @@ private fun Header(data: AppData, name: String, now: ZonedDateTime, actions: Hom
             )
             if (data.isGuest) GuestChip()
         }
+        CoinChip(coins, coinModifier, onClick = actions.onCoins)
         StreakChip(streak.days, stringResource(R.string.focus_streak_label, streak.days), actions.onStreak)
         val waiting = data.updates().count { it.needsAction }
         LineIconButton(
@@ -279,12 +326,25 @@ private fun Headline(meals: Boolean) {
  * green and sends one slow ripple through the avatar.
  */
 @Composable
-private fun WaterHero(data: AppData, log: DayLog, amount: Int, onAmount: (Int) -> Unit, onUndo: () -> Unit) {
+private fun WaterHero(
+    data: AppData, log: DayLog, amount: Int, onAmount: (Int) -> Unit, onUndo: () -> Unit, onHeroShown: () -> Unit = {},
+    dropModifier: Modifier = Modifier
+) {
     // Today's Drop Legend: the next one to unlock (or, after all 60, the active one), filling with the water.
     val drops = remember(data) { data.dropState() }
     val legend = drops.today
     val level = if (drops.filledToday) 1f else log.waterProgress
     val percent = (log.waterProgress * 100).toInt()
+    // Ronin, the first legend everyone meets: on his first day, a slow push-in under a moonlit glow.
+    val ronin = legend.id == "ronin"
+    val heroNow = ronin && !data.drops.heroShown
+    val heroStill = rememberReduceMotion()
+    val push = remember { Animatable(if (heroNow && !heroStill) 0f else 1f) }
+    LaunchedEffect(heroNow) {
+        if (!heroNow) return@LaunchedEffect
+        if (!heroStill) push.animateTo(1f, tween(2800, easing = FastOutSlowInEasing))
+        onHeroShown()
+    }
     val done = log.isDone
     val shown by animateIntAsState(log.hydrationMl, tween(CALM_MS + 50, easing = CalmEasing), label = "ml")
     val numberColor by animateColorAsState(if (done) MizuColors.Success else MizuColors.Text, tween(CALM_MS), label = "done")
@@ -328,10 +388,23 @@ private fun WaterHero(data: AppData, log: DayLog, amount: Int, onAmount: (Int) -
                 LegendDrop(
                     legend, level,
                     description = stringResource(R.string.drop_today_desc, legend.name, legend.title, percent),
-                    modifier = Modifier
+                    modifier = dropModifier
                         .fillMaxWidth()
+                        // Ronin's moon: a soft pale glow behind the drop, brightest during his first-day moment.
+                        .then(if (ronin) Modifier.drawBehind {
+                            val glow = 0.35f + 0.65f * (1f - push.value)
+                            val c = Offset(size.width * 0.7f, size.height * 0.28f)
+                            val r = size.width * 0.62f
+                            drawCircle(Brush.radialGradient(listOf(Color(0xFFEAF2FF).copy(alpha = 0.55f * glow), Color(0x00EAF2FF)), c, r), r, c)
+                        } else Modifier)
                         // Offscreen, so the shine lands only on the avatar (SrcAtop), not around it.
-                        .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                        .graphicsLayer {
+                            compositingStrategy = CompositingStrategy.Offscreen
+                            // The camera pushes in slowly from a little further back.
+                            val s = 0.82f + 0.18f * push.value
+                            scaleX = s
+                            scaleY = s
+                        }
                         .drawWithContent {
                             drawContent()
                             // At 100 %: one slow shine sweeps across the glass.

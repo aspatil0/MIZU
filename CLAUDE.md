@@ -252,14 +252,29 @@ separate CI job, so check that both jobs pass. `RulesMatchAppTest` checks that t
   active legend an Ascension star (max 3). Rarity comes from the day (ten each).
 - They replace the crystal crew in Pro only (Today's fill, Crew > Avatars, the goal celebration).
   `CrewAvatars` and `crew*` fields stay (saved data and Playful's buddies are unchanged).
-- Pictures: `tools/art/drops/drop_<id>.png` (clean square portraits) win; otherwise
-  `convert_images.py` cuts the drop from `tools/art/drops_reference` using `DROP_SHEETS`, masks
-  everything outside the drop, and writes `drop_<id>.webp` + `drop_<id>_256.webp`. `DROP_WITHHELD`
-  lists sheet art held back under rule 5. A legend without a picture shows the frosted bust.
+- Pictures: `tools/art/drops/drop_<id>.png` (real, square portraits) always win, framed with the face
+  (`DROP_FACES`) in the drop's wide upper middle; otherwise `convert_images.py` cuts a temp one from
+  `tools/art/drops_reference` (`DROP_SHEETS`), keeping only what's above the painted water
+  (`DROP_WATER`). It masks everything outside the drop, writes `drop_<id>.webp` + `drop_<id>_256.webp`,
+  and logs a table of every id: real, temp or missing. `DROP_WITHHELD` lists sheet art held back
+  under rule 5. A legend without a picture shows the frosted bust; locked ones are veiled at 45 %.
+- Ronin (#1) has a first-day moment on Today (`drops.heroShown`) and a slower unlock: a push-in under the moon.
 - The drop is drawn in code (`ui/drops/DropArt.kt`); `dropPath` and `DROP_ASPECT` must match
   `drop_outline` and `DROP_ASPECT` in `convert_images.py`.
 - Unlock effects (`DropUnlock.kt`) are skippable and fade only with Reduce motion. Syncs as
   `users/{uid}.drops`, joined with `Drops.joinedWith`.
+
+## Coins (Pro's Today and Mori's shop)
+
+- `coinState` (`data/Coins.kt`) is the only place coins are worked out: +1 for every goal day
+  (`goalDates`), +5 for every full tree in the forest, minus every purchase, in time order (that's the
+  history). Never add coins up in a saved counter: a coin can't be awarded twice, even by two phones.
+- Undoing below the goal takes that day's coin back by itself, unless it was spent: then
+  `withGoalCoinChecked` keeps it (`Coins.kept`), so the balance never goes below 0.
+- Coins are only earned: never bought with money or a package. Everything since the first goal day
+  counts; `withCoinsStart` announces it once (`coinBackfillToShow`). Toasts go through `coinNews`.
+- `users/{uid}.coins` holds `Coins` (joined with `Coins.joinedWith`) plus the balance and recent
+  history as read-only numbers.
 
 ## Mori (森), Pro's forest
 
@@ -267,11 +282,11 @@ separate CI job, so check that both jobs pass. `RulesMatchAppTest` checks that t
   (`DayLog.isDone`) with what's saved in `AppData.mori` (start day, species and plot choices,
   purchases, plot names). Never save plants, growth or coins: a restore, two phones or the date
   must always grow the same forest, and a coin can never be counted twice.
-- A goal day plants one seed and grows every plant by one; 15 goal days make a full tree, worth one
-  coin. Missed days grow nothing (plants look thirsty) and nothing is ever removed. A plot holds 30;
+- A goal day plants one seed and grows every plant by one; 15 goal days make a full tree, worth
+  `TREE_COINS` (5) coins (see Coins below). Missed days grow nothing (plants look thirsty) and nothing is ever removed. A plot holds 30;
   after that seeds wait for land. Existing users get their last 30 goal days as a forest
   (`BACKFILL_MAX`), announced and celebrated quietly (`withMoriStart`).
-- Coins come only from full trees: never from money or a package. Prices are in coins only.
+- Prices are in coins only (River Bank 60 to Snow Peak 500; trees 20 to 80, neem free).
 - `users/{uid}.mori` is joined, never replaced (`Mori.joinedWith`): every choice and purchase
   (each item once), the newest name per plot, celebrations seen. Guests keep it on the phone.
 - Pro only: the fifth tab, Today's card, the moments and the toast. Playful keeps the island, and

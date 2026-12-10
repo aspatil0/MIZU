@@ -42,7 +42,7 @@
     <string name="mori_thirsty_text">Reach today\'s goal and they grow again. Nothing is lost.</string>
     <string name="mori_how_title">How Mori grows</string>
     <string name="mori_how_1">Each goal day plants a seed and grows every plant. After %1$d goal days, a plant is a full tree.</string>
-    <string name="mori_how_2">Each full tree gives you 1 coin for the Grove shop.</string>
+    <string name="mori_how_2">Each full tree gives you 5 coins, and each goal day 1, to spend in the Grove shop.</string>
     <string name="mori_how_3">On a missed day nothing grows, and nothing is lost. Once 10 trees have grown on a plot, a stream runs through it.</string>
     <string name="mori_preview_title">My forest</string>
 
@@ -103,7 +103,7 @@
 
     <!-- The Grove shop -->
     <string name="mori_shop">Grove shop</string>
-    <string name="mori_shop_note">Coins come only from full trees (a plant is full after %1$d goal days). They can\'t be bought with money or a package.</string>
+    <string name="mori_shop_note">Coins come from goal days (+%1$d each) and full trees (+%2$d each). They can\'t be bought with money or a package.</string>
     <string name="mori_shop_land">Land</string>
     <string name="mori_shop_trees">Trees</string>
     <string name="mori_tree_hint">The tree you pick is what your next seeds grow into. Trees already planted stay as they are.</string>
@@ -131,7 +131,7 @@
 
     <!-- Milestones and the toast -->
     <string name="mori_moment_first">Your first tree</string>
-    <string name="mori_moment_first_text">It grew from one seed, one goal day at a time. Here\'s a coin for the Grove shop.</string>
+    <string name="mori_moment_first_text">It grew from one seed, one goal day at a time. It brings you 5 coins for the Grove shop.</string>
     <string name="mori_moment_trees">%1$d trees</string>
     <string name="mori_moment_trees_text">Every one of them grew on a day you looked after yourself.</string>
     <string name="mori_moment_plot">%1$s is complete</string>

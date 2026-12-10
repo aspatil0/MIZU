@@ -5,7 +5,10 @@ import com.devinetech.mizu.data.forest
 import com.devinetech.mizu.data.dropToCelebrate
 import com.devinetech.mizu.ui.drops.DropUnlock
 import com.devinetech.mizu.data.moriMoment
-import com.devinetech.mizu.data.newMoriTrees
+import com.devinetech.mizu.data.coinState
+import com.devinetech.mizu.data.coinNews
+import com.devinetech.mizu.data.coinBackfillToShow
+import androidx.compose.ui.res.pluralStringResource
 import com.devinetech.mizu.ui.components.rememberHaptics
 import com.devinetech.mizu.ui.mori.MoriActions
 import com.devinetech.mizu.ui.mori.MoriMoment
@@ -13,7 +16,7 @@ import com.devinetech.mizu.ui.mori.MoriNameScreen
 import com.devinetech.mizu.ui.mori.MoriScreen
 import com.devinetech.mizu.ui.mori.MoriShopActions
 import com.devinetech.mizu.ui.mori.MoriShopScreen
-import com.devinetech.mizu.ui.mori.MoriToast
+import com.devinetech.mizu.ui.mori.CoinToast
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.animation.fadeIn
 import androidx.compose.ui.Alignment
@@ -382,34 +385,52 @@ fun MizuApp(vm: MizuViewModel, showSplash: Boolean = false) {
             FeelingSheet(onPick = vm::setFeeling)
         }
 
-        // Mori: a milestone's calm moment, then "A tree grew. +1 coin", once the celebrations are done.
+        // Mori: a milestone's calm moment, then the coins, once the celebrations are done.
         val calm = home?.takeIf { it.isFocus && showing == null && it.pendingReveals.isEmpty() && dropUnlock == null && !it.badgesWaiting }
         val forest = remember(calm) { calm?.forest() }
         val moment = if (calm != null && forest != null) calm.moriMoment(forest) else null
         if (calm != null && moment != null) MoriMoment(calm, moment, onDone = vm::moriMomentSeen)
-        var grew by remember { mutableStateOf(0) }
-        val fresh = if (calm != null && forest != null && moment == null) calm.newMoriTrees(forest) else 0
+        // Coins, after any moment: the one-time summary of past goal days first, then "+1 coin · Goal
+        // reached" or "+5 coins · A tree grew". Coins come from coinState (Coins.kt); this only tells.
+        val coinState = remember(calm, forest) { if (calm != null && forest != null) calm.coinState(forest = forest) else null }
+        val backfill = calm?.coinBackfillToShow ?: 0
+        val news = if (calm != null && coinState != null && moment == null) calm.coinNews(coinState) else null
+        val toastText = when {
+            moment != null || calm == null -> null
+            backfill > 0 -> pluralStringResource(R.plurals.coins_backfill, backfill, backfill)
+            news != null && !news.isEmpty -> {
+                val why = when {
+                    news.trees == 0 -> stringResource(R.string.coins_toast_goal)
+                    news.goals > 0 -> stringResource(R.string.coins_toast_both)
+                    news.trees == 1 -> stringResource(R.string.coins_toast_tree)
+                    else -> pluralStringResource(R.plurals.coins_toast_trees, news.trees, news.trees)
+                }
+                pluralStringResource(R.plurals.coins_toast, news.coins, news.coins, why)
+            }
+            else -> null
+        }
+        var toast by remember { mutableStateOf<String?>(null) }
         val haptics = rememberHaptics()
-        LaunchedEffect(fresh) {
-            if (fresh > 0 && forest != null) {
+        LaunchedEffect(toastText) {
+            if (toastText != null) {
                 haptics.tick()
-                grew = fresh
-                vm.moriTreesSeen(forest.trees)
+                toast = toastText
+                vm.coinsSeen()
             }
         }
-        // Its own timer: marking the trees seen changes [fresh], which mustn't cut this short.
-        LaunchedEffect(grew) {
-            if (grew > 0) {
+        // Its own timer: marking the coins seen clears [toastText], which mustn't cut this short.
+        LaunchedEffect(toast) {
+            if (toast != null) {
                 delay(2800)
-                grew = 0
+                toast = null
             }
         }
         AnimatedVisibility(
-            visible = grew > 0, enter = fadeIn(tween(300)), exit = fadeOut(tween(300)),
+            visible = toast != null, enter = fadeIn(tween(300)), exit = fadeOut(tween(300)),
             modifier = Modifier.fillMaxSize().navigationBarsPadding()
         ) {
             Box(Modifier.fillMaxSize().padding(bottom = 92.dp), contentAlignment = Alignment.BottomCenter) {
-                if (grew > 0) MoriToast(grew)
+                toast?.let { CoinToast(it) }
             }
         }
     }
@@ -644,6 +665,8 @@ private fun MainShell(
                             onMeals = { open(Page.MEALS) },
                             onGoals = { tab = goalsTab(d.isFocus) },
                             onMori = { tab = MORI_TAB },
+                            onDropHeroShown = vm::dropHeroShown,
+                            onCoins = { open(Page.COINS) },
                             onIsland = { tab = ISLAND_TAB },
                             onAdd = { drink, ml -> vm.addWater(drink, ml) },
                             onUndo = vm::undoWater,
@@ -672,6 +695,7 @@ private fun MainShell(
                         val moriActions = remember(vm) {
                             MoriActions(
                                 onShop = { open(Page.MORI_SHOP) },
+                                onCoins = { open(Page.COINS) },
                                 onName = {
                                     vm.moriNaming = it
                                     open(Page.MORI_NAME)
@@ -786,7 +810,8 @@ private fun PageContent(
             d, IslandSettingsActions(vm::setIslandName, vm::setIslandGentle, vm::setIslandNotify), onBack
         )
         Page.CALENDAR -> StreakCalendarScreen(d, CalendarActions(onBack, vm::setShowQuotes))
-        Page.MORI_SHOP -> MoriShopScreen(d, MoriShopActions(vm::buyMoriLand, vm::buyMoriTree, vm::setMoriTree, onBack))
+        Page.MORI_SHOP -> MoriShopScreen(d, MoriShopActions(vm::buyMoriLand, { onPage(Page.COINS) }, vm::buyMoriTree, vm::setMoriTree, onBack))
+        Page.COINS -> com.devinetech.mizu.ui.coins.CoinHistoryScreen(d, onBack)
         Page.MORI_NAME -> MoriNameScreen(d, vm.moriNaming, onSave = { vm.setPlotName(vm.moriNaming, it) }, onBack = onBack)
         Page.GUIDE -> GuideScreen(stringResource(R.string.guide_close), stringResource(R.string.guide_done), onClose = onBack)
         Page.ACCOUNT -> {

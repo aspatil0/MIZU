@@ -8,6 +8,9 @@ import com.devinetech.mizu.data.withActiveDrop
 import com.devinetech.mizu.data.withDropCelebrated
 import com.devinetech.mizu.data.withDropSeen
 import com.devinetech.mizu.data.withDropsStart
+import com.devinetech.mizu.data.withCoinsStart
+import com.devinetech.mizu.data.withCoinsSeen
+import com.devinetech.mizu.data.coinState
 import com.devinetech.mizu.data.MoriLand
 import com.devinetech.mizu.data.MoriSpecies
 import com.devinetech.mizu.data.buyMori
@@ -130,7 +133,7 @@ class MizuViewModel(app: Application) : AndroidViewModel(app) {
     init { ensureToday() }
 
     /** Call on resume too, so a new day starts after midnight. */
-    fun ensureToday() = update { it.withoutTestTools().withToday().withUnlocks().withCrewDay().withMoriStart().withDropsStart() }
+    fun ensureToday() = update { it.withoutTestTools().withToday().withUnlocks().withCrewDay().withMoriStart().withDropsStart().withCoinsStart() }
 
     /** A crew avatar was seen (its tile, showroom or unlock): its "New" dot goes. */
     fun crewSeen(avatar: CrewAvatar) = update { it.withCrewSeen(avatar) }
@@ -397,6 +400,10 @@ class MizuViewModel(app: Application) : AndroidViewModel(app) {
     fun setActiveDrop(legend: DropLegend) = update { it.withActiveDrop(legend) }
     fun dropSeen(legend: DropLegend) = update { it.withDropSeen(legend) }
     fun dropCelebrated(legend: DropLegend) = update { it.withDropCelebrated(legend) }
+    /** Every coin so far has been announced (the toast and the chip's count). */
+    fun coinsSeen() = update { it.withCoinsSeen(it.coinState()) }
+
+    fun dropHeroShown() = update { if (it.drops.heroShown) it else it.copy(drops = it.drops.copy(heroShown = true)) }
 
     /** Pro shows Drop Legends instead of the buddies' reveals: those are marked shown, and stay collected. */
     fun revealsShownQuietly() = update { if (it.pendingReveals.isEmpty()) it else it.copy(pendingReveals = emptyList()) }

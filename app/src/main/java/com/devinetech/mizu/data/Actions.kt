@@ -24,7 +24,9 @@ fun AppData.logWater(drink: Drink, ml: Int, now: Long = System.currentTimeMillis
  * Removes the last drink, up to [WaterLimits.UNDO_STEPS] in a row. If that takes the day below
  * its goal, the day is open again. Its buddy stays.
  */
-fun AppData.undoWater(now: Long = System.currentTimeMillis()): AppData =
+fun AppData.undoWater(now: Long = System.currentTimeMillis()): AppData = undoneWater(now).withGoalCoinChecked(this)
+
+private fun AppData.undoneWater(now: Long): AppData =
     updateToday(now) { log ->
         if (log.undosLeft() == 0) return@updateToday log
         val fewer = log.copy(

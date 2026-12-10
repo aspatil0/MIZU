@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Coins: earned on goal days and from Mori's trees, spent in the Grove shop. Never bought. -->
+<resources>
+    <string name="coins_title">Coins</string>
+    <string name="coins_open_history">Open coin history</string>
+    <string name="coins_note">+%1$d for each day you reach your water goal, and +%2$d for each tree that grows full in Mori. Coins are only earned: they can\'t be bought.</string>
+    <string name="coins_empty">No coins yet. Reach today\'s water goal for your first.</string>
+    <string name="coins_reason_goal">Goal reached</string>
+    <string name="coins_reason_tree">A tree grew: %1$s</string>
+    <string name="coins_reason_land">Bought %1$s</string>
+    <string name="coins_reason_species">Bought %1$s trees</string>
+    <string name="coins_balance_after">Balance %1$d</string>
+    <!-- TalkBack for a history line: "9 Dec 2026, Goal reached, plus 1, balance 42" -->
+    <string name="coins_row_plus">%1$s, %2$s, plus %3$d, balance %4$d</string>
+    <string name="coins_row_minus">%1$s, %2$s, minus %3$d, balance %4$d</string>
+    <plurals name="coins_toast">
+        <item quantity="one">+%1$d coin · %2$s</item>
+        <item quantity="other">+%1$d coins · %2$s</item>
+    </plurals>
+    <string name="coins_toast_goal">Goal reached</string>
+    <string name="coins_toast_tree">A tree grew</string>
+    <plurals name="coins_toast_trees">
+        <item quantity="one">%d tree grew</item>
+        <item quantity="other">%d trees grew</item>
+    </plurals>
+    <string name="coins_toast_both">Goal reached, and a tree grew</string>
+    <plurals name="coins_backfill">
+        <item quantity="one">You earned %d coin from your past goal days</item>
+        <item quantity="other">You earned %d coins from your past goal days</item>
+    </plurals>
+</resources>

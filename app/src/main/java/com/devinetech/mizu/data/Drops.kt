@@ -147,7 +147,9 @@ data class Drops(
     /** The legend picked as active, newest last. After all 60, it's the one Today fills. */
     val active: List<DropChoice> = emptyList(),
     /** How many unlocks have been celebrated on screen, in order. */
-    val celebrated: Int = 0
+    val celebrated: Int = 0,
+    /** Ronin's first appearance on Today (a slow push-in under a moonlit glow) has been shown. */
+    val heroShown: Boolean = false
 )
 
 @Serializable
@@ -246,7 +248,8 @@ fun AppData.withDropsStart(now: Long = System.currentTimeMillis()): AppData {
     val carried = oldCrewCount()
     return copy(
         drops = drops.copy(
-            startAt = now, carried = carried, celebrated = carried,
+            // Anyone already past Ronin has met him: his first-day moment is only for new starts.
+            startAt = now, carried = carried, celebrated = carried, heroShown = drops.heroShown || carried > 0,
             seen = (drops.seen + DropLegends.all.take(carried).map { it.id }).distinct()
         )
     )
@@ -299,6 +302,7 @@ fun Drops.joinedWith(other: Drops): Drops {
         // In the legends' order, so the join comes out the same whichever copy goes first.
         seen = (seen + other.seen).distinct().sortedWith(compareBy({ DropLegends.byId(it)?.day ?: Int.MAX_VALUE }, { it })),
         active = (active + other.active).distinct().sortedWith(compareBy({ it.at }, { it.id })),
-        celebrated = maxOf(celebrated, other.celebrated)
+        celebrated = maxOf(celebrated, other.celebrated),
+        heroShown = heroShown || other.heroShown
     )
 }

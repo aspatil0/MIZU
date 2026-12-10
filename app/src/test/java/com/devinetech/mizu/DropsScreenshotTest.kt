@@ -188,6 +188,50 @@ class DropsScreenshotTest {
         shot("showroom_dark", dark = true) { DropShowroomContent(d, d.dropState(), DropLegends.byId("nepta")!!, {}, {}, {}) }
     }
 
+    /** Every legend unlocked, light: all six rarities down to the Mythic row. */
+    @Test @Config(qualifiers = "w411dp-h6000dp-xhdpi")
+    fun crewAllLight() = shot("crew_all_light", dark = false) { Box(Modifier.statusBarsPadding()) { FocusGoals(dropSample(60, 0.4f)) } }
+
+    /** A brand-new user's Today: Ronin's first-day push-in under the moon, caught half-way. */
+    @Test @Config(qualifiers = "w411dp-h1100dp-xhdpi")
+    fun roninFirstDay() = shot("today_ronin_first_day", dark = true, millis = 1300) { Today(dropSample(0, 0.2f, dark = true)) }
+
+    // ---------- Coins ----------
+
+    @Test
+    fun coinToasts() = shot("coin_toasts", dark = false) {
+        Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            com.devinetech.mizu.ui.mori.CoinToast("+1 coin · Goal reached")
+            com.devinetech.mizu.ui.mori.CoinToast("+5 coins · A tree grew")
+            com.devinetech.mizu.ui.mori.CoinToast("You earned 42 coins from your past goal days")
+        }
+    }
+
+    @Test @Config(qualifiers = "w411dp-h1600dp-xhdpi")
+    fun coinHistoryLight() = shot("coin_history_light", dark = false) {
+        com.devinetech.mizu.ui.coins.CoinHistoryScreen(coinSample(), onBack = {})
+    }
+
+    @Test @Config(qualifiers = "w411dp-h1600dp-xhdpi")
+    fun coinHistoryDark() = shot("coin_history_dark", dark = true) {
+        com.devinetech.mizu.ui.coins.CoinHistoryScreen(coinSample(), onBack = {})
+    }
+
+    /** 20 goal days and today's: 21 goal coins, the first 7 full trees, and banyan and pine bought. */
+    private fun coinSample(): AppData {
+        val d = dropSample(20, 1f)
+        val zone = ZoneId.systemDefault()
+        fun at(daysAgo: Long, hour: Int) = d.today().minusDays(daysAgo).atTime(hour, 0).atZone(zone).toInstant().toEpochMilli()
+        return d.copy(
+            mori = d.mori.copy(
+                bought = listOf(
+                    com.devinetech.mizu.data.MoriBuy(com.devinetech.mizu.data.MoriSpecies.BANYAN.item, at(4, 21)),
+                    com.devinetech.mizu.data.MoriBuy(com.devinetech.mizu.data.MoriSpecies.PINE.item, at(1, 21))
+                )
+            )
+        )
+    }
+
     @Test
     fun shareCard() {
         val app = RuntimeEnvironment.getApplication()

@@ -310,5 +310,10 @@ data class AppData(
      * seen, picked and celebrated. Unlocks come from the day history (see Drops.kt). Syncs as
      * users/{uid}.drops.
      */
-    val drops: Drops = Drops()
+    val drops: Drops = Drops(),
+    /**
+     * Coins (Pro's Today and Mori's shop): what was kept after an undo and what's been announced.
+     * The balance comes from goal days, trees and purchases (see Coins.kt). Syncs as users/{uid}.coins.
+     */
+    val coins: Coins = Coins()
 )

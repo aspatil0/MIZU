@@ -180,7 +180,11 @@ class HomeActions(
     val onTryStyle: (AppStyle) -> Unit = {},
     val onStyleNoteClosed: (AppStyle) -> Unit = {},
     /** Pro's Mori card on Today: opens the Mori tab. */
-    val onMori: () -> Unit = {}
+    val onMori: () -> Unit = {},
+    /** Ronin's first-day moment on Today has played. */
+    val onDropHeroShown: () -> Unit = {},
+    /** The coin chip: opens the coin history. */
+    val onCoins: () -> Unit = {}
 )
 
 /**

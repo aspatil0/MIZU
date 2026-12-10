@@ -3,6 +3,8 @@ package com.devinetech.mizu.cloud
 import com.devinetech.mizu.data.joinCrewDays
 import com.devinetech.mizu.data.Mori
 import com.devinetech.mizu.data.Drops
+import com.devinetech.mizu.data.Coins
+import com.devinetech.mizu.data.coinState
 import com.devinetech.mizu.data.joinedWith
 import com.devinetech.mizu.data.Island
 import com.devinetech.mizu.data.Account
@@ -151,6 +153,19 @@ internal fun AppData.toCloudState(now: Long): Map<String, Any?> = mapOf(
     // Pro's Drop Legends: the start, what carried over, and what's been seen, picked and celebrated.
     // The unlocks come from the days, like the forest.
     "drops" to toCloudMap(Drops.serializer(), drops),
+    // Coins: what's saved, plus the balance and the latest history as worked out now (to read only:
+    // a join never adds them up, so a coin can't be counted twice).
+    "coins" to coinState().let { c ->
+        toCloudMap(Coins.serializer(), coins) + mapOf(
+            "balance" to c.balance.toLong(), "earned" to c.earned.toLong(), "spent" to c.spent.toLong(),
+            "history" to c.history.takeLast(100).map { e ->
+                mapOf(
+                    "at" to e.at, "date" to e.date.toString(), "reason" to e.reason.name,
+                    "amount" to e.amount.toLong(), "item" to e.item, "balance" to e.balance.toLong()
+                )
+            }
+        )
+    },
     "badges" to badgeDates,
     "currentBuddy" to todayBuddy().id,
     "lastSyncAt" to now
@@ -260,6 +275,7 @@ internal fun AppData.mergedWithCloud(doc: Map<String, Any?>, preferCloud: Boolea
         // Joined whichever copy is newer: every choice, purchase and celebration is kept.
         mori = doc["mori"]?.let { fromCloud(Mori.serializer(), it) }?.let { mori.joinedWith(it) } ?: mori,
         drops = doc["drops"]?.let { fromCloud(Drops.serializer(), it) }?.let { drops.joinedWith(it) } ?: drops,
+        coins = doc["coins"]?.let { fromCloud(Coins.serializer(), it) }?.let { coins.joinedWith(it) } ?: coins,
         badgeDates = mergeDates(badgeDates, datesFromCloud(doc["badges"])),
         datesKept = true
     )

@@ -18,6 +18,9 @@ import com.devinetech.mizu.data.PLOT_SPOTS
 import com.devinetech.mizu.data.SPOT_ORDER
 import com.devinetech.mizu.data.WaterEntry
 import com.devinetech.mizu.data.buyMori
+import com.devinetech.mizu.data.coinState
+import com.devinetech.mizu.data.GOAL_COINS
+import com.devinetech.mizu.data.TREE_COINS
 import com.devinetech.mizu.data.cleanMoriName
 import com.devinetech.mizu.data.forest
 import com.devinetech.mizu.data.joinedWith
@@ -96,16 +99,16 @@ class MoriTest {
         assertEquals(6, six.plants.size)
         assertEquals(listOf(6, 5, 4, 3, 2, 1), six.plants.sortedBy { it.plantedOn }.map { it.goalDaysGrown })
         assertEquals(MoriStage.SAPLING, six.plants.maxBy { it.goalDaysGrown }.stage)
-        assertEquals(0, six.coins)
+        assertEquals("six goal days: six coins, no trees yet", 6, pro(5).coinState().balance)
         assertEquals(6, six.growing)
         assertTrue("everything starts as neem on the first plot", six.plants.all { it.species == MoriSpecies.NEEM && it.land == MoriLand.HOME })
     }
 
     @Test
-    fun `after 15 goal days a plant is a full tree, worth one coin`() {
+    fun `after 15 goal days a plant is a full tree, worth five coins`() {
         val f = pro(14).forest()
         assertEquals(1, f.trees)
-        assertEquals(1, f.coins)
+        assertEquals("15 goal days and one tree", 15 * GOAL_COINS + TREE_COINS, pro(14).coinState().balance)
         val tree = f.plants.single { it.isFull }
         assertEquals(today, tree.fullOn)
         assertEquals(0, tree.toFull)
@@ -156,23 +159,23 @@ class MoriTest {
         assertEquals(0, bought.waiting)
         assertEquals(5, bought.plot(MoriLand.RIVER)!!.plants.size)
         assertTrue(bought.plot(MoriLand.RIVER)!!.plants.all { it.stage == MoriStage.SEED && it.plantedOn == today })
-        assertEquals(21 - MoriLand.RIVER.price, bought.coins)
+        assertEquals(35 * GOAL_COINS + 21 * TREE_COINS - MoriLand.RIVER.price, d.buyMori(MoriLand.RIVER, evening(0)).coinState().balance)
     }
 
     @Test
-    fun `coins come only from full trees, and nothing is bought without enough`() {
-        val young = pro(10)
-        assertEquals(0, young.forest().coins)
+    fun `nothing is bought without enough coins`() {
+        val young = pro(10) // 11 goal days, no trees: 11 coins
+        assertEquals(11, young.coinState().balance)
         assertEquals(young, young.buyMori(MoriSpecies.BANYAN, evening(0)))
         assertEquals(young, young.buyMori(MoriLand.RIVER, evening(0)))
         assertEquals("only owned trees can be picked", young, young.withMoriSpecies(MoriSpecies.PINE, evening(0)))
 
-        // Three trees by yesterday evening: enough for banyan, which the next seeds become.
+        // 18 goal days and 4 trees: 38 coins, enough for banyan, which the next seeds become.
         val d = pro(17)
         val after = d.buyMori(MoriSpecies.BANYAN, evening(1)).forest()
         assertTrue(after.owns(MoriSpecies.BANYAN))
         assertEquals(MoriSpecies.BANYAN, after.species)
-        assertEquals(after.trees - 3, after.coins)
+        assertEquals(38 - MoriSpecies.BANYAN.price, d.buyMori(MoriSpecies.BANYAN, evening(1)).coinState().balance)
         assertEquals("today's seed is banyan", MoriSpecies.BANYAN, after.plants.single { it.plantedOn == today }.species)
         assertTrue("what was already planted stays neem", after.plants.filter { it.plantedOn < today }.all { it.species == MoriSpecies.NEEM })
         assertEquals("owned twice is still bought once", after, d.buyMori(MoriSpecies.BANYAN, evening(1)).buyMori(MoriSpecies.BANYAN, evening(0)).forest())

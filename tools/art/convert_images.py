@@ -350,6 +350,53 @@ DROP_WITHHELD = {
 }
 
 
+# How far down each sheet drop its painted water starts (a share of the drop's height).
+DROP_WATER = 0.6
+
+
+def _above_water(box):
+    """The part of a sheet drop above its painted water: the top DROP_WATER of it, centred, in the drop's
+    shape, so it fills the drop with no painted water showing."""
+    x0, y0, x1, y1 = box
+    w = (x1 - x0) * DROP_WATER
+    h = (y1 - y0) * DROP_WATER
+    cx = (x0 + x1) / 2
+    return round(cx - w / 2), y0, round(cx + w / 2), round(y0 + h)
+
+
+# Real pictures (square portraits): where the face is, as a share across and down. The face is placed
+# in the drop's wide upper middle; anything not listed uses DEFAULT_FACE.
+DEFAULT_FACE = (0.5, 0.22)
+DROP_FACES = {
+    'ronin': (0.47, 0.27), 'kai': (0.5, 0.22), 'hayate': (0.55, 0.2), 'shiden': (0.5, 0.25),
+    'kairos': (0.47, 0.2), 'kirin': (0.62, 0.17), 'nova': (0.47, 0.2), 'solaris': (0.58, 0.24),
+    'shogun': (0.58, 0.24), 'obsidian': (0.55, 0.2), 'aurora': (0.55, 0.14), 'mizu': (0.45, 0.2),
+}
+# How much of a real picture's height the drop shows, and how far down the drop the face sits.
+PORTRAIT_ZOOM = 0.85
+FACE_IN_DROP = 0.42
+
+
+def _portrait_shaped(image, face):
+    """A real picture framed for the drop: zoomed a little, with the face in the drop's wide upper
+    middle. If that needs room above the picture, its own top is mirrored and blurred to make it."""
+    from PIL import ImageFilter
+    w, h = image.size
+    hc = h * PORTRAIT_ZOOM
+    wc = hc * DROP_ASPECT
+    top = face[1] * h - FACE_IN_DROP * hc
+    left = min(max(face[0] * w - wc / 2, 0), w - wc)
+    pad = max(0, int(-top) + 1)
+    if pad:
+        padded = Image.new('RGB', (w, h + pad))
+        padded.paste(image, (0, pad))
+        sky = image.crop((0, 0, w, min(pad, h))).transpose(Image.FLIP_TOP_BOTTOM).filter(ImageFilter.GaussianBlur(14))
+        padded.paste(sky, (0, pad - sky.size[1]))
+        image = padded
+    top += pad
+    return image.crop((round(left), round(top), round(left + wc), round(top + hc)))
+
+
 def _drop_shaped(image):
     """[image] cropped to the drop's shape: DROP_ASPECT wide for each 1 high, keeping the top (the head)."""
     w, h = image.size
@@ -412,8 +459,11 @@ def convert_drops(folder):
             if ext.lower() not in ('.png', '.webp', '.jpg', '.jpeg'):
                 continue  # notes such as README.md
             if ext.lower() != '.png' or not stem.startswith('drop_') or stem[5:] not in ids:
+                import difflib
+                guess = difflib.get_close_matches(stem.lower().replace('drop_', '', 1), ids, n=1)
+                hint = (' Did you mean drop_%s.png?' % guess[0]) if guess else ''
                 print('::error title=Drop picture::tools/art/drops/%s: the name must be drop_<id>.png, where <id> '
-                      'is an id from Drops.kt, in lowercase (for example drop_ronin.png).' % name)
+                      'is an id from Drops.kt, in lowercase (for example drop_ronin.png).%s' % (name, hint))
                 ok = False
                 continue
             clean[stem[5:]] = os.path.join(DROP_SOURCE, name)
@@ -422,14 +472,14 @@ def convert_drops(folder):
         try:
             if legend in clean:
                 with Image.open(clean[legend]) as image:
-                    picture = _drop_shaped(image.convert('RGB'))
+                    picture = _portrait_shaped(image.convert('RGB'), DROP_FACES.get(legend, DEFAULT_FACE))
                 where = 'tools/art/drops/drop_%s.png' % legend
             elif legend in DROP_SHEETS and legend not in DROP_WITHHELD:
                 sheet, box = DROP_SHEETS[legend]
                 if sheet not in sheets:
                     sheets[sheet] = Image.open(os.path.join(DROP_REFERENCE, sheet)).convert('RGB')
-                picture = sheets[sheet].crop(box)
-                where = '%s %s' % (sheet, box)
+                picture = sheets[sheet].crop(_above_water(box))
+                where = '%s %s, above its painted water' % (sheet, box)
             else:
                 continue
             _save_drop(picture, folder, legend)
@@ -453,6 +503,13 @@ def convert_drops(folder):
             print('::warning title=Drop Legends::%s is held back (%s). Add tools/art/drops/drop_%s.png.' % (legend, why, legend))
     missing = [i for i in ids if i not in made]
     print('%d of %d drop pictures. Missing (the frosted drop shows): %s' % (len(made), len(ids), ', '.join(missing) or 'none'))
+    # Every legend, in day order: where its picture comes from.
+    print('Drop Legends pictures:')
+    print('  %-3s %-10s %s' % ('#', 'id', 'picture'))
+    for day, legend in enumerate(ids, 1):
+        kind = 'real' if legend in clean else ('temp' if legend in made else 'missing')
+        print('  %-3d %-10s %s' % (day, legend, kind))
+    print('  real %d, temp %d, missing %d' % (sum(1 for i in ids if i in clean), sum(1 for i in made if i not in clean), len(missing)))
     # Every drop shares the glass and water, so only the character (the upper middle) is compared.
     check_duplicates([sources[i] for i in made], limit=6, region=(0.2, 0.12, 0.8, 0.58), title='Drop pictures')
     return ok
