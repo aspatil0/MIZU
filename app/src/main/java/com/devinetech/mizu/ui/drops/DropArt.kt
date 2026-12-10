@@ -385,7 +385,8 @@ internal class DropPainter {
 
         // The rim, in the rarity's colour (Mythic shifts through the colours), and the shine.
         val rimColour = if (mythic) mythicHue(rimT / 6f) else rim
-        drawPath(path, rimColour.copy(alpha = 0.9f), style = Stroke(width = (r.width * 0.014f).coerceAtLeast(1.5f)))
+        // 90 % of the rim's own opacity: a clear rim (a shattered drop) stays clear, never black.
+        drawPath(path, rimColour.copy(alpha = 0.9f * rimColour.alpha), style = Stroke(width = (r.width * 0.014f).coerceAtLeast(1.5f)))
         if (mythic) drawPath(path, mythicHue(rimT / 6f + 0.4f).copy(alpha = 0.45f), style = Stroke(width = (r.width * 0.03f).coerceAtLeast(2f)))
         if (!glass) return
         wave.reset()
