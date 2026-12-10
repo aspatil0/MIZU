@@ -572,13 +572,15 @@ private fun CoverArt(near: () -> Float, time: () -> Float, still: Boolean) {
                 onDrawBehind {
                     drawRect(sky)
                     drawRect(haze)
-                    drawIntoCanvas { it.saveLayer(band, layer) }
+                    drawIntoCanvas { it.saveLayer(Rect(0f, 0f, w, h), layer) }
                     drawImage(
                         art, IntOffset.Zero, IntSize(art.width, art.height),
                         IntOffset(band.left.toInt(), band.top.toInt()), IntSize(band.width.toInt(), band.height.toInt()),
                         filterQuality = FilterQuality.High
                     )
-                    drawRect(melt, band.topLeft, band.size, blendMode = BlendMode.DstIn)
+                    // Over the whole layer: the picture's edge rows land on whole pixels, which can fall just
+                    // outside the band, and must be faded too (the gradient is clear above and below it).
+                    drawRect(melt, blendMode = BlendMode.DstIn)
                     drawIntoCanvas { it.restore() }
                     drawRect(sea)
                     // Sparkles rising slowly everywhere, and petals drifting down on Pro's side.
