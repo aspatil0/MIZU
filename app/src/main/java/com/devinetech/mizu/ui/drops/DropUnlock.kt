@@ -206,7 +206,8 @@ private fun EffectDrop(legend: DropLegend, p: Float) {
                 glassGone -> Color.Transparent
                 else -> null
             },
-            live = true
+            live = true,
+            glass = !glassGone
         )
     }
 }
@@ -256,11 +257,11 @@ private fun DrawScope.drawOverFx(legend: DropLegend, p: Float, r: Rect, path: Pa
     if (rarity == DropRarity.LEGENDARY) {
         val out = ease(phase(p, 0.3f, 0.56f))
         val back = ease(phase(p, 0.6f, 0.86f))
-        drawShards(r, path, out * (1f - back), if (back > 0f) lerp(Color.White, Gold, back) else Color.White, back > 0.99f)
+        drawShards(r, path, out * (1f - back), if (back > 0f) lerp(lerp(sig, Color.White, 0.55f), Gold, back) else lerp(sig, Color.White, 0.55f), back > 0.99f)
     }
     if (rarity == DropRarity.MYTHIC && p < 0.5f) {
         drawSpiral(r, sig, phase(p, 0.05f, 0.42f))
-        drawShards(r, path, ease(phase(p, 0.3f, 0.5f)) * 2.2f, Color.White, false)
+        drawShards(r, path, ease(phase(p, 0.3f, 0.5f)) * 2.2f, lerp(sig, Color.White, 0.55f), false)
     }
 }
 
@@ -347,8 +348,10 @@ private fun DrawScope.drawShards(r: Rect, path: Path, spread: Float, colour: Col
         path.lineTo(p2.x, p2.y)
         path.lineTo(p3.x, p3.y)
         path.close()
-        drawPath(path, colour.copy(alpha = if (frame) 0.0f else 0.16f))
-        drawPath(path, colour.copy(alpha = 0.85f), style = Stroke(width = r.width * (if (frame) 0.02f else 0.008f)))
+        // Tinted glass with a bright cut edge where it broke from the outline.
+        if (!frame) drawPath(path, colour.copy(alpha = 0.32f))
+        drawPath(path, colour.copy(alpha = 0.85f), style = Stroke(width = r.width * (if (frame) 0.02f else 0.006f)))
+        if (!frame) drawLine(Color.White.copy(alpha = 0.9f), p1, p2, r.width * 0.01f, StrokeCap.Round)
     }
 }
 

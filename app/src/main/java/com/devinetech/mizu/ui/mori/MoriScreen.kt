@@ -155,13 +155,12 @@ fun MoriScreen(data: AppData, actions: MoriActions = MoriActions(), startPlot: M
             )
             CoinChip(forest.coins)
         }
-        Text(
-            listOfNotNull(
-                stringResource(R.string.mori_growing, forest.growing),
-                if (forest.waiting > 0) pluralStringResource(R.plurals.mori_waiting, forest.waiting, forest.waiting) else null
-            ).joinToString(" · "),
-            color = MizuColors.Muted, fontSize = 15.sp
-        )
+        // "7 growing · 2 seeds waiting", leaving out whatever is 0 (a fully grown plot says nothing here).
+        val sub = listOfNotNull(
+            if (forest.growing > 0) stringResource(R.string.mori_growing, forest.growing) else null,
+            if (forest.waiting > 0) pluralStringResource(R.plurals.mori_waiting, forest.waiting, forest.waiting) else null
+        ).joinToString(" · ")
+        if (sub.isNotEmpty()) Text(sub, color = MizuColors.Muted, fontSize = 15.sp)
 
         Box(Modifier.fillMaxWidth().aspectRatio(1f / 0.95f)) {
             MoriScene(

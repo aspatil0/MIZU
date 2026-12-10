@@ -205,7 +205,9 @@ fun LegendDrop(
     bumpKey: Int = 0,
     grow: Boolean = false,
     rim: Color? = null,
-    shimmer: Boolean = legend.rarity == com.devinetech.mizu.data.DropRarity.MYTHIC
+    shimmer: Boolean = legend.rarity == com.devinetech.mizu.data.DropRarity.MYTHIC,
+    /** Off while the glass is shattered (a Legendary unlock): no inner shadow or shine, just the legend. */
+    glass: Boolean = true
 ) {
     val still = rememberReduceMotion() || !live
     val image = rememberDropImage(legend, small)
@@ -239,6 +241,8 @@ fun LegendDrop(
             .drawWithCache {
                 val box = dropRect(size)
                 val caustic = if (still) null else CausticShader.create(box.width, box.height)
+                // Android 13+: the legend wobbles a little below the water line.
+                val refraction = if (still || hidden) null else dropRefraction(image)
                 onDrawBehind {
                     val t = clock?.value ?: 0f
                     val l = shown
@@ -247,7 +251,8 @@ fun LegendDrop(
                     with(painter) {
                         drawDrop(
                             r, image, bust, sig, rimColour, l, hidden, if (still) 0f else t, slosh.value, dark,
-                            mythic = shimmer, caustic = caustic, water = !still || l in 0.001f..0.999f, rimT = t
+                            mythic = shimmer, caustic = caustic, water = !still || l in 0.001f..0.999f, rimT = t,
+                            refraction = refraction, glass = glass
                         )
                     }
                 }
@@ -297,7 +302,7 @@ internal class DropPainter {
     fun DrawScope.drawDrop(
         r: Rect, image: ImageBitmap?, bust: ImageBitmap, sig: Color, rim: Color, level: Float, hidden: Boolean,
         t: Float, slosh: Float, dark: Boolean, mythic: Boolean = false, caustic: CausticShader? = null, water: Boolean = true,
-        rimT: Float = t
+        rimT: Float = t, refraction: DropRefraction? = null, glass: Boolean = true
     ) {
         val path = dropPath(r, outline)
         val lit = if (hidden) 0f else level
@@ -333,7 +338,13 @@ internal class DropPainter {
             }
             picture(if (hidden) Hidden else AboveWater)
             if (lit > 0f) clipRect(top = waterY) {
-                picture(null)
+                if (refraction != null && image != null && t > 0f && lit < 0.999f) {
+                    refraction.update(
+                        dst.x.toFloat(), dst.y.toFloat(), dstSize.width.toFloat(), dstSize.height.toFloat(),
+                        image.width, image.height, t, r.width * (0.005f + 0.01f * slosh)
+                    )
+                    drawRect(refraction.brush, r.topLeft, r.size)
+                } else picture(null)
                 drawRect(sig.copy(alpha = 0.12f), r.topLeft, r.size, blendMode = BlendMode.Screen)
             }
             // Frost above the water: a pale haze, thicker at the top.
@@ -369,13 +380,14 @@ internal class DropPainter {
                 }
             }
             // A soft inner shadow along the glass.
-            drawPath(path, Color.Black.copy(alpha = 0.28f), style = Stroke(width = r.width * 0.07f))
+            if (glass) drawPath(path, Color.Black.copy(alpha = 0.28f), style = Stroke(width = r.width * 0.07f))
         }
 
         // The rim, in the rarity's colour (Mythic shifts through the colours), and the shine.
         val rimColour = if (mythic) mythicHue(rimT / 6f) else rim
         drawPath(path, rimColour.copy(alpha = 0.9f), style = Stroke(width = (r.width * 0.014f).coerceAtLeast(1.5f)))
         if (mythic) drawPath(path, mythicHue(rimT / 6f + 0.4f).copy(alpha = 0.45f), style = Stroke(width = (r.width * 0.03f).coerceAtLeast(2f)))
+        if (!glass) return
         wave.reset()
         wave.moveTo(r.left + r.width * 0.17f, r.top + r.height * 0.62f)
         wave.quadraticTo(r.left + r.width * 0.14f, r.top + r.height * 0.42f, r.left + r.width * 0.34f, r.top + r.height * 0.24f)
