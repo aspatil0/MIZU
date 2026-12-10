@@ -239,7 +239,7 @@ fun MoriScreen(data: AppData, actions: MoriActions = MoriActions(), startPlot: M
 
 /** The coins: a small gold coin and the number, which rolls up as coins come in. Tap for the history. */
 @Composable
-fun CoinChip(coins: Int, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
+fun CoinChip(coins: Int, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, compact: Boolean = false) {
     val label = pluralStringResource(R.plurals.mori_coins, coins, coins)
     val history = stringResource(R.string.coins_open_history)
     Row(
@@ -248,7 +248,7 @@ fun CoinChip(coins: Int, modifier: Modifier = Modifier, onClick: (() -> Unit)? =
             .background(MizuColors.Card)
             .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClickLabel = history, onClick = onClick) else Modifier)
             .heightIn(min = 40.dp)
-            .padding(horizontal = 12.dp, vertical = 6.dp)
+            .padding(horizontal = if (compact) 9.dp else 12.dp, vertical = 6.dp)
             .clearAndSetSemantics {
                 contentDescription = label
                 if (onClick != null) role = Role.Button
@@ -256,9 +256,9 @@ fun CoinChip(coins: Int, modifier: Modifier = Modifier, onClick: (() -> Unit)? =
             },
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Coin(Modifier.size(18.dp))
-        Spacer(Modifier.width(6.dp))
-        com.devinetech.mizu.ui.components.RollingNumber(coins, MizuColors.Text, 16.sp, fontWeight = FontWeight.Medium)
+        Coin(Modifier.size(if (compact) 16.dp else 18.dp))
+        Spacer(Modifier.width(if (compact) 4.dp else 6.dp))
+        com.devinetech.mizu.ui.components.RollingNumber(coins, MizuColors.Text, if (compact) 15.sp else 16.sp, fontWeight = FontWeight.Medium)
     }
 }
 

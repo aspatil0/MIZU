@@ -283,7 +283,8 @@ private fun Header(data: AppData, name: String, now: ZonedDateTime, actions: Hom
     Row(
         Modifier.fillMaxWidth().padding(top = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
+        // Tight gaps: the greeting shares the row with the coins, the streak and the bell.
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Column(Modifier.weight(1f)) {
             Text(
@@ -292,7 +293,7 @@ private fun Header(data: AppData, name: String, now: ZonedDateTime, actions: Hom
             )
             if (data.isGuest) GuestChip()
         }
-        CoinChip(coins, coinModifier, onClick = actions.onCoins)
+        CoinChip(coins, coinModifier, onClick = actions.onCoins, compact = true)
         StreakChip(streak.days, stringResource(R.string.focus_streak_label, streak.days), actions.onStreak)
         val waiting = data.updates().count { it.needsAction }
         LineIconButton(
@@ -393,8 +394,9 @@ private fun WaterHero(
                         // Ronin's moon: a soft pale glow behind the drop, brightest during his first-day moment.
                         .then(if (ronin) Modifier.drawBehind {
                             val glow = 0.35f + 0.65f * (1f - push.value)
-                            val c = Offset(size.width * 0.7f, size.height * 0.28f)
-                            val r = size.width * 0.62f
+                            // Kept inside the drop's own space, so the page never cuts the glow off.
+                            val c = Offset(size.width * 0.6f, size.height * 0.3f)
+                            val r = size.width * 0.4f
                             drawCircle(Brush.radialGradient(listOf(Color(0xFFEAF2FF).copy(alpha = 0.55f * glow), Color(0x00EAF2FF)), c, r), r, c)
                         } else Modifier)
                         // Offscreen, so the shine lands only on the avatar (SrcAtop), not around it.
