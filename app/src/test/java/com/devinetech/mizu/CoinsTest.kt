@@ -153,7 +153,7 @@ class CoinsTest {
     }
 
     @Test
-    fun `a purchase keeps costing what it cost: a price change refunds nothing and charges nothing`() {
+    fun `a purchase keeps costing what it cost, so a price change refunds nothing and charges nothing`() {
         val d = user(19).reachToday() // 50 coins
         val bought = d.buyMori(MoriLand.RIVER, at(today, 9) + 1)
         assertEquals("the price is recorded", MoriLand.RIVER.price, bought.mori.bought.single().price)
