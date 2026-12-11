@@ -4,6 +4,7 @@ import com.devinetech.mizu.data.CLOUD_NOTICE
 import com.devinetech.mizu.data.HEALTH_NOTE
 import com.devinetech.mizu.data.MIN_ACCOUNT_AGE
 import com.devinetech.mizu.data.PRIVACY_URL
+import com.devinetech.mizu.data.DELETE_ACCOUNT_URL
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -31,7 +32,8 @@ class PrivacyPolicyTest {
     fun `Google Play gets links that work`() {
         assertTrue("id=\"delete-account\"" in policy)
         assertTrue(PRIVACY_URL in readme)
-        assertTrue("$PRIVACY_URL#delete-account" in readme)
+        assertTrue(DELETE_ACCOUNT_URL in readme)
+        assertTrue("the policy links to the delete page", DELETE_ACCOUNT_URL in policy)
     }
 
     @Test

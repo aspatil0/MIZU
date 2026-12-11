@@ -298,8 +298,8 @@ These answers are for this version of the app. You're responsible for what you s
 | Does the app collect or share any of the listed types of data? | **Yes** |
 | Is all collected data encrypted in transit? | **Yes** |
 | How can people create an account? | **Username and password** (an email address and password) |
-| Link to the privacy policy | `https://patiladityaraj.netlify.app/privacy.html` |
-| Link for deleting an account | `https://patiladityaraj.netlify.app/privacy.html#delete-account` |
+| Link to the privacy policy | `https://mizuprivacy.netlify.app/` |
+| Link for deleting an account | `https://mizudeleteacc.netlify.app/` |
 | Can people ask to delete some data without deleting their account? | **No** (this question is optional) |
 
 Sharing a badge card doesn't need an answer: it's a picture made on the phone and sent only where the person

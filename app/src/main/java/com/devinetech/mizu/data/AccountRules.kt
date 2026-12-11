@@ -11,7 +11,10 @@ import kotlinx.serialization.Serializable
 const val MIN_ACCOUNT_AGE = 18
 
 /** The policy in docs/privacy.html, once it's on the website. */
-const val PRIVACY_URL = "https://patiladityaraj.netlify.app/privacy.html"
+const val PRIVACY_URL = "https://mizuprivacy.netlify.app/"
+
+/** The web page for asking to delete an account (Google Play needs one outside the app). */
+const val DELETE_ACCOUNT_URL = "https://mizudeleteacc.netlify.app/"
 
 /** Shown above the box for agreeing to the policy. Keep it the same as docs/privacy.html. */
 const val CLOUD_NOTICE =
