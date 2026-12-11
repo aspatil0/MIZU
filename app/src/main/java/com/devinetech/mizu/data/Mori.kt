@@ -2,35 +2,53 @@ package com.devinetech.mizu.data
 
 import androidx.annotation.StringRes
 import com.devinetech.mizu.R
-import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.serialization.Serializable
 
 /*
  * Mori (森), Pro's forest. Every goal day plants one seed and grows every plant by one goal day.
- * A plant is a full tree after FULL_GOAL_DAYS goal days, and each full tree is one coin for the
- * Grove shop. Coins come only from trees: never from money or a package.
+ * A plant is a full tree after FULL_GOAL_DAYS goal days, and each full tree brings TREE_COINS coins
+ * for the Grove shop (Coins.kt). Coins are never bought with money or a package.
+ *
+ * There is ONE forest: one set of plants (species, spot, growth). Every land the user owns shows
+ * that same forest in its own scenery, so buying land never shows an empty field, and every plant
+ * grows on every land at once. The "Home land" is the one Today and the share card show.
  *
  * Like the island, the forest itself is never saved. [forest] works it out from the day history
  * (DayLog.isDone) and the few things people choose, which are saved in [Mori]: when Mori started,
- * the species and plot picked for new seeds, what was bought and the plots' names. So a restore,
- * a reinstall or two phones joining their copies always give the same forest, a coin can't be
- * counted twice, and nothing that has grown can be lost. This is the only place it's worked out.
+ * the species picked for new seeds, the Home land, what was bought and the lands' names. So a
+ * restore, a reinstall or two phones joining their copies always give the same forest, a coin can't
+ * be counted twice, and nothing that has grown can be lost. This is the only place it's worked out.
  */
 
 /** How many goal days a plant needs to become a full tree. */
 const val FULL_GOAL_DAYS = 15
 
-/** Each plot is a 6 × 5 grid. */
-const val PLOT_COLUMNS = 6
-const val PLOT_ROWS = 5
-const val PLOT_SPOTS = PLOT_COLUMNS * PLOT_ROWS
+/**
+ * The forest's grid is 10 columns by 7 rows. A spot is `row * GRID_COLUMNS + column`. The middle
+ * 6 × 5 is used first (30 spots); once all are planted, every land grows to the middle 8 × 6 (48),
+ * then the whole grid (70). See [MORI_CAPACITIES] and [moriBlock].
+ */
+const val GRID_COLUMNS = 10
+const val GRID_ROWS = 7
+
+/** The first size of the forest. A land is complete with this many full trees. */
+const val PLOT_SPOTS = 30
+
+/** The most plants a forest holds. Seeds after this wait (see [MoriForest.waiting]). */
+const val MAX_SPOTS = 70
+
+/** The sizes the forest grows through, together on every land. */
+val MORI_CAPACITIES = listOf(PLOT_SPOTS, 48, MAX_SPOTS)
+
+/** The stream runs between grid rows 3 and 4: rows from this one on sit past it. */
+const val STREAM_ROW = 4
 
 /** Existing users get a plant for each of their last goal days before Mori, up to this many. */
 const val BACKFILL_MAX = 30
 
-/** Full trees on a plot at which its stream appears. */
+/** Full trees at which a stream appears on lands without a river. */
 const val STREAM_TREES = 10
 
 /** What's saved for Mori. Everything else is worked out by [forest]. Only add fields, with defaults. */
@@ -38,19 +56,24 @@ const val STREAM_TREES = 10
 data class Mori(
     /** The day (ISO) Mori started for this user. Null until the app first opens with Mori. */
     val startDay: String? = null,
-    /** The species and plot picked for new seeds, oldest first. The latest of each is in use. */
+    /**
+     * The species picked for new seeds, and the land picked as Home, oldest first. The latest of
+     * each is in use. ([MoriChoice.plot] once said where new seeds went; it now picks the Home land.)
+     */
     val choices: List<MoriChoice> = emptyList(),
-    /** Plots and species bought, by [MoriBuy.item]. */
+    /** Lands and species bought, by [MoriBuy.item]. */
     val bought: List<MoriBuy> = emptyList(),
-    /** The names given to plots. The newest for each plot wins. */
+    /** The names given to lands. The newest for each land wins. */
     val names: List<MoriName> = emptyList(),
-    /** The milestones already celebrated (see [moriMoments]). */
+    /** The milestones already celebrated (see [moments]). */
     val momentsSeen: List<String> = emptyList(),
-    /** How many full trees have been announced ("A tree grew. +1 coin"). */
-    val treesSeen: Int = 0
+    /** How many full trees have been announced ("A tree grew. +5 coins"). */
+    val treesSeen: Int = 0,
+    /** The first-visit tip ("A plant becomes a full tree after 15 goal days…") was closed. */
+    val tipSeen: Boolean = false
 )
 
-/** From [at] (epoch ms), new seeds are [species] and go to [plot]. Either can be null: unchanged. */
+/** From [at] (epoch ms), new seeds are [species], and [plot] is the Home land. Either can be null: unchanged. */
 @Serializable
 data class MoriChoice(val at: Long, val species: String? = null, val plot: String? = null)
 
@@ -93,34 +116,45 @@ enum class MoriSpecies(val id: String, val price: Int, @StringRes val nameRes: I
     }
 }
 
-/** The plots. Everyone starts with HOME, a patch of dry land. Never change an id: it's saved. */
-enum class MoriLand(val id: String, val price: Int, @StringRes val nameRes: Int) {
-    HOME("home", 0, R.string.mori_land_home),
-    RIVER("river", ShopPrices.RIVER_BANK, R.string.mori_land_river),
-    VALLEY("valley", ShopPrices.MOUNTAIN_VALLEY, R.string.mori_land_valley),
-    GARDEN("garden", ShopPrices.SAKURA_GARDEN, R.string.mori_land_garden),
-    OASIS("oasis", ShopPrices.DESERT_OASIS, R.string.mori_land_oasis),
-    SNOW("snow", ShopPrices.SNOW_PEAK, R.string.mori_land_snow);
+/**
+ * The lands: scenery around the one forest. Everyone starts with HOME (Home Meadow). Never change
+ * an id: it's saved. [englishName] is the name the app gives it, so a land whose saved name is
+ * still a default shows its own name.
+ */
+enum class MoriLand(val id: String, val price: Int, @StringRes val nameRes: Int, private val englishName: String) {
+    HOME("home", 0, R.string.mori_land_home, "Home Meadow"),
+    RIVER("river", ShopPrices.RIVER_BANK, R.string.mori_land_river, "River Bank"),
+    VALLEY("valley", ShopPrices.MOUNTAIN_VALLEY, R.string.mori_land_valley, "Mountain Valley"),
+    GARDEN("garden", ShopPrices.SAKURA_GARDEN, R.string.mori_land_garden, "Sakura Garden"),
+    OASIS("oasis", ShopPrices.DESERT_OASIS, R.string.mori_land_oasis, "Desert Oasis"),
+    SNOW("snow", ShopPrices.SNOW_PEAK, R.string.mori_land_snow, "Snow Peak");
 
     val item: String get() = "plot/$id"
 
+    /** A saved name that's only a default (the old "First plot" or "My Own", or this land's own name). */
+    fun isDefaultName(name: String): Boolean {
+        val n = cleanMoriName(name).lowercase()
+        return n.isEmpty() || n in OLD_DEFAULT_NAMES || n == englishName.lowercase()
+    }
+
     companion object {
         fun byId(id: String?): MoriLand? = entries.firstOrNull { it.id == id }
+        private val OLD_DEFAULT_NAMES = setOf("first plot", "my own", "my own plot")
     }
 }
 
 /**
- * One plant, as worked out by [forest].
+ * One plant, as worked out by [forest]. The same plant stands on every land.
  *
  * @property id the goal day that earned it (ISO date), so the same day never plants twice.
- * @property plantedOn the day it went into the ground: its goal day, or later if it had to wait for room.
+ * @property spot where it stands on the grid: `row * GRID_COLUMNS + column`.
+ * @property plantedOn the day it went into the ground: its goal day.
  * @property plantedGoalDay which goal day that was, counting from 1.
  * @property goalDaysGrown goal days since planting, counting the day it was planted.
  * @property fullOn the goal day it became a full tree, or null if it's still growing.
  */
 data class MoriPlant(
     val id: String,
-    val land: MoriLand,
     val species: MoriSpecies,
     val spot: Int,
     val plantedOn: LocalDate,
@@ -133,40 +167,59 @@ data class MoriPlant(
     val toFull: Int get() = (FULL_GOAL_DAYS - goalDaysGrown).coerceAtLeast(0)
 }
 
-data class MoriPlot(val land: MoriLand, val name: String?, val plants: List<MoriPlant>) {
+/** One land, showing the whole forest ([plants]) in [capacity] spots. */
+data class MoriPlot(val land: MoriLand, val name: String?, val plants: List<MoriPlant>, val capacity: Int = moriCapacity(plants.size)) {
     val trees: Int get() = plants.count { it.isFull }
     val growing: Int get() = plants.size - trees
     val isComplete: Boolean get() = trees >= PLOT_SPOTS
-    val hasStream: Boolean get() = trees >= STREAM_TREES
+    /** Lands without a river get a stream once enough trees have grown. River Bank always has its river. */
+    val hasStream: Boolean get() = land == MoriLand.RIVER || trees >= STREAM_TREES
     fun at(spot: Int): MoriPlant? = plants.firstOrNull { it.spot == spot }
 }
 
 /** The whole forest on a given day. */
 data class MoriForest(
-    /** Owned plots, in the shop's order. HOME is always first. */
+    /** Every plant, oldest first. The same on every land. */
+    val plants: List<MoriPlant>,
+    /** The owned lands, in the shop's order, each showing [plants]. HOME is always first. */
     val plots: List<MoriPlot>,
-    /** Where new seeds go. */
-    val seedPlot: MoriLand,
+    /** The land Today and the share card show: the newest bought, unless another was picked since. */
+    val home: MoriLand,
+    /** How many spots every land has now (see [MORI_CAPACITIES]). */
+    val capacity: Int,
     /** What new seeds will be. */
     val species: MoriSpecies,
     val ownedSpecies: Set<MoriSpecies>,
-    /** Seeds earned while the seed plot was full. They're planted once there's room. */
+    /** Seeds earned once all [MAX_SPOTS] spots were planted. */
     val waiting: Int,
-    /** Full trees ([trees]; each brings TREE_COINS, see Coins.kt), and the coins spent in the Grove shop. */
-    val earned: Int,
+    /** The coins spent in the Grove shop. */
     val spent: Int,
     /** A day was missed and today's goal isn't reached yet: growing plants look thirsty. */
     val thirsty: Boolean,
     val goalDays: Int
 ) {
-    val plants: List<MoriPlant> get() = plots.flatMap { it.plants }
-    val trees: Int get() = earned
+    /** Full trees, counted once for the whole forest (each brings TREE_COINS, see Coins.kt). */
+    val trees: Int get() = plants.count { it.isFull }
     val growing: Int get() = plants.size - trees
 
     fun plot(land: MoriLand): MoriPlot? = plots.firstOrNull { it.land == land }
+    val homePlot: MoriPlot get() = plot(home) ?: plots.first()
     fun owns(land: MoriLand): Boolean = plot(land) != null
     fun owns(species: MoriSpecies): Boolean = species in ownedSpecies
 }
+
+/** The grid columns and rows a forest of [capacity] spots uses, first to last. */
+class MoriBlock(val col0: Int, val col1: Int, val row0: Int, val row1: Int) {
+    val columns: Int get() = col1 - col0 + 1
+    val rows: Int get() = row1 - row0 + 1
+}
+
+private val BLOCKS = listOf(MoriBlock(2, 7, 1, 5), MoriBlock(1, 8, 1, 6), MoriBlock(0, 9, 0, 6))
+
+fun moriBlock(capacity: Int): MoriBlock = BLOCKS[MORI_CAPACITIES.indexOfFirst { capacity <= it }.takeIf { it >= 0 } ?: BLOCKS.lastIndex]
+
+/** How many spots every land has with [planted] plants: it grows once every spot is used. */
+fun moriCapacity(planted: Int): Int = MORI_CAPACITIES.firstOrNull { planted < it } ?: MAX_SPOTS
 
 private class Planted(val id: String, val spot: Int, val species: MoriSpecies, val on: LocalDate)
 
@@ -193,8 +246,9 @@ fun AppData.goalDates(today: LocalDate = today()): List<LocalDate> =
 
 /**
  * The forest on [today]. Goal days, choices and purchases are replayed in time order: each goal
- * day plants one seed of the chosen species at the next free spot of the chosen plot (or, if it's
- * full, waits for room), and every plant grows by one for each goal day from its planting on.
+ * day plants one seed of the chosen species at the next spot in [SPOT_ORDER], and every plant
+ * grows by one for each goal day from its planting on. Lands are only scenery: each owned land
+ * shows the same plants.
  */
 fun AppData.forest(today: LocalDate = today(), zone: ZoneId = ZoneId.systemDefault()): MoriForest {
     val goals = goalDates(today)
@@ -202,7 +256,6 @@ fun AppData.forest(today: LocalDate = today(), zone: ZoneId = ZoneId.systemDefau
     val backfill = goals.filter { it < start }.takeLast(BACKFILL_MAX)
     val live = goals.filter { it >= start }
 
-    fun dayOf(at: Long): LocalDate = Instant.ofEpochMilli(at).atZone(zone).toLocalDate().coerceAtMost(today)
     val events = buildList<Event> {
         live.forEach { date ->
             val at = days[date.toString()]?.goalReachedAt ?: date.atStartOfDay(zone).toInstant().toEpochMilli()
@@ -216,77 +269,62 @@ fun AppData.forest(today: LocalDate = today(), zone: ZoneId = ZoneId.systemDefau
     val ownedSpecies = linkedSetOf(MoriSpecies.NEEM)
     var spent = 0
     var species = MoriSpecies.NEEM
-    var seedPlot = MoriLand.HOME
-    val planted = mutableMapOf<MoriLand, MutableList<Planted>>()
-    val waiting = ArrayDeque<String>()
+    var home = MoriLand.HOME
+    val planted = mutableListOf<Planted>()
+    var waiting = 0
 
-    fun hasRoom(land: MoriLand) = (planted[land]?.size ?: 0) < PLOT_SPOTS
     fun plant(id: String, on: LocalDate) {
-        val list = planted.getOrPut(seedPlot) { mutableListOf() }
-        val taken = list.map { it.spot }.toSet()
-        list += Planted(id, SPOT_ORDER.first { it !in taken }, species, on)
-    }
-    fun plantWaiting(on: LocalDate) {
-        while (waiting.isNotEmpty() && hasRoom(seedPlot)) plant(waiting.removeFirst(), on)
+        if (planted.size < MAX_SPOTS) planted += Planted(id, SPOT_ORDER[planted.size], species, on) else waiting++
     }
 
-    // Backfilled history goes on the first plot, as neem, before anything else happened.
+    // Backfilled history is planted first, as neem, before anything else happened.
     backfill.forEach { plant(it.toString(), it) }
     events.forEach { e ->
         when (e) {
-            is Event.Goal -> if (hasRoom(seedPlot)) plant(e.date.toString(), e.date) else waiting.addLast(e.date.toString())
+            is Event.Goal -> plant(e.date.toString(), e.date)
             is Event.Buy -> {
                 val land = MoriLand.entries.firstOrNull { it.item == e.buy.item }
                 val tree = MoriSpecies.entries.firstOrNull { it.item == e.buy.item }
                 if (land != null && ownedLand.add(land)) {
                     spent += e.buy.paid()
-                    // Seeds waiting for room go to the new land.
-                    if (!hasRoom(seedPlot)) {
-                        seedPlot = land
-                        plantWaiting(dayOf(e.at))
-                    }
+                    // The newest land becomes Home, until another is picked.
+                    home = land
                 }
                 if (tree != null && ownedSpecies.add(tree)) spent += e.buy.paid()
             }
             is Event.Choice -> {
                 MoriSpecies.byId(e.choice.species)?.takeIf { it in ownedSpecies }?.let { species = it }
-                MoriLand.byId(e.choice.plot)?.takeIf { it in ownedLand }?.let {
-                    seedPlot = it
-                    plantWaiting(dayOf(e.at))
-                }
+                MoriLand.byId(e.choice.plot)?.takeIf { it in ownedLand }?.let { home = it }
             }
         }
     }
 
     // Growth: goal days from the day of planting on, found by position in the sorted list.
-    fun grownSince(on: LocalDate): Pair<Int, Int> {
-        val first = goals.binarySearch(on).let { if (it >= 0) it else -it - 1 }
-        return first to goals.size - first
+    val plants = planted.map { p ->
+        val first = goals.binarySearch(p.on).let { if (it >= 0) it else -it - 1 }
+        val count = goals.size - first
+        MoriPlant(
+            p.id, p.species, p.spot, p.on,
+            plantedGoalDay = first + 1,
+            goalDaysGrown = count.coerceAtLeast(1),
+            fullOn = if (count >= FULL_GOAL_DAYS) goals[first + FULL_GOAL_DAYS - 1] else null
+        )
     }
+    val capacity = moriCapacity(plants.size)
     val names = mori.names.groupBy { it.plot }.mapValues { (_, v) -> v.maxBy { it.at }.name }
     val plots = MoriLand.entries.filter { it in ownedLand }.map { land ->
-        val plants = planted[land].orEmpty().map { p ->
-            val (firstIndex, count) = grownSince(p.on)
-            // A seed planted on a day without a goal (it waited for room) is still a seed.
-            val grown = count.coerceAtLeast(1)
-            MoriPlant(
-                p.id, land, p.species, p.spot, p.on,
-                plantedGoalDay = firstIndex + 1,
-                goalDaysGrown = grown,
-                fullOn = if (count >= FULL_GOAL_DAYS) goals[firstIndex + FULL_GOAL_DAYS - 1] else null
-            )
-        }
-        MoriPlot(land, names[land.id]?.takeIf { it.isNotBlank() }, plants)
+        MoriPlot(land, names[land.id]?.takeIf { !land.isDefaultName(it) }, plants, capacity)
     }
     val doneToday = goals.lastOrNull() == today
     val doneYesterday = goals.any { it == today.minusDays(1) }
     return MoriForest(
+        plants = plants,
         plots = plots,
-        seedPlot = seedPlot,
+        home = home,
+        capacity = capacity,
         species = species,
         ownedSpecies = ownedSpecies,
-        waiting = waiting.size,
-        earned = plots.sumOf { it.trees },
+        waiting = waiting,
         spent = spent,
         thirsty = goals.isNotEmpty() && !doneToday && !doneYesterday,
         goalDays = goals.size
@@ -294,16 +332,30 @@ fun AppData.forest(today: LocalDate = today(), zone: ZoneId = ZoneId.systemDefau
 }
 
 /**
- * The order spots are filled in: from the middle of the plot outwards, so a young forest grows
- * as a grove rather than along one edge. Spot n is at column n % 6, row n / 6.
+ * The order spots are filled in: the middle 6 × 5 first, from its middle outwards (so a young
+ * forest grows as a grove rather than along one edge), then the ring that makes it 8 × 6, then
+ * the ring that makes it 10 × 7. The first 30 are where the forest has always planted, so no
+ * plant ever moves.
  */
-val SPOT_ORDER: List<Int> = (0 until PLOT_SPOTS).sortedWith(
-    compareBy({
-        val dx = it % PLOT_COLUMNS - (PLOT_COLUMNS - 1) / 2f
-        val dy = (it / PLOT_COLUMNS - (PLOT_ROWS - 1) / 2f) * 1.15f
-        dx * dx + dy * dy
-    }, { it })
-)
+val SPOT_ORDER: List<Int> = buildList {
+    val inner = mutableSetOf<Int>()
+    MORI_CAPACITIES.forEach { cap ->
+        val b = moriBlock(cap)
+        val cx = (b.col0 + b.col1) / 2f
+        val cy = (b.row0 + b.row1) / 2f
+        val ring = (b.row0..b.row1).flatMap { r -> (b.col0..b.col1).map { c -> r * GRID_COLUMNS + c } }.filter { it !in inner }
+        addAll(
+            ring.sortedWith(
+                compareBy({
+                    val dx = it % GRID_COLUMNS - cx
+                    val dy = (it / GRID_COLUMNS - cy) * 1.15f
+                    dx * dx + dy * dy
+                }, { it })
+            )
+        )
+        inner += ring
+    }
+}
 
 // ---------- Choices and the shop ----------
 
@@ -322,12 +374,15 @@ fun AppData.withMoriSpecies(species: MoriSpecies, now: Long = System.currentTime
     return copy(mori = mori.copy(choices = mori.choices + MoriChoice(now, species = species.id)))
 }
 
-/** New seeds will go to [land]. Seeds waiting for room are planted there. */
-fun AppData.withSeedPlot(land: MoriLand, now: Long = System.currentTimeMillis()): AppData {
+/** [land] becomes the Home land, shown on Today and in shares. Only owned land can be picked. */
+fun AppData.withHomeLand(land: MoriLand, now: Long = System.currentTimeMillis()): AppData {
     val f = forest()
-    if (!f.owns(land) || f.seedPlot == land) return this
+    if (!f.owns(land) || f.home == land) return this
     return copy(mori = mori.copy(choices = mori.choices + MoriChoice(now, plot = land.id)))
 }
+
+/** The first-visit tip was closed. */
+fun AppData.withMoriTipSeen(): AppData = if (mori.tipSeen) this else copy(mori = mori.copy(tipSeen = true))
 
 /** Not owned yet, and there are coins enough (Coins.kt: goal days and trees, less what's been bought). */
 fun AppData.canBuyMori(land: MoriLand, forest: MoriForest = forest()): Boolean =
@@ -349,7 +404,7 @@ fun AppData.buyMori(species: MoriSpecies, now: Long = System.currentTimeMillis()
     return bought.copy(mori = bought.mori.copy(choices = bought.mori.choices + MoriChoice(now + 1, species = species.id)))
 }
 
-/** A plot's name: trimmed, at most [MORI_NAME_MAX] characters. A blank name means the land's own name. */
+/** A land's name: trimmed, at most [MORI_NAME_MAX] characters. A blank name means the land's own name. */
 const val MORI_NAME_MAX = 24
 
 fun cleanMoriName(name: String): String = name.replace(Regex("\\s+"), " ").trim().take(MORI_NAME_MAX).trim()
@@ -364,7 +419,10 @@ fun AppData.withPlotName(land: MoriLand, name: String, now: Long = System.curren
 
 // ---------- Celebrations ----------
 
-/** Milestones: the 1st, 10th, 50th and 100th tree, then each plot completed. */
+/**
+ * Milestones: the 1st, 10th, 50th and 100th tree, then each land completed (30 full trees, which
+ * the one forest shows on every land it owns).
+ */
 val MORI_TREE_MILESTONES = listOf(1, 10, 50, 100)
 
 fun treesMoment(n: Int) = "trees_$n"
@@ -400,20 +458,33 @@ fun MoriPlant.describe(): Txt = when {
     else -> Txt(R.string.mori_plant_desc, Txt(species.nameRes), Txt(stage.inSentence), toFull)
 }
 
-/** The line on a shared plot: "37 trees grown with Mizu · 42-day streak". */
-fun moriShareLine(trees: Int, streak: Int): Txt = when {
-    trees == 1 && streak > 0 -> Txt(R.string.mori_share_line_streak_one, streak)
-    trees == 1 -> Txt(R.string.mori_share_line_one)
-    streak > 0 -> Txt(R.string.mori_share_line_streak, trees, streak)
-    else -> Txt(R.string.mori_share_line, trees)
+/**
+ * What a shared forest says. With no full trees yet: "My forest has 11 plants growing in Mizu";
+ * once some are full: "I've grown 3 trees and 11 more are growing in Mizu". Then " · 11-day streak"
+ * when there's a streak.
+ */
+fun moriShareLine(plants: Int, trees: Int, streak: Int): Txt {
+    val growing = (plants - trees).coerceAtLeast(0)
+    fun treesTxt() = if (trees == 1) Txt(R.string.mori_share_trees_one) else Txt(R.string.mori_share_trees, trees)
+    val line = when {
+        plants == 0 -> Txt(R.string.mori_share_starting)
+        trees == 0 && plants == 1 -> Txt(R.string.mori_share_plants_one)
+        trees == 0 -> Txt(R.string.mori_share_plants, plants)
+        growing == 0 -> Txt(R.string.mori_share_grown_all, treesTxt())
+        else -> Txt(
+            R.string.mori_share_grown, treesTxt(),
+            if (growing == 1) Txt(R.string.mori_share_more_one) else Txt(R.string.mori_share_more, growing)
+        )
+    }
+    return if (streak > 0) Txt(R.string.mori_share_streak, line, streak) else line
 }
 
 // ---------- Joining two copies ----------
 
 /**
  * Joins this phone's Mori with another copy, without losing anything: the earliest start, every
- * choice and purchase (each item once, at its first time), the newest name for each plot, and
- * every celebration already seen.
+ * choice and purchase (each item once, at its first time), the newest name for each land, every
+ * celebration already seen, and the tip once closed.
  */
 fun Mori.joinedWith(other: Mori): Mori = Mori(
     startDay = listOfNotNull(startDay, other.startDay).minOrNull(),
@@ -421,5 +492,6 @@ fun Mori.joinedWith(other: Mori): Mori = Mori(
     bought = (bought + other.bought).groupBy { it.item }.map { (_, v) -> v.minBy { it.at } }.sortedBy { it.at },
     names = (names + other.names).groupBy { it.plot }.map { (_, v) -> v.maxBy { it.at } }.sortedBy { it.plot },
     momentsSeen = (momentsSeen + other.momentsSeen).distinct(),
-    treesSeen = maxOf(treesSeen, other.treesSeen)
+    treesSeen = maxOf(treesSeen, other.treesSeen),
+    tipSeen = tipSeen || other.tipSeen
 )

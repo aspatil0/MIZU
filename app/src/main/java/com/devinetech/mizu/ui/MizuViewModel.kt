@@ -18,7 +18,8 @@ import com.devinetech.mizu.data.withMoriMomentsSeen
 import com.devinetech.mizu.data.withMoriSpecies
 import com.devinetech.mizu.data.withMoriTreesSeen
 import com.devinetech.mizu.data.withPlotName
-import com.devinetech.mizu.data.withSeedPlot
+import com.devinetech.mizu.data.withHomeLand
+import com.devinetech.mizu.data.withMoriTipSeen
 import com.devinetech.mizu.data.withCrewSeen
 import com.devinetech.mizu.data.Feeling
 import com.devinetech.mizu.data.withFeeling
@@ -390,7 +391,8 @@ class MizuViewModel(app: Application) : AndroidViewModel(app) {
     fun buyMoriLand(land: MoriLand) = update { it.buyMori(land) }
     fun buyMoriTree(species: MoriSpecies) = update { it.buyMori(species) }
     fun setMoriTree(species: MoriSpecies) = update { it.withMoriSpecies(species) }
-    fun setSeedPlot(land: MoriLand) = update { it.withSeedPlot(land) }
+    fun setHomeLand(land: MoriLand) = update { it.withHomeLand(land) }
+    fun moriTipSeen() = update { it.withMoriTipSeen() }
     fun setPlotName(land: MoriLand, name: String) = update { it.withPlotName(land, name) }
     fun moriMomentSeen() = update { it.withMoriMomentsSeen() }
     fun moriTreesSeen(trees: Int) = update { it.withMoriTreesSeen(trees) }

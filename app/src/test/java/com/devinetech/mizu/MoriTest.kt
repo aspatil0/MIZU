@@ -13,8 +13,12 @@ import com.devinetech.mizu.data.MoriLand
 import com.devinetech.mizu.data.MoriSpecies
 import com.devinetech.mizu.data.MoriStage
 import com.devinetech.mizu.data.MizuJson
-import com.devinetech.mizu.data.PLOT_COLUMNS
+import com.devinetech.mizu.data.GRID_COLUMNS
+import com.devinetech.mizu.data.GRID_ROWS
+import com.devinetech.mizu.data.MAX_SPOTS
+import com.devinetech.mizu.data.MoriName
 import com.devinetech.mizu.data.PLOT_SPOTS
+import com.devinetech.mizu.data.moriBlock
 import com.devinetech.mizu.data.SPOT_ORDER
 import com.devinetech.mizu.data.WaterEntry
 import com.devinetech.mizu.data.buyMori
@@ -34,7 +38,8 @@ import com.devinetech.mizu.data.withMoriSpecies
 import com.devinetech.mizu.data.withMoriStart
 import com.devinetech.mizu.data.withMoriTreesSeen
 import com.devinetech.mizu.data.withPlotName
-import com.devinetech.mizu.data.withSeedPlot
+import com.devinetech.mizu.data.withHomeLand
+import com.devinetech.mizu.data.withMoriTipSeen
 import java.time.LocalDate
 import java.time.ZoneId
 import org.junit.Assert.assertEquals
@@ -43,7 +48,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Mori's rules: growth, coins, full plots, the backfill, and joining two phones' copies. */
+/** Mori's rules: growth, coins, one forest on every land, the backfill, and joining two phones' copies. */
 class MoriTest {
 
     private val zone = ZoneId.systemDefault()
@@ -101,7 +106,8 @@ class MoriTest {
         assertEquals(MoriStage.SAPLING, six.plants.maxBy { it.goalDaysGrown }.stage)
         assertEquals("six goal days: six coins, no trees yet", 6, pro(5).coinState().balance)
         assertEquals(6, six.growing)
-        assertTrue("everything starts as neem on the first plot", six.plants.all { it.species == MoriSpecies.NEEM && it.land == MoriLand.HOME })
+        assertTrue("everything starts as neem", six.plants.all { it.species == MoriSpecies.NEEM })
+        assertEquals("on Home Meadow", listOf(MoriLand.HOME), six.plots.map { it.land })
     }
 
     @Test
@@ -145,21 +151,105 @@ class MoriTest {
     // ---------- Plots, coins and the shop ----------
 
     @Test
-    fun `a full plot makes new seeds wait, and new land takes them`() {
-        val d = pro(34) // 35 goal days: 30 planted, 5 waiting
-        val f = d.forest()
-        assertEquals(PLOT_SPOTS, f.plot(MoriLand.HOME)!!.plants.size)
-        assertEquals(5, f.waiting)
-        assertEquals(21, f.trees)
-        assertEquals(PLOT_SPOTS, f.plot(MoriLand.HOME)!!.plants.map { it.spot }.toSet().size)
-
+    fun `buying a land shows the plants already grown, in the same spots`() {
+        val d = pro(10) // 11 goal days: 11 plants, 11 coins
+        val before = d.forest()
+        assertEquals(11, before.plants.size)
         val bought = d.buyMori(MoriLand.RIVER, evening(0)).forest()
         assertTrue(bought.owns(MoriLand.RIVER))
-        assertEquals("seeds go to the new land", MoriLand.RIVER, bought.seedPlot)
-        assertEquals(0, bought.waiting)
-        assertEquals(5, bought.plot(MoriLand.RIVER)!!.plants.size)
-        assertTrue(bought.plot(MoriLand.RIVER)!!.plants.all { it.stage == MoriStage.SEED && it.plantedOn == today })
-        assertEquals(35 * GOAL_COINS + 21 * TREE_COINS - MoriLand.RIVER.price, d.buyMori(MoriLand.RIVER, evening(0)).coinState().balance)
+        val river = bought.plot(MoriLand.RIVER)!!
+        val home = bought.plot(MoriLand.HOME)!!
+        assertEquals("never an empty field", 11, river.plants.size)
+        assertEquals("the same plants, spots and growth", before.plants, river.plants)
+        assertEquals(home.plants, river.plants)
+        assertEquals("plants are counted once, not once per land", 11, bought.plants.size)
+        assertEquals("the new land becomes Home", MoriLand.RIVER, bought.home)
+        assertEquals(11 * GOAL_COINS - MoriLand.RIVER.price, d.buyMori(MoriLand.RIVER, evening(0)).coinState().balance)
+    }
+
+    @Test
+    fun `growth applies to every land at once`() {
+        val d = pro(16).buyMori(MoriLand.RIVER, evening(5)).buyMori(MoriLand.VALLEY, evening(1))
+        val yesterday = d.forest(today.minusDays(1))
+        val now = d.forest()
+        assertEquals(listOf(MoriLand.HOME, MoriLand.RIVER, MoriLand.VALLEY), now.plots.map { it.land })
+        now.plots.forEach { assertEquals("${it.land}", now.plants, it.plants) }
+        // Today's goal day grew every plant on every land by one, and planted one more everywhere.
+        assertEquals(yesterday.plants.size + 1, now.plot(MoriLand.RIVER)!!.plants.size)
+        yesterday.plants.forEach { p ->
+            now.plots.forEach { plot -> assertEquals(p.goalDaysGrown + 1, plot.plants.single { it.id == p.id }.goalDaysGrown) }
+        }
+        assertEquals("full trees are counted once", 3, now.trees)
+        assertTrue(now.plots.all { it.trees == 3 })
+    }
+
+    @Test
+    fun `when all 30 spots are planted, every land grows to 48, then 70`() {
+        assertEquals(PLOT_SPOTS, pro(28).forest().capacity) // 29 plants
+        val thirty = pro(29).forest()
+        assertEquals(30, thirty.plants.size)
+        assertEquals("all 30 used: room for 48", 48, thirty.capacity)
+        assertEquals(0, thirty.waiting)
+        val more = pro(40).buyMori(MoriLand.RIVER, evening(20)).forest()
+        assertEquals(41, more.plants.size)
+        assertTrue("every land grows together", more.plots.all { it.capacity == 48 })
+        assertEquals(70, pro(47).forest().capacity) // 48 plants
+        val full = pro(74).forest()
+        assertEquals(MAX_SPOTS, full.plants.size)
+        assertEquals(70, full.capacity)
+        assertEquals("only after 70 does a seed wait", 5, full.waiting)
+        assertEquals("each spot once", MAX_SPOTS, full.plants.map { it.spot }.toSet().size)
+        // The first 30 never move when the forest grows.
+        assertEquals(pro(29).forest().plants.map { it.spot }, full.plants.take(30).map { it.spot })
+    }
+
+    @Test
+    fun `the Home land is the newest bought, until another is picked`() {
+        val d = pro(30).buyMori(MoriLand.RIVER, evening(10)) // 21 coins by then
+        assertEquals(MoriLand.RIVER, d.forest().home)
+        val meadow = d.withHomeLand(MoriLand.HOME, evening(5))
+        assertEquals(MoriLand.HOME, meadow.forest().home)
+        assertEquals("land not owned can't be Home", meadow, meadow.withHomeLand(MoriLand.SNOW, evening(4)))
+        assertEquals("picking it again changes nothing", meadow, meadow.withHomeLand(MoriLand.HOME, evening(3)))
+        val valley = meadow.buyMori(MoriLand.VALLEY, evening(2)).forest()
+        assertEquals("a newer land becomes Home", MoriLand.VALLEY, valley.home)
+        assertEquals(MoriLand.VALLEY, valley.homePlot.land)
+        assertEquals("Home's plants are the forest", valley.plants, valley.homePlot.plants)
+        assertEquals("a new user's Home is Home Meadow", MoriLand.HOME, AppData(profile = sampleProfile).forest().home)
+    }
+
+    @Test
+    fun `a land bought before this kept its typed name, and a default name shows the land's own`() {
+        val d = pro(20).buyMori(MoriLand.RIVER, evening(2))
+        val named = d.copy(
+            mori = d.mori.copy(
+                names = listOf(MoriName("home", "My Own", 1L), MoriName("river", "Sunny bend", 2L))
+            )
+        ).forest()
+        assertNull("still the default", named.plot(MoriLand.HOME)!!.name)
+        assertEquals("typed by the user", "Sunny bend", named.plot(MoriLand.RIVER)!!.name)
+        assertTrue(MoriLand.HOME.isDefaultName("First plot"))
+        assertTrue(MoriLand.RIVER.isDefaultName(" river  bank "))
+        assertFalse(MoriLand.HOME.isDefaultName("River Bank"))
+    }
+
+    @Test
+    fun `River Bank always has its river, other lands get a stream at 10 trees`() {
+        val d = pro(10).buyMori(MoriLand.RIVER, evening(0)).forest()
+        assertTrue(d.plot(MoriLand.RIVER)!!.hasStream)
+        assertFalse(d.plot(MoriLand.HOME)!!.hasStream)
+        assertTrue(pro(23).forest().plot(MoriLand.HOME)!!.hasStream) // 10 trees
+    }
+
+    @Test
+    fun `the first-visit tip is closed once, on every phone`() {
+        val d = pro(3)
+        assertFalse(d.mori.tipSeen)
+        val seen = d.withMoriTipSeen()
+        assertTrue(seen.mori.tipSeen)
+        assertEquals(seen, seen.withMoriTipSeen())
+        assertTrue(d.mori.joinedWith(seen.mori).tipSeen)
+        assertTrue(seen.mori.joinedWith(d.mori).tipSeen)
     }
 
     @Test
@@ -182,16 +272,6 @@ class MoriTest {
     }
 
     @Test
-    fun `new seeds can go to any owned plot`() {
-        val d = pro(30).buyMori(MoriLand.RIVER, evening(5)) // 26 goal days by then: room is still left at home
-        assertEquals(MoriLand.HOME, d.forest().seedPlot)
-        val moved = d.withSeedPlot(MoriLand.RIVER, evening(1)).forest()
-        assertEquals(MoriLand.RIVER, moved.seedPlot)
-        assertEquals("today's seed went to the river", 1, moved.plot(MoriLand.RIVER)!!.plants.size)
-        assertEquals("land not owned can't be picked", d, d.withSeedPlot(MoriLand.SNOW, evening(0)))
-    }
-
-    @Test
     fun `plots can be named, and a blank name goes back to the land's own`() {
         assertEquals("My happy grove", cleanMoriName("  My   happy\tgrove  "))
         assertEquals(MORI_NAME_MAX, cleanMoriName("x".repeat(60)).length)
@@ -202,10 +282,18 @@ class MoriTest {
     }
 
     @Test
-    fun `spots fill from the middle outwards, each once`() {
-        assertEquals((0 until PLOT_SPOTS).toSet(), SPOT_ORDER.toSet())
-        val first = SPOT_ORDER.first()
-        assertTrue(first % PLOT_COLUMNS in 2..3 && first / PLOT_COLUMNS == 2)
+    fun `spots fill from the middle outwards, each once, the middle 6 by 5 first`() {
+        assertEquals((0 until GRID_COLUMNS * GRID_ROWS).toSet(), SPOT_ORDER.toSet())
+        assertEquals(MAX_SPOTS, SPOT_ORDER.size)
+        // Where the forest has always planted: the middle of the old 6 x 5 plot.
+        assertEquals(3 * GRID_COLUMNS + 4, SPOT_ORDER.first())
+        val b = moriBlock(PLOT_SPOTS)
+        assertTrue(SPOT_ORDER.take(PLOT_SPOTS).all { it % GRID_COLUMNS in b.col0..b.col1 && it / GRID_COLUMNS in b.row0..b.row1 })
+        val b48 = moriBlock(48)
+        assertTrue(SPOT_ORDER.take(48).all { it % GRID_COLUMNS in b48.col0..b48.col1 && it / GRID_COLUMNS in b48.row0..b48.row1 })
+        assertEquals(30, b.columns * b.rows)
+        assertEquals(48, b48.columns * b48.rows)
+        assertEquals(70, moriBlock(70).columns * moriBlock(70).rows)
     }
 
     // ---------- Backfill ----------
@@ -260,6 +348,7 @@ class MoriTest {
         val b = base.buyMori(MoriLand.RIVER, evening(0) + 60_000).buyMori(MoriSpecies.BANYAN, evening(0) + 120_000)
             .withPlotName(MoriLand.HOME, "Old grove", 2L)
         val ab = a.mori.joinedWith(b.mori)
+        assertEquals("one forest, however many lands", base.forest().plants.size, base.copy(mori = ab).forest().plants.size)
         val ba = b.mori.joinedWith(a.mori)
         assertEquals(base.copy(mori = ab).forest(), base.copy(mori = ba).forest())
         assertEquals("joining again changes nothing", ab, ab.joinedWith(b.mori))

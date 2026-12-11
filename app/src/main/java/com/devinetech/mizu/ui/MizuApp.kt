@@ -700,7 +700,8 @@ private fun MainShell(
                                     vm.moriNaming = it
                                     open(Page.MORI_NAME)
                                 },
-                                onSeedPlot = vm::setSeedPlot
+                                onHomeLand = vm::setHomeLand,
+                                onTipSeen = vm::moriTipSeen
                             )
                         }
                         Tabs(tab, d, log, actions, islandActions, crewActions, moriActions, open, onPro, padding, crewOpen)

@@ -283,14 +283,23 @@ separate CI job, so check that both jobs pass. `RulesMatchAppTest` checks that t
   purchases, plot names). Never save plants, growth or coins: a restore, two phones or the date
   must always grow the same forest, and a coin can never be counted twice.
 - A goal day plants one seed and grows every plant by one; 15 goal days make a full tree, worth
-  `TREE_COINS` (5) coins (see Coins below). Missed days grow nothing (plants look thirsty) and nothing is ever removed. A plot holds 30;
-  after that seeds wait for land. Existing users get their last 30 goal days as a forest
-  (`BACKFILL_MAX`), announced and celebrated quietly (`withMoriStart`).
+  `TREE_COINS` (5) coins (see Coins below). Missed days grow nothing (plants look thirsty) and nothing is ever removed.
+  Existing users get their last 30 goal days as a forest (`BACKFILL_MAX`), announced and celebrated quietly (`withMoriStart`).
+- **One forest, many lands:** there is one set of plants (`MoriForest.plants`), and every owned land shows
+  it in its own scenery (`MoriPlot` is a land + the same plants). Never give a land its own plants, and count
+  trees once. Spots are on a 10 × 7 grid (`SPOT_ORDER`): the middle 6 × 5 first (where plants always stood),
+  then all lands grow together to 48, then 70 (`moriCapacity`); only after 70 does a seed wait. A spot's place
+  never depends on the land. The Home land (Today, shares) is the newest bought unless one was picked since
+  (`MoriChoice.plot`, `withHomeLand`). A saved name that's still a default (`isDefaultName`) shows the land's name.
+- Land scenery is drawn in `MoriArt.kt` around the grid (margin): River Bank's river runs in the stream gap and
+  always shows today's water; the others get a stream at 10 full trees.
 - Prices are in coins only, all in `data/ShopPrices.kt` (land 10 to 29, trees 4 to 14, neem free).
   Each purchase records what it cost (`MoriBuy.price`), so changing a price never changes anyone's
   coins; older purchases without a price cost what that version charged (`ShopPrices.BEFORE_RECORDING`).
 - `users/{uid}.mori` is joined, never replaced (`Mori.joinedWith`): every choice and purchase
   (each item once), the newest name per plot, celebrations seen. Guests keep it on the phone.
+- The share text is `moriShareLine` ("My forest has 11 plants growing…" / "I've grown 3 trees and 11 more…"),
+  and `STORE_LINK` is built from `BuildConfig.APPLICATION_ID`.
 - Pro only: the fifth tab, Today's card, the moments and the toast. Playful keeps the island, and
   lists Mori badges only once one is earned. Mori badges are earned in Pro only.
 - Art is drawn in code (`ui/mori/MoriArt.kt`): no pictures, faces or outlines. The land is a cached

@@ -121,6 +121,7 @@ fun MoriShopScreen(data: AppData, actions: MoriShopActions) {
         Text(stringResource(R.string.mori_shop_note, com.devinetech.mizu.data.GOAL_COINS, com.devinetech.mizu.data.TREE_COINS), color = MizuColors.Muted, fontSize = 14.sp)
 
         SectionLabel(stringResource(R.string.mori_shop_land), Modifier.padding(top = 8.dp).semantics { heading() })
+        Text(stringResource(R.string.mori_land_hint), color = MizuColors.Muted, fontSize = 14.sp)
         MoriLand.entries.filter { it != MoriLand.HOME }.forEach { land ->
             ShopRow(
                 title = stringResource(land.nameRes),
@@ -246,11 +247,11 @@ private fun LandPreview(land: MoriLand, modifier: Modifier) {
     MoriScene(plot, thirsty = false, level = 0.8f, description = "", modifier = modifier, interactive = false, live = false)
 }
 
-/** A plot with [trees] full trees, for previews. Nothing about it is saved. */
+/** A land with [trees] full trees, for previews. Nothing about it is saved. */
 internal fun samplePlot(land: MoriLand, trees: Int = 14, species: (Int) -> MoriSpecies = { signature(land) }): MoriPlot {
     val day = LocalDate.of(2026, 1, 1)
     return MoriPlot(land, null, (0 until trees).map { i ->
-        MoriPlant("sample$i", land, species(i), SPOT_ORDER[i], day, 1, FULL_GOAL_DAYS, day)
+        MoriPlant("sample$i", species(i), SPOT_ORDER[i], day, 1, FULL_GOAL_DAYS, day)
     })
 }
 
@@ -268,14 +269,14 @@ private fun signature(land: MoriLand): MoriSpecies = when (land) {
 private fun TreeIcon(species: MoriSpecies, modifier: Modifier) {
     val night = MizuColors.isDark
     val painter = remember(night) { MoriPainter(MoriLand.HOME, night) }
-    val plant = remember(species) { MoriPlant("icon_${species.id}", MoriLand.HOME, species, 0, LocalDate.of(2026, 1, 1), 1, FULL_GOAL_DAYS, null) }
+    val plant = remember(species) { MoriPlant("icon_${species.id}", species, 0, LocalDate.of(2026, 1, 1), 1, FULL_GOAL_DAYS, null) }
     Canvas(modifier.clearAndSetSemantics {}) { with(painter) { drawTreeIcon(plant) } }
 }
 
-// ---------- Naming a plot ----------
+// ---------- Naming a land ----------
 
 /**
- * Names a plot. A full page, because a text box in a dialog never settles in the tests. Up to
+ * Names a land. A full page, because a text box in a dialog never settles in the tests. Up to
  * [MORI_NAME_MAX] characters; an empty name goes back to the land's own name.
  */
 @Composable
@@ -339,8 +340,7 @@ private fun momentShown(forest: MoriForest, moment: String): MomentShown {
         return MomentShown(plot, stringResource(R.string.mori_moment_plot, name), stringResource(R.string.mori_moment_plot_text))
     }
     val n = moment.removePrefix("trees_").toIntOrNull() ?: 1
-    // The plot where the newest tree grew.
-    val plot = forest.plots.maxByOrNull { p -> p.plants.mapNotNull { it.fullOn }.maxOrNull() ?: LocalDate.MIN } ?: forest.plots.first()
+    val plot = forest.homePlot
     return if (moment == treesMoment(1)) MomentShown(plot, stringResource(R.string.mori_moment_first), stringResource(R.string.mori_moment_first_text))
     else MomentShown(plot, stringResource(R.string.mori_moment_trees, n), stringResource(R.string.mori_moment_trees_text))
 }

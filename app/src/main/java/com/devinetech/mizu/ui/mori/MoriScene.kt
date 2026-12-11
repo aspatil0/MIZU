@@ -62,7 +62,7 @@ import kotlinx.coroutines.launch
 private val PlantTarget = 40.dp
 
 /**
- * One plot as a little floating diorama. Drag sideways to turn it between its four angles, pinch
+ * One land as a little floating diorama, with the whole forest on it. Drag sideways to turn it between its four angles, pinch
  * to zoom, and tap a plant to see it ([onPlant]). The land is drawn in its own layer, redrawn only
  * when the angle or plot changes; only the second layer (water, leaves and small life) redraws
  * every frame. With "Remove animations", or [live] off, it all stands still.
@@ -201,7 +201,7 @@ internal fun MoriScene(
                     .matchParentSize()
                     .graphicsLayer()
                     .drawBehind {
-                        painter.iso.set(size.width, size.height, if (orbit) yawNow(clock?.value ?: 0f) else yaw)
+                        painter.iso.set(size.width, size.height, if (orbit) yawNow(clock?.value ?: 0f) else yaw, plot.capacity)
                         with(painter) { drawGround(plot) }
                     }
             )
@@ -212,7 +212,7 @@ internal fun MoriScene(
                     .graphicsLayer()
                     .drawBehind {
                         val t = clock?.value ?: 0f
-                        painter.iso.set(size.width, size.height, yawNow(t))
+                        painter.iso.set(size.width, size.height, yawNow(t), plot.capacity)
                         with(painter) { drawLife(plot, t, shownLevel, thirsty, glowIds, glow.value, still) }
                     }
             )
@@ -222,8 +222,8 @@ internal fun MoriScene(
                     Box(
                         Modifier
                             .offset {
-                                layoutIso.set(box.width.toFloat(), box.height.toFloat(), yaw)
-                                val c = plantCentre(layoutIso, plot.land, p)
+                                layoutIso.set(box.width.toFloat(), box.height.toFloat(), yaw, plot.capacity)
+                                val c = plantCentre(layoutIso, p)
                                 val half = PlantTarget.roundToPx() / 2
                                 IntOffset(c.x.roundToInt() - half, c.y.roundToInt() - half)
                             }
@@ -238,7 +238,7 @@ internal fun MoriScene(
 }
 
 /**
- * The plot drawn at rest onto a [width] × [height] picture, for the share card. Day colours, from
+ * The land drawn at rest onto a [width] × [height] picture, for the share card. Day colours, from
  * the first angle, with nothing moving.
  */
 internal fun moriPicture(plot: MoriPlot, level: Float, width: Int, height: Int, night: Boolean = false): ImageBitmap {
@@ -246,7 +246,7 @@ internal fun moriPicture(plot: MoriPlot, level: Float, width: Int, height: Int, 
     val canvas = androidx.compose.ui.graphics.Canvas(bitmap)
     val painter = MoriPainter(plot.land, night)
     CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, canvas, Size(width.toFloat(), height.toFloat())) {
-        painter.iso.set(size.width, size.height, restingYaw(0))
+        painter.iso.set(size.width, size.height, restingYaw(0), plot.capacity)
         with(painter) {
             drawGround(plot)
             drawLife(plot, 0f, level, thirsty = false, still = true)

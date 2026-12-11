@@ -100,6 +100,13 @@ fun moriSample(goalDays: Int, level: Float = 0.6f, thirsty: Boolean = false, dar
     )
 }
 
+/** [d] after buying [lands] the evening before today, in that order (the last is the Home land). */
+fun withLands(d: AppData, vararg lands: MoriLand): AppData {
+    val zone = ZoneId.systemDefault()
+    val evening = d.today().minusDays(1).atTime(22, 0).atZone(zone).toInstant().toEpochMilli()
+    return d.copy(mori = d.mori.copy(bought = d.mori.bought + lands.mapIndexed { i, land -> MoriBuy(land.item, evening + i, land.price) }))
+}
+
 /** Mori's screens and art, light and dark. The PNGs go to build/screens/mori_*.png. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp-xhdpi")
@@ -121,8 +128,54 @@ class MoriScreenshotTest {
     }
 
     @Composable
-    private fun Forest(d: AppData, startPlant: String? = null) =
-        androidx.compose.foundation.layout.Box(Modifier.statusBarsPadding()) { MoriScreen(d, startPlant = startPlant) }
+    private fun Forest(d: AppData, startPlant: String? = null, startPlot: MoriLand? = null) =
+        androidx.compose.foundation.layout.Box(Modifier.statusBarsPadding()) { MoriScreen(d, startPlot = startPlot, startPlant = startPlant) }
+
+    // ---------- One forest, many lands: the same 11 plants on Home Meadow and River Bank ----------
+
+    private fun eleven(dark: Boolean = false) = withLands(moriSample(11, level = 0.6f, dark = dark), MoriLand.RIVER)
+
+    @Test @Config(qualifiers = "w411dp-h1700dp-xhdpi")
+    fun elevenHomeMeadow() = shot("eleven_home_meadow_light", dark = false) { Forest(eleven(), startPlot = MoriLand.HOME) }
+
+    @Test @Config(qualifiers = "w411dp-h1700dp-xhdpi")
+    fun elevenRiverBank() = shot("eleven_river_bank_light", dark = false) { Forest(eleven(), startPlot = MoriLand.RIVER) }
+
+    @Test @Config(qualifiers = "w411dp-h1700dp-xhdpi")
+    fun elevenRiverBankDark() = shot("eleven_river_bank_dark", dark = true) { Forest(eleven(dark = true), startPlot = MoriLand.RIVER) }
+
+    @Test
+    fun elevenSamePlants() {
+        val f = eleven().forest()
+        assertEquals(11, f.plot(MoriLand.HOME)!!.plants.size)
+        assertEquals(f.plot(MoriLand.HOME)!!.plants, f.plot(MoriLand.RIVER)!!.plants)
+    }
+
+    /** Every land, each showing the same forest ([d]'s), with its name. */
+    @Composable
+    private fun SameForest(d: AppData) = Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        val f = d.forest()
+        f.plots.chunked(2).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                row.forEach { plot -> Labelled(stringResource(plot.land.nameRes), plot, Modifier.weight(1f)) }
+            }
+        }
+    }
+
+    private fun allLands(goalDays: Int, dark: Boolean = false) =
+        withLands(moriSample(goalDays, dark = dark), MoriLand.RIVER, MoriLand.VALLEY, MoriLand.GARDEN, MoriLand.OASIS, MoriLand.SNOW)
+
+    @Test @Config(qualifiers = "w411dp-h1100dp-xhdpi")
+    fun sameForestLight() = shot("lands_same_forest_light", dark = false) { SameForest(allLands(11)) }
+
+    @Test @Config(qualifiers = "w411dp-h1100dp-xhdpi")
+    fun sameForestDark() = shot("lands_same_forest_dark", dark = true) { SameForest(allLands(11, dark = true)) }
+
+    @Test @Config(qualifiers = "w411dp-h1100dp-xhdpi")
+    fun sameForestGrown() = shot("lands_same_forest_grown_light", dark = false) { SameForest(allLands(44)) }
+
+    @Test @Config(qualifiers = "w411dp-h1700dp-xhdpi")
+    fun grownTo70() = shot("grown_70_light", dark = false) { Forest(withLands(moriSample(60, level = 0.8f), MoriLand.OASIS)) }
 
     // ---------- The plot as it grows ----------
 
@@ -195,15 +248,34 @@ class MoriScreenshotTest {
     @Test
     fun momentDark() = shot("moment_dark", dark = true) { MoriMomentContent(moriSample(44, dark = true), "trees_10") {} }
 
-    @Test
-    fun shareCard() {
-        val d = moriSample(44, level = 0.75f)
-        val plot = d.forest().plots.first()
-        val bitmap = MoriCard.render(RuntimeEnvironment.getApplication(), plot, 0.75f, "First plot", "30 trees grown with Mizu · 44-day streak")
+    private fun saveCard(name: String, bitmap: android.graphics.Bitmap) {
         assertEquals(MoriCard.WIDTH, bitmap.width)
         assertEquals(MoriCard.HEIGHT, bitmap.height)
-        val file = java.io.File("build/screens/mori_share_card.png").apply { parentFile?.mkdirs() }
+        val file = java.io.File("build/screens/mori_$name.png").apply { parentFile?.mkdirs() }
         file.outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    @Test
+    fun shareCard() {
+        // The Home land (River Bank, bought last) with the same 11 plants.
+        val f = eleven().forest()
+        assertEquals(MoriLand.RIVER, f.home)
+        saveCard(
+            "share_card",
+            MoriCard.render(RuntimeEnvironment.getApplication(), f.homePlot, 0.6f, "River Bank", "My forest · 11 plants", "0 full trees · 11 growing", "11-day streak")
+        )
+    }
+
+    @Test
+    fun shareCardTrees() {
+        val f = withLands(moriSample(44, level = 0.75f), MoriLand.GARDEN).forest()
+        saveCard(
+            "share_card_trees",
+            MoriCard.render(
+                RuntimeEnvironment.getApplication(), f.homePlot, 0.75f, "Sakura Garden",
+                "My forest · ${f.plants.size} plants", "${f.trees} full trees · ${f.growing} growing", "44-day streak"
+            )
+        )
     }
 
     // ---------- The art on its own: every land, species and stage ----------
@@ -235,10 +307,10 @@ class MoriScreenshotTest {
         val grown = listOf(3, 6, 10, 13, FULL_GOAL_DAYS)
         val plants = grown.flatMapIndexed { row, g ->
             MoriSpecies.entries.mapIndexed { col, s ->
-                MoriPlant("stage_${row}_$col", MoriLand.HOME, s, row * 6 + col, day, 1, g, if (g >= FULL_GOAL_DAYS) day else null)
+                MoriPlant("stage_${row}_$col", s, (row + 1) * 10 + col + 2, day, 1, g, if (g >= FULL_GOAL_DAYS) day else null)
             }
         }
-        return MoriPlot(MoriLand.HOME, null, plants)
+        return MoriPlot(MoriLand.HOME, null, plants, capacity = 30)
     }
 
     @Test

@@ -78,7 +78,7 @@ import com.devinetech.mizu.data.MoriForest
 import com.devinetech.mizu.data.MoriLand
 import com.devinetech.mizu.data.MoriPlant
 import com.devinetech.mizu.data.MoriPlot
-import com.devinetech.mizu.data.PLOT_SPOTS
+import com.devinetech.mizu.data.MAX_SPOTS
 import com.devinetech.mizu.data.STORE_LINK
 import com.devinetech.mizu.data.forest
 import com.devinetech.mizu.data.coinState
@@ -108,9 +108,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /*
- * Mori (森), Pro's fifth tab: the forest grown from goal days. The plot is a diorama to turn, zoom
- * and tap; below it, a card for each plot (swipe between them), the Grove shop and sharing. The
- * rules are all in data/Mori.kt: this only shows them.
+ * Mori (森), Pro's fifth tab: the forest grown from goal days. The land is a diorama to turn, zoom
+ * and tap; below it, a card for each land (swipe between them: every land shows the same forest in
+ * its own scenery), the Grove shop and sharing. The rules are all in data/Mori.kt: this only shows them.
  */
 
 /** What Mori's buttons do. */
@@ -119,7 +119,10 @@ class MoriActions(
     /** The coin chip: the coin history. */
     val onCoins: () -> Unit = {},
     val onName: (MoriLand) -> Unit = {},
-    val onSeedPlot: (MoriLand) -> Unit = {}
+    /** "Set as Home land": the land Today and the share card show. */
+    val onHomeLand: (MoriLand) -> Unit = {},
+    /** The first-visit tip was closed. */
+    val onTipSeen: () -> Unit = {}
 )
 
 @Composable
@@ -127,7 +130,7 @@ fun MoriScreen(data: AppData, actions: MoriActions = MoriActions(), startPlot: M
     val forest = remember(data) { data.forest() }
     val coins = remember(data, forest) { data.coinState(forest = forest) }
     val plots = forest.plots
-    val first = plots.indexOfFirst { it.land == (startPlot ?: forest.seedPlot) }.coerceAtLeast(0)
+    val first = plots.indexOfFirst { it.land == (startPlot ?: forest.home) }.coerceAtLeast(0)
     val pager = rememberPagerState(first) { plots.size }
     val plot = plots[pager.currentPage.coerceIn(0, plots.lastIndex)]
     var openPlant by rememberSaveable { mutableStateOf(startPlant) }
@@ -141,8 +144,16 @@ fun MoriScreen(data: AppData, actions: MoriActions = MoriActions(), startPlot: M
     }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val shareLine = moriShareLine(forest.trees, data.streak().days).text()
+    val streakDays = data.streak().days
+    val shareLine = moriShareLine(forest.plants.size, forest.trees, streakDays).text()
     val plotName = plot.name ?: stringResource(plot.land.nameRes)
+    val home = forest.homePlot
+    val homeName = home.name ?: stringResource(home.land.nameRes)
+    val headline = pluralStringResource(R.plurals.mori_header, forest.plants.size, forest.plants.size)
+    // "0 full trees · 11 growing": both numbers always, so a plant and a full tree are never confused.
+    val sub = pluralStringResource(R.plurals.mori_full_trees, forest.trees, forest.trees) + " · " +
+        stringResource(R.string.mori_growing, forest.growing)
+    val streakText = if (streakDays > 0) stringResource(R.string.mori_card_streak, streakDays) else null
 
     Column(
         Modifier
@@ -154,18 +165,14 @@ fun MoriScreen(data: AppData, actions: MoriActions = MoriActions(), startPlot: M
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                pluralStringResource(R.plurals.mori_header, forest.trees, forest.trees),
+                headline,
                 modifier = Modifier.weight(1f).semantics { heading() },
                 color = MizuColors.Text, fontSize = 26.sp, fontWeight = FontWeight.SemiBold
             )
             CoinChip(coins.balance, onClick = actions.onCoins)
         }
-        // "7 growing · 2 seeds waiting", leaving out whatever is 0 (a fully grown plot says nothing here).
-        val sub = listOfNotNull(
-            if (forest.growing > 0) stringResource(R.string.mori_growing, forest.growing) else null,
-            if (forest.waiting > 0) pluralStringResource(R.plurals.mori_waiting, forest.waiting, forest.waiting) else null
-        ).joinToString(" · ")
-        if (sub.isNotEmpty()) Text(sub, color = MizuColors.Muted, fontSize = 15.sp)
+        Text(sub, color = MizuColors.Muted, fontSize = 15.sp)
+        if (!data.mori.tipSeen) Tip(actions.onTipSeen)
 
         Box(Modifier.fillMaxWidth().aspectRatio(1f / 0.95f)) {
             MoriScene(
@@ -207,7 +214,7 @@ fun MoriScreen(data: AppData, actions: MoriActions = MoriActions(), startPlot: M
                     scope.launch {
                         val intent = runCatching {
                             withContext(Dispatchers.IO) {
-                                val card = MoriCard.render(context, plot, level, plotName, shareLine)
+                                val card = MoriCard.render(context, home, level, homeName, headline, sub, streakText)
                                 BadgeShare.prepare(context, card, "$shareLine\n$STORE_LINK", "mizu-forest")
                             }
                         }.getOrNull()
@@ -224,15 +231,16 @@ fun MoriScreen(data: AppData, actions: MoriActions = MoriActions(), startPlot: M
         }
 
         if (forest.waiting > 0) Notice(
-            stringResource(R.string.mori_full_title),
-            pluralStringResource(R.plurals.mori_full_text, forest.waiting, forest.waiting)
+            stringResource(R.string.mori_all_planted_title),
+            stringResource(R.string.mori_all_planted_text, MAX_SPOTS)
         )
         if (forest.thirsty && forest.growing > 0) Notice(stringResource(R.string.mori_thirsty_title), stringResource(R.string.mori_thirsty_text))
         MizuCard(Modifier.calmEnter(1).semantics(mergeDescendants = true) {}) {
             SectionLabel(stringResource(R.string.mori_how_title))
             Text(stringResource(R.string.mori_how_1, FULL_GOAL_DAYS), color = MizuColors.Text, fontSize = 15.sp)
             Text(stringResource(R.string.mori_how_2), color = MizuColors.Text, fontSize = 15.sp)
-            Text(stringResource(R.string.mori_how_3), color = MizuColors.Muted, fontSize = 14.sp)
+            Text(stringResource(R.string.mori_how_3), color = MizuColors.Text, fontSize = 15.sp)
+            Text(stringResource(R.string.mori_how_4), color = MizuColors.Muted, fontSize = 14.sp)
         }
     }
 }
@@ -272,7 +280,7 @@ fun Coin(modifier: Modifier = Modifier) {
     }
 }
 
-/** One plot's card: its name, how full it is, and whether new seeds grow there. */
+/** One land's card: its name, how full the forest is ("11 of 30 spots · 3 full trees"), and whether it's the Home land. */
 @Composable
 private fun PlotCard(plot: MoriPlot, forest: MoriForest, actions: MoriActions) {
     val name = plot.name ?: stringResource(plot.land.nameRes)
@@ -288,21 +296,46 @@ private fun PlotCard(plot: MoriPlot, forest: MoriForest, actions: MoriActions) {
                 }
             }
             Text(
-                stringResource(R.string.mori_plot_planted, plot.plants.size, PLOT_SPOTS) + " · " +
-                    pluralStringResource(R.plurals.mori_trees, plot.trees, plot.trees),
+                stringResource(R.string.mori_plot_spots, plot.plants.size.coerceAtMost(plot.capacity), plot.capacity) + " · " +
+                    pluralStringResource(R.plurals.mori_full_trees, plot.trees, plot.trees),
                 color = MizuColors.Muted, fontSize = 14.sp
             )
-            if (forest.seedPlot == plot.land) {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = 40.dp)) {
+            if (forest.home == plot.land) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.heightIn(min = 40.dp).semantics(mergeDescendants = true) {}
+                ) {
                     LineIcon(R.drawable.sym_check, tint = MizuColors.Success)
                     Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.mori_seeds_here), color = MizuColors.Success, fontSize = 15.sp)
+                    Column {
+                        Text(stringResource(R.string.mori_home_land), color = MizuColors.Success, fontSize = 15.sp)
+                        Text(stringResource(R.string.mori_home_land_sub), color = MizuColors.Muted, fontSize = 13.sp)
+                    }
                 }
             } else {
                 OutlinedButton(
-                    onClick = { actions.onSeedPlot(plot.land) }, shape = MizuShapes.Pill,
+                    onClick = { actions.onHomeLand(plot.land) }, shape = MizuShapes.Pill,
                     border = BorderStroke(1.dp, MizuColors.Line), modifier = Modifier.heightIn(min = 44.dp)
-                ) { Text(stringResource(R.string.mori_plant_here), color = MizuColors.Text, fontSize = 15.sp) }
+                ) { Text(stringResource(R.string.mori_set_home), color = MizuColors.Text, fontSize = 15.sp) }
+            }
+        }
+    }
+}
+
+/** The first-visit tip: what makes a plant a full tree, and what it's worth. */
+@Composable
+private fun Tip(onClose: () -> Unit) {
+    GlassSurface(Modifier.calmEnter(0)) {
+        Row(Modifier.fillMaxWidth().padding(start = 16.dp, top = 12.dp, bottom = 12.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Coin(Modifier.size(22.dp))
+            Spacer(Modifier.width(12.dp))
+            Text(
+                stringResource(R.string.mori_tip, FULL_GOAL_DAYS, com.devinetech.mizu.data.TREE_COINS),
+                color = MizuColors.Text, fontSize = 15.sp, modifier = Modifier.weight(1f)
+            )
+            Spacer(Modifier.width(4.dp))
+            androidx.compose.material3.TextButton(onClick = onClose, modifier = Modifier.heightIn(min = 44.dp)) {
+                Text(stringResource(R.string.mori_tip_ok), color = MizuColors.Link, fontSize = 15.sp, fontWeight = FontWeight.Medium)
             }
         }
     }
@@ -366,14 +399,14 @@ private fun Notice(title: String, text: String) {
     }
 }
 
-/** Today's small Mori card: the plot's thumbnail and "3 trees · 7 growing · 2 coins". Opens Mori. */
+/** Today's small Mori card: the Home land's thumbnail and "3 full trees · 7 growing · 2 coins". Opens Mori. */
 @Composable
 fun MoriPreviewCard(data: AppData, onOpen: () -> Unit, modifier: Modifier = Modifier) {
     val forest = remember(data) { data.forest() }
     val balance = remember(data, forest) { data.coinState(forest = forest).balance }
-    val plot = forest.plot(forest.seedPlot) ?: forest.plots.first()
+    val plot = forest.homePlot
     val line = listOf(
-        pluralStringResource(R.plurals.mori_trees, forest.trees, forest.trees),
+        pluralStringResource(R.plurals.mori_full_trees, forest.trees, forest.trees),
         stringResource(R.string.mori_growing, forest.growing),
         pluralStringResource(R.plurals.mori_coins, balance, balance)
     ).joinToString(" · ")
@@ -404,14 +437,18 @@ fun MoriPreviewCard(data: AppData, onOpen: () -> Unit, modifier: Modifier = Modi
 }
 
 /**
- * The 1080 × 1350 picture people share: the plot on the light sky, "37 trees grown with Mizu ·
- * 42-day streak", the plot's name and "Mizu". Nothing about the body or water totals.
+ * The 1080 × 1350 picture people share: the Home land with the forest on a light sky, "My forest ·
+ * 14 plants", "3 full trees · 11 growing", the streak and the Mizu wordmark. Nothing about the body
+ * or water totals.
  */
 object MoriCard {
     const val WIDTH = 1080
     const val HEIGHT = 1350
 
-    fun render(context: Context, plot: MoriPlot, level: Float, plotName: String, line: String): Bitmap {
+    fun render(
+        context: Context, plot: MoriPlot, level: Float, landName: String,
+        headline: String, sub: String, streak: String?
+    ): Bitmap {
         val bitmap = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888)
         val canvas = android.graphics.Canvas(bitmap)
         val sky = Paint().apply {
@@ -421,26 +458,53 @@ object MoriCard {
             )
         }
         canvas.drawRect(0f, 0f, WIDTH.toFloat(), HEIGHT.toFloat(), sky)
-        val picture = moriPicture(plot, level, 1000, 960).asAndroidBitmap()
-        canvas.drawBitmap(picture, (WIDTH - 1000) / 2f, 170f, Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG))
-        val font = runCatching { ResourcesCompat.getFont(context, R.font.inter) }.getOrNull()
-        fun text(size: Float, colour: Int, weight: Int) = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            typeface = font
+        val picture = moriPicture(plot, level, 1040, 900).asAndroidBitmap()
+        canvas.drawBitmap(picture, (WIDTH - 1040) / 2f, 140f, Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG))
+        val inter = runCatching { ResourcesCompat.getFont(context, R.font.inter) }.getOrNull()
+        val heading = runCatching { ResourcesCompat.getFont(context, R.font.fredoka) }.getOrNull()
+        fun text(size: Float, colour: Int, weight: Int, face: android.graphics.Typeface? = inter) = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            typeface = face
             textSize = size
             color = colour
             textAlign = Paint.Align.CENTER
             runCatching { fontVariationSettings = "'wght' $weight" }
         }
-        canvas.drawText(plotName, WIDTH / 2f, 130f, text(44f, 0xFF2E4C76.toInt(), 400))
-        val big = text(54f, 0xFF0D2340.toInt(), 500)
-        // A long line in another language wraps onto two.
-        if (big.measureText(line) <= WIDTH - 120f) canvas.drawText(line, WIDTH / 2f, 1200f, big)
-        else {
-            val cut = line.lastIndexOf(" · ").takeIf { it > 0 } ?: (line.length / 2)
-            canvas.drawText(line.substring(0, cut).trim(), WIDTH / 2f, 1170f, big)
-            canvas.drawText(line.substring(cut).removePrefix(" · ").trim(), WIDTH / 2f, 1236f, big)
+        val cx = WIDTH / 2f
+        canvas.drawText(landName, cx, 110f, text(42f, 0xFF2E4C76.toInt(), 400))
+        fun fitted(line: String, size: Float, colour: Int, weight: Int): TextPaint {
+            val paint = text(size, colour, weight)
+            while (paint.measureText(line) > WIDTH - 100f && paint.textSize > 28f) paint.textSize -= 2f
+            return paint
         }
-        canvas.drawText(context.getString(R.string.focus_card_footer), WIDTH / 2f, HEIGHT - 50f, text(38f, 0xFF163F94.toInt(), 500))
+        canvas.drawText(headline, cx, 1100f, fitted(headline, 60f, 0xFF0D2340.toInt(), 500))
+        canvas.drawText(sub, cx, 1158f, fitted(sub, 40f, 0xFF2E4C76.toInt(), 400))
+        if (streak != null) {
+            val label = text(36f, 0xFF0D2340.toInt(), 500)
+            val w = label.measureText(streak) + 64f
+            val pill = android.graphics.RectF(cx - w / 2, 1186f, cx + w / 2, 1244f)
+            canvas.drawRoundRect(pill, 29f, 29f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xB3FFFFFF.toInt() })
+            canvas.drawText(streak, cx, 1228f, label)
+        }
+        // The wordmark: a small water drop and "Mizu".
+        val mark = text(64f, 0xFF163F94.toInt(), 500, heading ?: inter)
+        val word = context.getString(R.string.focus_card_footer)
+        val wordW = mark.measureText(word)
+        val dropH = 54f
+        val left = cx - (wordW + dropH * 0.8f + 14f) / 2
+        val dropCx = left + dropH * 0.4f
+        val baseline = HEIGHT - 40f
+        val drop = android.graphics.Path().apply {
+            moveTo(dropCx, baseline - dropH)
+            cubicTo(dropCx + dropH * 0.1f, baseline - dropH * 0.7f, dropCx + dropH * 0.42f, baseline - dropH * 0.5f, dropCx + dropH * 0.4f, baseline - dropH * 0.28f)
+            cubicTo(dropCx + dropH * 0.38f, baseline - dropH * 0.02f, dropCx - dropH * 0.38f, baseline - dropH * 0.02f, dropCx - dropH * 0.4f, baseline - dropH * 0.28f)
+            cubicTo(dropCx - dropH * 0.42f, baseline - dropH * 0.5f, dropCx - dropH * 0.1f, baseline - dropH * 0.7f, dropCx, baseline - dropH)
+            close()
+        }
+        canvas.drawPath(drop, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = LinearGradient(0f, baseline - dropH, 0f, baseline, 0xFF5AB8F0.toInt(), 0xFF1E6FD0.toInt(), Shader.TileMode.CLAMP)
+        })
+        mark.textAlign = Paint.Align.LEFT
+        canvas.drawText(word, left + dropH * 0.8f + 14f, baseline, mark)
         return bitmap
     }
 }

@@ -275,8 +275,8 @@ const val SECRET_WINDOW_MS = 4_000L
 fun secretTaps(taps: List<Long>, now: Long): List<Long> =
     (taps + now).filter { now - it in 0 until SECRET_WINDOW_MS }.takeLast(SECRET_TAPS)
 
-/** Where the share text sends people. Points at the Play Store listing once it's live. */
-const val STORE_LINK = "https://play.google.com/store/apps/details?id=com.devinetech.mizu"
+/** Where the share text sends people: the Play Store listing (live once the app is published), built from the package name so the two always match. */
+val STORE_LINK: String get() = "https://play.google.com/store/apps/details?id=${com.devinetech.mizu.BuildConfig.APPLICATION_ID}"
 
 /** The text that goes with a shared badge card. Never includes weight, body details or email. */
 fun badgeShareText(def: BadgeDef): String = "I just earned the ${def.name} badge on Mizu! 💧 ${def.tag}\n$STORE_LINK"
