@@ -686,11 +686,11 @@ class AppLaunchTest {
             waitForText("Hi Asha!")
             waitForSplashToEnd()
             tapText("Profile")
-            tapText("Packages and codes")
+            tapText("Premium and purchases")
             waitForText("YOUR PACKAGE")
-            tapText("I have a code")
-            waitForText("Premium needs an account")
-            tapText("Not now")
+            // Google Play Billing: no codes, and restoring needs no account (it asks Google Play, never Firebase).
+            assertTrue(rule.onAllNodesWithText("I have a code").fetchSemanticsNodes().isEmpty())
+            waitForText("Restore purchases")
             tapText("See packages")
             waitForText("Mizu Premium")
             tapText("Get Premium")
@@ -824,7 +824,7 @@ class AppLaunchTest {
             tapText("Close")
             waitForText("Read the Privacy Policy")
 
-            // Packages and codes
+            // Mizu Premium: Google Play, with Restore purchases
             tapText("Unlock more buddies, themes and extras")
             waitForText("YOUR PACKAGE")
             tapText("See packages")
@@ -833,12 +833,7 @@ class AppLaunchTest {
             waitFor("the packages to close") {
                 rule.onAllNodesWithText("Mizu Premium").fetchSemanticsNodes().isEmpty()
             }
-            tapText("I have a code")
-            waitForText("Enter your code")
-            tapLabel("Close")
-            waitFor("the code screen to close") {
-                rule.onAllNodesWithText("Enter your code").fetchSemanticsNodes().isEmpty()
-            }
+            waitForText("Restore purchases")
             goBack() // to Settings
             waitForText("Read the Privacy Policy")
             goBack() // to Profile

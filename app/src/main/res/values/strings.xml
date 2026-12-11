@@ -362,7 +362,7 @@
     <string name="profile_meals_today">%1$d of %2$d logged today</string>
     <string name="profile_crew">%1$d of %2$d buddies</string>
     <string name="profile_dojo">This week\'s leaderboard</string>
-    <string name="profile_premium_none">Packages and codes</string>
+    <string name="profile_premium_none">Premium and purchases</string>
     <string name="profile_settings">Goals, language, reminders and data</string>
     <string name="profile_appearance">Style, light or dark, app icon and fill</string>
     <string name="page_appearance">Appearance</string>
