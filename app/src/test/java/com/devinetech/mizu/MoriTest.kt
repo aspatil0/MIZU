@@ -164,8 +164,8 @@ class MoriTest {
 
     @Test
     fun `nothing is bought without enough coins`() {
-        val young = pro(10) // 11 goal days, no trees: 11 coins
-        assertEquals(11, young.coinState().balance)
+        val young = pro(1) // 2 goal days, no trees: 2 coins
+        assertEquals(2, young.coinState().balance)
         assertEquals(young, young.buyMori(MoriSpecies.BANYAN, evening(0)))
         assertEquals(young, young.buyMori(MoriLand.RIVER, evening(0)))
         assertEquals("only owned trees can be picked", young, young.withMoriSpecies(MoriSpecies.PINE, evening(0)))

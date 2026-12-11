@@ -286,7 +286,9 @@ separate CI job, so check that both jobs pass. `RulesMatchAppTest` checks that t
   `TREE_COINS` (5) coins (see Coins below). Missed days grow nothing (plants look thirsty) and nothing is ever removed. A plot holds 30;
   after that seeds wait for land. Existing users get their last 30 goal days as a forest
   (`BACKFILL_MAX`), announced and celebrated quietly (`withMoriStart`).
-- Prices are in coins only (River Bank 60 to Snow Peak 500; trees 20 to 80, neem free).
+- Prices are in coins only, all in `data/ShopPrices.kt` (land 10 to 29, trees 4 to 14, neem free).
+  Each purchase records what it cost (`MoriBuy.price`), so changing a price never changes anyone's
+  coins; older purchases without a price cost what that version charged (`ShopPrices.BEFORE_RECORDING`).
 - `users/{uid}.mori` is joined, never replaced (`Mori.joinedWith`): every choice and purchase
   (each item once), the newest name per plot, celebrations seen. Guests keep it on the phone.
 - Pro only: the fifth tab, Today's card, the moments and the toast. Playful keeps the island, and

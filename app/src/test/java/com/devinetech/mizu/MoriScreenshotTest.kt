@@ -94,7 +94,7 @@ fun moriSample(goalDays: Int, level: Float = 0.6f, thirsty: Boolean = false, dar
         days = past + (d.todayKey() to now),
         mori = Mori(
             startDay = start.toString(),
-            bought = buys.map { (i, s) -> MoriBuy(s.item, at(dates[i], 22)) },
+            bought = buys.map { (i, s) -> MoriBuy(s.item, at(dates[i], 22), s.price) },
             choices = buys.map { (i, s) -> MoriChoice(at(dates[i], 22) + 1, species = s.id) }
         )
     )

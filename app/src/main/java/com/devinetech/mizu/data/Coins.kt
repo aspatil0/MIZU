@@ -51,11 +51,11 @@ data class CoinEntry(val at: Long, val date: LocalDate, val reason: CoinReason, 
 /** The coins on a given day. [history] is oldest first. */
 data class CoinState(val balance: Int, val earned: Int, val spent: Int, val goalCoins: Int, val trees: Int, val history: List<CoinEntry>)
 
-/** Prices in the Grove shop, by item ("plot/<id>" or "tree/<id>"). */
-private fun priceOf(item: String): Pair<CoinReason, Int>? {
-    MoriLand.entries.firstOrNull { it.item == item }?.let { return CoinReason.LAND to it.price }
-    MoriSpecies.entries.firstOrNull { it.item == item }?.let { return CoinReason.SPECIES to it.price }
-    return null
+/** What kind of purchase [item] is, or null if the shop doesn't sell it. */
+private fun reasonOf(item: String): CoinReason? = when {
+    MoriLand.entries.any { it.item == item } -> CoinReason.LAND
+    MoriSpecies.entries.any { it.item == item } -> CoinReason.SPECIES
+    else -> null
 }
 
 /** The coins on [today]: every goal day, every full tree, every purchase, in time order. */
@@ -79,7 +79,9 @@ fun AppData.coinState(
         events += Event(reachedAt(full) + 1, full, CoinReason.TREE, TREE_COINS, p.species.id)
     }
     mori.bought.distinctBy { it.item }.forEach { buy ->
-        val (reason, price) = priceOf(buy.item) ?: return@forEach
+        val reason = reasonOf(buy.item) ?: return@forEach
+        // What it cost when it was bought: a later price change never changes anyone's coins.
+        val price = buy.paid()
         if (price == 0) return@forEach
         val date = Instant.ofEpochMilli(buy.at).atZone(zone).toLocalDate()
         events += Event(buy.at, date, reason, -price, buy.item.substringAfter('/'))

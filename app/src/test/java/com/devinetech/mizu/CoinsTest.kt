@@ -9,6 +9,8 @@ import com.devinetech.mizu.data.Coins
 import com.devinetech.mizu.data.DayLog
 import com.devinetech.mizu.data.GOAL_COINS
 import com.devinetech.mizu.data.MoriLand
+import com.devinetech.mizu.data.MoriBuy
+import com.devinetech.mizu.data.paid
 import com.devinetech.mizu.data.MoriSpecies
 import com.devinetech.mizu.data.TREE_COINS
 import com.devinetech.mizu.data.WaterEntry
@@ -95,7 +97,9 @@ class CoinsTest {
         // 19 past goal days and today: 20 goal coins and 6 full trees (30): 50 coins, all spent.
         val reached = user(19).reachToday()
         assertEquals(50, reached.coinState().balance)
-        val spent = reached.buyMori(MoriSpecies.BANYAN, at(today, 9) + 1).buyMori(MoriSpecies.PINE, at(today, 9) + 2)
+        // River Bank, Mountain Valley and Desert Oasis: 10 + 15 + 25.
+        val spent = reached.buyMori(MoriLand.RIVER, at(today, 9) + 1).buyMori(MoriLand.VALLEY, at(today, 9) + 2)
+            .buyMori(MoriLand.OASIS, at(today, 9) + 3)
         assertEquals(0, spent.coinState().balance)
         val undone = spent.undoWater(at(today, 10))
         assertTrue("today's coin is kept: it was spent", today.toString() in undone.coins.kept)
@@ -139,11 +143,27 @@ class CoinsTest {
 
     @Test
     fun `the shop costs coins, and can't be bought without enough`() {
-        val d = user(9).reachToday() // 10 coins
+        val d = user(1).reachToday() // 2 coins
         assertFalse(d.canBuyMori(MoriSpecies.BANYAN))
         assertEquals(d, d.buyMori(MoriLand.RIVER, at(today, 22)))
-        assertEquals(listOf(60, 120, 200, 300, 500), MoriLand.entries.drop(1).map { it.price })
-        assertEquals(listOf(0, 20, 30, 40, 60, 80), MoriSpecies.entries.map { it.price })
+        assertEquals(listOf(10, 15, 20, 25, 29), MoriLand.entries.drop(1).map { it.price })
+        assertEquals(listOf(0, 4, 6, 8, 10, 14), MoriSpecies.entries.map { it.price })
+        assertTrue("land under 30", MoriLand.entries.all { it.price < 30 })
+        assertTrue("trees under 15", MoriSpecies.entries.all { it.price < 15 })
+    }
+
+    @Test
+    fun `a purchase keeps costing what it cost: a price change refunds nothing and charges nothing`() {
+        val d = user(19).reachToday() // 50 coins
+        val bought = d.buyMori(MoriLand.RIVER, at(today, 9) + 1)
+        assertEquals("the price is recorded", MoriLand.RIVER.price, bought.mori.bought.single().price)
+        assertEquals(50 - MoriLand.RIVER.price, bought.coinState().balance)
+        // A purchase saved before prices were recorded costs what that version charged (60), not today's 10.
+        val older = d.copy(mori = d.mori.copy(bought = listOf(MoriBuy(MoriLand.RIVER.item, at(today, 9) + 1))))
+        assertEquals(60, older.mori.bought.single().paid())
+        assertEquals(50 - 60 + 0, older.coinState().earned - older.coinState().spent)
+        assertEquals("never below 0", 0, older.coinState().balance)
+        assertTrue("and it's still owned", older.forest().owns(MoriLand.RIVER))
     }
 
     @Test

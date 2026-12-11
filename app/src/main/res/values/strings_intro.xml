@@ -12,7 +12,6 @@
     <string name="intro_sip_add">+250 ml</string>
     <string name="intro_sip_add_label">Add 250 ml to the demo</string>
     <string name="intro_sip_toast">+%1$d points · Goal reached</string>
-    <string name="intro_sip_demo">A demo: nothing here is saved.</string>
     <string name="intro_styles_a">Choose your</string>
     <string name="intro_styles_b">experience</string>
     <string name="intro_styles_body">Same features in both. Switch any time in Settings.</string>

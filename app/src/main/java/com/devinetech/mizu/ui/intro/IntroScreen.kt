@@ -1,5 +1,8 @@
 package com.devinetech.mizu.ui.intro
 
+import com.devinetech.mizu.data.DropLegends
+import com.devinetech.mizu.ui.drops.LegendDrop
+
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.graphics.Paint
@@ -403,7 +406,8 @@ private fun Backdrop(pager: PagerState, style: AppStyle, still: Boolean) {
 
 @Composable
 private fun SipPage(look: Look, visible: Boolean, still: Boolean) {
-    val ronin = remember { Vessels.forBuddy(CrewAvatars.byId("ronin")?.buddyId ?: "mizu") }
+    // Ronin in his glass drop, exactly as Today shows the first legend, so the demo is the real app.
+    val ronin = remember { DropLegends.byId("ronin") ?: DropLegends.all.first() }
     var ml by remember { mutableIntStateOf(0) }
     var drinks by remember { mutableIntStateOf(0) }
     var userTook by remember { mutableStateOf(false) }
@@ -456,10 +460,10 @@ private fun SipPage(look: Look, visible: Boolean, still: Boolean) {
     PageColumn {
         Box(Modifier.size(250.dp).stagger(0, visible, still), contentAlignment = Alignment.Center) {
             ProgressRing(ml / INTRO_GOAL_ML.toFloat(), Modifier.fillMaxSize(), stroke = 4.dp)
-            CrewFill(
+            LegendDrop(
                 ronin, ml / INTRO_GOAL_ML.toFloat(), null,
                 Modifier
-                    .size(176.dp)
+                    .width(124.dp)
                     .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                     .drawWithContent {
                         drawContent()
@@ -475,7 +479,7 @@ private fun SipPage(look: Look, visible: Boolean, still: Boolean) {
                             )
                         }
                     },
-                bumpKey = drinks, live = visible && !still
+                live = visible && !still, bumpKey = drinks, grow = true
             )
             // "+160 points · Goal reached", then the first goal's medal drops in.
             if (reward.value > 0f) Text(
@@ -521,7 +525,6 @@ private fun SipPage(look: Look, visible: Boolean, still: Boolean) {
             contentAlignment = Alignment.Center
         ) { Text(stringResource(R.string.intro_sip_add), color = look.text, fontSize = 16.sp, fontFamily = ProFont) }
         Words(IntroPage.SIP, look, visible, still, order = 3)
-        Text(stringResource(R.string.intro_sip_demo), color = look.muted, fontSize = 12.sp, fontFamily = ProFont)
     }
 }
 

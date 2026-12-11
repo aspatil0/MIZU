@@ -54,9 +54,13 @@ data class Mori(
 @Serializable
 data class MoriChoice(val at: Long, val species: String? = null, val plot: String? = null)
 
-/** Something bought in the Grove shop: "plot/<id>" or "tree/<id>". */
+/**
+ * Something bought in the Grove shop: "plot/<id>" or "tree/<id>". [price] is what it cost, so a later
+ * price change never changes anyone's coins; -1 for purchases saved before prices were recorded
+ * (see ShopPrices.paid).
+ */
 @Serializable
-data class MoriBuy(val item: String, val at: Long)
+data class MoriBuy(val item: String, val at: Long, val price: Int = -1)
 
 @Serializable
 data class MoriName(val plot: String, val name: String, val at: Long)
@@ -75,12 +79,12 @@ fun moriStage(goalDays: Int): MoriStage = MoriStage.entries.last { goalDays >= i
 
 /** The trees. Never change an id: it's saved. Neem is free and the default. */
 enum class MoriSpecies(val id: String, val price: Int, @StringRes val nameRes: Int) {
-    NEEM("neem", 0, R.string.mori_tree_neem),
-    BANYAN("banyan", 20, R.string.mori_tree_banyan),
-    PINE("pine", 30, R.string.mori_tree_pine),
-    MAPLE("maple", 40, R.string.mori_tree_maple),
-    BAMBOO("bamboo", 60, R.string.mori_tree_bamboo),
-    SAKURA("sakura", 80, R.string.mori_tree_sakura);
+    NEEM("neem", ShopPrices.NEEM, R.string.mori_tree_neem),
+    BANYAN("banyan", ShopPrices.BANYAN, R.string.mori_tree_banyan),
+    PINE("pine", ShopPrices.PINE, R.string.mori_tree_pine),
+    MAPLE("maple", ShopPrices.MAPLE, R.string.mori_tree_maple),
+    BAMBOO("bamboo", ShopPrices.BAMBOO, R.string.mori_tree_bamboo),
+    SAKURA("sakura", ShopPrices.SAKURA, R.string.mori_tree_sakura);
 
     val item: String get() = "tree/$id"
 
@@ -92,11 +96,11 @@ enum class MoriSpecies(val id: String, val price: Int, @StringRes val nameRes: I
 /** The plots. Everyone starts with HOME, a patch of dry land. Never change an id: it's saved. */
 enum class MoriLand(val id: String, val price: Int, @StringRes val nameRes: Int) {
     HOME("home", 0, R.string.mori_land_home),
-    RIVER("river", 60, R.string.mori_land_river),
-    VALLEY("valley", 120, R.string.mori_land_valley),
-    GARDEN("garden", 200, R.string.mori_land_garden),
-    OASIS("oasis", 300, R.string.mori_land_oasis),
-    SNOW("snow", 500, R.string.mori_land_snow);
+    RIVER("river", ShopPrices.RIVER_BANK, R.string.mori_land_river),
+    VALLEY("valley", ShopPrices.MOUNTAIN_VALLEY, R.string.mori_land_valley),
+    GARDEN("garden", ShopPrices.SAKURA_GARDEN, R.string.mori_land_garden),
+    OASIS("oasis", ShopPrices.DESERT_OASIS, R.string.mori_land_oasis),
+    SNOW("snow", ShopPrices.SNOW_PEAK, R.string.mori_land_snow);
 
     val item: String get() = "plot/$id"
 
@@ -235,14 +239,14 @@ fun AppData.forest(today: LocalDate = today(), zone: ZoneId = ZoneId.systemDefau
                 val land = MoriLand.entries.firstOrNull { it.item == e.buy.item }
                 val tree = MoriSpecies.entries.firstOrNull { it.item == e.buy.item }
                 if (land != null && ownedLand.add(land)) {
-                    spent += land.price
+                    spent += e.buy.paid()
                     // Seeds waiting for room go to the new land.
                     if (!hasRoom(seedPlot)) {
                         seedPlot = land
                         plantWaiting(dayOf(e.at))
                     }
                 }
-                if (tree != null && ownedSpecies.add(tree)) spent += tree.price
+                if (tree != null && ownedSpecies.add(tree)) spent += e.buy.paid()
             }
             is Event.Choice -> {
                 MoriSpecies.byId(e.choice.species)?.takeIf { it in ownedSpecies }?.let { species = it }
@@ -335,13 +339,13 @@ fun AppData.canBuyMori(species: MoriSpecies, forest: MoriForest = forest()): Boo
 /** Buys [land] with coins, if there are enough. */
 fun AppData.buyMori(land: MoriLand, now: Long = System.currentTimeMillis()): AppData {
     if (!canBuyMori(land)) return this
-    return copy(mori = mori.copy(bought = mori.bought + MoriBuy(land.item, now)))
+    return copy(mori = mori.copy(bought = mori.bought + MoriBuy(land.item, now, land.price)))
 }
 
 /** Buys [species] with coins, if there are enough, and uses it for the next seeds. */
 fun AppData.buyMori(species: MoriSpecies, now: Long = System.currentTimeMillis()): AppData {
     if (!canBuyMori(species)) return this
-    val bought = copy(mori = mori.copy(bought = mori.bought + MoriBuy(species.item, now)))
+    val bought = copy(mori = mori.copy(bought = mori.bought + MoriBuy(species.item, now, species.price)))
     return bought.copy(mori = bought.mori.copy(choices = bought.mori.choices + MoriChoice(now + 1, species = species.id)))
 }
 

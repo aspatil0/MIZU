@@ -225,8 +225,8 @@ class DropsScreenshotTest {
         return d.copy(
             mori = d.mori.copy(
                 bought = listOf(
-                    com.devinetech.mizu.data.MoriBuy(com.devinetech.mizu.data.MoriSpecies.BANYAN.item, at(4, 21)),
-                    com.devinetech.mizu.data.MoriBuy(com.devinetech.mizu.data.MoriSpecies.PINE.item, at(1, 21))
+                    com.devinetech.mizu.data.MoriBuy(com.devinetech.mizu.data.MoriSpecies.BANYAN.item, at(4, 21), com.devinetech.mizu.data.MoriSpecies.BANYAN.price),
+                    com.devinetech.mizu.data.MoriBuy(com.devinetech.mizu.data.MoriSpecies.PINE.item, at(1, 21), com.devinetech.mizu.data.MoriSpecies.PINE.price)
                 )
             )
         )
