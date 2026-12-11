@@ -107,8 +107,8 @@ class PremiumTest {
         assertEquals(Premium.entries.toList(), who { it.includes(FillTheme.BUDDY) })
         assertEquals(listOf(Premium.STARTER) + proUp, who { it.includes(FillTheme.TREE) })
         assertEquals(proUp, who { it.includes(FillTheme.BODY) })
-        assertEquals(proUp, who { it.customReminders })
-        assertEquals(proUp, who { it.disciplineScore })
+        assertEquals("custom reminders are free", Premium.entries.toList(), who { it.customReminders })
+        assertEquals("the Discipline score is free", Premium.entries.toList(), who { it.disciplineScore })
         assertEquals(listOf(Premium.LEGEND), who { it.legendPerks })
     }
 
@@ -142,29 +142,29 @@ class PremiumTest {
     }
 
     @Test
-    fun `without a package, saved choices are kept but not used`() {
+    fun `without a package, a saved theme is kept but not used`() {
         val choices = free.copy(
             fillTheme = FillTheme.BODY, reminders = ReminderSettings(enabled = true, intervalMin = 45)
         )
         assertEquals(FillTheme.BUDDY, choices.activeTheme)
-        assertEquals(60, choices.activeInterval)
+        assertEquals("custom reminders are free", 45, choices.activeInterval)
         val pro = choices.withPremium(Premium.PRO)
         assertEquals(FillTheme.BODY, pro.activeTheme)
         assertEquals(45, pro.activeInterval)
     }
 
     @Test
-    fun `without custom reminders, an interval moves up to a standard one`() {
-        fun used(minutes: Int) = ReminderSettings(intervalMin = minutes).intervalFor(Premium.STARTER)
-        assertEquals(listOf(30, 30, 90, 180), listOf(20, 30, 75, 500).map(::used))
+    fun `custom reminder intervals are free`() {
+        fun used(minutes: Int) = ReminderSettings(intervalMin = minutes).intervalFor(Premium.NONE)
+        assertEquals(listOf(20, 30, 75, 500), listOf(20, 30, 75, 500).map(::used))
     }
 
     @Test
-    fun `reminders use the allowed interval`() {
+    fun `reminders use the chosen interval, with or without Premium`() {
         val noon = LocalDateTime.of(2026, 3, 2, 12, 0)
         val d = free.copy(reminders = ReminderSettings(enabled = true, intervalMin = 45))
             .logWater(DRINKS.first(), 250, now = t0)
-        assertFalse(d.shouldRemindWater(noon, t0 + 50 * 60_000L))
+        assertTrue(d.shouldRemindWater(noon, t0 + 50 * 60_000L))
         assertTrue(d.copy(premium = Premium.PRO).shouldRemindWater(noon, t0 + 50 * 60_000L))
     }
 

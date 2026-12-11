@@ -4,6 +4,7 @@ import com.devinetech.mizu.cloud.mergedWithCloud
 import com.devinetech.mizu.cloud.toCloudState
 import com.devinetech.mizu.data.AppData
 import com.devinetech.mizu.data.AppStyle
+import com.devinetech.mizu.data.Premium
 import com.devinetech.mizu.data.CrewAvatars
 import com.devinetech.mizu.data.DayLog
 import com.devinetech.mizu.data.DropLegends
@@ -53,7 +54,7 @@ class DropsTest {
     private fun pro(daysAgo: Int, collected: List<String> = emptyList(), goal: (Int) -> Boolean = { true }): AppData {
         val start = today.minusDays(daysAgo.toLong())
         val logs = (0..daysAgo).map { i -> start.plusDays(i.toLong()).let { if (goal(i)) done(it) else part(it, 600) } }
-        return AppData(profile = sampleProfile, style = AppStyle.FOCUS, collected = collected, days = logs.associateBy { it.date })
+        return AppData(profile = sampleProfile, style = AppStyle.FOCUS, premium = Premium.LEGEND, collected = collected, days = logs.associateBy { it.date })
             .withDropsStart(at(start, 6))
     }
 

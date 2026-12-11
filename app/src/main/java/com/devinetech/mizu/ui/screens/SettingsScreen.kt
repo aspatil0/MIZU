@@ -70,6 +70,7 @@ import com.devinetech.mizu.data.AppStyle
 import com.devinetech.mizu.data.AppTheme
 import com.devinetech.mizu.data.activeStyle
 import com.devinetech.mizu.data.progressOn
+import com.devinetech.mizu.data.iconPacks
 import com.devinetech.mizu.ui.focus.blurb
 import com.devinetech.mizu.ui.focus.title
 import com.devinetech.mizu.data.Buddy
@@ -420,7 +421,7 @@ fun AppearanceScreen(data: AppData, vm: MizuViewModel, onBack: () -> Unit, onPla
             }
         }
 
-        AppIconCard(data, vm)
+        AppIconCard(data, vm, onPlans)
         // Mizu's moods and the fill themes belong to Playful's characters.
         if (!focus) MizuCard {
             SectionLabel(stringResource(R.string.settings_moods))
@@ -456,7 +457,7 @@ fun AppearanceScreen(data: AppData, vm: MizuViewModel, onBack: () -> Unit, onPla
 }
 
 @Composable
-private fun AppIconCard(data: AppData, vm: MizuViewModel) {
+private fun AppIconCard(data: AppData, vm: MizuViewModel, onPlans: () -> Unit) {
     MizuCard {
         SectionLabel(stringResource(R.string.icon_title))
         Row(
@@ -482,7 +483,11 @@ private fun AppIconCard(data: AppData, vm: MizuViewModel) {
         Text(stringResource(R.string.icon_when), color = MizuColors.Muted, fontSize = 13.sp, lineHeight = 18.sp)
         // The default icon's ring can follow today's water instead (off unless turned on).
         Row(
-            Modifier.fillMaxWidth().toggleable(value = data.progressOn, role = Role.Switch, onValueChange = { vm.setProgressIcon(it) }),
+            // The progress icon is Premium, like the other icons.
+            Modifier.fillMaxWidth().toggleable(
+                value = data.progressOn, role = Role.Switch,
+                onValueChange = { if (data.premium.iconPacks) vm.setProgressIcon(it) else onPlans() }
+            ),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
@@ -520,6 +525,7 @@ private fun IconChoice(icon: AppIcon, chosen: Boolean, unlocked: Boolean, modifi
         }
     )
     val lock = when (icon) {
+        AppIcon.MIZU -> stringResource(R.string.icon_premium)
         AppIcon.SPARKLE -> stringResource(R.string.icon_sparkle_lock)
         AppIcon.GOLDEN -> stringResource(R.string.icon_golden_lock)
         else -> ""

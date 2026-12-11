@@ -41,9 +41,11 @@ class AppIconTest {
     )
 
     /** Reached the goal on each of the [days] days before today. The Living icon is off here: it has its own tests. */
-    private fun streakOf(days: Int, todayMl: Int = 0) = AppData(
+    /** A Premium user (icon packs are Premium) with a [days]-day streak. */
+    private fun streakOf(days: Int, todayMl: Int = 0, premium: Premium = Premium.LEGEND) = AppData(
         profile = sampleProfile,
         livingIcon = false,
+        premium = premium,
         days = ((1..days).map { day(today.minusDays(it.toLong()), 2000) } + day(today, todayMl)).associateBy { it.date }
     )
 
@@ -63,7 +65,11 @@ class AppIconTest {
 
     @Test
     fun `the Mizu character is a choice, and the progress icon follows today a quarter at a time`() {
-        assertTrue(AppData().iconUnlocked(AppIcon.MIZU))
+        assertFalse("icon packs are Premium", AppData().iconUnlocked(AppIcon.MIZU))
+        assertTrue(AppData(premium = Premium.LEGEND).iconUnlocked(AppIcon.MIZU))
+        assertFalse("Sparkle too, even with a week's streak", streakOf(7, premium = Premium.NONE).iconUnlocked(AppIcon.SPARKLE))
+        assertEquals("the progress icon too", AppIcon.CLASSIC,
+            streakOf(0, todayMl = 1000, premium = Premium.NONE).copy(progressIcon = true).iconFor(at(12)))
         assertEquals(AppIcon.MIZU, streakOf(0).copy(appIcon = AppIcon.MIZU).iconFor(at(12)))
 
         fun progress(ml: Int) = streakOf(0, todayMl = ml).copy(progressIcon = true).iconFor(at(12))

@@ -51,6 +51,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -193,7 +194,11 @@ private fun DropTile(legend: DropLegend, data: AppData, state: DropState, modifi
     val active = state.active == legend
     val new = data.isNewDrop(legend, state)
     val stars = state.stars(legend)
-    val label = legend.describe(unlocked).text() + (if (active) ", " + stringResource(R.string.cc_state_active) else "") +
+    // Past the free 20 without Premium: a small "Premium" label.
+    val premiumOnly = !unlocked && state.needsPremium(legend)
+    val premiumText = stringResource(R.string.premium_label)
+    val label = legend.describe(unlocked).text() + (if (premiumOnly) ", $premiumText" else "") +
+        (if (active) ", " + stringResource(R.string.cc_state_active) else "") +
         (if (stars > 0) ", " + stringResource(R.string.drop_stars_label, stars, MAX_STARS) else "")
     GlassSurface(
         modifier = modifier
@@ -222,6 +227,10 @@ private fun DropTile(legend: DropLegend, data: AppData, state: DropState, modifi
             if (unlocked) Text(
                 legend.title.removePrefix("The "), color = MizuColors.Muted, fontSize = 12.sp, maxLines = 2,
                 textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis
+            )
+            if (premiumOnly) Text(
+                premiumText, color = MizuColors.AmberText, fontSize = 12.sp, fontWeight = FontWeight.Medium,
+                modifier = Modifier.clip(CircleShape).background(MizuColors.Card).padding(horizontal = 8.dp, vertical = 2.dp)
             )
             if (active) Text(stringResource(R.string.cc_active), color = MizuColors.Link, fontSize = 12.sp)
             if (stars > 0) Text("★".repeat(stars) + "☆".repeat(MAX_STARS - stars), color = Gold, fontSize = 13.sp)

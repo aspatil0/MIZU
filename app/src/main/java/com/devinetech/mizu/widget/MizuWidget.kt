@@ -90,7 +90,9 @@ abstract class MizuWidget(private val wide: Boolean) : GlanceAppWidget() {
         provideContent {
             val data by repo.data.collectAsState(first)
             val state = widgetState(data, ZonedDateTime.now())
-            if (state.focus) {
+            if (wide && state.ready && !state.allWidgets) {
+                PremiumWidgetContent()
+            } else if (state.focus) {
                 val dark = when (state.theme) {
                     AppTheme.DARK -> true
                     AppTheme.LIGHT -> false
@@ -124,6 +126,26 @@ abstract class MizuWidget(private val wide: Boolean) : GlanceAppWidget() {
                 manager.getAppWidgetIds(ComponentName(context, it)).isNotEmpty()
             }
         }.getOrDefault(false)
+    }
+}
+
+/** The wide widget without Premium: a short note, and a tap opens Mizu. */
+@Composable
+private fun PremiumWidgetContent() {
+    val context = LocalContext.current
+    Box(
+        GlanceModifier
+            .fillMaxSize()
+            .background(ColorProvider(Sky))
+            .cornerRadius(24.dp)
+            .clickable(actionStartActivity<MizuActivity>())
+            .padding(14.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            context.getString(R.string.widget_premium),
+            style = TextStyle(color = ColorProvider(Navy), fontSize = 14.sp, fontWeight = FontWeight.Medium)
+        )
     }
 }
 

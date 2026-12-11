@@ -19,6 +19,10 @@ import com.devinetech.mizu.data.withMoriSpecies
 import com.devinetech.mizu.data.withMoriTreesSeen
 import com.devinetech.mizu.data.withPlotName
 import com.devinetech.mizu.data.withHomeLand
+import com.devinetech.mizu.data.withFreezeStart
+import com.devinetech.mizu.data.withLegendsKept
+import com.devinetech.mizu.data.withPremiumWelcomeSeen
+import com.devinetech.mizu.data.withLegendsCardShown
 import com.devinetech.mizu.data.withMoriTipSeen
 import com.devinetech.mizu.data.withCrewSeen
 import com.devinetech.mizu.data.Feeling
@@ -135,7 +139,7 @@ class MizuViewModel(app: Application) : AndroidViewModel(app) {
     init { ensureToday() }
 
     /** Call on resume too, so a new day starts after midnight. */
-    fun ensureToday() = update { it.withoutTestTools().withToday().withUnlocks().withCrewDay().withMoriStart().withDropsStart().withCoinsStart() }
+    fun ensureToday() = update { it.withoutTestTools().withToday().withUnlocks().withCrewDay().withMoriStart().withDropsStart().withLegendsKept().withCoinsStart().withFreezeStart() }
 
     /** A crew avatar was seen (its tile, showroom or unlock): its "New" dot goes. */
     fun crewSeen(avatar: CrewAvatar) = update { it.withCrewSeen(avatar) }
@@ -512,12 +516,32 @@ class MizuViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** Checks the package with the store, quietly: on app start and after logging in. */
+    /** One check at a time: start, resume and login can come together. */
+    private val checking = kotlinx.coroutines.sync.Mutex()
+
+    /**
+     * Checks the package with the store, quietly: on app start, on every resume (a promo code may
+     * have been redeemed in the Play Store meanwhile) and after logging in.
+     */
     private suspend fun checkPurchases() {
-        val before = repo.data.first().premium
-        runCatching { entitlements.refresh() }.onFailure { if (it is CancellationException) throw it }
-        if (repo.data.first().premium != before) applyPremiumToReminders()
+        if (!checking.tryLock()) return
+        try {
+            val before = repo.data.first().premium
+            runCatching { entitlements.refresh() }.onFailure { if (it is CancellationException) throw it }
+            if (repo.data.first().premium != before) applyPremiumToReminders()
+        } finally {
+            checking.unlock()
+        }
     }
+
+    /** Back in front: asks Google Play again (promo codes redeemed in the Play Store arrive here). */
+    fun onResumed() {
+        viewModelScope.launch { checkPurchases() }
+    }
+
+    fun premiumWelcomeSeen() = update { it.withPremiumWelcomeSeen() }
+
+    fun legendsCardShown() = update { it.withLegendsCardShown() }
 
     /** The lifetime price as Google Play formats it here, once known. Null: no price is shown. */
     private val _lifetimePrice = MutableStateFlow<String?>(null)

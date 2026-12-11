@@ -267,11 +267,11 @@ private fun BuddyCard(entry: CrewEntry, onOpen: () -> Unit, artModifier: Modifie
         entry.owned -> buddy.vibe
         entry.filling -> stringResource(R.string.crew_today, (entry.level * 100).toInt())
         buddy.streakDays != null -> stringResource(R.string.goals_streak, buddy.streakDays)
-        entry.needsPlan != null -> stringResource(R.string.package_name, entry.needsPlan.label)
+        entry.needsPlan != null -> stringResource(R.string.package_name, stringResource(R.string.premium_label))
         else -> stringResource(R.string.rank_locked)
     }
     val spoken = if (entry.needsPlan != null && buddy.streakDays != null) {
-        stringResource(R.string.crew_needs, status, entry.needsPlan.label)
+        stringResource(R.string.crew_needs, status, stringResource(R.string.premium_label))
     } else {
         status
     }
@@ -319,7 +319,7 @@ private fun BuddyCard(entry: CrewEntry, onOpen: () -> Unit, artModifier: Modifie
                 },
                 fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis
             )
-            if (entry.needsPlan != null) GoldTag(entry.needsPlan.label) else RarityTag(buddy.rarity, dim = !entry.known, fontSize = 9.sp)
+            if (entry.needsPlan != null) GoldTag(stringResource(R.string.premium_label)) else RarityTag(buddy.rarity, dim = !entry.known, fontSize = 9.sp)
         }
     }
 }
@@ -443,13 +443,13 @@ private fun UnlockProgress(entry: CrewEntry, data: AppData) {
             val best = data.bestStreak().coerceAtMost(streak)
             ProgressBar(best / streak.toFloat(), buddy.rarity.style.glow)
             if (entry.needsPlan != null) {
-                stringResource(R.string.crew_reward_pkg, streak, entry.needsPlan.label, best)
+                stringResource(R.string.crew_reward_pkg, streak, stringResource(R.string.premium_label), best)
             } else {
                 stringResource(R.string.crew_best_of, best, streak)
             }
         }
         entry.needsPlan != null ->
-            stringResource(R.string.crew_lineup, entry.needsPlan.label)
+            stringResource(R.string.crew_lineup, stringResource(R.string.premium_label))
         else -> stringResource(R.string.crew_keep)
     }
     Text(text, color = MizuColors.Muted, fontSize = 14.sp, textAlign = TextAlign.Center)

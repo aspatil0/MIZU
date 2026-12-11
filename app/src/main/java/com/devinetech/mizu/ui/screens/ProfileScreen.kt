@@ -14,6 +14,7 @@ import com.devinetech.mizu.ui.theme.focusNumber
 import com.devinetech.mizu.ui.focus.calmEnter
 import com.devinetech.mizu.ui.focus.calmNumberSize
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -48,6 +49,7 @@ import com.devinetech.mizu.data.AppData
 import com.devinetech.mizu.data.Buddies
 import com.devinetech.mizu.data.MealType
 import com.devinetech.mizu.data.Premium
+import com.devinetech.mizu.data.legendPerks
 import com.devinetech.mizu.data.activeInterval
 import com.devinetech.mizu.data.bestStreak
 import com.devinetech.mizu.data.formatInterval
@@ -97,10 +99,17 @@ fun ProfileScreen(data: AppData, onPage: (Page) -> Unit) {
             ) {
                 // Focus shows initials on an aqua ring instead of the day's buddy.
                 // Pro: initials in a ring of the rank's metal.
-                if (focus) Monogram(data.profile?.name.orEmpty(), size = 96.dp, ring = rankMetal(rankFor(data.bestStreak()).name).brush)
+                // The Legend frame: Premium's gold ring instead of the rank's metal.
+                val legend = data.premium.legendPerks
+                if (focus) Monogram(
+                    data.profile?.name.orEmpty(),
+                    modifier = if (legend) Modifier.border(3.dp, com.devinetech.mizu.ui.components.ProGradient, CircleShape).padding(5.dp) else Modifier,
+                    size = 96.dp, ring = rankMetal(rankFor(data.bestStreak()).name).brush
+                )
                 else Box(
                     Modifier
                         .size(124.dp)
+                        .then(if (legend) Modifier.border(4.dp, com.devinetech.mizu.ui.components.ProGradient, CircleShape) else Modifier)
                         .clip(CircleShape)
                         .background(
                             Brush.verticalGradient(listOf(accent.copy(alpha = 0.15f), accent.copy(alpha = 0.45f)))

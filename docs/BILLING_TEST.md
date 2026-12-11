@@ -22,6 +22,9 @@ everything (Legend) for good.
 | A11 | A new phone unlocks from users/{uid} after login, even with another Play account; the raw token is never uploaded | `a new phone unlocks from the cloud after login, even with another Play account` |
 | A12 | A refund seen on one phone reaches the others | `a refund seen on one phone reaches the other phones` |
 | A13 | Old saves and old cloud copies keep their package | `old saves and old cloud copies keep their package` |
+| A14 | Promo codes open Google Play's redeem page (tidied, never checked by Mizu); empty opens the plain page | `promo codes go to Google Play's redeem page, tidied but never checked` (FreePremiumTest) |
+| A15 | A redeemed code unlocks like a purchase, says "Welcome, Legend." once, and not on another phone restoring from the cloud | `a redeemed promo code unlocks like a purchase and says Welcome, Legend once` |
+| A16 | Free vs Premium: legends 1 to 20 free, the rest earned wait for Premium; Mori, stats, widgets, icons, freezes | the other tests in `FreePremiumTest` |
 
 ## B. On a real phone (by hand, before publishing)
 
@@ -55,6 +58,38 @@ everything (Legend) for good.
 | B14 | Buy again with account A | Premium comes back on both phones | |
 | B15 | A user who unlocked a package with a code before this version: update the app | Keeps the package. A refund of a Play purchase never removes it | |
 | B16 | Try to buy a second time with account A | Google Play says you already own it, and Mizu restores it | |
+
+### Promo codes (In-app Promotions)
+
+**Before you start:** in Play Console, open **Monetize › Promotions**, create a promotion for `mizu_lifetime`
+with **one-time codes**, and download two codes (code 1 and code 2). Use two fresh test accounts that don't own
+Mizu Lifetime yet.
+
+| # | Steps | Expected | Result |
+|---|---|---|---|
+| P1 | Settings (or You) › Premium and purchases › **Redeem a promo code** | "Have a promo code?", the text field, **Redeem**, and "Each code works once…" | |
+| P2 | Type code 1 with spaces and small letters, tap **Redeem** | The Play Store's redeem dialog opens with the code in capitals, spaces gone | |
+| P3 | Confirm in the Play Store, then go back to Mizu | "Welcome, Legend." straight away, and Premium unlocked | |
+| P4 | Play Console › Order management | The order is **acknowledged** | |
+| P5 | With the other test account: **close Mizu fully**, open the Play Store › Profile › Payments › **Redeem code**, enter code 2 | Google Play confirms it | |
+| P6 | Open Mizu (from the Play Store's **Open** button, or the launcher) | "Welcome, Legend." first, then Home with Premium | |
+| P7 | Redeem code 2 again (any account) | Google Play says it was already used; Mizu changes nothing | |
+| P8 | **Redeem** with the field empty | The Play Store's redeem page opens empty | |
+| P9 | Phone 2, log in to the Mizu account from P3 (any Play account) | Premium after login | |
+| P10 | Phone 2 with the P5 Play account, as a guest, tap **Restore purchases** | "Your purchase is restored ✓" | |
+| P11 | Redeem while Mizu is open in the background (switch to the Play Store and back) | Premium unlocks when Mizu comes back to the screen | |
+
+### Free and Premium
+
+| # | Steps | Expected | Result |
+|---|---|---|---|
+| F1 | A free Pro user reaches the goal on the day legend 20 unlocks | After its unlock: "Hayate is waiting. Unlock all 60 legends for life." with Google Play's price and **Not now**. Only once that day | |
+| F2 | Crew › Avatars as that free user | Legends 21 to 60 are locked with a small "Premium" label | |
+| F3 | Stats › Month and All | "Month and All-time stats are Premium" with **See Premium**; Day and Week work | |
+| F4 | Mori › Shop as a free user | Lands and trees show **Premium**; anything bought before stays | |
+| F5 | Add the wide widget as a free user | "The wide widget is part of Mizu Premium…"; the small widget works | |
+| F6 | Buy (or redeem), then check F1 to F5 | Everything unlocks; legends earned meanwhile appear, and only the newest is celebrated | |
+| F7 | As Premium, miss one day between two goal days | The streak carries on (Playful's Home says "A streak freeze kept your streak safe yesterday"); a second missed day that week ends it | |
 
 **If something fails:** note the step, the phone and Android version, the Play account, and what the screen
 said. In Play Console, check the order's state (pending, acknowledged, refunded).

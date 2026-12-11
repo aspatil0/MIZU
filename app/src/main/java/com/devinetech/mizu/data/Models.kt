@@ -325,5 +325,14 @@ data class AppData(
      * The Play purchases (hashed tokens) this phone's own Play account has shown as owned. Only
      * these can be found refunded here. Stays on this phone: never in the cloud.
      */
-    val playSeen: List<String> = emptyList()
+    val playSeen: List<String> = emptyList(),
+    /**
+     * The day (ISO) streak freezes started: the first day Premium was seen. Freezes only apply from
+     * here. Syncs as users/{uid}.freezeSince (the earliest wins).
+     */
+    val freezeSince: String? = null,
+    /** The day (ISO) the "Hayate is waiting" card last showed, so it shows at most once a day. Phone only. */
+    val legendsCardDay: String? = null,
+    /** "Welcome, Legend." is waiting to show: a lifetime purchase (or promo code) just unlocked here. Phone only. */
+    val premiumWelcome: Boolean = false
 )

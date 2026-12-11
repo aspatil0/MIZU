@@ -63,6 +63,7 @@ import com.devinetech.mizu.data.bestDay
 import com.devinetech.mizu.data.dailyTotals
 import com.devinetech.mizu.data.disciplineOn
 import com.devinetech.mizu.data.disciplineScore
+import com.devinetech.mizu.data.longStats
 import com.devinetech.mizu.data.disciplineTrend
 import com.devinetech.mizu.data.firstLoggedDay
 import com.devinetech.mizu.data.formatMl
@@ -142,6 +143,11 @@ fun FocusInsights(data: AppData, startRange: Int = 1, onCalendar: () -> Unit = {
         }
 
         item {
+            // Month and All-time are Premium: Day and Week are always free.
+            if ((range == Range.MONTH || range == Range.ALL) && !data.premium.longStats) {
+                PremiumStatsCard(onPro)
+                return@item
+            }
             // The period's bars, its total, and its best moment.
             val today = data.today()
             val chart: Chart = when (range) {
@@ -500,5 +506,20 @@ private fun TodayRecord(log: com.devinetech.mizu.data.DayLog, zone: ZoneId) {
                 }
             }
         }
+    }
+}
+
+/** Month and All-time without Premium: what they are, and a way to see Premium. */
+@Composable
+private fun PremiumStatsCard(onPro: () -> Unit) {
+    MizuCard(Modifier.calmEnter(0)) {
+        Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(stringResource(R.string.premium_stats_title), color = MizuColors.Text, fontSize = 18.sp, fontWeight = FontWeight.Medium)
+            Text(stringResource(R.string.premium_stats_text), color = MizuColors.Muted, fontSize = 15.sp)
+        }
+        androidx.compose.material3.Button(
+            onClick = onPro, modifier = Modifier.padding(top = 12.dp).heightIn(min = 48.dp), shape = com.devinetech.mizu.ui.theme.MizuShapes.Pill,
+            colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = MizuColors.Button, contentColor = MizuColors.OnButton)
+        ) { Text(stringResource(R.string.premium_see), fontSize = 16.sp) }
     }
 }

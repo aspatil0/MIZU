@@ -238,6 +238,7 @@
     <string name="hint_day1">Day 1 done. Your streak has started!</string>
     <string name="hint_done">Today\'s done. %1$d days in a row!</string>
     <string name="hint_keep">Keep it alive today: reach your water goal</string>
+    <string name="hint_frozen">A streak freeze kept your streak safe yesterday ❄ Reach today\'s goal to keep it going</string>
     <string name="hint_start">Reach today\'s water goal to start a streak</string>
     <string name="upd_streak_title">Keep your %1$d-day streak alive</string>
     <string name="upd_streak_text">Reach today\'s water goal to keep it going.</string>
@@ -695,6 +696,47 @@
     <string name="pay_included">Included</string>
     <!-- Google Play Billing: one lifetime purchase. The price always comes from Google Play. -->
     <string name="pay_lifetime">Lifetime</string>
+    <string name="premium_label">Premium</string>
+    <string name="premium_free_title">Free, always</string>
+    <string name="premium_lifetime_title">Mizu Premium · Lifetime</string>
+    <string name="premium_adds">Premium adds</string>
+    <string name="free_tracking">Water and meal tracking</string>
+    <string name="free_reminders">Reminders</string>
+    <string name="free_streak">Your streak, ranks and badges</string>
+    <string name="free_stats">Day and Week stats</string>
+    <string name="free_backup">Cloud backup</string>
+    <string name="free_avatars">Avatars and buddies 1 to 20</string>
+    <string name="free_mori">Mori with one land</string>
+    <string name="free_widget">The small widget</string>
+    <!-- What Free and Premium include, as on the paywall's Lifetime card -->
+    <string name="perk_avatars">All 60 avatars and buddies</string>
+    <string name="perk_themes">All themes</string>
+    <string name="perk_stats">Month and All-time stats</string>
+    <string name="perk_mori">Every Mori land and tree (bought with coins)</string>
+    <string name="perk_widgets">Every widget and app icon</string>
+    <string name="perk_freezes">Streak freezes: one a week keeps your streak safe</string>
+    <string name="perk_frame">The Legend frame on your profile and the leaderboard</string>
+    <string name="premium_stats_title">Month and All-time stats are Premium</string>
+    <string name="premium_stats_text">Day and Week are always free. Premium shows every month and your whole story.</string>
+    <string name="premium_see">See Premium</string>
+    <string name="widget_premium">The wide widget is part of Mizu Premium. Tap to open Mizu.</string>
+    <string name="icon_premium">Premium</string>
+    <!-- The card when a free user has all 20 free legends -->
+    <string name="legends_waiting_title">%1$s is waiting.</string>
+    <string name="legends_waiting_text">Unlock all 60 legends for life.</string>
+    <string name="legends_waiting_text_price">Unlock all 60 legends for life, for %1$s.</string>
+    <!-- Promo codes (Google Play) -->
+    <string name="promo_link">Redeem a promo code</string>
+    <string name="promo_title">Have a promo code?</string>
+    <string name="promo_text">Got a code from Mizu? Redeem it to unlock Mizu Lifetime for free.</string>
+    <string name="promo_field">Promo code</string>
+    <string name="promo_redeem">Redeem</string>
+    <string name="promo_note">Each code works once. Codes are redeemed securely by Google Play.</string>
+    <string name="promo_no_store">Couldn\'t open Google Play. Check that the Play Store is on this phone.</string>
+    <!-- After a purchase or a promo code unlocks Premium -->
+    <string name="welcome_legend">Welcome, Legend.</string>
+    <string name="welcome_legend_text">Mizu Premium is yours for good: every avatar, theme, land and widget.</string>
+    <string name="welcome_legend_done">Let\'s go</string>
     <string name="pay_get_price">Get Premium · %1$s</string>
     <string name="pay_once">Pay once and keep it for good. No subscription.</string>
     <string name="pay_restore">Restore purchases</string>
@@ -845,8 +887,8 @@
     <string name="icon_classic">Default</string>
     <string name="icon_sparkle">Sparkle</string>
     <string name="icon_golden">Golden</string>
-    <string name="icon_sparkle_lock">Reach a 7-day streak</string>
-    <string name="icon_golden_lock">Comes with Legend</string>
+    <string name="icon_sparkle_lock">Premium, and a 7-day streak</string>
+    <string name="icon_golden_lock">Comes with Premium</string>
     <string name="icon_chosen">%1$s, chosen</string>
     <string name="icon_locked">%1$s, locked: %2$s</string>
     <string name="icon_when">The new icon appears after you leave the app.</string>

@@ -65,6 +65,8 @@ class MizuActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         vm.ensureToday() // starts a new day (and a new buddy) after midnight
+        // A promo code redeemed in the Play Store while Mizu was closed or behind it arrives here.
+        vm.onResumed()
     }
 
     override fun onStop() {

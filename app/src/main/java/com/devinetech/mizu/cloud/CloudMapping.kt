@@ -146,6 +146,8 @@ internal fun AppData.toCloudState(now: Long): Map<String, Any?> = mapOf(
     // Why there's a package: each Play purchase (a hash of its token) and each code, with when
     // Google Play last said it's owned or gone. Joined, never replaced, so a refund reaches every phone.
     "premiumGrants" to grants.map { toCloudMap(PremiumGrant.serializer(), it) },
+    // The day streak freezes started (Premium's first day here): the earliest of any phone's.
+    "freezeSince" to freezeSince,
     "stats" to mapOf(
         "currentStreak" to streak().days.toLong(),
         "bestStreak" to bestStreak().toLong(),
@@ -284,6 +286,8 @@ internal fun AppData.mergedWithCloud(doc: Map<String, Any?>, preferCloud: Boolea
         drops = doc["drops"]?.let { fromCloud(Drops.serializer(), it) }?.let { drops.joinedWith(it) } ?: drops,
         coins = doc["coins"]?.let { fromCloud(Coins.serializer(), it) }?.let { coins.joinedWith(it) } ?: coins,
         badgeDates = mergeDates(badgeDates, datesFromCloud(doc["badges"])),
+        freezeSince = listOfNotNull(freezeSince, (doc["freezeSince"] as? String)?.takeIf { runCatching { java.time.LocalDate.parse(it) }.isSuccess })
+            .minOrNull(),
         datesKept = true
     )
     // The package comes from both copies' grants joined: a purchase or code on either phone

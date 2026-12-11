@@ -9,6 +9,7 @@ import com.devinetech.mizu.data.Coins
 import com.devinetech.mizu.data.DayLog
 import com.devinetech.mizu.data.GOAL_COINS
 import com.devinetech.mizu.data.MoriLand
+import com.devinetech.mizu.data.Premium
 import com.devinetech.mizu.data.MoriBuy
 import com.devinetech.mizu.data.paid
 import com.devinetech.mizu.data.MoriSpecies
@@ -54,7 +55,7 @@ class CoinsTest {
     /** A Pro user with [past] goal days up to yesterday, and today started but not reached. */
     private fun user(past: Int): AppData {
         val days = (1..past).map { done(today.minusDays(it.toLong())) }
-        return AppData(profile = sampleProfile, style = AppStyle.FOCUS, days = days.associateBy { it.date }).withToday()
+        return AppData(profile = sampleProfile, style = AppStyle.FOCUS, premium = Premium.LEGEND, days = days.associateBy { it.date }).withToday()
     }
 
     /** Today's goal reached with drinks (so they can be undone). */

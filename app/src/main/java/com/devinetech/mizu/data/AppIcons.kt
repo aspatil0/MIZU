@@ -41,7 +41,8 @@ fun LivingState.icon(): AppIcon = when (this) {
 }
 
 /** The progress icon is on, over the default icon. The Living icon wins if both are somehow on. */
-val AppData.progressOn: Boolean get() = progressIcon && appIcon == AppIcon.CLASSIC && !livingOn
+/** The progress icon: Premium, like the other icons. Without it, the setting is kept but not used. */
+val AppData.progressOn: Boolean get() = progressIcon && appIcon == AppIcon.CLASSIC && !livingOn && premium.iconPacks
 
 /**
  * The progress icon for today: the ring at the last quarter reached (0, 25, 50, 75 or 100 %), so
@@ -69,8 +70,10 @@ object IconRules {
 val CHOOSABLE_ICONS = listOf(AppIcon.CLASSIC, AppIcon.MIZU, AppIcon.SPARKLE, AppIcon.GOLDEN)
 
 fun AppData.iconUnlocked(icon: AppIcon): Boolean = when (icon) {
-    AppIcon.CLASSIC, AppIcon.MIZU -> true
-    AppIcon.SPARKLE -> bestStreak() >= IconRules.SPARKLE_STREAK
+    AppIcon.CLASSIC -> true
+    // Icon packs are Premium.
+    AppIcon.MIZU -> premium.iconPacks
+    AppIcon.SPARKLE -> premium.iconPacks && bestStreak() >= IconRules.SPARKLE_STREAK
     AppIcon.GOLDEN -> premium.legendPerks
     else -> false
 }

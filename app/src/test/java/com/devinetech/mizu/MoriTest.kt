@@ -10,6 +10,7 @@ import com.devinetech.mizu.data.FULL_GOAL_DAYS
 import com.devinetech.mizu.data.MORI_NAME_MAX
 import com.devinetech.mizu.data.Mori
 import com.devinetech.mizu.data.MoriLand
+import com.devinetech.mizu.data.Premium
 import com.devinetech.mizu.data.MoriSpecies
 import com.devinetech.mizu.data.MoriStage
 import com.devinetech.mizu.data.MizuJson
@@ -72,7 +73,7 @@ class MoriTest {
         val start = today.minusDays(daysAgo.toLong())
         val logs = (0..daysAgo).map { i -> start.plusDays(i.toLong()).let { if (goal(i)) done(it) else missed(it) } }
         return AppData(
-            profile = sampleProfile, style = AppStyle.FOCUS,
+            profile = sampleProfile, style = AppStyle.FOCUS, premium = Premium.LEGEND,
             days = logs.associateBy { it.date }, mori = Mori(startDay = start.toString())
         )
     }

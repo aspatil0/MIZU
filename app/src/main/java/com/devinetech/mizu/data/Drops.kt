@@ -149,7 +149,12 @@ data class Drops(
     /** How many unlocks have been celebrated on screen, in order. */
     val celebrated: Int = 0,
     /** Ronin's first appearance on Today (a slow push-in under a moonlit glow) has been shown. */
-    val heroShown: Boolean = false
+    val heroShown: Boolean = false,
+    /**
+     * How many legends were unlocked when the free limit of 20 arrived (-1 until then). They stay
+     * unlocked without Premium: nothing anyone already had is taken away.
+     */
+    val kept: Int = -1
 )
 
 @Serializable
@@ -170,12 +175,20 @@ data class DropState(
     /** Ascension stars, by id (only legends with at least one). */
     val stars: Map<String, Int>,
     /** The legend picked as active, if any. */
-    val active: DropLegend?
+    val active: DropLegend?,
+    /** How many legends the package allows (20 free, 60 with Premium). */
+    val limit: Int = DropLegends.COUNT,
+    /** Goal days have earned more legends than the package allows: the next one waits for Premium. */
+    val waitingForPremium: Boolean = false
 ) {
     val allCollected: Boolean get() = unlocked >= DropLegends.COUNT
     fun isUnlocked(legend: DropLegend): Boolean = legend.day <= unlocked
     fun unlockedAt(legend: DropLegend): Long? = unlockedAt.getOrNull(legend.day - 1)
     fun stars(legend: DropLegend): Int = stars[legend.id] ?: 0
+    /** Locked because of the package (past the free 20), not because it's still to be earned. */
+    fun needsPremium(legend: DropLegend): Boolean = legend.day > limit
+    /** The first legend Premium would let in, while the package holds them back. */
+    val nextPremium: DropLegend? get() = if (limit < DropLegends.COUNT) DropLegends.all.getOrNull(limit) else null
 }
 
 /** The old Pro crew's collected avatars: what Drop Legends carries over, in order. */
@@ -198,13 +211,20 @@ private fun AppData.goalsAfter(start: Long, today: LocalDate, zone: ZoneId): Lis
 /**
  * Drop Legends on [today]: the first legends unlock in order, one per goal day after the start
  * (plus those carried over); after all 60, each goal day gives the active legend a star.
+ *
+ * Without Premium only the first 20 unlock (Premium.legends). Goal days past that are still
+ * counted, so Premium later brings in every legend already earned. What was carried over from the
+ * old crew always stays.
  */
 fun AppData.dropState(today: LocalDate = today(), zone: ZoneId = ZoneId.systemDefault()): DropState {
     val all = DropLegends.all
     val start = drops.startAt
     val carried = if (start == null) oldCrewCount() else drops.carried.coerceIn(0, DropLegends.COUNT)
     val goals = if (start == null) emptyList() else goalsAfter(start, today, zone)
-    val unlocked = (carried + goals.size).coerceAtMost(DropLegends.COUNT)
+    val limit = maxOf(premium.legends, carried, drops.kept).coerceAtMost(DropLegends.COUNT)
+    val earned = (carried + goals.size).coerceAtMost(DropLegends.COUNT)
+    val unlocked = earned.coerceAtMost(limit)
+    val held = limit < DropLegends.COUNT && carried + goals.size > limit
     val unlockedAt = (0 until unlocked).map { k -> if (k < carried) 0L else goals[k - carried].at }
 
     fun activeAt(at: Long): DropLegend? =
@@ -214,15 +234,18 @@ fun AppData.dropState(today: LocalDate = today(), zone: ZoneId = ZoneId.systemDe
     val stars = mutableMapOf<String, Int>()
     val lastUnlockGoal = DropLegends.COUNT - carried - 1
     goals.forEachIndexed { i, g ->
-        if (i <= lastUnlockGoal) return@forEachIndexed
+        if (i <= lastUnlockGoal || limit < DropLegends.COUNT) return@forEachIndexed
         val legend = activeAt(g.at)?.takeIf { it.day <= DropLegends.COUNT } ?: DropLegends.last
         stars[legend.id] = ((stars[legend.id] ?: 0) + 1).coerceAtMost(MAX_STARS)
     }
 
     val doneToday = isDayDone(today)
     val active = drops.active.maxByOrNull { it.at }?.let { DropLegends.byId(it.id) }?.takeIf { it.day <= unlocked }
-    val unlockedToday = goals.isNotEmpty() && goals.last().date == today && goals.size + carried <= DropLegends.COUNT
+    val unlockedToday = goals.isNotEmpty() && goals.last().date == today && goals.size + carried <= limit
     val (shown, filled, next) = when {
+        // Held back by the package: the last free legend stays on Today, with the next as a teaser.
+        held || (unlocked >= limit && limit < DropLegends.COUNT && unlocked > 0 && !unlockedToday) ->
+            Triple(all[unlocked - 1], doneToday, all[unlocked])
         // The last one unlocked today: it's full, and tomorrow's waits as a teaser.
         unlockedToday -> Triple(all[unlocked - 1], true, all.getOrNull(unlocked))
         unlocked >= DropLegends.COUNT -> Triple(active ?: DropLegends.last, doneToday, null)
@@ -230,7 +253,17 @@ fun AppData.dropState(today: LocalDate = today(), zone: ZoneId = ZoneId.systemDe
         doneToday && unlocked > 0 -> Triple(all[unlocked - 1], true, all[unlocked])
         else -> Triple(all[unlocked], false, null)
     }
-    return DropState(unlocked, unlockedAt, shown, filled, next, stars, active)
+    return DropState(unlocked, unlockedAt, shown, filled, next, stars, active, limit, held)
+}
+
+/**
+ * The first time this version runs: every legend already unlocked stays unlocked, whatever the
+ * package. Later goal days follow the free limit.
+ */
+fun AppData.withLegendsKept(): AppData {
+    if (drops.kept >= 0 || drops.startAt == null) return this
+    val unlimited = copy(premium = Premium.LEGEND).dropState().unlocked
+    return copy(drops = drops.copy(kept = unlimited))
 }
 
 /** The day [legend] unlocked, or null if it's locked or was carried over (the date isn't known). */
@@ -272,6 +305,29 @@ fun AppData.withDropSeen(legend: DropLegend): AppData =
 fun AppData.dropToCelebrate(state: DropState = dropState()): DropLegend? =
     if (drops.startAt == null || drops.celebrated >= state.unlocked) null else DropLegends.all[drops.celebrated]
 
+/**
+ * Premium just let in legends that were waiting ([before] is the state without it): only the
+ * newest is celebrated; the others show in Crew with their "New" dot.
+ */
+fun AppData.withLegendsReleased(before: DropState): AppData {
+    val after = dropState()
+    if (after.unlocked - before.unlocked <= 1) return this
+    return copy(drops = drops.copy(celebrated = maxOf(drops.celebrated, after.unlocked - 1)))
+}
+
+/**
+ * "Hayate is waiting": shown to a free user on a goal day once the 20 free legends are in and the
+ * next one is held back for Premium, at most once a day.
+ */
+fun AppData.legendsCardToShow(state: DropState = dropState()): DropLegend? {
+    if (premium.isPremium || profile == null || !isFocus) return null
+    val next = state.nextPremium ?: return null
+    if (state.unlocked < state.limit || !isDayDone(today()) || legendsCardDay == todayKey()) return null
+    return next
+}
+
+fun AppData.withLegendsCardShown(): AppData = copy(legendsCardDay = todayKey())
+
 /** [legend]'s unlock has been celebrated (it's seen too). Celebrations go in order and never back. */
 fun AppData.withDropCelebrated(legend: DropLegend): AppData {
     val count = maxOf(drops.celebrated, legend.day)
@@ -303,6 +359,7 @@ fun Drops.joinedWith(other: Drops): Drops {
         seen = (seen + other.seen).distinct().sortedWith(compareBy({ DropLegends.byId(it)?.day ?: Int.MAX_VALUE }, { it })),
         active = (active + other.active).distinct().sortedWith(compareBy({ it.at }, { it.id })),
         celebrated = maxOf(celebrated, other.celebrated),
-        heroShown = heroShown || other.heroShown
+        heroShown = heroShown || other.heroShown,
+        kept = maxOf(kept, other.kept)
     )
 }

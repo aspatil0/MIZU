@@ -217,7 +217,7 @@ private fun vesselStatus(vessel: Vessel, data: AppData): String {
         data.hasVessel(vessel) -> vessel.rarityLabel()
         today?.characterId == vessel.buddyId -> stringResource(R.string.crew_today, (today.waterProgress * 100).toInt())
         buddy.streakDays != null -> stringResource(R.string.crew_unlock_streak, buddy.streakDays)
-        !data.canCollect(buddy) -> stringResource(R.string.package_name, buddy.neededPlan().label)
+        !data.canCollect(buddy) -> stringResource(R.string.premium_label)
         else -> stringResource(R.string.crew_unlock_goal)
     }
 }

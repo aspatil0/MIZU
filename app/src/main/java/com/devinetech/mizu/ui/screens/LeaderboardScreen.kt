@@ -4,6 +4,7 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -297,7 +298,12 @@ private fun EmptyBoard() {
 @Composable
 private fun Avatar(player: Player, size: Dp) {
     Box(
-        Modifier.size(size).clip(CircleShape).background(avatarColor(player)),
+        Modifier
+            .size(size)
+            // The Legend frame: a gold ring for Premium.
+            .then(if (player.legend) Modifier.border(3.dp, com.devinetech.mizu.ui.components.ProGradient, CircleShape) else Modifier)
+            .clip(CircleShape)
+            .background(avatarColor(player)),
         contentAlignment = Alignment.Center
     ) {
         Text(

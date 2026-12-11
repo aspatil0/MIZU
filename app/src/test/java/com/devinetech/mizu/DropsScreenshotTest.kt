@@ -54,9 +54,9 @@ import org.robolectric.annotation.Config
  * A Pro user who has unlocked [unlocked] legends, one a day up to yesterday, with today [level] of
  * the way there (1 reaches today's goal, which unlocks the next).
  */
-fun dropSample(unlocked: Int, level: Float, dark: Boolean = false): AppData {
+fun dropSample(unlocked: Int, level: Float, dark: Boolean = false, premium: Premium = Premium.PRO): AppData {
     val d = AppData(
-        profile = sampleProfile, premium = Premium.PRO, style = AppStyle.FOCUS,
+        profile = sampleProfile, premium = premium, style = AppStyle.FOCUS,
         appTheme = if (dark) com.devinetech.mizu.data.AppTheme.DARK else com.devinetech.mizu.data.AppTheme.LIGHT
     ).withToday()
     val today = d.todayLog()!!

@@ -384,12 +384,15 @@ fun AppData.withHomeLand(land: MoriLand, now: Long = System.currentTimeMillis())
 /** The first-visit tip was closed. */
 fun AppData.withMoriTipSeen(): AppData = if (mori.tipSeen) this else copy(mori = mori.copy(tipSeen = true))
 
-/** Not owned yet, and there are coins enough (Coins.kt: goal days and trees, less what's been bought). */
+/**
+ * Not owned yet, there are coins enough (Coins.kt: goal days and trees, less what's been bought),
+ * and there's Premium: without it Mori has Home Meadow and neem. What was bought before stays.
+ */
 fun AppData.canBuyMori(land: MoriLand, forest: MoriForest = forest()): Boolean =
-    !forest.owns(land) && canAfford(land.price, coinState(forest = forest))
+    premium.allMori && !forest.owns(land) && canAfford(land.price, coinState(forest = forest))
 
 fun AppData.canBuyMori(species: MoriSpecies, forest: MoriForest = forest()): Boolean =
-    !forest.owns(species) && canAfford(species.price, coinState(forest = forest))
+    premium.allMori && !forest.owns(species) && canAfford(species.price, coinState(forest = forest))
 
 /** Buys [land] with coins, if there are enough. */
 fun AppData.buyMori(land: MoriLand, now: Long = System.currentTimeMillis()): AppData {

@@ -89,6 +89,9 @@ import com.devinetech.mizu.data.canCreateAccount
 import com.devinetech.mizu.data.hasAccount
 import com.devinetech.mizu.data.isFocus
 import com.devinetech.mizu.data.legendPerks
+import com.devinetech.mizu.data.legendsCardToShow
+import com.devinetech.mizu.ui.screens.LegendsWaitingCard
+import com.devinetech.mizu.ui.screens.PremiumWelcome
 import com.devinetech.mizu.data.nextNudge
 import com.devinetech.mizu.data.nudgeText
 import com.devinetech.mizu.data.startStep
@@ -312,7 +315,11 @@ fun MizuApp(vm: MizuViewModel, showSplash: Boolean = false) {
                 d, vm,
                 onCode = { if (d.hasAccount) codeEntry = true else premiumNeedsAccount = true },
                 onClose = { paywall = false },
-                onAccountNeeded = { premiumNeedsAccount = true }
+                onAccountNeeded = { premiumNeedsAccount = true },
+                onPromo = {
+                    paywall = false
+                    if (d.hasAccount) pageRequest = Page.PROMO else premiumNeedsAccount = true
+                }
             )
             if (premiumNeedsAccount) PremiumNeedsAccountDialog(
                 d.canCreateAccount, onCreate = backUp, onDismiss = { premiumNeedsAccount = false }
@@ -324,6 +331,13 @@ fun MizuApp(vm: MizuViewModel, showSplash: Boolean = false) {
         }
         // A new package can award buddies. They wait until its own celebration has closed.
         if (paywall || codeEntry) return@CompositionLocalProvider
+
+        // Premium just unlocked here (bought, or a promo code redeemed in the Play Store): "Welcome,
+        // Legend." comes straight away, before anything else.
+        if (d?.profile != null && d.startStep == StartStep.HOME && d.premiumWelcome) {
+            PremiumWelcome(onDone = vm::premiumWelcomeSeen)
+            return@CompositionLocalProvider
+        }
 
         home?.pendingReveals?.firstOrNull()?.let { id ->
             // Pro celebrates Drop Legends instead: the buddy stays collected, its reveal is passed over.
@@ -368,7 +382,22 @@ fun MizuApp(vm: MizuViewModel, showSplash: Boolean = false) {
             }
         }
 
-        val next = home?.takeIf { it.reminderIntroSeen && !it.badgesWaiting }?.nextNudge()
+        // Pro, free: all 20 free legends are in, and the next one waits for Premium. At most once a day.
+        val legendsWaiting = home?.takeIf { it.pendingReveals.isEmpty() && dropUnlock == null && !it.badgesWaiting }?.legendsCardToShow()
+        if (legendsWaiting != null) {
+            val price by vm.lifetimePrice.collectAsStateWithLifecycle()
+            LaunchedEffect(Unit) { vm.loadLifetimePrice() }
+            LegendsWaitingCard(
+                legendsWaiting, price,
+                onUnlock = {
+                    vm.legendsCardShown()
+                    paywall = true
+                },
+                onNotNow = vm::legendsCardShown
+            )
+        }
+
+        val next = home?.takeIf { it.reminderIntroSeen && !it.badgesWaiting && legendsWaiting == null }?.nextNudge()
         LaunchedEffect(next) {
             if (next != null && !nudged) {
                 nudged = true
@@ -817,7 +846,9 @@ private fun PageContent(
                         }
                     }
                 },
-                restoreNote = restoreNote
+                restoreNote = restoreNote,
+                // Like codes, promo codes need an account, so the package is never lost with the phone.
+                onPromo = { if (d.hasAccount) onPage(Page.PROMO) else onCode() }
             )
         }
         Page.SETTINGS -> {
@@ -829,8 +860,9 @@ private fun PageContent(
             d, IslandSettingsActions(vm::setIslandName, vm::setIslandGentle, vm::setIslandNotify), onBack
         )
         Page.CALENDAR -> StreakCalendarScreen(d, CalendarActions(onBack, vm::setShowQuotes))
-        Page.MORI_SHOP -> MoriShopScreen(d, MoriShopActions(vm::buyMoriLand, { onPage(Page.COINS) }, vm::buyMoriTree, vm::setMoriTree, onBack))
+        Page.MORI_SHOP -> MoriShopScreen(d, MoriShopActions(vm::buyMoriLand, { onPage(Page.COINS) }, vm::buyMoriTree, vm::setMoriTree, onBack, onPremium = onPro))
         Page.COINS -> com.devinetech.mizu.ui.coins.CoinHistoryScreen(d, onBack)
+        Page.PROMO -> com.devinetech.mizu.ui.screens.PromoCodeScreen(onBack)
         Page.MORI_NAME -> MoriNameScreen(d, vm.moriNaming, onSave = { vm.setPlotName(vm.moriNaming, it) }, onBack = onBack)
         Page.GUIDE -> GuideScreen(stringResource(R.string.guide_close), stringResource(R.string.guide_done), onClose = onBack)
         Page.ACCOUNT -> {

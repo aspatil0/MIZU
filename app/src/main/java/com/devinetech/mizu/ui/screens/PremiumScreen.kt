@@ -47,7 +47,7 @@ import com.devinetech.mizu.ui.theme.Space
 @Composable
 fun PremiumScreen(
     plan: Premium, usesCodes: Boolean, onCode: () -> Unit, onPlans: () -> Unit, onBack: () -> Unit,
-    onRestore: () -> Unit = {}, restoreNote: String? = null
+    onRestore: () -> Unit = {}, restoreNote: String? = null, onPromo: () -> Unit = {}
 ) {
     Column(
         Modifier
@@ -68,12 +68,31 @@ fun PremiumScreen(
             ) {
                 CharacterCanvas(Buddies.byId(plan.mascot), 1f, Modifier.height(150.dp))
                 SectionLabel(stringResource(R.string.premium_your))
+                // With Google Play: Free, or Premium (Lifetime). A package from a code keeps its own name and list.
+                val play = !usesCodes && (plan == Premium.NONE || plan == Premium.LEGEND)
                 Text(
-                    if (plan == Premium.NONE) stringResource(R.string.premium_free) else "Mizu ${plan.label}",
-                    color = MizuColors.Text, fontSize = 28.sp,
+                    when {
+                        play && plan == Premium.NONE -> stringResource(R.string.premium_free_title)
+                        play -> stringResource(R.string.premium_lifetime_title)
+                        plan == Premium.NONE -> stringResource(R.string.premium_free)
+                        else -> "Mizu ${plan.label}"
+                    },
+                    color = MizuColors.Text, fontSize = 28.sp, textAlign = TextAlign.Center,
                     fontFamily = HeadingFont, fontWeight = FontWeight.SemiBold
                 )
-                PerkList(plan, Modifier.fillMaxWidth())
+                when {
+                    play && plan == Premium.NONE -> PerkList(com.devinetech.mizu.ui.components.freePerks(), Modifier.fillMaxWidth())
+                    play -> PerkList(com.devinetech.mizu.ui.components.premiumPerks(), Modifier.fillMaxWidth())
+                    else -> PerkList(plan, Modifier.fillMaxWidth())
+                }
+            }
+        }
+        if (!usesCodes && plan == Premium.NONE) {
+            GlassSurface {
+                Column(Modifier.fillMaxWidth().padding(Space.xl), verticalArrangement = Arrangement.spacedBy(Space.m)) {
+                    SectionLabel(stringResource(R.string.premium_adds))
+                    PerkList(com.devinetech.mizu.ui.components.premiumPerks(), Modifier.fillMaxWidth())
+                }
             }
         }
 
@@ -96,6 +115,9 @@ fun PremiumScreen(
         if (!usesCodes) {
             TextButton(onClick = onRestore, modifier = Modifier.heightIn(min = 48.dp).align(Alignment.CenterHorizontally)) {
                 Text(stringResource(R.string.pay_restore), color = MizuColors.Link, fontSize = 16.sp)
+            }
+            TextButton(onClick = onPromo, modifier = Modifier.heightIn(min = 48.dp).align(Alignment.CenterHorizontally)) {
+                Text(stringResource(R.string.promo_link), color = MizuColors.Link, fontSize = 16.sp)
             }
             if (restoreNote != null) {
                 Text(

@@ -8,10 +8,47 @@ package com.devinetech.mizu.data
  * collected, and a saved theme or custom interval works again after an upgrade.
  */
 
-val Premium.customReminders: Boolean get() = this >= Premium.PRO
-val Premium.disciplineScore: Boolean get() = this >= Premium.PRO
+/*
+ * Free and Premium. Free: water and meal tracking, reminders (custom ones too), the streak, ranks
+ * (with the Discipline score), badges, Day and Week stats, cloud backup, buddies and avatars 1 to 20,
+ * Mori with one land (Home Meadow) and neem, and the small widget.
+ *
+ * Premium (the lifetime purchase, mizu_lifetime, which is Legend): all 60 avatars and buddies, all
+ * themes, Month and All-time stats, every Mori land and tree (bought with coins), every widget and
+ * icon, streak freezes, and the Legend frame on the profile and the leaderboard.
+ *
+ * A package from a code (Starter, Pro or Legend, before Google Play) counts as Premium, and keeps
+ * exactly what it had: the buddies, avatars and themes of its own size.
+ */
+val Premium.isPremium: Boolean get() = this > Premium.NONE
 
-/** Legendary buddies wear gold, and the Dojo shows a Legend badge. */
+/** Buddies and Drop Legends without Premium: the first 20. */
+const val FREE_AVATARS = 20
+
+/** Custom reminders and the Discipline score are free (they used to need Pro). */
+val Premium.customReminders: Boolean get() = true
+val Premium.disciplineScore: Boolean get() = true
+
+/** Month and All-time stats. Day and Week are free. */
+val Premium.longStats: Boolean get() = isPremium
+
+/** Every Mori land and tree. Without Premium: Home Meadow and neem (and anything already bought). */
+val Premium.allMori: Boolean get() = isPremium
+
+/** The wide widget, and every app icon but the classic one (and the progress icon). */
+val Premium.allWidgets: Boolean get() = isPremium
+val Premium.iconPacks: Boolean get() = isPremium
+
+/** One streak freeze a week (see Streaks.kt). */
+val Premium.streakFreezes: Boolean get() = isPremium
+
+/**
+ * How many Drop Legends can be unlocked: 20 free, all 60 with Premium. Every code package had all
+ * 60 before (legends had no limit then), so it keeps them.
+ */
+val Premium.legends: Int get() = if (isPremium) 60 else FREE_AVATARS
+
+/** Legendary buddies wear gold, and the Legend frame shows on the profile and the leaderboard. */
 val Premium.legendPerks: Boolean get() = this >= Premium.LEGEND
 
 fun Premium.includes(theme: FillTheme): Boolean = this >= theme.neededPlan()

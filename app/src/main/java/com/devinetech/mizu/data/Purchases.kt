@@ -86,7 +86,10 @@ fun withUnexplained(grants: List<PremiumGrant>, premium: Premium): List<PremiumG
 fun AppData.withGrants(grants: List<PremiumGrant>, now: Long = System.currentTimeMillis()): AppData {
     val plan = grants.plan()
     if (grants == premiumGrants && plan == premium) return this
-    return copy(premiumGrants = grants).let { if (plan != premium) it.withPremium(plan, now) else it }
+    // Legends held back without Premium come in together: only the newest gets the full celebration.
+    val before = if (plan > premium && drops.startAt != null) dropState() else null
+    return copy(premiumGrants = grants).let { if (plan != premium) it.withPremium(plan, now).withFreezeStart() else it }
+        .let { next -> before?.let { next.withLegendsReleased(it) } ?: next }
 }
 
 /** A package from a code. It never expires, and a Play refund never touches it. */
@@ -114,9 +117,14 @@ fun AppData.withPlayPurchases(owned: List<PlayPurchase>, now: Long, complete: Bo
     val pending = owned.filter { it.isLifetime && it.state == PlayState.PENDING }.map { it.key }.toSet()
     val seen = (playSeen + bought).distinct()
     val byKey = grants.associateBy { it.key }.toMutableMap()
+    // A purchase never seen before (bought, or a promo code redeemed in the Play Store): "Welcome, Legend."
+    var fresh = false
     bought.forEach { key ->
         val g = byKey["${GrantSource.PLAY}/$key"]
-        if (g == null) byKey["${GrantSource.PLAY}/$key"] = PremiumGrant(GrantSource.PLAY, LIFETIME_PLAN, key, confirmedAt = now)
+        if (g == null) {
+            byKey["${GrantSource.PLAY}/$key"] = PremiumGrant(GrantSource.PLAY, LIFETIME_PLAN, key, confirmedAt = now)
+            fresh = true
+        }
         else if (!g.active) byKey[g.key] = g.copy(confirmedAt = maxOf(now, g.revokedAt + 1))
     }
     byKey.values.toList().forEach { g ->
@@ -126,7 +134,8 @@ fun AppData.withPlayPurchases(owned: List<PlayPurchase>, now: Long, complete: Bo
     }
     val next = byKey.values.sortedBy { it.key }
     val withSeen = if (seen == playSeen) this else copy(playSeen = seen)
-    return withSeen.withGrants(if (next == grants.sortedBy { it.key }) grants else next, now)
+    val welcomed = if (fresh) withSeen.copy(premiumWelcome = true) else withSeen
+    return welcomed.withGrants(if (next == grants.sortedBy { it.key }) grants else next, now)
 }
 
 /** Joins two copies' grants: each purchase once, with the latest "owned" and the latest "gone". */
@@ -140,3 +149,29 @@ fun joinGrants(a: List<PremiumGrant>, b: List<PremiumGrant>): List<PremiumGrant>
 /** True if the package comes from a Google Play purchase this phone's Play account owns. */
 val AppData.ownsPlayPurchaseHere: Boolean
     get() = premiumGrants.any { it.source == GrantSource.PLAY && it.active && it.purchase in playSeen }
+
+/** "Welcome, Legend." has been shown. */
+fun AppData.withPremiumWelcomeSeen(): AppData = if (!premiumWelcome) this else copy(premiumWelcome = false)
+
+// ---------- Promo codes ----------
+
+/*
+ * Google Play's promo codes for mizu_lifetime. Mizu never checks a code itself: it only tidies what
+ * was typed and opens Google Play's own redeem page, which checks it. Once redeemed, the purchase
+ * shows up like any other (withPlayPurchases), on the next check or straight away.
+ */
+
+/** Google Play's redeem page. */
+const val PLAY_REDEEM_URL = "https://play.google.com/redeem"
+
+/** Promo codes are short; this only stops a paste of something else. */
+const val PROMO_MAX = 32
+
+/** What was typed, without spaces and in capitals. */
+fun cleanPromoCode(input: String): String = input.filterNot { it.isWhitespace() }.uppercase().take(PROMO_MAX)
+
+/** Google Play's redeem page with [code] filled in, or the empty page if there's no code. */
+fun promoRedeemUrl(code: String): String {
+    val clean = cleanPromoCode(code)
+    return if (clean.isEmpty()) PLAY_REDEEM_URL else "$PLAY_REDEEM_URL?code=" + java.net.URLEncoder.encode(clean, "UTF-8")
+}

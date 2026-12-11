@@ -82,7 +82,8 @@ import com.devinetech.mizu.ui.theme.Space
 /** Full-screen list of packages. */
 @Composable
 fun Paywall(
-    data: AppData, vm: MizuViewModel, onCode: () -> Unit, onClose: () -> Unit, onAccountNeeded: () -> Unit
+    data: AppData, vm: MizuViewModel, onCode: () -> Unit, onClose: () -> Unit, onAccountNeeded: () -> Unit,
+    onPromo: () -> Unit = {}
 ) {
     val activity = LocalActivity.current
     var message by remember { mutableStateOf<String?>(null) }
@@ -117,8 +118,11 @@ fun Paywall(
                         PurchaseResult.SUCCESS -> thanks
                         else -> null
                     }
+                    // Bought: "Welcome, Legend." takes over from here.
+                    if (result == PurchaseResult.SUCCESS) onClose()
                 }
             },
+            onPromo = onPromo,
             onRestore = {
                 vm.restorePurchases { result ->
                     messageOk = result != RestoreResult.UNAVAILABLE
@@ -147,7 +151,8 @@ internal fun PaywallContent(
     messageOk: Boolean = false,
     /** Google Play's own formatted price, or null while it's unknown: then none is shown. */
     price: String? = null,
-    onRestore: () -> Unit = {}
+    onRestore: () -> Unit = {},
+    onPromo: () -> Unit = {}
 ) {
     // With Google Play there's one product, the lifetime purchase: everything, for good.
     val plans = if (usesCodes) Premium.entries.filter { it != Premium.NONE } else listOf(LIFETIME_PLAN)
@@ -231,6 +236,9 @@ internal fun PaywallContent(
                 TextButton(onClick = onRestore, modifier = Modifier.heightIn(min = 48.dp)) {
                     Text(stringResource(R.string.pay_restore), color = MizuColors.Link, fontSize = 16.sp)
                 }
+                TextButton(onClick = onPromo, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.promo_link), color = MizuColors.Link, fontSize = 16.sp)
+                }
             }
             if (message != null) {
                 Text(
@@ -281,8 +289,7 @@ private fun LifetimeCard(current: Premium) {
                     )
                     if (owned) GoldTag(stringResource(R.string.premium_your))
                 }
-                // Everything: Pro's perks and Legend's own (not "Everything in Pro", since Pro isn't shown).
-                PerkList(Premium.PRO.perks + Premium.LEGEND.perks.drop(1))
+                PerkList(com.devinetech.mizu.ui.components.premiumPerks())
             }
         }
     }

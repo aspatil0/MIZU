@@ -135,3 +135,19 @@ fun DisciplineLocked(onPlans: () -> Unit) {
         ProButton(stringResource(R.string.see_packages), onPlans)
     }
 }
+
+/** What's free, in the order of PremiumRules.kt. */
+@Composable
+fun freePerks(): List<String> = listOf(
+    com.devinetech.mizu.R.string.free_tracking, com.devinetech.mizu.R.string.free_reminders, com.devinetech.mizu.R.string.free_streak,
+    com.devinetech.mizu.R.string.free_stats, com.devinetech.mizu.R.string.free_backup, com.devinetech.mizu.R.string.free_avatars,
+    com.devinetech.mizu.R.string.free_mori, com.devinetech.mizu.R.string.free_widget
+).map { androidx.compose.ui.res.stringResource(it) }
+
+/** What Premium (the lifetime purchase) adds, in the order of PremiumRules.kt. */
+@Composable
+fun premiumPerks(): List<String> = listOf(
+    com.devinetech.mizu.R.string.perk_avatars, com.devinetech.mizu.R.string.perk_themes, com.devinetech.mizu.R.string.perk_stats,
+    com.devinetech.mizu.R.string.perk_mori, com.devinetech.mizu.R.string.perk_widgets, com.devinetech.mizu.R.string.perk_freezes,
+    com.devinetech.mizu.R.string.perk_frame
+).map { androidx.compose.ui.res.stringResource(it) }

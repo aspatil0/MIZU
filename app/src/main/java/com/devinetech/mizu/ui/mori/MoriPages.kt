@@ -67,6 +67,7 @@ import com.devinetech.mizu.data.MoriPlot
 import com.devinetech.mizu.data.MoriSpecies
 import com.devinetech.mizu.data.SPOT_ORDER
 import com.devinetech.mizu.data.forest
+import com.devinetech.mizu.data.allMori
 import com.devinetech.mizu.data.coinState
 import com.devinetech.mizu.data.plotMoment
 import com.devinetech.mizu.data.todayLog
@@ -88,7 +89,9 @@ class MoriShopActions(
     val onCoins: () -> Unit = {},
     val onBuyTree: (MoriSpecies) -> Unit = {},
     val onUseTree: (MoriSpecies) -> Unit = {},
-    val onBack: () -> Unit = {}
+    val onBack: () -> Unit = {},
+    /** A Premium land or tree tapped without Premium: the paywall. */
+    val onPremium: () -> Unit = {}
 )
 
 private sealed interface Pending {
@@ -104,6 +107,7 @@ private sealed interface Pending {
 fun MoriShopScreen(data: AppData, actions: MoriShopActions) {
     val forest = remember(data) { data.forest() }
     val balance = remember(data, forest) { data.coinState(forest = forest).balance }
+    val premium = data.premium.allMori
     var pendingLand by rememberSaveable { mutableStateOf<String?>(null) }
     var pendingTree by rememberSaveable { mutableStateOf<String?>(null) }
     val pending: Pending? = MoriLand.byId(pendingLand)?.let { Pending.Land(it) } ?: MoriSpecies.byId(pendingTree)?.let { Pending.Tree(it) }
@@ -130,6 +134,7 @@ fun MoriShopScreen(data: AppData, actions: MoriShopActions) {
                 action = {
                     when {
                         forest.owns(land) -> Owned(stringResource(R.string.mori_owned))
+                        !premium -> PremiumButton(actions.onPremium)
                         else -> PriceButton(land.price, balance >= land.price, balance) { pendingLand = land.id }
                     }
                 }
@@ -150,6 +155,7 @@ fun MoriShopScreen(data: AppData, actions: MoriShopActions) {
                             onClick = { actions.onUseTree(species) }, shape = MizuShapes.Pill,
                             border = BorderStroke(1.dp, MizuColors.Line), modifier = Modifier.heightIn(min = 44.dp)
                         ) { Text(stringResource(R.string.mori_use), color = MizuColors.Text, fontSize = 15.sp) }
+                        !premium -> PremiumButton(actions.onPremium)
                         else -> PriceButton(species.price, balance >= species.price, balance) { pendingTree = species.id }
                     }
                 }
@@ -212,6 +218,15 @@ private fun ShopRow(title: String, sub: String, art: @Composable () -> Unit, act
 @Composable
 private fun Owned(text: String) {
     Text(text, color = MizuColors.Success, fontSize = 15.sp, modifier = Modifier.padding(horizontal = 8.dp))
+}
+
+/** A Premium land or tree, without Premium: a small "Premium" button that opens the paywall. */
+@Composable
+private fun PremiumButton(onClick: () -> Unit) {
+    OutlinedButton(
+        onClick = onClick, shape = MizuShapes.Pill,
+        border = BorderStroke(1.dp, MizuColors.Line), modifier = Modifier.heightIn(min = 44.dp)
+    ) { Text(stringResource(R.string.premium_label), color = MizuColors.AmberText, fontSize = 15.sp, fontWeight = FontWeight.Medium) }
 }
 
 /** "10 coins" to buy, or how many more are needed. */

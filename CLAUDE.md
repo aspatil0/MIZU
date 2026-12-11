@@ -140,6 +140,18 @@ separate CI job, so check that both jobs pass. `RulesMatchAppTest` checks that t
   Play account showed it (`playSeen`, never synced); a package from a code or another purchase stays.
   `premiumGrants` sync and are joined (`joinGrants`); never save a raw purchase token, only `purchaseKey`.
   Only Google Play's own formatted price is shown.
+- **Free vs Premium** (`PremiumRules.kt` is the only place): free has water and meals, reminders (custom too),
+  streak, ranks and the Discipline score, badges, Day and Week stats, cloud backup, buddies and legends 1 to 20,
+  Mori with Home Meadow and neem, and the small widget. Premium adds the rest (`longStats`, `allMori`,
+  `allWidgets`, `iconPacks`, `streakFreezes`, `legends`, `legendPerks`). Any code package counts as Premium and
+  keeps its own buddy and theme sizes. Never take away what someone had: owned Mori items stay, and legends
+  unlocked before the limit stay (`Drops.kept`). Legends earned past 20 wait, and Premium brings them in at once
+  (only the newest is celebrated, `withLegendsReleased`). "Hayate is waiting" shows at most once a day.
+- **Streak freezes** live in `Streaks.kt` (`frozenDays`): Premium only, one a week, a missed day between goal days,
+  only from `freezeSince` (synced, earliest wins). A frozen day isn't a goal day (no coin, plant or legend).
+- **Promo codes:** Mizu never checks a code; `promoRedeemUrl` opens Google Play's redeem page. Purchases are
+  checked on every resume (`MizuViewModel.onResumed`), and a new one shows "Welcome, Legend." (`premiumWelcome`,
+  phone only) before anything else.
 - WorkManager can't repeat more often than every 15 minutes. Check the rules again when a worker
   runs, and queue the next fixed reminder before doing anything that could fail.
 - Reminder lines: use only `{name}`, `{buddy}`, `{left}` and `{streak}`, and escape apostrophes as `\'`.
