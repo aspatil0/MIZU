@@ -170,7 +170,7 @@ private fun subtitle(page: Page, data: AppData): String = when (page) {
     Page.ACCOUNT -> data.account?.email ?: stringResource(R.string.profile_no_account)
     Page.ISLAND -> stringResource(R.string.settings_island_sub)
     Page.CALENDAR -> stringResource(R.string.cal_current, data.streak().days)
-    Page.MORI_SHOP, Page.MORI_NAME, Page.COINS -> "" // never in a menu
+    Page.MORI_SHOP, Page.MORI_NAME, Page.COINS, Page.PROMO -> "" // never in a menu
 }
 
 @Composable
@@ -294,4 +294,5 @@ private fun Page.lineIcon(): Int = when (this) {
     Page.MORI_SHOP -> R.drawable.sym_shop
     Page.MORI_NAME -> R.drawable.sym_edit
     Page.COINS -> R.drawable.sym_shop
+    Page.PROMO -> R.drawable.sym_bolt
 }
