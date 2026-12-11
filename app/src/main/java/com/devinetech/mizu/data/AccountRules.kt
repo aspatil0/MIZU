@@ -18,7 +18,7 @@ const val DELETE_ACCOUNT_URL = "https://mizudeleteacc.netlify.app/"
 
 /** Shown above the box for agreeing to the policy. Keep it the same as docs/privacy.html. */
 const val CLOUD_NOTICE =
-    "Mizu will save your name, email, body details, drinks, meals and progress online with Google " +
+    "Mizu will save your name, email, body details, drinks, meals, progress and purchases online with Google " +
         "Firebase, so you can get them back on any phone. While you're logged in, it also sends crash reports."
 
 /**

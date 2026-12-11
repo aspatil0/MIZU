@@ -693,6 +693,16 @@
     <string name="pay_contact">Contact me to buy a plan. I\'ll send you an unlock code.</string>
     <string name="pay_keep">Every buddy you\'ve collected is yours to keep, with or without Premium.</string>
     <string name="pay_included">Included</string>
+    <!-- Google Play Billing: one lifetime purchase. The price always comes from Google Play. -->
+    <string name="pay_lifetime">Lifetime</string>
+    <string name="pay_get_price">Get Premium · %1$s</string>
+    <string name="pay_once">Pay once and keep it for good. No subscription.</string>
+    <string name="pay_restore">Restore purchases</string>
+    <string name="pay_restored">Your purchase is restored ✓</string>
+    <string name="pay_restore_nothing">This Google Play account hasn\'t bought Mizu Premium. If you bought it with another account, log in to Mizu or switch accounts in Google Play.</string>
+    <string name="pay_play_unavailable">Couldn\'t reach Google Play. Check your connection and try again.</string>
+    <string name="pay_pending">Your payment is pending. Premium unlocks as soon as Google Play confirms it.</string>
+    <string name="pay_thanks">Thank you! Premium is yours for good 💙</string>
     <string name="code_title">Enter your code</string>
     <string name="code_sub">Type the %1$d-digit code you were sent.</string>
     <string name="code_wait">Too many tries. You can try again in %1$d s.</string>

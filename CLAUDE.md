@@ -67,7 +67,7 @@ package `com.devinetech.mizu`. minSdk 26, compileSdk/targetSdk 35. Light theme b
 | Reminders | `notifications/*` | `ReminderScheduler` (WorkManager), `Notifier`, and receivers for "+250 ml" and restarts. |
 | Cloud | `cloud/*`, `data/AccountRules.kt`, `data/Sync.kt` | `SyncEngine` uploads changes, and `SyncWorker` does it when the app is closed. `Sync.kt` joins copies. |
 | Accounts | `cloud/*`, `data/AccountRules.kt` | `Cloud` is the interface, `FirebaseCloud` uses Firebase, and tests use `FakeCloud`. `AccountManager` runs sign-up, login, logout and deletion in a safe order, `CloudMapping` sets the Firestore format, and `CloudSetup` starts Firebase only when an account needs it. |
-| Premium | `billing/*`, `data/PremiumRules.kt` | `CodeEntitlementRepository` checks codes and saves `AppData.premium`. Rules read only that field. Google Play Billing is a TODO. |
+| Premium | `billing/*`, `data/Purchases.kt`, `data/PremiumRules.kt` | `PlayEntitlementRepository` (Google Play Billing, through `PlayStore`; tests use a fake) saves `AppData.premium`, worked out from `premiumGrants`. Rules read only `premium`. Codes are no longer offered (`CodeEntitlementRepository` stays for old packages and tests). |
 | Shared UI | `ui/components/*`, `ui/theme/*` | Use `MizuColors`, `Space`, `MizuShapes`, `GlassSurface` / `MizuCard` and `HeadingFont`. Don't hard-code new base colours, gaps or card corners. |
 
 `firestore.rules` is the security rules, and `firestore.indexes.json` is the index for the leaderboard.
@@ -133,6 +133,13 @@ separate CI job, so check that both jobs pass. `RulesMatchAppTest` checks that t
 - **Never write a real unlock code anywhere:** not in code, tests, docs or commit messages. Only
   SHA-256 hashes, in `UnlockCodes.kt`. `PremiumTest` uses made-up codes and checks for leaks.
 - Every build unlocks packages the same way. Don't add a test unlock: the debug APK is public.
+- **Google Play Billing:** one product, `mizu_lifetime` (never change the id), which unlocks `LIFETIME_PLAN`.
+  Never consume it (`BillingTest` checks). Unlock only on PURCHASED, never PENDING; acknowledge every
+  PURCHASED purchase and retry on the next check. Check with `queryPurchasesAsync` on every start, after login
+  and on Restore purchases, and change nothing unless Google Play answered. A grant ends only on a phone whose
+  Play account showed it (`playSeen`, never synced); a package from a code or another purchase stays.
+  `premiumGrants` sync and are joined (`joinGrants`); never save a raw purchase token, only `purchaseKey`.
+  Only Google Play's own formatted price is shown.
 - WorkManager can't repeat more often than every 15 minutes. Check the rules again when a worker
   runs, and queue the next fixed reminder before doing anything that could fail.
 - Reminder lines: use only `{name}`, `{buddy}`, `{left}` and `{streak}`, and escape apostrophes as `\'`.

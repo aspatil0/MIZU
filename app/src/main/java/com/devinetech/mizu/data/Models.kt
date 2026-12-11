@@ -196,7 +196,7 @@ data class AppData(
     val proUnlocked: Boolean = false,
     /** When the user last answered Yes to "Did you really drink this?". */
     val burstConfirmedAt: Long = 0,
-    /** The active package. Only an EntitlementRepository changes it. */
+    /** The active package, worked out from [premiumGrants] (Purchases.kt). Only an EntitlementRepository changes it. */
     val premium: Premium = Premium.NONE,
     /** Wrong codes in a row, and when the next code can be tried. */
     val codeFails: Int = 0,
@@ -315,5 +315,15 @@ data class AppData(
      * Coins (Pro's Today and Mori's shop): what was kept after an undo and what's been announced.
      * The balance comes from goal days, trees and purchases (see Coins.kt). Syncs as users/{uid}.coins.
      */
-    val coins: Coins = Coins()
+    val coins: Coins = Coins(),
+    /**
+     * Why there's a package: each Google Play purchase and each code (see Purchases.kt). [premium]
+     * is worked out from these. Syncs as users/{uid}.premiumGrants.
+     */
+    val premiumGrants: List<PremiumGrant> = emptyList(),
+    /**
+     * The Play purchases (hashed tokens) this phone's own Play account has shown as owned. Only
+     * these can be found refunded here. Stays on this phone: never in the cloud.
+     */
+    val playSeen: List<String> = emptyList()
 )

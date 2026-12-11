@@ -99,6 +99,6 @@ fun AppData.redeem(
         }
     }
     val fresh = copy(codeFails = 0, codeLockedUntil = 0)
-    return if (plan > premium) fresh.withPremium(plan, now) to RedeemResult.Unlocked(plan)
+    return if (plan > premium) fresh.withCodeGrant(plan, now) to RedeemResult.Unlocked(plan)
     else fresh to RedeemResult.AlreadyIncluded(premium)
 }

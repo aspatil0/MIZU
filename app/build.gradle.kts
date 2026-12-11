@@ -109,6 +109,9 @@ dependencies {
     implementation("com.google.firebase:firebase-crashlytics")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.10.2")
 
+    // Google Play Billing: the one-time lifetime purchase. Only used in billing/.
+    implementation("com.android.billingclient:billing:9.2.1")
+
     // Reminders
     implementation("androidx.work:work-runtime-ktx:2.10.5")
 

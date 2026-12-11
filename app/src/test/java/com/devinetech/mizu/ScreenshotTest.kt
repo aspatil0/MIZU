@@ -531,6 +531,28 @@ class ScreenshotTest {
         )
     }
 
+    /** Google Play: one lifetime product, with Google Play's own price, and Restore purchases. */
+    @Test @Config(qualifiers = "w411dp-h1700dp-xhdpi")
+    fun paywallPlay() = shot("paywall_play") {
+        PaywallContent(
+            current = Premium.NONE, usesCodes = false, isKid = false, message = null,
+            onBuy = {}, onCode = {}, onClose = {}, price = "₹499.00"
+        )
+    }
+
+    @Test @Config(qualifiers = "w411dp-h1700dp-xhdpi")
+    fun paywallPlayPending() = shot("paywall_play_pending", dark = true) {
+        PaywallContent(
+            current = Premium.NONE, usesCodes = false, isKid = false,
+            message = "Your payment is pending. Premium unlocks as soon as Google Play confirms it.", messageOk = true,
+            onBuy = {}, onCode = {}, onClose = {}, price = null
+        )
+    }
+
+    @Test fun premiumPlay() = shot("premium_play") {
+        PremiumScreen(Premium.LEGEND, usesCodes = false, onCode = {}, onPlans = {}, onBack = {}, restoreNote = "Your purchase is restored ✓")
+    }
+
     private fun code(name: String, result: RedeemResult?, failures: Int = 0, waitMs: Long = 0) =
         shot(name) { CodeEntryContent(result, failures, waitMs, enabled = true, onCode = {}, onClose = {}) }
 

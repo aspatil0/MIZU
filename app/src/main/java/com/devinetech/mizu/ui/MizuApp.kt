@@ -801,7 +801,25 @@ private fun PageContent(
             onTest = vm::sendTestReminder,
             onBack = onBack
         )
-        Page.PREMIUM -> PremiumScreen(d.premium, vm.usesCodes, onCode, onPro, onBack)
+        Page.PREMIUM -> {
+            var restoreNote by remember { mutableStateOf<String?>(null) }
+            val restored = stringResource(R.string.pay_restored)
+            val nothing = stringResource(R.string.pay_restore_nothing)
+            val noPlay = stringResource(R.string.pay_play_unavailable)
+            PremiumScreen(
+                d.premium, vm.usesCodes, onCode, onPro, onBack,
+                onRestore = {
+                    vm.restorePurchases { result ->
+                        restoreNote = when (result) {
+                            com.devinetech.mizu.billing.RestoreResult.RESTORED -> restored
+                            com.devinetech.mizu.billing.RestoreResult.NOTHING -> nothing
+                            com.devinetech.mizu.billing.RestoreResult.UNAVAILABLE -> noPlay
+                        }
+                    }
+                },
+                restoreNote = restoreNote
+            )
+        }
         Page.SETTINGS -> {
             val sync by vm.syncStatus.collectAsStateWithLifecycle()
             SettingsScreen(d, vm, onBack, onPage, onPro, onBackUp, sync)

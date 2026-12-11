@@ -34,6 +34,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.devinetech.mizu.billing.CodeRedeemer
 import com.devinetech.mizu.billing.PurchaseResult
+import com.devinetech.mizu.billing.RestoreResult
 import com.devinetech.mizu.billing.createEntitlements
 import com.devinetech.mizu.cloud.AccountManager
 import com.devinetech.mizu.cloud.CloudError
@@ -124,7 +125,7 @@ private fun syncStatusOf(data: AppData, state: SyncState): SyncStatus? = syncSta
 class MizuViewModel(app: Application) : AndroidViewModel(app) {
 
     private val repo = MizuRepository(app)
-    private val entitlements = createEntitlements(repo)
+    private val entitlements = createEntitlements(app, repo)
     private val cloud = Clouds.create(app)
     private val accounts = AccountManager(repo, cloud)
 
@@ -199,6 +200,8 @@ class MizuViewModel(app: Application) : AndroidViewModel(app) {
         accounts.logIn(email, password) { days -> _accountWork.value = AccountWork.Restoring(days) }
             // The reminder times came back too, so they have to be scheduled on this phone.
             .also { if (it == null) ReminderScheduler.sync(getApplication(), repo.data.first(), restartWater = true) }
+            // The package came back with the account; this phone's Play account may own one too.
+            .also { if (it == null) viewModelScope.launch { checkPurchases() } }
     }
 
     fun completeProfile(profile: Profile) = account { accounts.completeProfile(profile) }
@@ -498,6 +501,36 @@ class MizuViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** "Restore purchases": asks Google Play what this Play account owns. */
+    fun restorePurchases(onResult: (RestoreResult) -> Unit) {
+        viewModelScope.launch {
+            val before = repo.data.first().premium
+            val result = runCatching { entitlements.restore() }
+                .getOrElse { if (it is CancellationException) throw it else RestoreResult.UNAVAILABLE }
+            if (repo.data.first().premium != before) applyPremiumToReminders()
+            onResult(result)
+        }
+    }
+
+    /** Checks the package with the store, quietly: on app start and after logging in. */
+    private suspend fun checkPurchases() {
+        val before = repo.data.first().premium
+        runCatching { entitlements.refresh() }.onFailure { if (it is CancellationException) throw it }
+        if (repo.data.first().premium != before) applyPremiumToReminders()
+    }
+
+    /** The lifetime price as Google Play formats it here, once known. Null: no price is shown. */
+    private val _lifetimePrice = MutableStateFlow<String?>(null)
+    val lifetimePrice: StateFlow<String?> = _lifetimePrice
+
+    fun loadLifetimePrice() {
+        if (_lifetimePrice.value != null) return
+        viewModelScope.launch {
+            _lifetimePrice.value = runCatching { entitlements.lifetimePrice() }
+                .getOrElse { if (it is CancellationException) throw it else null }
+        }
+    }
+
     fun redeemCode(code: String, onResult: (RedeemResult) -> Unit) {
         val codes = entitlements as? CodeRedeemer ?: return
         viewModelScope.launch {
@@ -525,7 +558,7 @@ class MizuViewModel(app: Application) : AndroidViewModel(app) {
     /** Checks the package, and makes sure the scheduled jobs match the settings. Call when the app opens. */
     fun onAppOpened() {
         viewModelScope.launch {
-            runCatching { entitlements.refresh() }.onFailure { if (it is CancellationException) throw it }
+            checkPurchases()
             // withNewBadges: the first time after the update, existing users' badges are awarded quietly.
             val data = repo.update { it.withToday().withNewBadges(System.currentTimeMillis()) }
             ReminderScheduler.sync(getApplication(), data, restartWater = false)

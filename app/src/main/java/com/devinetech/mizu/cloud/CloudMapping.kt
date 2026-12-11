@@ -18,6 +18,11 @@ import com.devinetech.mizu.data.DayLog
 import com.devinetech.mizu.data.Goal
 import com.devinetech.mizu.data.MAX_WEEKLY_POINTS
 import com.devinetech.mizu.data.Premium
+import com.devinetech.mizu.data.PremiumGrant
+import com.devinetech.mizu.data.grants
+import com.devinetech.mizu.data.joinGrants
+import com.devinetech.mizu.data.withGrants
+import com.devinetech.mizu.data.withUnexplained
 import com.devinetech.mizu.data.Profile
 import com.devinetech.mizu.data.RANKS
 import com.devinetech.mizu.data.ReminderSettings
@@ -138,6 +143,9 @@ internal fun AppData.toCloudState(now: Long): Map<String, Any?> = mapOf(
         "triedStyles" to triedStyles
     ),
     "premium" to premium.name,
+    // Why there's a package: each Play purchase (a hash of its token) and each code, with when
+    // Google Play last said it's owned or gone. Joined, never replaced, so a refund reaches every phone.
+    "premiumGrants" to grants.map { toCloudMap(PremiumGrant.serializer(), it) },
     "stats" to mapOf(
         "currentStreak" to streak().days.toLong(),
         "bestStreak" to bestStreak().toLong(),
@@ -237,7 +245,7 @@ internal fun AppData.mergedWithCloud(doc: Map<String, Any?>, preferCloud: Boolea
     val newerProfile = cloudProfile?.takeIf { preferCloud || cloudProfileAt > profileAt }
     val cloudSettingsAt = doc.number("settingsAt")
     val newerSettings = (doc["settings"] as? Map<*, *>)?.takeIf { preferCloud || cloudSettingsAt > settingsAt }
-    return copy(
+    val merged = copy(
         profile = newerProfile ?: profile,
         profileAt = if (newerProfile != null) cloudProfileAt else profileAt,
         reminders = newerSettings?.get("reminders")?.let { fromCloud(ReminderSettings.serializer(), it) } ?: reminders,
@@ -266,7 +274,6 @@ internal fun AppData.mergedWithCloud(doc: Map<String, Any?>, preferCloud: Boolea
             ?.let { it.copy(grownSeen = maxOf(it.grownSeen, island.grownSeen), seen = (island.seen + it.seen).distinct().takeLast(30)) }
             ?: island,
         settingsAt = if (newerSettings != null) cloudSettingsAt else settingsAt,
-        premium = maxOf(premium, choice(doc["premium"], Premium.NONE)),
         collected = ((doc["collected"] as? List<*>).orEmpty().filterIsInstance<String>() + collected).distinct(),
         buddyDates = mergeDates(buddyDates, datesFromCloud(doc["buddyDates"])),
         // Joined whichever copy is newer: the higher day count wins, and seen stays seen.
@@ -279,7 +286,19 @@ internal fun AppData.mergedWithCloud(doc: Map<String, Any?>, preferCloud: Boolea
         badgeDates = mergeDates(badgeDates, datesFromCloud(doc["badges"])),
         datesKept = true
     )
+    // The package comes from both copies' grants joined: a purchase or code on either phone
+    // counts, and a refund either phone saw ends that purchase everywhere.
+    return merged.withGrants(joinGrants(grants, grantsFromCloud(doc)))
 }
+
+/**
+ * The cloud copy's grants. A package they don't explain (a copy from before grants were kept, or
+ * one an older version of the app wrote) counts as from a code.
+ */
+internal fun grantsFromCloud(doc: Map<String, Any?>): List<PremiumGrant> = withUnexplained(
+    (doc["premiumGrants"] as? List<*>).orEmpty().mapNotNull { fromCloud(PremiumGrant.serializer(), it) },
+    choice(doc["premium"], Premium.NONE)
+)
 
 /** What to save for a day. If the cloud copy can't be read, it fails rather than replacing it. */
 internal fun mergeDay(date: String, local: DayLog, cloud: Map<String, Any?>?): DayLog {

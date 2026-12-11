@@ -27,6 +27,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -52,6 +54,8 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.devinetech.mizu.R
 import com.devinetech.mizu.billing.PurchaseResult
+import com.devinetech.mizu.billing.RestoreResult
+import com.devinetech.mizu.data.LIFETIME_PLAN
 import com.devinetech.mizu.data.AppData
 import com.devinetech.mizu.data.Buddies
 import com.devinetech.mizu.data.Premium
@@ -82,7 +86,15 @@ fun Paywall(
 ) {
     val activity = LocalActivity.current
     var message by remember { mutableStateOf<String?>(null) }
+    var messageOk by remember { mutableStateOf(false) }
     val noBrowser = stringResource(R.string.pay_no_browser)
+    val noPlay = stringResource(R.string.pay_play_unavailable)
+    val pending = stringResource(R.string.pay_pending)
+    val thanks = stringResource(R.string.pay_thanks)
+    val restored = stringResource(R.string.pay_restored)
+    val nothing = stringResource(R.string.pay_restore_nothing)
+    val price by vm.lifetimePrice.collectAsState()
+    if (!vm.usesCodes) LaunchedEffect(Unit) { vm.loadLifetimePrice() }
 
     Dialog(
         onDismissRequest = onClose,
@@ -93,13 +105,27 @@ fun Paywall(
             usesCodes = vm.usesCodes,
             isKid = data.profile?.isKid == true,
             message = message,
+            messageOk = messageOk,
+            price = price,
             onBuy = { plan ->
                 if (!data.hasAccount) onAccountNeeded()
                 else if (activity != null) vm.purchase(activity, plan) { result ->
+                    messageOk = result == PurchaseResult.SUCCESS || result == PurchaseResult.PENDING
                     message = when (result) {
-                        PurchaseResult.UNAVAILABLE ->
-                            noBrowser
+                        PurchaseResult.UNAVAILABLE -> if (vm.usesCodes) noBrowser else noPlay
+                        PurchaseResult.PENDING -> pending
+                        PurchaseResult.SUCCESS -> thanks
                         else -> null
+                    }
+                }
+            },
+            onRestore = {
+                vm.restorePurchases { result ->
+                    messageOk = result != RestoreResult.UNAVAILABLE
+                    message = when (result) {
+                        RestoreResult.RESTORED -> restored
+                        RestoreResult.NOTHING -> nothing
+                        RestoreResult.UNAVAILABLE -> noPlay
                     }
                 }
             },
@@ -117,9 +143,14 @@ internal fun PaywallContent(
     message: String?,
     onBuy: (Premium) -> Unit,
     onCode: () -> Unit,
-    onClose: () -> Unit
+    onClose: () -> Unit,
+    messageOk: Boolean = false,
+    /** Google Play's own formatted price, or null while it's unknown: then none is shown. */
+    price: String? = null,
+    onRestore: () -> Unit = {}
 ) {
-    val plans = Premium.entries.filter { it != Premium.NONE }
+    // With Google Play there's one product, the lifetime purchase: everything, for good.
+    val plans = if (usesCodes) Premium.entries.filter { it != Premium.NONE } else listOf(LIFETIME_PLAN)
     val canUpgrade = current != Premium.LEGEND
     var selected by rememberSaveable {
         mutableStateOf(plans.firstOrNull { it > current && it >= Premium.PRO } ?: Premium.LEGEND)
@@ -154,13 +185,17 @@ internal fun PaywallContent(
                 )
             }
 
-            Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(Space.m)) {
-                plans.forEach { plan ->
-                    PlanCard(plan, current, selected = canUpgrade && plan == selected) {
-                        haptics.tick()
-                        selected = plan
+            if (usesCodes) {
+                Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(Space.m)) {
+                    plans.forEach { plan ->
+                        PlanCard(plan, current, selected = canUpgrade && plan == selected) {
+                            haptics.tick()
+                            selected = plan
+                        }
                     }
                 }
+            } else {
+                LifetimeCard(current)
             }
 
             if (isKid) {
@@ -171,10 +206,19 @@ internal fun PaywallContent(
                 )
             }
             if (canUpgrade) {
-                ProButton(stringResource(R.string.pay_get), onClick = {
-                    haptics.confirm()
-                    onBuy(selected)
-                })
+                ProButton(
+                    if (!usesCodes && price != null) stringResource(R.string.pay_get_price, price) else stringResource(R.string.pay_get),
+                    onClick = {
+                        haptics.confirm()
+                        onBuy(if (usesCodes) selected else LIFETIME_PLAN)
+                    }
+                )
+                if (!usesCodes) {
+                    Text(
+                        stringResource(R.string.pay_once),
+                        color = MizuColors.Text, fontSize = 15.sp, textAlign = TextAlign.Center
+                    )
+                }
                 if (usesCodes) {
                     Text(
                         stringResource(R.string.pay_contact),
@@ -183,11 +227,16 @@ internal fun PaywallContent(
                     CodeButton(onCode)
                 }
             }
+            if (!usesCodes) {
+                TextButton(onClick = onRestore, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.pay_restore), color = MizuColors.Link, fontSize = 16.sp)
+                }
+            }
             if (message != null) {
                 Text(
                     message,
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                    color = MizuColors.Red, fontSize = 15.sp, textAlign = TextAlign.Center
+                    color = if (messageOk) MizuColors.Text else MizuColors.Red, fontSize = 15.sp, textAlign = TextAlign.Center
                 )
             }
             TextButton(onClick = onClose, modifier = Modifier.heightIn(min = 48.dp)) {
@@ -204,6 +253,37 @@ internal fun PaywallContent(
             modifier = Modifier.align(Alignment.TopEnd).systemBarsPadding().padding(Space.s)
         ) {
             Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.guide_close), tint = MizuColors.Text)
+        }
+    }
+}
+
+/** Google Play's one product: every package, bought once. */
+@Composable
+private fun LifetimeCard(current: Premium) {
+    val owned = current >= LIFETIME_PLAN
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MizuShapes.Card,
+        color = MizuColors.CardHi,
+        border = BorderStroke(2.5.dp, ProGradient)
+    ) {
+        Row(
+            Modifier.padding(Space.l),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Space.m)
+        ) {
+            CharacterCanvas(Buddies.byId(LIFETIME_PLAN.mascot), 1f, Modifier.height(76.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.s)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s)) {
+                    Text(
+                        stringResource(R.string.pay_lifetime), color = MizuColors.Text, fontSize = 21.sp,
+                        fontFamily = HeadingFont, fontWeight = FontWeight.SemiBold
+                    )
+                    if (owned) GoldTag(stringResource(R.string.premium_your))
+                }
+                // Everything: Pro's perks and Legend's own (not "Everything in Pro", since Pro isn't shown).
+                PerkList(Premium.PRO.perks + Premium.LEGEND.perks.drop(1))
+            }
         }
     }
 }

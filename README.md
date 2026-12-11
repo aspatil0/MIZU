@@ -44,7 +44,7 @@ Builds 1 to 12 each used a different random key. If you have one of those instal
 | **App language:** English, Hindi or Marathi, or the phone's language, in Settings › App language. Screens are being translated a few at a time, and the Hindi and Marathi text is a draft marked `REVIEW` | `data/Language.kt`, `res/values-hi`, `res/values-mr` |
 | **Goals:** your streak, ranks (Recruit to Legend) and badges. **History**, and the **Dojo**, a real weekly leaderboard for account users | `ui/screens/` |
 | **Accounts:** sign up, log in, reset or change the password, back up and restore, log out and delete the account. **Guest mode** needs none of this | `cloud/`, `data/AccountRules.kt`, `data/Guest.kt`, `data/Sync.kt` |
-| **Mizu Premium:** three packages, unlocked with codes | `billing/`, `data/PremiumRules.kt`, `ui/screens/PaywallScreen.kt`, `CodeEntryScreen.kt` |
+| **Mizu Premium:** one lifetime purchase on Google Play (`mizu_lifetime`), which unlocks everything | `billing/`, `data/Purchases.kt`, `data/PremiumRules.kt`, `ui/screens/PaywallScreen.kt` |
 
 ### Rules
 
@@ -72,16 +72,11 @@ Builds 1 to 12 each used a different random key. If you have one of those instal
 | Discipline score | No | No | Yes | Yes |
 | Golden skins for Legendary buddies, and a Legend badge in the Dojo | No | No | No | Yes |
 
-**How codes work:** "Get Premium" opens the contact page in the browser. The buyer then gets a 4-digit code and enters it under "I have a code" or **Settings › Premium**. Both need an account, so a package isn't lost when the phone is. The app checks the code on the phone, then saves the package there and in the account. Packages that guests already have keep working, and are added to their account if they create one. A bigger code upgrades the package, and a smaller one changes nothing. After 5 wrong codes there's a 60-second wait, even if the app is restarted.
+**How buying works:** Mizu sells one Google Play product, **`mizu_lifetime`**: a one-time ("managed") product that unlocks Legend, everything. Create it in Play Console under **Monetize › Products › In-app products**, with that exact ID. The app shows Google Play's own price. The purchase is never consumed, so it stays owned for good. Only a PURCHASED payment unlocks (never PENDING), and every purchase is acknowledged (again on the next start if that failed: Google refunds one left unacknowledged for three days). On every start, after logging in and under **Restore purchases**, the app asks Google Play what's owned. A refunded purchase ends Premium, unless a code or another purchase still gives it. With an account, the package syncs to `users/{uid}`, so a new phone unlocks after login, even with another Play account. Test it with [`docs/BILLING_TEST.md`](docs/BILLING_TEST.md).
 
-**To change a code,** replace its SHA-256 hash in [`UnlockCodes.kt`](app/src/main/java/com/devinetech/mizu/billing/UnlockCodes.kt). **Never put a real code in this repository.** A test checks for that. In Git Bash, this works out a hash (use your new code instead of `NEWCODE`):
-```
-printf '%s' 'NEWCODE' | sha256sum
-```
+**Codes:** packages people already unlocked with a code are kept for good, but the app no longer offers codes. `UnlockCodes.kt` (SHA-256 hashes only) and the code screens stay in the code for now. **Never put a real code in this repository.** A test checks for that.
 
-**Know the limits:** hashing hides the codes from casual readers, but it doesn't make them secure. There are only 10,000 four-digit codes, so anyone can quickly test them all against the hashes. Everyone who buys a package also gets the same code, so it can be shared. If that becomes a problem, use Google Play Billing or long one-time codes.
-
-**Before publishing on Google Play,** check its payments policy. Digital features in apps on Google Play normally have to use its billing system. The steps for switching are in `TODO(billing)` in [`EntitlementRepository.kt`](app/src/main/java/com/devinetech/mizu/billing/EntitlementRepository.kt).
+**Know the limits:** there's no server on the Spark plan to check purchases with Google, so the app writes the package to `users/{uid}` itself, and someone technical could give themselves one. A server of your own, or Cloud Functions (Blaze), checking purchase tokens with the Google Play Developer API, would stop that.
 
 ## Meet Mizu
 
@@ -259,7 +254,7 @@ npm ci --ignore-scripts
 npm test
 ```
 
-**Know the limits:** users can edit their own cloud data. Someone technical could give themselves a package, or up to 2,000 leaderboard points. Only a trusted server can stop that (see `TODO(billing)` in `EntitlementRepository.kt`).
+**Know the limits:** users can edit their own cloud data. Someone technical could give themselves a package, or up to 2,000 leaderboard points. Only a trusted server can stop that (see `EntitlementRepository.kt`).
 
 ### When someone asks you to delete their account
 
@@ -281,7 +276,7 @@ Checked on 1 December 2026. Google changes these rules, so check each one again 
 - [ ] **Check your account type.** Google says ["health apps, such as medical apps and human subjects research apps"](https://support.google.com/googleplay/android-developer/answer/13634885) need an **organisation** account. That page doesn't say whether this includes water and meal trackers, so ask Play Console support. Changing this later can be slow.
 - [ ] **Plan for testing.** Personal accounts created after 13 November 2023 need a [closed test](https://support.google.com/googleplay/android-developer/answer/14151465) with at least **12 testers for 14 days in a row**.
 - [ ] **Create a private signing key** and build an app bundle (`bundleRelease`). Never use the test key. Google Play's version will be signed differently, so people with a test APK must uninstall it first. **This deletes guest data**, so they need to create an account and wait for "All progress saved ✓" before they uninstall.
-- [ ] **Check the payment rules.** Digital features in apps on Google Play normally have to use its billing system. Unlock codes and "Get Premium" may not be allowed.
+- [ ] **Create the `mizu_lifetime` product** (one-time, managed) and set its price, then go through [`docs/BILLING_TEST.md`](docs/BILLING_TEST.md) with license testers. Buying needs the app to be uploaded to a testing track first.
 - [ ] **Upload the privacy policy.** Put [`docs/privacy.html`](docs/privacy.html) on the website as `privacy.html`. Check it's true for you, especially the 30-day promise, who can see the data and how you handle messages. A lawyer should check it too.
 - [ ] **Choose the target audience carefully.** Accounts are 18+, but guests can be as young as 5 and there's a kid mode. Choosing any age group under 13 brings in Google's Families rules. Get advice before choosing any group under 18. Cute characters can appeal to children, so Google may still ask about this.
 - [ ] **Fill in the Health apps declaration.** [Nutrition and Weight Management](https://support.google.com/googleplay/android-developer/answer/14738291) fits best. Activity and Fitness may apply too, because it includes measuring weight.
@@ -313,7 +308,7 @@ Choose these types. For **all of them**, choose **Collected**, not **Shared**, *
 | Personal info: **Email address** | Login email | App functionality, Account management |
 | Personal info: **User IDs** | Firebase account ID | App functionality, Account management |
 | Personal info: **Other info** | Age and sex | App functionality, Account management |
-| Financial info: **Purchase history** | Which package is unlocked | App functionality |
+| Financial info: **Purchase history** | Which package is unlocked, and for a Google Play purchase a hash of its token with when it was confirmed or refunded (no payment details; Google Play handles the payment) | App functionality |
 | Health and fitness: **Health info** | Height, weight, goals, drinks, meals, calories and protein | App functionality |
 | Health and fitness: **Fitness info** | Activity level | App functionality |
 | App activity: **App interactions** | When the app was opened (from Crashlytics) | Analytics |

@@ -12,6 +12,11 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,10 +40,14 @@ import com.devinetech.mizu.ui.theme.HeadingFont
 import com.devinetech.mizu.ui.theme.MizuColors
 import com.devinetech.mizu.ui.theme.Space
 
-/** Settings › Premium: the active package, and a way to enter a code for a bigger one. */
+/**
+ * Settings › Premium: the active package, and a way to get a bigger one (a code, or Google Play),
+ * and with Google Play, "Restore purchases" with what it found ([restoreNote]).
+ */
 @Composable
 fun PremiumScreen(
-    plan: Premium, usesCodes: Boolean, onCode: () -> Unit, onPlans: () -> Unit, onBack: () -> Unit
+    plan: Premium, usesCodes: Boolean, onCode: () -> Unit, onPlans: () -> Unit, onBack: () -> Unit,
+    onRestore: () -> Unit = {}, restoreNote: String? = null
 ) {
     Column(
         Modifier
@@ -83,6 +92,17 @@ fun PremiumScreen(
                 CodeButton(onCode)
             }
             ProButton(stringResource(R.string.see_packages), onPlans)
+        }
+        if (!usesCodes) {
+            TextButton(onClick = onRestore, modifier = Modifier.heightIn(min = 48.dp).align(Alignment.CenterHorizontally)) {
+                Text(stringResource(R.string.pay_restore), color = MizuColors.Link, fontSize = 16.sp)
+            }
+            if (restoreNote != null) {
+                Text(
+                    restoreNote, color = MizuColors.Text, fontSize = 15.sp, textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }
+                )
+            }
         }
     }
 }

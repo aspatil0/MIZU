@@ -80,6 +80,16 @@
   </section>
 
   <section>
+    <h2>Buying Mizu Premium</h2>
+    <p>Mizu Premium is a one-time purchase through <strong>Google Play</strong>. Google handles the payment
+      under <a href="https://policies.google.com/privacy">Google's privacy policy</a>: Mizu never sees your card
+      or payment details. When Mizu opens, and when you tap <strong>Restore purchases</strong>, it asks Google
+      Play whether your Play account owns Mizu Premium, so it can unlock it or end it after a refund. A guest's
+      purchase is remembered only on the phone. With an account, the package and a coded reference to the
+      purchase are saved with your account, so Premium comes back when you log in on another phone.</p>
+  </section>
+
+  <section>
     <h2>If you create an account</h2>
     <p>Accounts are optional, and only for people aged 18 or over. Here's what we store and why:</p>
     <div class="table">
@@ -100,7 +110,9 @@
             started, the trees and land you picked or got with its coins, and any names you gave your plots), and
             your Pro Drop Legends (when they started, which you've seen and picked as active), and your coins
             (how many you have, and what they were earned on or spent on in the Grove shop)</th><td>To bring everything back when you log in on another phone.</td></tr>
-          <tr><th scope="row">Mizu package</th><td>To keep the features you've unlocked.</td></tr>
+          <tr><th scope="row">Mizu package, and for a Google Play purchase a coded reference to it (not your
+            payment details) with when Google Play last confirmed it or reported it refunded</th><td>To keep the
+            features you've unlocked on every phone, and to end them if a purchase is refunded.</td></tr>
           <tr><th scope="row">Technical details: account ID, when your account was created, when you last logged
             in, when data was saved, IP address, and app and device information</th><td>To run and protect your
             account. Firebase collects some of these automatically.</td></tr>
@@ -132,6 +144,7 @@
       <li><strong>Cloud Firestore</strong> stores your profile, progress and leaderboard entry, in Mumbai, India.</li>
       <li><strong>Firebase Crashlytics</strong> handles crash reports and may process them in other countries.</li>
     </ul>
+    <p><strong>Google Play</strong> handles payments for Mizu Premium (see “Buying Mizu Premium”).</p>
     <p>Data is encrypted while it's sent and while it's stored. Security rules stop other users from reading your
       private data. As the developer, we can technically access saved account data. We do this only to run Mizu,
       fix problems, answer your requests or follow the law.</p>
@@ -172,7 +185,8 @@
     <p><a class="button" href="https://mizudeleteacc.netlify.app/">Ask us to delete your account</a></p>
 
     <h3>What's deleted</h3>
-    <p>Your login, profile, body details, drinks, meals, progress, settings, package and leaderboard entry. Nothing
+    <p>Your login, profile, body details, drinks, meals, progress, settings, package and purchase references, and
+      leaderboard entry. Google Play keeps its own record of what you bought, so you can restore it. Nothing
       is kept except the copies and crash reports explained in “How long we keep it”. If you ask us to delete
       your account, any copy still on your phone stays there until you log out or uninstall Mizu.</p>
   </section>
