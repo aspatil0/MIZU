@@ -2,6 +2,7 @@ package com.devinetech.mizu.billing
 
 import android.app.Activity
 import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import com.devinetech.mizu.data.MizuRepository
@@ -10,13 +11,17 @@ import com.devinetech.mizu.data.RedeemResult
 import com.devinetech.mizu.data.redeem
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 
-/** Where people buy a package for now. */
+/** The contact page used by codes. */
 const val CONTACT_URL = "https://patiladityaraj.netlify.app/#contact"
 
 enum class PurchaseResult {
     SUCCESS, CANCELLED, UNAVAILABLE,
+
+    /** Google Play is still waiting for the money. The package arrives when it's paid. */
+    PENDING,
 
     /** The contact page opened. Nothing is unlocked until a code is entered. */
     CONTACT_OPENED
@@ -29,27 +34,17 @@ enum class PurchaseResult {
  * [MizuRepository.update]. All the rules read that saved value (see data/PremiumRules.kt), so
  * they also work offline and in the background.
  *
- * TODO(billing): to use Google Play Billing instead of codes:
- *  1. Add `com.android.billingclient:billing-ktx`, and create the products in Play Console.
- *  2. Write `PlayEntitlementRepository`, and return it from [createEntitlements]. It isn't a
- *     [CodeRedeemer], so the app hides everything about codes by itself.
- *  3. [purchase]: call `launchBillingFlow(activity, …)`, wait for the purchases listener, check
- *     that the state is PURCHASED (not PENDING), then acknowledge the purchase within three
- *     days or Google refunds it. Show Google Play's own formatted prices.
- *  4. [refresh]: use `queryPurchasesAsync`. Remove a package only after Google Play answers
- *     successfully without a valid purchase, never because the phone is offline.
- *  5. Decide what happens to people who used a code, so they don't lose their package.
- *  6. Check every purchase on a trusted server, and let only that server change the package in
- *     Firestore. For now, users can edit their own data in users/{uid}, so someone technical
- *     could give themselves a package or false leaderboard points. firestore.rules can't
- *     prevent that. A server of your own, or Cloud Functions (which needs the Blaze plan), can.
- *
- * Google Play normally requires its own billing for digital features in apps it distributes.
- * Check its current payments policy before publishing a version that sells codes.
+ * TODO(billing): check every purchase on a trusted server, and let only that server change the
+ * package in Firestore. For now, users can edit their own data in users/{uid}, so someone
+ * technical could give themselves a package or false leaderboard points. firestore.rules can't
+ * prevent that. A server of your own, or Cloud Functions (which needs the Blaze plan), can.
  */
 interface EntitlementRepository {
 
     val plan: Flow<Premium>
+
+    /** Prices as the store words them, for the packages it sells. Empty until it answers. */
+    val prices: Flow<Map<Premium, String>> get() = flowOf(emptyMap())
 
     /** Checks for changes. Called each time the app opens. */
     suspend fun refresh()
@@ -64,7 +59,8 @@ interface CodeRedeemer {
 }
 
 /** The single place that chooses the implementation. */
-fun createEntitlements(repo: MizuRepository): EntitlementRepository = CodeEntitlementRepository(repo)
+fun createEntitlements(context: Context, repo: MizuRepository): EntitlementRepository =
+    PlayEntitlementRepository(context, repo)
 
 /** Packages bought by contacting the developer, then unlocked with a code. Works offline. */
 class CodeEntitlementRepository(

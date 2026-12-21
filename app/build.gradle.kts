@@ -109,6 +109,9 @@ dependencies {
     implementation("com.google.firebase:firebase-crashlytics")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.10.2")
 
+    // Buying packages on Google Play
+    implementation("com.android.billingclient:billing-ktx:8.0.0")
+
     // Reminders
     implementation("androidx.work:work-runtime-ktx:2.10.5")
 

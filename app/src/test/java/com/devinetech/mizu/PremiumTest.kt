@@ -7,6 +7,8 @@ import com.devinetech.mizu.billing.CONTACT_URL
 import com.devinetech.mizu.billing.CodeEntitlementRepository
 import com.devinetech.mizu.billing.PurchaseResult
 import com.devinetech.mizu.billing.UnlockCodes
+import com.devinetech.mizu.data.planForProducts
+import com.devinetech.mizu.data.withPurchase
 import com.devinetech.mizu.data.Account
 import com.devinetech.mizu.data.AppData
 import com.devinetech.mizu.data.AppMode
@@ -246,6 +248,14 @@ class PremiumTest {
     // ---- The repository ----
 
     private val repo = MizuRepository(ApplicationProvider.getApplicationContext())
+
+    @Test
+    fun `a Google Play purchase raises the package and never lowers it`() {
+        assertEquals(Premium.PRO, planForProducts(listOf("mizu_starter", "mizu_pro")))
+        assertEquals(Premium.NONE, planForProducts(listOf("something_else")))
+        assertEquals(Premium.PRO, free.withPurchase(Premium.PRO, t0).premium)
+        assertEquals(Premium.PRO, free.withPurchase(Premium.PRO, t0).withPurchase(Premium.STARTER, t0).premium)
+    }
 
     @Test
     fun `redeeming through the repository saves the package`() = runBlocking {

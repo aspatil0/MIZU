@@ -41,7 +41,7 @@ Builds 1 to 12 each used a different random key. If you have one of those instal
 | **App language:** English, Hindi or Marathi, or the phone's language, in Settings › App language. Screens are being translated a few at a time, and the Hindi and Marathi text is a draft marked `REVIEW` | `data/Language.kt`, `res/values-hi`, `res/values-mr` |
 | **Goals:** your streak, ranks (Recruit to Legend) and badges. **History**, and the **Dojo**, a real weekly leaderboard for account users | `ui/screens/` |
 | **Accounts:** sign up, log in, reset or change the password, back up and restore, log out and delete the account. **Guest mode** needs none of this | `cloud/`, `data/AccountRules.kt`, `data/Guest.kt`, `data/Sync.kt` |
-| **Mizu Premium:** three packages, unlocked with codes | `billing/`, `data/PremiumRules.kt`, `ui/screens/PaywallScreen.kt`, `CodeEntryScreen.kt` |
+| **Mizu Premium:** three packages, bought on Google Play | `billing/`, `data/PremiumRules.kt`, `ui/screens/PaywallScreen.kt` |
 
 ### Rules
 
@@ -69,16 +69,9 @@ Builds 1 to 12 each used a different random key. If you have one of those instal
 | Discipline score | No | No | Yes | Yes |
 | Golden skins for Legendary buddies, and a Legend badge in the Dojo | No | No | No | Yes |
 
-**How codes work:** "Get Premium" opens the contact page in the browser. The buyer then gets a 4-digit code and enters it under "I have a code" or **Settings › Premium**. Both need an account, so a package isn't lost when the phone is. The app checks the code on the phone, then saves the package there and in the account. Packages that guests already have keep working, and are added to their account if they create one. A bigger code upgrades the package, and a smaller one changes nothing. After 5 wrong codes there's a 60-second wait, even if the app is restarted.
+**Buying:** packages are one-time products on Google Play, with the ids `mizu_starter`, `mizu_pro` and `mizu_legend`. Create all three in Play Console under **Monetise with Play → Products**, set the prices there and activate them. The app shows Google Play's own prices. Buying needs an account, and works only in a copy installed from Google Play, so add testers under **Settings → Licence testing**. Moving up to a bigger package costs its full price.
 
-**To change a code,** replace its SHA-256 hash in [`UnlockCodes.kt`](app/src/main/java/com/devinetech/mizu/billing/UnlockCodes.kt). **Never put a real code in this repository.** A test checks for that. In Git Bash, this works out a hash (use your new code instead of `NEWCODE`):
-```
-printf '%s' 'NEWCODE' | sha256sum
-```
-
-**Know the limits:** hashing hides the codes from casual readers, but it doesn't make them secure. There are only 10,000 four-digit codes, so anyone can quickly test them all against the hashes. Everyone who buys a package also gets the same code, so it can be shared. If that becomes a problem, use Google Play Billing or long one-time codes.
-
-**Before publishing on Google Play,** check its payments policy. Digital features in apps on Google Play normally have to use its billing system. The steps for switching are in `TODO(billing)` in [`EntitlementRepository.kt`](app/src/main/java/com/devinetech/mizu/billing/EntitlementRepository.kt).
+Packages unlocked with codes before this keep working. A purchase never lowers a package, and a refund doesn't remove one. Purchases aren't checked on a server (see `TODO(billing)` in [`EntitlementRepository.kt`](app/src/main/java/com/devinetech/mizu/billing/EntitlementRepository.kt)).
 
 ## Meet Mizu
 
@@ -278,7 +271,7 @@ Checked on 1 December 2026. Google changes these rules, so check each one again 
 - [ ] **Check your account type.** Google says ["health apps, such as medical apps and human subjects research apps"](https://support.google.com/googleplay/android-developer/answer/13634885) need an **organisation** account. That page doesn't say whether this includes water and meal trackers, so ask Play Console support. Changing this later can be slow.
 - [ ] **Plan for testing.** Personal accounts created after 13 November 2023 need a [closed test](https://support.google.com/googleplay/android-developer/answer/14151465) with at least **12 testers for 14 days in a row**.
 - [ ] **Create a private signing key** and build an app bundle (`bundleRelease`). Never use the test key. Google Play's version will be signed differently, so people with a test APK must uninstall it first. **This deletes guest data**, so they need to create an account and wait for "All progress saved ✓" before they uninstall.
-- [ ] **Check the payment rules.** Digital features in apps on Google Play normally have to use its billing system. Unlock codes and "Get Premium" may not be allowed.
+- [ ] **Create the three products** (see [Packages](#packages)), and test a purchase with a licence tester.
 - [ ] **Upload the privacy policy.** Put [`docs/privacy.html`](docs/privacy.html) on the website as `privacy.html`. Check it's true for you, especially the 30-day promise, who can see the data and how you handle messages. A lawyer should check it too.
 - [ ] **Choose the target audience carefully.** Accounts are 18+, but guests can be as young as 5 and there's a kid mode. Choosing any age group under 13 brings in Google's Families rules. Get advice before choosing any group under 18. Cute characters can appeal to children, so Google may still ask about this.
 - [ ] **Fill in the Health apps declaration.** [Nutrition and Weight Management](https://support.google.com/googleplay/android-developer/answer/14738291) fits best. Activity and Fitness may apply too, because it includes measuring weight.

@@ -67,7 +67,7 @@ package `com.devinetech.mizu`. minSdk 26, compileSdk/targetSdk 35. Light theme b
 | Reminders | `notifications/*` | `ReminderScheduler` (WorkManager), `Notifier`, and receivers for "+250 ml" and restarts. |
 | Cloud | `cloud/*`, `data/AccountRules.kt`, `data/Sync.kt` | `SyncEngine` uploads changes, and `SyncWorker` does it when the app is closed. `Sync.kt` joins copies. |
 | Accounts | `cloud/*`, `data/AccountRules.kt` | `Cloud` is the interface, `FirebaseCloud` uses Firebase, and tests use `FakeCloud`. `AccountManager` runs sign-up, login, logout and deletion in a safe order, `CloudMapping` sets the Firestore format, and `CloudSetup` starts Firebase only when an account needs it. |
-| Premium | `billing/*`, `data/PremiumRules.kt` | `CodeEntitlementRepository` checks codes and saves `AppData.premium`. Rules read only that field. Google Play Billing is a TODO. |
+| Premium | `billing/*`, `data/PremiumRules.kt` | `PlayEntitlementRepository` sells one-time Play products and saves `AppData.premium`. Rules read only that field. A purchase never lowers it, so old code unlocks stay. The code classes are no longer used by the app. |
 | Shared UI | `ui/components/*`, `ui/theme/*` | Use `MizuColors`, `Space`, `MizuShapes`, `GlassSurface` / `MizuCard` and `HeadingFont`. Don't hard-code new base colours, gaps or card corners. |
 
 `firestore.rules` is the security rules, and `firestore.indexes.json` is the index for the leaderboard.
@@ -125,7 +125,7 @@ separate CI job, so check that both jobs pass. `RulesMatchAppTest` checks that t
   show made-up prices. `proUnlocked` is the old test switch: keep the field, but don't use it.
 - **Never write a real unlock code anywhere:** not in code, tests, docs or commit messages. Only
   SHA-256 hashes, in `UnlockCodes.kt`. `PremiumTest` uses made-up codes and checks for leaks.
-- Every build unlocks packages the same way. Don't add a test unlock: the debug APK is public.
+- Packages are bought only through Google Play (`PLAY_PRODUCTS`). Don't add a test unlock: the debug APK is public.
 - WorkManager can't repeat more often than every 15 minutes. Check the rules again when a worker
   runs, and queue the next fixed reminder before doing anything that could fail.
 - Reminder lines: use only `{name}`, `{buddy}`, `{left}` and `{streak}`, and escape apostrophes as `\'`.

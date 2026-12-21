@@ -27,6 +27,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -82,7 +83,9 @@ fun Paywall(
 ) {
     val activity = LocalActivity.current
     var message by remember { mutableStateOf<String?>(null) }
-    val noBrowser = stringResource(R.string.pay_no_browser)
+    val noBrowser = stringResource(if (vm.usesCodes) R.string.pay_no_browser else R.string.pay_unavailable)
+    val pending = stringResource(R.string.pay_pending)
+    val prices by vm.prices.collectAsState(emptyMap())
 
     Dialog(
         onDismissRequest = onClose,
@@ -93,12 +96,14 @@ fun Paywall(
             usesCodes = vm.usesCodes,
             isKid = data.profile?.isKid == true,
             message = message,
+            prices = prices,
             onBuy = { plan ->
                 if (!data.hasAccount) onAccountNeeded()
                 else if (activity != null) vm.purchase(activity, plan) { result ->
                     message = when (result) {
                         PurchaseResult.UNAVAILABLE ->
                             noBrowser
+                        PurchaseResult.PENDING -> pending
                         else -> null
                     }
                 }
@@ -117,7 +122,8 @@ internal fun PaywallContent(
     message: String?,
     onBuy: (Premium) -> Unit,
     onCode: () -> Unit,
-    onClose: () -> Unit
+    onClose: () -> Unit,
+    prices: Map<Premium, String> = emptyMap()
 ) {
     val plans = Premium.entries.filter { it != Premium.NONE }
     val canUpgrade = current != Premium.LEGEND
@@ -156,7 +162,7 @@ internal fun PaywallContent(
 
             Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(Space.m)) {
                 plans.forEach { plan ->
-                    PlanCard(plan, current, selected = canUpgrade && plan == selected) {
+                    PlanCard(plan, current, prices[plan], selected = canUpgrade && plan == selected) {
                         haptics.tick()
                         selected = plan
                     }
@@ -233,7 +239,7 @@ private fun HeroBuddy(id: String, x: Int, height: Int, lean: Float) {
 }
 
 @Composable
-private fun PlanCard(plan: Premium, current: Premium, selected: Boolean, onSelect: () -> Unit) {
+private fun PlanCard(plan: Premium, current: Premium, price: String?, selected: Boolean, onSelect: () -> Unit) {
     Surface(
         selected = selected,
         enabled = plan > current,
@@ -262,6 +268,9 @@ private fun PlanCard(plan: Premium, current: Premium, selected: Boolean, onSelec
                         plan == current -> GoldTag(stringResource(R.string.premium_your))
                         plan < current -> GoldTag(stringResource(R.string.pay_included))
                     }
+                }
+                if (price != null && plan > current) {
+                    Text(price, color = MizuColors.Text, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 }
                 PerkList(plan)
             }

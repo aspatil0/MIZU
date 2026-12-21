@@ -636,11 +636,8 @@ class AppLaunchTest {
             waitForText("Hi Asha!")
             waitForSplashToEnd()
             tapText("Profile")
-            tapText("Packages and codes")
+            tapText("Packages")
             waitForText("YOUR PACKAGE")
-            tapText("I have a code")
-            waitForText("Premium needs an account")
-            tapText("Not now")
             tapText("See packages")
             waitForText("Mizu Premium")
             tapText("Get Premium")
@@ -767,7 +764,7 @@ class AppLaunchTest {
             tapText("Close")
             waitForText("LOOK")
 
-            // Packages and codes
+            // Packages
             tapText("Unlock more buddies, themes and extras")
             waitForText("YOUR PACKAGE")
             tapText("See packages")
@@ -775,12 +772,6 @@ class AppLaunchTest {
             tapLabel("Close")
             waitFor("the packages to close") {
                 rule.onAllNodesWithText("Mizu Premium").fetchSemanticsNodes().isEmpty()
-            }
-            tapText("I have a code")
-            waitForText("Enter your code")
-            tapLabel("Close")
-            waitFor("the code screen to close") {
-                rule.onAllNodesWithText("Enter your code").fetchSemanticsNodes().isEmpty()
             }
             goBack() // to Settings
             waitForText("LOOK")

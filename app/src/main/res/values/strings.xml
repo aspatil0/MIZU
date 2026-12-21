@@ -362,7 +362,7 @@
     <string name="profile_meals_today">%1$d of %2$d logged today</string>
     <string name="profile_crew">%1$d of %2$d buddies</string>
     <string name="profile_dojo">This week\'s leaderboard</string>
-    <string name="profile_premium_none">Packages and codes</string>
+    <string name="profile_premium_none">Packages</string>
     <string name="profile_settings">Goals, look, fill theme and data</string>
     <string name="profile_guide">A quick tour</string>
     <string name="profile_no_account">No account yet</string>
@@ -839,4 +839,6 @@
     <string name="icon_when">The new icon appears after you leave the app.</string>
     <string name="icon_mood">Mood icon</string>
     <string name="icon_mood_note">After 20:00, if your streak is at risk, the icon turns worried until you reach your goal or the day ends. Some launchers update slowly, and shortcuts you\'ve pinned may need adding again.</string>
+    <string name="pay_unavailable">Couldn\'t reach Google Play. Check your connection and that you\'re signed in to the Play Store.</string>
+    <string name="pay_pending">Your payment is pending. The package unlocks once Google Play confirms it.</string>
 </resources>

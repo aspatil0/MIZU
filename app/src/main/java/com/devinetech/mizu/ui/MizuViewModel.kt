@@ -52,6 +52,7 @@ import com.devinetech.mizu.notifications.ReminderScheduler
 import com.devinetech.mizu.ui.screens.WaterPrompt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -84,7 +85,7 @@ private fun syncStatusOf(data: AppData, state: SyncState): SyncStatus? = syncSta
 class MizuViewModel(app: Application) : AndroidViewModel(app) {
 
     private val repo = MizuRepository(app)
-    private val entitlements = createEntitlements(repo)
+    private val entitlements = createEntitlements(app, repo)
     private val cloud = Clouds.create(app)
     private val accounts = AccountManager(repo, cloud)
 
@@ -337,6 +338,9 @@ class MizuViewModel(app: Application) : AndroidViewModel(app) {
     /** False once another EntitlementRepository replaces codes. The code screens then disappear. */
     val usesCodes: Boolean get() = entitlements is CodeRedeemer
 
+    /** Google Play's prices, to show as they are. */
+    val prices: Flow<Map<Premium, String>> get() = entitlements.prices
+
     fun purchase(activity: Activity, plan: Premium, onResult: (PurchaseResult) -> Unit) {
         viewModelScope.launch {
             val result = runCatching { entitlements.purchase(activity, plan) }
@@ -372,9 +376,18 @@ class MizuViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Checks the package, and makes sure the scheduled jobs match the settings. Call when the app opens. */
     fun onAppOpened() {
+        refreshPackage()
         viewModelScope.launch {
-            runCatching { entitlements.refresh() }.onFailure { if (it is CancellationException) throw it }
             ReminderScheduler.sync(getApplication(), repo.update { it.withToday() }, restartWater = false)
+        }
+    }
+
+    /** Apart from the reminders, so a slow Play Store never delays them. */
+    private fun refreshPackage() {
+        viewModelScope.launch {
+            val before = repo.data.first().premium
+            runCatching { entitlements.refresh() }.onFailure { if (it is CancellationException) throw it }
+            if (repo.data.first().premium != before) applyPremiumToReminders()
         }
     }
 

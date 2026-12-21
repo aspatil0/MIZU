@@ -403,7 +403,7 @@
     <!-- REVIEW -->
     <string name="profile_dojo">इस हफ़्ते का लीडरबोर्ड</string>
     <!-- REVIEW -->
-    <string name="profile_premium_none">पैकेज और कोड</string>
+    <string name="profile_premium_none">पैकेज</string>
     <!-- REVIEW -->
     <string name="profile_settings">लक्ष्य, दिखावट, थीम और डेटा</string>
     <!-- REVIEW -->
@@ -1256,4 +1256,8 @@
     <string name="icon_mood">मूड आइकन</string>
     <!-- REVIEW -->
     <string name="icon_mood_note">20:00 के बाद, अगर स्ट्रीक ख़तरे में हो, तो आइकन लक्ष्य पूरा होने या दिन ख़त्म होने तक चिंतित दिखेगा। कुछ लॉन्चर देर से बदलते हैं, और पिन किए शॉर्टकट दोबारा जोड़ने पड़ सकते हैं।</string>
+    <!-- REVIEW -->
+    <string name="pay_unavailable">Google Play से जुड़ नहीं पाए। अपना इंटरनेट देखें और यह भी कि आप Play Store में साइन इन हैं।</string>
+    <!-- REVIEW -->
+    <string name="pay_pending">आपका भुगतान अभी बाकी है। Google Play की पुष्टि होते ही पैकेज खुल जाएगा।</string>
 </resources>

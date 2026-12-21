@@ -114,6 +114,14 @@ Choose **Create account** and enter an age of 17. **Mizu should politely offer g
 5. Turn off **Settings › Mizu's moods › Show sad moods**: Mizu never looks sadder than thirsty.
 6. Restart the phone: the icon you chose and the widgets are still there.
 
+### 13. Buying a package
+
+This needs Mizu installed from Google Play, and your Google account added under **Licence testing** in Play Console.
+
+1. Log in, then open **Profile → Packages → See packages**. Each package shows a price.
+2. Choose Starter, tap **Get Premium** and pay with the test card. **Starter unlocks.**
+3. Uninstall, install from Google Play again and log in. **You still have Starter.**
+
 ## If something goes wrong
 
 Write down the test and step number, what you expected, what happened, the build number and your phone's Android version. Take a screenshot if you can, but **hide passwords, email addresses and keys before sharing it.** Crashes while you're logged in usually appear in **Firebase → Crashlytics** after you open Mizu again.

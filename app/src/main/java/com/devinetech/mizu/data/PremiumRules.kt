@@ -57,6 +57,19 @@ fun ReminderSettings.intervalFor(plan: Premium): Int = when {
 fun AppData.withPremium(plan: Premium, now: Long = System.currentTimeMillis()): AppData =
     copy(premium = plan).withUnlocks(now)
 
+// ---------- Google Play ----------
+
+/** The one-time product ids, exactly as created in Play Console. They can never be renamed there. */
+val PLAY_PRODUCTS: Map<String, Premium> =
+    mapOf("mizu_starter" to Premium.STARTER, "mizu_pro" to Premium.PRO, "mizu_legend" to Premium.LEGEND)
+
+/** The biggest package among these products. */
+fun planForProducts(ids: List<String>): Premium = ids.mapNotNull { PLAY_PRODUCTS[it] }.maxOrNull() ?: Premium.NONE
+
+/** Saves a bought package. It never lowers the one already there. */
+fun AppData.withPurchase(plan: Premium, now: Long = System.currentTimeMillis()): AppData =
+    if (plan > premium) withPremium(plan, now) else this
+
 // ---------- Codes ----------
 
 object CodeLimits {
